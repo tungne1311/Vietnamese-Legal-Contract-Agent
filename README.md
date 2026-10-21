@@ -1,6 +1,6 @@
 # Legal Contract Agent
 
-AI Agent soạn thảo & rà soát rủi ro hợp đồng (đề tài **BO-03**, khối Back office).
+AI Agent soạn thảo & rà soát rủi ro hợp đồng.
 Agent đọc hợp đồng, đối chiếu với checklist nội bộ và văn bản pháp luật hiện hành, rồi đề xuất
 sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được chuyên viên pháp chế bấm Accept.
 
