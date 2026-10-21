@@ -1,0 +1,1446 @@
+# =============================================================================
+# CHECKLIST RỦI RO — "phiếu kiểm tra" mà Agent dùng để rà soát hợp đồng
+#
+# Mỗi item là MỘT câu hỏi kiểm tra, gắn với một loại điều khoản (clause_type)
+# trong taxonomy.yaml. Agent đọc từng Điều của hợp đồng → nhận diện clause_type
+# → lấy các item có clause_type đó → kiểm tra → sinh finding.
+#
+# Các trường:
+#   id             mã item (CH chung | MB mua bán | DV dịch vụ | LD lao động | NB nội bộ)
+#   clause_type    mã loại điều khoản (taxonomy.yaml)
+#   contract_types loại hợp đồng áp dụng
+#   condition      (tùy chọn) thuong_mai | dan_su — bỏ trống = luôn áp dụng
+#   x_role         (tùy chọn) any | ben_mua | ben_ban | nsdld — bỏ trống = any
+#   risk_kind      trai_luat | thieu | bat_loi | mo_ho | kho_thuc_thi | noi_bo
+#   check_method   missing | rule | llm
+#   severity       cao | trung_binh | thap
+#   question       câu hỏi kiểm tra (trả lời "CÓ" = có rủi ro; riêng item missing hỏi "có … không?")
+#   rule           (chỉ khi check_method = rule) giá trị cần trích + ĐƠN VỊ + ngưỡng.
+#                  values + value_by: ngưỡng theo nhóm (vd theo vùng lương, theo vị trí).
+#                  Engine không xác định được nhóm/đơn vị → trả needs_review, KHÔNG tự kết luận.
+#   scope          (tùy chọn) whole_contract nếu cần đọc nhiều Điều cùng lúc
+#   legal_basis    căn cứ theo cú pháp "MÃ#D<điều>.<khoản>.<điểm>" — xem nguyên văn bằng
+#                  `legal-agent corpus cite <căn cứ>`
+#   fix            đoạn text đề xuất sửa (Bên A = Tập đoàn X) — luôn qua luật sư Accept/Reject
+#   note           (tùy chọn) phạm vi áp dụng, ngoại lệ, điểm dễ báo sai
+#   verified       true  = căn cứ đã được ĐỐI CHIẾU với nguyên văn trong kho văn bản (xem
+#                          `review`). Đây KHÔNG phải ý kiến pháp lý hay phê duyệt của luật sư.
+#                  false = chưa đối chiếu, hoặc là chính sách/thông lệ (không có căn cứ luật).
+#   approval       (chỉ cho item KHÔNG có căn cứ luật) ai phê duyệt chính sách, ngày, lý do.
+#                  Item được coi là "đã chốt" khi: có căn cứ + verified, hoặc chính sách + approval.
+# =============================================================================
+version: "0.3"
+
+review:
+  date: 2026-10-20
+  reviewer: AI (Claude) — chưa qua thẩm định của luật sư
+  method: >-
+    Đối chiếu từng căn cứ với nguyên văn Điều/khoản/điểm trong kho văn bản đã crawl
+    (bản hợp nhất mới nhất trên Công báo; tình trạng hiệu lực theo vbpl.vn tại ngày rà soát),
+    có tham khảo báo cáo LEGAL_AUDIT_2026-10-20. Chi tiết: docs/checklist-review.md.
+  pending: >-
+    15 item chính sách/thông lệ đã được phê duyệt ở dạng chính sách GIẢ ĐỊNH cho đồ án (xem
+    trường approval). Luật sư duyệt cách diễn giải và các đoạn đề xuất sửa trước khi dùng thực tế.
+
+items:
+  # ===========================================================================
+  # CH — CHUNG cho hợp đồng mua bán hàng hóa và dịch vụ
+  # ===========================================================================
+
+  # --- Thông tin các bên ------------------------------------------------------
+  - id: CH-01
+    clause_type: chu_the
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có đủ thông tin định danh các bên (tên theo đăng ký doanh nghiệp, mã số doanh nghiệp, địa chỉ trụ sở, người đại diện và chức vụ) không?"
+    legal_basis: []
+    fix: "Bổ sung cho mỗi bên: tên theo Giấy chứng nhận đăng ký doanh nghiệp, mã số doanh nghiệp, địa chỉ trụ sở chính, điện thoại, tài khoản ngân hàng, người đại diện và chức vụ."
+    note: Thông lệ soạn thảo, không phải nghĩa vụ luật — chính sách của X.
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Cần thông tin định danh đầy đủ để xuất hóa đơn, xác định đúng chủ thể và khởi kiện khi có tranh chấp."
+
+  - id: CH-02
+    clause_type: chu_the
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: kho_thuc_thi
+    check_method: llm
+    severity: cao
+    question: "Hợp đồng không thể hiện thẩm quyền của người ký phía đối tác (không phải người đại diện theo pháp luật và không dẫn chiếu văn bản ủy quyền)?"
+    legal_basis: ["BLDS2015#D142.1", "BLDS2015#D143.1", "LDN2020#D12.1"]
+    fix: "Ghi rõ: 'Đại diện: Ông/Bà … – Chức vụ: … – theo Giấy ủy quyền số … ngày … của …', đính kèm bản sao văn bản ủy quyền và kiểm tra phạm vi ủy quyền bao trùm việc ký hợp đồng này."
+    note: >-
+      Thiếu dòng ủy quyền chưa chứng minh người ký không có quyền — đây là việc cần xác minh.
+      Nếu người ký thực sự không có quyền đại diện thì giao dịch không phát sinh nghĩa vụ với
+      đối tác (Điều 142.1), trừ khi đối tác công nhận, biết mà không phản đối, hoặc có lỗi.
+    verified: true
+
+  # --- Đối tượng ----------------------------------------------------------------
+  - id: CH-03
+    clause_type: doi_tuong
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: cao
+    question: "Hợp đồng có điều khoản xác định được đối tượng (hàng hóa hoặc dịch vụ cụ thể) không?"
+    legal_basis: ["BLDS2015#D398.2.a"]
+    fix: "Bổ sung điều khoản 'Đối tượng hợp đồng' mô tả hàng hóa/dịch vụ (tên, quy cách, số lượng, tiêu chuẩn) hoặc dẫn chiếu Phụ lục danh mục."
+    note: >-
+      Điều 398 liệt kê nội dung hợp đồng "có thể có", không phải danh sách bắt buộc; nhưng
+      không xác định được đối tượng thì không xác định được nghĩa vụ các bên.
+    verified: true
+
+  # --- Giá và thanh toán ----------------------------------------------------------
+  - id: CH-04
+    clause_type: gia_thanh_toan
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có điều khoản giá (hoặc phương pháp xác định giá) và thanh toán không?"
+    legal_basis: ["BLDS2015#D398.2.c", "BLDS2015#D433.2", "LTM2005#D52", "LTM2005#D86"]
+    fix: "Bổ sung điều khoản 'Giá và thanh toán': tổng giá trị (bằng số và bằng chữ), đồng tiền, đã/chưa gồm thuế GTGT, phương thức, thời hạn và hồ sơ thanh toán."
+    note: >-
+      Thiếu giá KHÔNG làm hợp đồng vô hiệu: luật có quy tắc xác định giá mặc định theo giá
+      thị trường (Điều 433.2 BLDS; Điều 52 LTM với hàng hóa, Điều 86 LTM với dịch vụ).
+      Rủi ro là tranh chấp về giá và giá mặc định có thể bất lợi cho X.
+    verified: true
+
+  - id: CH-05
+    clause_type: gia_thanh_toan
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: mo_ho
+    check_method: llm
+    severity: trung_binh
+    question: "Điều khoản giá/thanh toán còn thiếu một trong các nội dung: đồng tiền, đã/chưa gồm thuế GTGT, phương thức, thời hạn, hồ sơ thanh toán (hóa đơn, biên bản nghiệm thu)?"
+    legal_basis: ["BLDS2015#D398.2.c", "LTM2005#D55"]
+    fix: "Giá trị hợp đồng là … VNĐ (bằng chữ: …), đã bao gồm thuế GTGT …%. Bên A thanh toán bằng chuyển khoản trong vòng … ngày kể từ ngày nhận đủ hóa đơn GTGT hợp lệ và biên bản nghiệm thu."
+    note: >-
+      Thời hạn thanh toán mặc định của Điều 55 LTM chỉ áp dụng cho mua bán hàng hóa (thanh
+      toán khi giao hàng/chứng từ). Thuế và hồ sơ thanh toán là nội dung thương lượng.
+    verified: true
+
+  - id: CH-06
+    clause_type: gia_thanh_toan
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    condition: dan_su
+    risk_kind: trai_luat
+    check_method: rule
+    severity: trung_binh
+    question: "Lãi suất chậm thanh toán thỏa thuận vượt 20%/năm (phần vượt không có hiệu lực)?"
+    rule:
+      extract: lai_suat_cham_tra
+      unit: phan_tram_nam
+      op: ">"
+      value: 20
+    legal_basis: ["BLDS2015#D357.2", "BLDS2015#D468.1"]
+    fix: "Trường hợp chậm thanh toán, bên chậm trả chịu lãi trên số tiền chậm trả theo lãi suất …%/năm (không vượt quá 20%/năm theo khoản 1 Điều 468 BLDS), tương ứng với thời gian chậm trả."
+    note: >-
+      CHỈ áp dụng hợp đồng dân sự. Với hợp đồng thương mại, Điều 306 LTM cho áp lãi suất nợ
+      quá hạn trung bình trên thị trường "trừ trường hợp có thỏa thuận khác" — không tự gắn
+      trần 20%; mức lãi cao khi đó là vấn đề thương lượng/chính sách của X.
+    verified: true
+
+  - id: CH-07
+    clause_type: gia_thanh_toan
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Đối tác có quyền đơn phương điều chỉnh (tăng) giá trong thời gian thực hiện hợp đồng?"
+    legal_basis: ["BLDS2015#D421"]
+    fix: "Đơn giá cố định trong suốt thời hạn hợp đồng. Mọi điều chỉnh giá chỉ có hiệu lực khi được hai Bên thỏa thuận bằng văn bản, trừ trường hợp sửa đổi hợp đồng theo quy định của pháp luật (Điều 420, 421 BLDS)."
+    note: Hợp đồng chỉ được sửa đổi theo thỏa thuận hoặc theo luật (hoàn cảnh thay đổi cơ bản — Điều 420).
+    verified: true
+
+  # --- Giao nhận, nghiệm thu, chất lượng -----------------------------------------
+  - id: CH-08
+    clause_type: giao_nhan_tien_do
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có quy định thời hạn/tiến độ và địa điểm giao hàng hoặc thực hiện dịch vụ không?"
+    legal_basis: ["BLDS2015#D398.2.d", "LTM2005#D35", "LTM2005#D37", "LTM2005#D82"]
+    fix: "Bổ sung thời hạn/tiến độ (ngày cụ thể hoặc số ngày kể từ ngày …), địa điểm và phương thức giao hàng hoặc thực hiện dịch vụ."
+    note: >-
+      Thiếu thì áp quy tắc mặc định (địa điểm giao hàng Điều 35, "thời hạn hợp lý" Điều 37,
+      82 LTM) — không vô hiệu nhưng dễ tranh chấp. Điều 35, 37 cho hàng hóa; Điều 82 cho dịch vụ.
+    verified: true
+
+  - id: CH-09
+    clause_type: nghiem_thu
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có thủ tục kiểm tra, nghiệm thu (thành phần, tiêu chí, thời hạn, biên bản) không?"
+    legal_basis: ["LTM2005#D44"]
+    fix: "Bổ sung điều khoản nghiệm thu: thành phần, tiêu chí, thời hạn Bên A kiểm tra (… ngày làm việc), lập biên bản; hàng hóa/dịch vụ không đạt được Bên B khắc phục hoặc thay thế bằng chi phí của Bên B."
+    note: >-
+      Yêu cầu có thủ tục nghiệm thu là chính sách của X, luật không bắt buộc cho mọi hợp đồng.
+      Điều 44 LTM (kiểm tra hàng hóa trước khi giao, khi các bên thỏa thuận) cho thấy hệ quả:
+      bên bán không chịu trách nhiệm về khiếm khuyết bên mua đã biết hoặc phải biết khi kiểm
+      tra mà không thông báo trong thời hạn hợp lý (khoản 4).
+    verified: true
+
+  - id: CH-10
+    clause_type: nghiem_thu
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: noi_bo
+    check_method: llm
+    severity: trung_binh
+    question: "Có 'nghiệm thu mặc nhiên' (coi như X đã chấp nhận nếu không phản hồi) với thời hạn dưới 07 ngày làm việc, hoặc coi việc ký nhận hàng là nghiệm thu chất lượng?"
+    legal_basis: []
+    fix: "Việc ký nhận hàng chỉ xác nhận số lượng kiện hàng, không phải nghiệm thu chất lượng. Bên A có tối thiểu 07 ngày làm việc để kiểm tra và thông báo kết quả nghiệm thu."
+    note: Ngưỡng 07 ngày làm việc là chính sách giả định của X, không phải luật.
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "07 ngày làm việc đủ để kiểm tra; không thông báo kịp có thể mất quyền khiếu nại khiếm khuyết (Điều 44.4 LTM)."
+
+  - id: CH-11
+    clause_type: chat_luong_bao_hanh
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có điều khoản tiêu chuẩn chất lượng và bảo hành/chỉ tiêu dịch vụ (thời hạn, phạm vi, thời gian khắc phục) không?"
+    legal_basis: ["LTM2005#D49", "LTM2005#D39.1"]
+    fix: "Bổ sung tiêu chuẩn chất lượng áp dụng và điều khoản bảo hành: thời hạn …, phạm vi, thời gian phản hồi/khắc phục, chi phí bảo hành do Bên B chịu."
+    note: >-
+      Điều 49 LTM chỉ áp dụng khi hàng hóa có bảo hành theo thỏa thuận; không thỏa thuận thì
+      chất lượng xác định theo Điều 39.1. Yêu cầu có bảo hành/SLA là chính sách của X.
+    verified: true
+
+  # --- Phạt vi phạm, bồi thường ----------------------------------------------------
+  - id: CH-12
+    clause_type: phat_vi_pham
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có thỏa thuận phạt vi phạm không? (Không có thỏa thuận thì X không được đòi tiền phạt, chỉ đòi bồi thường thiệt hại.)"
+    legal_basis: ["LTM2005#D300", "LTM2005#D307.1", "BLDS2015#D418.1"]
+    fix: "Bổ sung: 'Bên vi phạm nghĩa vụ hợp đồng phải chịu phạt vi phạm …% giá trị phần nghĩa vụ hợp đồng bị vi phạm (không vượt mức trần áp dụng, vd 8% với hợp đồng thương mại theo Điều 301 LTM) và bồi thường thiệt hại phát sinh.'"
+    verified: true
+
+  - id: CH-13
+    clause_type: phat_vi_pham
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    condition: thuong_mai
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "Mức phạt (hoặc tổng mức phạt cho nhiều vi phạm) vượt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm?"
+    rule:
+      extract: muc_phat_tren_gia_tri_phan_nghia_vu_vi_pham
+      unit: phan_tram
+      op: ">"
+      value: 8
+    legal_basis: ["LTM2005#D301", "LTM2005#D266"]
+    fix: "Mức phạt vi phạm (kể cả tổng mức phạt đối với nhiều vi phạm) là …%, không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+    note: >-
+      CHỈ áp dụng hợp đồng thương mại (hợp đồng dân sự theo Điều 418 BLDS do các bên tự
+      thỏa thuận — case kiểm tra bước Plan). Ngoại lệ: dịch vụ giám định (Điều 266: tối đa
+      10 lần thù lao) và luật chuyên ngành có quy định khác. Phải quy đổi đúng mẫu số
+      (giá trị PHẦN nghĩa vụ bị vi phạm) trước khi so với 8%.
+    verified: true
+
+  - id: CH-14
+    clause_type: phat_vi_pham
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    condition: thuong_mai
+    risk_kind: kho_thuc_thi
+    check_method: llm
+    severity: trung_binh
+    question: "Căn cứ tính phạt là tổng giá trị hợp đồng (thay vì giá trị phần nghĩa vụ bị vi phạm), có thể khiến mức phạt vượt trần 8%?"
+    legal_basis: ["LTM2005#D301"]
+    fix: "Thay căn cứ tính phạt từ 'giá trị hợp đồng' thành 'giá trị phần nghĩa vụ hợp đồng bị vi phạm'."
+    note: Không tự động trái luật nếu số tiền phạt thực tế vẫn trong giới hạn 8% phần nghĩa vụ bị vi phạm.
+    verified: true
+
+  - id: CH-15
+    clause_type: phat_vi_pham
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    condition: dan_su
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Hợp đồng dân sự có thỏa thuận phạt vi phạm nhưng KHÔNG ghi rõ bên vi phạm 'vừa chịu phạt vừa bồi thường thiệt hại'? (Nếu không ghi, X chỉ được đòi tiền phạt.)"
+    legal_basis: ["BLDS2015#D418.3"]
+    fix: "Bổ sung: 'Bên vi phạm vừa phải chịu phạt vi phạm vừa phải bồi thường thiệt hại cho bên bị vi phạm.'"
+    note: Hợp đồng thương mại không cần — Điều 307.2 LTM cho áp dụng đồng thời phạt và bồi thường.
+    verified: true
+
+  - id: CH-16
+    clause_type: phat_vi_pham
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Chế tài (phạt, bồi thường) chỉ áp dụng cho X mà không áp dụng tương ứng cho đối tác?"
+    legal_basis: []
+    fix: "Chuyển các chế tài thành nghĩa vụ áp dụng cho 'Bên vi phạm' thay vì chỉ áp dụng cho Bên A."
+    note: Thông lệ cân bằng quyền lợi, không phải quy định luật — chính sách của X.
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Bảo đảm cân bằng quyền lợi: chế tài áp dụng cho bên vi phạm, không chỉ cho X."
+
+  - id: CH-17
+    clause_type: boi_thuong
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: mo_ho
+    check_method: llm
+    severity: thap
+    question: "Điều khoản bồi thường không xác định phạm vi thiệt hại được bồi thường?"
+    legal_basis: ["LTM2005#D302", "BLDS2015#D360", "BLDS2015#D419"]
+    fix: "Bổ sung phạm vi thiệt hại được bồi thường theo luật áp dụng: hợp đồng thương mại — tổn thất thực tế, trực tiếp và khoản lợi trực tiếp đáng lẽ được hưởng (Điều 302 LTM); hợp đồng dân sự — toàn bộ thiệt hại, lợi ích lẽ ra được hưởng và chi phí phát sinh (Điều 360, 419 BLDS)."
+    note: Phạm vi bồi thường của BLDS (có cả thiệt hại tinh thần — Điều 419.3) khác LTM; chọn theo loại hợp đồng.
+    verified: true
+
+  # --- Giới hạn trách nhiệm ---------------------------------------------------------
+  - id: CH-18
+    clause_type: gioi_han_trach_nhiem
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Đối tác được miễn/giới hạn trách nhiệm kể cả khi cố ý vi phạm, vi phạm bảo mật hoặc vi phạm quyền sở hữu trí tuệ?"
+    legal_basis: ["LTM2005#D294.1.a", "LTM2005#D294.2"]
+    fix: "Bổ sung: 'Giới hạn trách nhiệm không áp dụng đối với thiệt hại do lỗi cố ý, vi phạm nghĩa vụ bảo mật hoặc vi phạm quyền sở hữu trí tuệ của Bên B.'"
+    note: >-
+      Điều 294.1.a công nhận trường hợp miễn trách theo thỏa thuận, nên điều khoản loại trừ
+      có thể được áp dụng — cần kiểm soát. Điều này không có nghĩa mọi điều khoản giới hạn
+      đều có hiệu lực; bên vi phạm phải chứng minh trường hợp miễn trách (khoản 2).
+    verified: true
+
+  - id: CH-19
+    clause_type: gioi_han_trach_nhiem
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "X phải chịu trách nhiệm không giới hạn (bồi thường cả thiệt hại gián tiếp, lợi nhuận bị mất) trong khi trách nhiệm của đối tác bị giới hạn?"
+    legal_basis: []
+    fix: "Áp dụng giới hạn trách nhiệm tương hỗ cho cả hai Bên; loại trừ thiệt hại gián tiếp cho cả hai Bên."
+    note: Thông lệ cân bằng quyền lợi, không phải quy định luật — chính sách của X.
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Tránh để X chịu trách nhiệm không giới hạn trong khi trách nhiệm của đối tác bị giới hạn."
+
+  # --- Bất khả kháng ------------------------------------------------------------------
+  - id: CH-20
+    clause_type: bat_kha_khang
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có điều khoản bất khả kháng không?"
+    legal_basis: ["BLDS2015#D156.1", "BLDS2015#D351.2", "LTM2005#D294.1.b", "LTM2005#D295", "LTM2005#D296"]
+    fix: "Bổ sung điều khoản bất khả kháng: định nghĩa theo Điều 156 BLDS; bên gặp bất khả kháng phải thông báo ngay bằng văn bản kèm bằng chứng (Điều 295 LTM); cách xử lý gia hạn/chấm dứt khi sự kiện kéo dài (với hợp đồng thương mại xem giới hạn tại Điều 296 LTM)."
+    note: Thiếu điều khoản thì luật vẫn áp dụng miễn trách do bất khả kháng (Điều 351.2 BLDS, 294.1.b LTM).
+    verified: true
+
+  - id: CH-21
+    clause_type: bat_kha_khang
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Định nghĩa bất khả kháng bị mở rộng (khó khăn tài chính, biến động giá, thiếu nhân sự, mọi sự cố của nhà thầu phụ) hoặc thiếu nghĩa vụ thông báo?"
+    legal_basis: ["BLDS2015#D156.1", "LTM2005#D295.1"]
+    fix: "Sự kiện chỉ là bất khả kháng khi xảy ra khách quan, không thể lường trước và không thể khắc phục dù đã áp dụng mọi biện pháp cần thiết (Điều 156 BLDS) — không tự động bao gồm khó khăn tài chính, biến động giá, thiếu nhân sự; sự cố của nhà cung cấp/nhà thầu phụ chỉ được viện dẫn khi chính sự cố đó thỏa các điều kiện này. Bên viện dẫn phải thông báo ngay bằng văn bản kèm bằng chứng."
+    note: Không loại trừ tuyệt đối sự kiện của nhà thầu phụ — đánh giá theo các điều kiện của Điều 156.
+    verified: true
+
+  # --- Chấm dứt -------------------------------------------------------------------------
+  - id: CH-22
+    clause_type: cham_dut
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có quy định căn cứ chấm dứt, thời hạn báo trước và xử lý hậu quả khi chấm dứt không?"
+    legal_basis: ["BLDS2015#D428", "LTM2005#D310", "LTM2005#D312", "LTM2005#D314"]
+    fix: "Bổ sung: các trường hợp chấm dứt, thời hạn báo trước … ngày, thanh toán phần đã thực hiện, hoàn trả tạm ứng, bàn giao tài liệu và thanh lý hợp đồng."
+    note: >-
+      Phân biệt các chế tài: LTM có đình chỉ (Điều 310) và hủy bỏ (Điều 312, hậu quả Điều 314);
+      BLDS có đơn phương chấm dứt (Điều 428). Hậu quả pháp lý mỗi loại khác nhau.
+    verified: true
+
+  - id: CH-23
+    clause_type: cham_dut
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: bat_loi
+    check_method: llm
+    severity: cao
+    question: "Đối tác có quyền đơn phương chấm dứt không cần lý do hoặc không cần báo trước, trong khi X không có quyền tương ứng?"
+    legal_basis: ["BLDS2015#D428.1", "BLDS2015#D428.5"]
+    fix: "Quyền đơn phương chấm dứt theo thỏa thuận áp dụng như nhau cho cả hai Bên, chỉ khi bên kia vi phạm nghiêm trọng và không khắc phục trong … ngày kể từ ngày nhận thông báo bằng văn bản; không làm mất các trường hợp đơn phương chấm dứt theo quy định của pháp luật."
+    note: >-
+      Hợp pháp nếu các bên đã thỏa thuận (Điều 428.1) — rủi ro là BẤT LỢI cho X, không phải
+      trái luật. Chấm dứt không có căn cứ thì bên chấm dứt là bên vi phạm (khoản 5).
+    verified: true
+
+  # --- Bảo mật, dữ liệu cá nhân, sở hữu trí tuệ -------------------------------------
+  - id: CH-24
+    clause_type: bao_mat
+    contract_types: [dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng dịch vụ có điều khoản bảo mật thông tin của X không?"
+    legal_basis: ["BLDS2015#D517.5", "LTM2005#D78.4"]
+    fix: "Bổ sung điều khoản bảo mật: phạm vi thông tin mật, nghĩa vụ không tiết lộ/không sử dụng ngoài mục đích hợp đồng, thời hạn bảo mật sau khi chấm dứt, bồi thường khi vi phạm."
+    note: >-
+      Bên cung ứng dịch vụ chỉ phải giữ bí mật "nếu có thỏa thuận hoặc pháp luật có quy định"
+      (Điều 517.5 BLDS, Điều 78.4 LTM) — không có điều khoản thì X gần như không được bảo vệ.
+    verified: true
+
+  - id: CH-25
+    clause_type: du_lieu_ca_nhan
+    contract_types: [dich_vu]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Bên cung ứng được tiếp cận/xử lý dữ liệu cá nhân (của nhân viên, khách hàng X) nhưng hợp đồng không quy định mục đích, phạm vi xử lý, biện pháp bảo vệ, việc xóa/hoàn trả dữ liệu và thông báo khi có vi phạm?"
+    legal_basis:
+      - "LBVDLCN2025#D37.1.a"
+      - "LBVDLCN2025#D37.2.a"
+      - "LBVDLCN2025#D37.2.b"
+      - "LBVDLCN2025#D37.2.c"
+      - "LBVDLCN2025#D14.3"
+      - "LBVDLCN2025#D23.1"
+    fix: "Bổ sung điều khoản xử lý dữ liệu cá nhân (Bên A là bên kiểm soát, Bên B là bên xử lý): mục đích, loại dữ liệu, phạm vi và thời hạn xử lý; Bên B chỉ xử lý theo hợp đồng và áp dụng đủ biện pháp bảo vệ; xóa, hủy dữ liệu theo yêu cầu của Bên A khi kết thúc; Bên B thông báo ngay cho Bên A khi phát hiện vi phạm để Bên A kịp thông báo cơ quan chuyên trách."
+    note: >-
+      Bên xử lý chỉ được tiếp nhận dữ liệu sau khi có thỏa thuận, hợp đồng (Điều 37.2.a).
+      Thời hạn 72 giờ (Điều 23.1) là của bên kiểm soát khi báo cơ quan chuyên trách; bên xử lý
+      phải báo "kịp thời" cho bên kiểm soát — thời hạn cụ thể nên ghi trong hợp đồng, ngắn hơn
+      72 giờ. Văn bản hướng dẫn: Nghị định 356/2025/NĐ-CP (chưa có trong kho).
+    verified: true
+
+  - id: CH-26
+    clause_type: so_huu_tri_tue
+    contract_types: [dich_vu]
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: cao
+    question: "Hợp đồng không quy định việc chuyển giao cho X quyền sở hữu đối với kết quả công việc (tài liệu, thiết kế, phần mềm, báo cáo) do bên cung ứng tạo ra?"
+    legal_basis: ["LSHTT#D39.2", "LSHTT#D45.1", "LSHTT#D45.2"]
+    fix: "Bên B chuyển nhượng cho Bên A quyền sở hữu quyền tác giả (các quyền tại Điều 20 và khoản 3 Điều 19 Luật Sở hữu trí tuệ) đối với kết quả công việc tạo ra theo Hợp đồng này kể từ thời điểm …; Bên B bảo đảm đã có đủ quyền từ tác giả, người lao động của mình và tôn trọng quyền nhân thân của tác giả."
+    note: >-
+      Điều 39.2 chỉ cho bên giao kết hợp đồng VỚI TÁC GIẢ làm chủ sở hữu quyền tác giả. Khi
+      thuê doanh nghiệp, quyền thường thuộc doanh nghiệp đó (nhân viên là tác giả) nên cần điều
+      khoản chuyển nhượng (Điều 45.1). Quyền nhân thân (trừ quyền công bố) không chuyển nhượng
+      được (Điều 45.2). Sáng chế, kiểu dáng… thuộc sở hữu công nghiệp — cơ chế riêng.
+    verified: true
+
+  - id: CH-27
+    clause_type: so_huu_tri_tue
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: thieu
+    check_method: llm
+    severity: trung_binh
+    question: "Đối tác KHÔNG cam kết hàng hóa/dịch vụ không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm nếu X bị khiếu nại?"
+    legal_basis: ["LTM2005#D46"]
+    fix: "Bên B cam kết hàng hóa/dịch vụ không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên A bị khiếu nại, khởi kiện, trừ vi phạm phát sinh từ việc Bên B tuân thủ thiết kế, yêu cầu kỹ thuật do Bên A cung cấp."
+    note: >-
+      Điều 46 LTM chỉ áp dụng với HÀNG HÓA; với dịch vụ, cam kết này chỉ có khi thỏa thuận.
+      Nếu X cung cấp bản vẽ/thiết kế thì X chịu trách nhiệm với vi phạm phát sinh từ đó (khoản 2).
+    verified: true
+
+  # --- Chuyển nhượng ---------------------------------------------------------------------
+  - id: CH-28
+    clause_type: chuyen_nhuong
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Đối tác được chuyển giao nghĩa vụ, giao người khác thực hiện thay công việc, hoặc chuyển giao quyền yêu cầu mà không cần X đồng ý bằng văn bản?"
+    legal_basis: ["BLDS2015#D370.1", "BLDS2015#D283", "BLDS2015#D517.2", "BLDS2015#D365.1"]
+    fix: "Bên B không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc cho bên thứ ba thực hiện thay khi chưa có chấp thuận bằng văn bản của Bên A; Bên B vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+    note: >-
+      Theo luật: chuyển giao nghĩa vụ cần bên có quyền đồng ý (Điều 370.1); giao người thứ ba
+      thực hiện thay cần đồng ý (Điều 283; với dịch vụ Điều 517.2). Riêng chuyển giao quyền
+      yêu cầu KHÔNG cần đồng ý của bên có nghĩa vụ, trừ khi có thỏa thuận cấm (Điều 365.1).
+      Điều khoản cho phép tự do chuyển giao là từ bỏ sự bảo vệ của luật → bất lợi cho X.
+    verified: true
+
+  # --- Luật áp dụng, tranh chấp -----------------------------------------------------------
+  - id: CH-29
+    clause_type: luat_ap_dung_tranh_chap
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "Hợp đồng có điều khoản luật áp dụng và phương thức giải quyết tranh chấp không?"
+    legal_basis: ["BLDS2015#D398.2.g", "LTTTM2010#D2"]
+    fix: "Bổ sung: 'Hợp đồng được điều chỉnh bởi pháp luật Việt Nam. Tranh chấp được giải quyết bằng thương lượng; nếu không thành, được giải quyết tại …' (chọn một: Tòa án có thẩm quyền hoặc một trung tâm trọng tài cụ thể)."
+    note: >-
+      Không bắt buộc (Điều 398 là nội dung "có thể có"); không có thỏa thuận trọng tài hợp lệ
+      thì tranh chấp thuộc Tòa án. Trọng tài chỉ giải quyết tranh chấp thuộc Điều 2 Luật TTTM.
+    verified: true
+
+  - id: CH-30
+    clause_type: luat_ap_dung_tranh_chap
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: mo_ho
+    check_method: llm
+    severity: trung_binh
+    question: "Điều khoản trọng tài không chỉ rõ hình thức hoặc tổ chức trọng tài cụ thể, hoặc đồng thời chọn cả Trọng tài và Tòa án?"
+    legal_basis: ["LTTTM2010#D16", "LTTTM2010#D43.5"]
+    fix: "Chọn một phương thức duy nhất. Nếu chọn trọng tài: 'Tranh chấp được giải quyết tại Trung tâm Trọng tài … theo Quy tắc tố tụng trọng tài của Trung tâm này', lập bằng văn bản."
+    note: >-
+      Không xác định được tổ chức trọng tài KHÔNG làm thỏa thuận vô hiệu: các bên phải thỏa
+      thuận lại, nếu không được thì theo lựa chọn của nguyên đơn (Điều 43.5) — rủi ro là chậm
+      trễ và tranh chấp về thẩm quyền. Thỏa thuận trọng tài phải lập dưới dạng văn bản (Điều 16).
+    verified: true
+
+  # --- Hiệu lực, điều khoản cuối -----------------------------------------------------------
+  - id: CH-31
+    clause_type: hieu_luc_gia_han
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: thieu
+    check_method: missing
+    severity: thap
+    question: "Hợp đồng có quy định thời điểm có hiệu lực và thời hạn không?"
+    legal_basis: ["BLDS2015#D401.1"]
+    fix: "Bổ sung: 'Hợp đồng có hiệu lực từ ngày … và có thời hạn đến ngày …'."
+    note: >-
+      Không ghi thì hợp đồng có hiệu lực từ thời điểm giao kết (Điều 401.1); ngày hết hạn
+      không bắt buộc với mọi loại hợp đồng. Yêu cầu ghi rõ là chính sách của X.
+    verified: true
+
+  - id: CH-32
+    clause_type: hieu_luc_gia_han
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Có điều khoản tự động gia hạn mà X không có quyền từ chối, hoặc thời hạn thông báo không gia hạn quá dài?"
+    legal_basis: []
+    fix: "Hợp đồng chỉ được gia hạn khi hai Bên ký phụ lục gia hạn; hoặc Bên A có quyền thông báo không gia hạn trước … ngày."
+    note: Thông lệ/chính sách của X, không phải quy định luật.
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Tránh bị ràng buộc gia hạn ngoài ý muốn; X giữ quyền quyết định việc gia hạn."
+
+  - id: CH-33
+    clause_type: dieu_khoan_cuoi
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    risk_kind: mo_ho
+    check_method: llm
+    scope: whole_contract
+    severity: trung_binh
+    question: "Có mâu thuẫn giữa các điều khoản, hoặc giữa hợp đồng và phụ lục (số tiền, thời hạn, tỷ lệ), mà không quy định thứ tự ưu tiên?"
+    legal_basis: ["BLDS2015#D403", "BLDS2015#D404.4", "BLLD2019#D22.2"]
+    fix: "Sửa thống nhất các nội dung mâu thuẫn và bổ sung thứ tự ưu tiên áp dụng: Hợp đồng > Phụ lục > Tài liệu dẫn chiếu (hoặc theo thỏa thuận). Với hợp đồng lao động, phụ lục không được sửa đổi thời hạn hợp đồng."
+    note: >-
+      Phụ lục trái hợp đồng thì điều khoản đó không có hiệu lực, trừ khi có thỏa thuận khác
+      (Điều 403.2). Với HĐLĐ: phụ lục không được sửa thời hạn, hiểu khác thì theo HĐLĐ (Điều 22.2).
+      Cần so sánh chéo nhiều Điều → dùng bản tóm tắt các chunk, không chỉ một chunk.
+    verified: true
+
+  - id: CH-34
+    clause_type: dieu_khoan_cuoi
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: mo_ho
+    check_method: llm
+    severity: thap
+    question: "Hợp đồng không quy định hình thức sửa đổi, bổ sung, hoặc bản song ngữ không quy định ngôn ngữ ưu tiên?"
+    legal_basis: ["BLDS2015#D421.3"]
+    fix: "Bổ sung: 'Mọi sửa đổi, bổ sung được lập thành văn bản có chữ ký của đại diện hợp pháp hai Bên. Trường hợp có khác biệt giữa bản tiếng Việt và bản tiếng nước ngoài, bản tiếng Việt được ưu tiên áp dụng.'"
+    note: Hợp đồng sửa đổi phải tuân theo hình thức của hợp đồng ban đầu (Điều 421.3); ngôn ngữ ưu tiên là đề xuất soạn thảo.
+    verified: true
+
+  # ===========================================================================
+  # MB — RIÊNG hợp đồng mua bán hàng hóa (nhà cung cấp)
+  # ===========================================================================
+  - id: MB-01
+    clause_type: doi_tuong
+    contract_types: [mua_ban_hang_hoa]
+    risk_kind: mo_ho
+    check_method: llm
+    severity: trung_binh
+    question: "Hàng hóa thiếu một trong các thông tin: tên, chủng loại, quy cách/model, số lượng, xuất xứ, tiêu chuẩn chất lượng, đơn vị tính?"
+    legal_basis: ["BLDS2015#D398.2.a", "BLDS2015#D398.2.b", "LTM2005#D39.1"]
+    fix: "Lập Phụ lục danh mục hàng hóa: tên, model/quy cách, xuất xứ, đơn vị tính, số lượng, đơn giá, tiêu chuẩn chất lượng."
+    note: Không quy định cụ thể thì sự phù hợp của hàng hóa xác định theo tiêu chí mặc định của Điều 39.1 LTM.
+    verified: true
+
+  - id: MB-02
+    clause_type: giao_nhan_tien_do
+    contract_types: [mua_ban_hang_hoa]
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Thời điểm chuyển rủi ro và chuyển quyền sở hữu hàng hóa không rõ, hoặc rủi ro chuyển sang X trước khi X nhận hàng?"
+    legal_basis: ["LTM2005#D57", "LTM2005#D58", "LTM2005#D59", "LTM2005#D60", "LTM2005#D61", "LTM2005#D62"]
+    fix: "Rủi ro mất mát, hư hỏng và quyền sở hữu hàng hóa chuyển sang Bên A kể từ thời điểm hai Bên ký biên bản giao nhận tại địa điểm giao hàng."
+    note: >-
+      Chuyển rủi ro (Điều 57–61, tùy có địa điểm giao, giao cho người vận chuyển, hàng đang
+      trên đường…) và chuyển quyền sở hữu (Điều 62) là hai mốc khác nhau; đều cho phép thỏa
+      thuận khác.
+    verified: true
+
+  - id: MB-03
+    clause_type: giao_nhan_tien_do
+    contract_types: [mua_ban_hang_hoa]
+    risk_kind: mo_ho
+    check_method: llm
+    severity: thap
+    question: "Chưa rõ bên nào chịu chi phí vận chuyển, bốc dỡ, bảo hiểm hàng hóa (hoặc điều kiện Incoterms nếu có)?"
+    legal_basis: ["LTM2005#D35", "LTM2005#D36"]
+    fix: "Ghi rõ chi phí vận chuyển, bốc dỡ, bảo hiểm do Bên B chịu (hoặc dẫn chiếu điều kiện Incoterms … phiên bản …)."
+    verified: true
+
+  - id: MB-04
+    clause_type: nghiem_thu
+    contract_types: [mua_ban_hang_hoa]
+    condition: thuong_mai
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: rule
+    severity: trung_binh
+    question: "Thời hạn X được khiếu nại bị rút ngắn dưới mức luật áp dụng khi không có thỏa thuận?"
+    rule:
+      - extract: thoi_han_khieu_nai_so_luong_tu_ngay_giao_hang
+        unit: thang
+        op: "<"
+        value: 3
+      - extract: thoi_han_khieu_nai_chat_luong
+        unit: thang
+        op: "<"
+        value_by: hang_hoa_co_bao_hanh
+        values:
+          khong: 6  # tính từ ngày giao hàng
+          co: 3     # tính từ ngày hết thời hạn bảo hành
+    legal_basis: ["LTM2005#D318"]
+    fix: "Thời hạn khiếu nại về số lượng là 03 tháng và về chất lượng là 06 tháng kể từ ngày giao hàng; với hàng hóa có bảo hành, thời hạn khiếu nại về chất lượng là 03 tháng kể từ ngày hết thời hạn bảo hành."
+    note: >-
+      Các bên được thỏa thuận khác, nên đây là BẤT LỢI chứ không trái luật. Chú ý mốc tính:
+      hàng có bảo hành tính từ ngày hết bảo hành, không phải từ ngày giao hàng.
+    verified: true
+
+  - id: MB-05
+    clause_type: chat_luong_bao_hanh
+    contract_types: [mua_ban_hang_hoa]
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "Bên bán loại trừ trách nhiệm đối với hàng hóa khiếm khuyết/không phù hợp (ví dụ 'bán theo hiện trạng', 'không chịu trách nhiệm sau khi giao')?"
+    legal_basis: ["LTM2005#D39", "LTM2005#D40"]
+    fix: "Bên B chịu trách nhiệm về khiếm khuyết của hàng hóa có trước thời điểm chuyển rủi ro (kể cả khi phát hiện sau đó) và khiếm khuyết phát sinh trong thời hạn bảo hành, trừ khiếm khuyết Bên A đã biết hoặc phải biết khi giao kết hợp đồng."
+    note: >-
+      Điều 40 mở đầu "trừ trường hợp các bên có thỏa thuận khác" → điều khoản loại trừ có thể
+      có hiệu lực, nên là rủi ro bất lợi. Mặc định: bên bán chịu khiếm khuyết có trước khi
+      chuyển rủi ro; không chịu khiếm khuyết bên mua đã biết khi giao kết (Điều 40.1–40.3).
+    verified: true
+
+  - id: MB-06
+    clause_type: giao_nhan_tien_do
+    contract_types: [mua_ban_hang_hoa]
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: thap
+    question: "Hợp đồng hạn chế quyền của X từ chối hàng giao trước hạn hoặc không phù hợp, hoặc không quy định nghĩa vụ giao bù/khắc phục khi giao thiếu?"
+    legal_basis: ["LTM2005#D38", "LTM2005#D39.2", "LTM2005#D41"]
+    fix: "Bên A có quyền từ chối nhận hàng giao trước thời hạn hoặc không phù hợp với hợp đồng; trường hợp giao thiếu, Bên B phải giao bù hoặc khắc phục trong thời hạn … và chịu chi phí phát sinh cho Bên A."
+    note: >-
+      Không phải mọi trường hợp giao thiếu đều được từ chối toàn bộ: bên bán còn quyền giao bù,
+      khắc phục trong thời hạn còn lại (Điều 41).
+    verified: true
+
+  # ===========================================================================
+  # DV — RIÊNG hợp đồng dịch vụ
+  # ===========================================================================
+  - id: DV-01
+    clause_type: doi_tuong
+    contract_types: [dich_vu]
+    risk_kind: mo_ho
+    check_method: llm
+    severity: trung_binh
+    question: "Phạm vi dịch vụ, kết quả bàn giao và tiêu chí chấp nhận không cụ thể, không đo lường được?"
+    legal_basis: ["BLDS2015#D513", "LTM2005#D78.1"]
+    fix: "Lập Phụ lục phạm vi công việc: danh mục hạng mục, kết quả bàn giao, tiêu chí chấp nhận, thời hạn của từng hạng mục."
+    verified: true
+
+  - id: DV-02
+    clause_type: doi_tuong
+    contract_types: [dich_vu]
+    condition: thuong_mai
+    x_role: ben_mua
+    risk_kind: bat_loi
+    check_method: llm
+    severity: trung_binh
+    question: "X cần một kết quả cụ thể nhưng bên cung ứng chỉ cam kết 'nỗ lực và khả năng cao nhất' thay vì cam kết 'theo kết quả công việc'?"
+    legal_basis: ["LTM2005#D79", "LTM2005#D80"]
+    fix: "Bên B có nghĩa vụ thực hiện dịch vụ đạt kết quả theo đúng các tiêu chí tại Phụ lục …"
+    note: Nghĩa vụ nỗ lực (Điều 80) có thể đúng bản chất của nhiều dịch vụ — chỉ là rủi ro khi X cần kết quả cụ thể.
+    verified: true
+
+  - id: DV-03
+    clause_type: chat_luong_bao_hanh
+    contract_types: [dich_vu]
+    x_role: ben_mua
+    risk_kind: thieu
+    check_method: llm
+    severity: trung_binh
+    question: "Hợp đồng dịch vụ vận hành liên tục (CNTT, vệ sinh, bảo vệ, bảo trì…) thiếu chỉ tiêu chất lượng đo được (SLA: thời gian phản hồi, thời gian khắc phục, tỷ lệ sẵn sàng) và chế tài khi không đạt?"
+    legal_basis: []
+    fix: "Bổ sung Phụ lục SLA: thời gian phản hồi …, thời gian khắc phục …, tỷ lệ sẵn sàng …%, và mức giảm trừ phí dịch vụ khi không đạt."
+    note: >-
+      Thông lệ/chính sách của X, không phải quy định luật. Không áp cho dịch vụ thực hiện
+      một lần (vd tư vấn, thiết kế) — khi đó dùng tiêu chí chấp nhận ở DV-01.
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "SLA cần cho dịch vụ vận hành liên tục để đo chất lượng và giảm trừ phí; không áp cho dịch vụ thực hiện một lần."
+
+  - id: DV-04
+    clause_type: giao_nhan_tien_do
+    contract_types: [dich_vu]
+    risk_kind: mo_ho
+    check_method: llm
+    severity: trung_binh
+    question: "Không có tiến độ hoặc mốc thời gian hoàn thành từng hạng mục dịch vụ?"
+    legal_basis: ["LTM2005#D82"]
+    fix: "Bổ sung bảng tiến độ với mốc hoàn thành và bàn giao của từng hạng mục."
+    note: Không thỏa thuận thì bên cung ứng hoàn thành trong "thời hạn hợp lý" (Điều 82.2) — dễ tranh chấp.
+    verified: true
+
+  - id: DV-05
+    clause_type: quyen_nghia_vu
+    contract_types: [dich_vu]
+    condition: dan_su
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Hợp đồng dịch vụ/cộng tác viên với cá nhân có nội dung về việc làm có trả công, tiền lương và sự quản lý, điều hành, giám sát của X (giờ giấc, nội quy, chấm công)? Nếu có, sẽ được coi là hợp đồng lao động."
+    legal_basis: ["BLLD2019#D13.1", "LBHXH2024#D2.1.a"]
+    fix: "Nếu bản chất là quan hệ lao động thì giao kết HĐLĐ và rà soát theo checklist lao động. Chỉ giữ hình thức hợp đồng dịch vụ khi thực tế không có sự quản lý, điều hành, giám sát — sửa câu chữ không làm thay đổi bản chất quan hệ."
+    note: >-
+      Case "bẫy" cho bước Plan: tên là hợp đồng dịch vụ nhưng phải rà soát theo luật lao động.
+      Quan hệ lao động xác định theo nội dung thực tế (Điều 13.1); trường hợp này cũng thuộc
+      diện tham gia BHXH bắt buộc (Điều 2.1.a Luật BHXH 2024).
+    verified: true
+
+  - id: DV-06
+    clause_type: quyen_nghia_vu
+    contract_types: [dich_vu]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Bên cung ứng thực chất cung cấp người lao động làm việc dưới sự điều hành của X (cho thuê lại lao động) nhưng hợp đồng không thể hiện Giấy phép hoạt động cho thuê lại lao động và các nội dung chủ yếu của hợp đồng cho thuê lại?"
+    legal_basis: ["BLLD2019#D52", "BLLD2019#D54.1", "BLLD2019#D55"]
+    fix: "Yêu cầu Bên B cung cấp Giấy phép hoạt động cho thuê lại lao động còn hiệu lực và ký hợp đồng cho thuê lại lao động bằng văn bản đủ nội dung theo Điều 55 BLLĐ; hoặc cấu trúc lại thành dịch vụ thuê ngoài theo kết quả nếu đúng bản chất."
+    note: >-
+      Hợp đồng không ghi giấy phép KHÔNG đồng nghĩa đối tác không có giấy phép — đây là việc
+      cần xác minh. Cho thuê lại lao động là ngành nghề kinh doanh có điều kiện (Điều 52.2).
+    verified: true
+
+  - id: DV-07
+    clause_type: quyen_nghia_vu
+    contract_types: [dich_vu]
+    x_role: ben_mua
+    risk_kind: thieu
+    check_method: llm
+    severity: trung_binh
+    question: "Nhân sự của bên cung ứng làm việc tại cơ sở của X nhưng hợp đồng không quy định bên cung ứng chịu trách nhiệm về lương, BHXH, an toàn lao động và kỷ luật của nhân sự đó?"
+    legal_basis: []
+    fix: "Bổ sung: 'Bên B là người sử dụng lao động đối với nhân sự thực hiện dịch vụ, chịu trách nhiệm trả lương, đóng BHXH và quản lý kỷ luật đối với nhân sự này; hai Bên phối hợp bảo đảm an toàn, vệ sinh lao động tại địa điểm làm việc của Bên A.'"
+    note: >-
+      Thông lệ/chính sách của X. Không chuyển hết trách nhiệm an toàn lao
+      động tại cơ sở của X sang nhà cung ứng chỉ bằng hợp đồng.
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Tách rõ trách nhiệm lương, BHXH, kỷ luật của nhân sự nhà thầu; vẫn phối hợp an toàn lao động tại cơ sở X."
+
+  # ===========================================================================
+  # LD — HỢP ĐỒNG LAO ĐỘNG (X là người sử dụng lao động)
+  # ===========================================================================
+
+  # --- Nội dung chủ yếu bắt buộc theo khoản 1 Điều 21 BLLĐ 2019 ------------------
+  - id: LD-01
+    clause_type: chu_the
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "HĐLĐ có đủ thông tin: tên, địa chỉ NSDLĐ, họ tên, chức danh người giao kết; họ tên, ngày sinh, giới tính, nơi cư trú, số giấy tờ tùy thân của NLĐ không?"
+    legal_basis: ["BLLD2019#D21.1.a", "BLLD2019#D21.1.b"]
+    fix: "Bổ sung đầy đủ thông tin hai bên theo điểm a, b khoản 1 Điều 21 BLLĐ 2019."
+    verified: true
+
+  - id: LD-02
+    clause_type: ld_cong_viec_dia_diem
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "HĐLĐ có quy định công việc và địa điểm làm việc không?"
+    legal_basis: ["BLLD2019#D21.1.c"]
+    fix: "Bổ sung công việc phải làm, chức danh và địa điểm làm việc."
+    verified: true
+
+  - id: LD-03
+    clause_type: ld_loai_thoi_han
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: cao
+    question: "HĐLĐ có quy định loại hợp đồng và thời hạn không?"
+    legal_basis: ["BLLD2019#D20.1", "BLLD2019#D21.1.d"]
+    fix: "Ghi rõ loại HĐLĐ (không xác định thời hạn/xác định thời hạn), thời hạn và ngày bắt đầu làm việc."
+    note: Loại hợp đồng theo Điều 20.1, thời hạn là nội dung chủ yếu theo Điều 21.1.d.
+    verified: true
+
+  - id: LD-04
+    clause_type: ld_tien_luong
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: cao
+    question: "HĐLĐ có quy định mức lương, hình thức, thời hạn trả lương, phụ cấp và các khoản bổ sung khác không?"
+    legal_basis: ["BLLD2019#D21.1.đ"]
+    fix: "Bổ sung mức lương theo công việc/chức danh, phụ cấp, các khoản bổ sung khác, hình thức trả lương (tiền mặt/chuyển khoản), kỳ hạn và ngày trả lương."
+    verified: true
+
+  - id: LD-05
+    clause_type: ld_nang_luong
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: thap
+    question: "HĐLĐ có quy định chế độ nâng bậc, nâng lương không?"
+    legal_basis: ["BLLD2019#D21.1.e"]
+    fix: "Bổ sung chế độ nâng bậc, nâng lương (điều kiện, thời gian xét) hoặc dẫn chiếu quy chế lương của công ty."
+    verified: true
+
+  - id: LD-06
+    clause_type: ld_thoi_gio_lam_viec
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "HĐLĐ có quy định thời giờ làm việc, thời giờ nghỉ ngơi không?"
+    legal_basis: ["BLLD2019#D21.1.g"]
+    fix: "Bổ sung thời giờ làm việc, thời giờ nghỉ ngơi hoặc dẫn chiếu nội quy lao động."
+    verified: true
+
+  - id: LD-07
+    clause_type: ld_bao_ho_lao_dong
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: thap
+    question: "HĐLĐ có quy định trang bị bảo hộ lao động không?"
+    legal_basis: ["BLLD2019#D21.1.h"]
+    fix: "Bổ sung trang bị bảo hộ lao động (nếu có) hoặc dẫn chiếu quy định an toàn, vệ sinh lao động của công ty."
+    verified: true
+
+  - id: LD-08
+    clause_type: ld_bao_hiem
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: trung_binh
+    question: "HĐLĐ có quy định về BHXH, BHYT, BHTN không?"
+    legal_basis: ["BLLD2019#D21.1.i"]
+    fix: "Bổ sung: hai bên tham gia BHXH, BHYT, BHTN bắt buộc theo quy định; nêu tỷ lệ đóng của mỗi bên."
+    verified: true
+
+  - id: LD-09
+    clause_type: ld_dao_tao
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: missing
+    severity: thap
+    question: "HĐLĐ có quy định về đào tạo, bồi dưỡng, nâng cao trình độ kỹ năng nghề không?"
+    legal_basis: ["BLLD2019#D21.1.k"]
+    fix: "Bổ sung quyền, nghĩa vụ đào tạo, bồi dưỡng, nâng cao trình độ kỹ năng nghề."
+    verified: true
+
+  # --- Loại và thời hạn HĐLĐ ---------------------------------------------------
+  - id: LD-10
+    clause_type: ld_loai_thoi_han
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "HĐLĐ xác định thời hạn có thời hạn vượt 36 tháng?"
+    rule:
+      extract: thoi_han_hdld_xac_dinh_thoi_han
+      unit: thang
+      op: ">"
+      value: 36
+    legal_basis: ["BLLD2019#D20.1.b"]
+    fix: "Thời hạn HĐLĐ xác định thời hạn không quá 36 tháng; nếu cần dài hơn, ký HĐLĐ không xác định thời hạn."
+    verified: true
+
+  - id: LD-11
+    clause_type: ld_loai_thoi_han
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Đây là lần thứ 3 ký HĐLĐ xác định thời hạn liên tiếp với cùng NLĐ, không thuộc trường hợp ngoại lệ?"
+    legal_basis: ["BLLD2019#D20.2"]
+    fix: "Ký HĐLĐ không xác định thời hạn (trừ các trường hợp ngoại lệ luật định)."
+    note: >-
+      Chỉ được ký thêm 01 lần HĐLĐ xác định thời hạn (Điều 20.2.c), trừ: người được thuê làm
+      giám đốc doanh nghiệp có vốn nhà nước, người cao tuổi (Điều 149.1), người nước ngoài
+      (Điều 151.2), cán bộ công đoàn (Điều 177.4). Ngoài ra, hết hạn mà quá 30 ngày không ký
+      hợp đồng mới thì HĐLĐ đã giao kết trở thành không xác định thời hạn (Điều 20.2.b).
+      Cần lịch sử hợp đồng của NLĐ — kết hợp tính năng quản lý phiên bản/hồ sơ.
+    verified: true
+
+  # --- Thử việc --------------------------------------------------------------------
+  - id: LD-12
+    clause_type: ld_thu_viec
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "Thời gian thử việc vượt mức tối đa theo vị trí?"
+    rule:
+      - extract: thoi_gian_thu_viec
+        unit: ngay
+        op: ">"
+        value_by: nhom_vi_tri
+        values:
+          quan_ly_doanh_nghiep: 180
+          cao_dang_tro_len: 60
+          trung_cap_cnkt_nghiep_vu: 30
+      - extract: thoi_gian_thu_viec
+        unit: ngay_lam_viec
+        op: ">"
+        value_by: nhom_vi_tri
+        values:
+          cong_viec_khac: 6
+    legal_basis: ["BLLD2019#D25", "LDN2020#D4.24"]
+    fix: "Thời gian thử việc là … ngày, không vượt mức tối đa theo Điều 25 BLLĐ 2019 cho vị trí này."
+    note: >-
+      180/60/30 là ngày theo lịch; nhóm "công việc khác" là 06 NGÀY LÀM VIỆC. "Người quản lý
+      doanh nghiệp" theo Điều 4.24 Luật Doanh nghiệp (thành viên HĐTV/HĐQT, Giám đốc/Tổng giám
+      đốc, chức danh quản lý theo Điều lệ…) — không phải mọi trưởng nhóm.
+    verified: true
+
+  - id: LD-13
+    clause_type: ld_thu_viec
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Có thử việc nhiều lần cho cùng một công việc?"
+    legal_basis: ["BLLD2019#D25"]
+    fix: "Chỉ thử việc 01 lần đối với một công việc."
+    verified: true
+
+  - id: LD-14
+    clause_type: ld_thu_viec
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "Lương thử việc thấp hơn 85% mức lương của công việc đó?"
+    rule:
+      extract: luong_thu_viec_tren_luong_cong_viec
+      unit: phan_tram
+      op: "<"
+      value: 85
+    legal_basis: ["BLLD2019#D26"]
+    fix: "Tiền lương thử việc là … đồng, bằng …% (không thấp hơn 85%) mức lương của công việc đó."
+    verified: true
+
+  - id: LD-15
+    clause_type: ld_thu_viec
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Có áp dụng thử việc cho HĐLĐ có thời hạn dưới 01 tháng?"
+    legal_basis: ["BLLD2019#D24.3"]
+    fix: "Bỏ điều khoản thử việc đối với HĐLĐ có thời hạn dưới 01 tháng."
+    verified: true
+
+  # --- Tiền lương --------------------------------------------------------------------
+  - id: LD-16
+    clause_type: ld_tien_luong
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "Mức lương theo công việc/chức danh thấp hơn mức lương tối thiểu vùng áp dụng cho nơi hoạt động của X?"
+    rule:
+      - extract: muc_luong_theo_thang
+        unit: vnd_thang
+        op: "<"
+        value_by: vung_luong_toi_thieu
+        values:
+          vung_I: 5310000
+          vung_II: 4730000
+          vung_III: 4140000
+          vung_IV: 3700000
+      - extract: muc_luong_theo_gio
+        unit: vnd_gio
+        op: "<"
+        value_by: vung_luong_toi_thieu
+        values:
+          vung_I: 25500
+          vung_II: 22700
+          vung_III: 20000
+          vung_IV: 17800
+    legal_basis: ["BLLD2019#D90.2", "ND_LTTV#D3.1", "ND_LTTV#D3.3", "ND_LTTV#D4"]
+    fix: "Điều chỉnh mức lương không thấp hơn mức lương tối thiểu vùng áp dụng tại địa bàn hoạt động của Bên A."
+    note: >-
+      Mức theo khoản 1 Điều 3 NĐ 293/2025/NĐ-CP (hiệu lực 01/01/2026). Vùng xác định theo nơi
+      hoạt động của NSDLĐ/chi nhánh; trong khu công nghiệp nằm trên nhiều vùng thì áp mức cao
+      nhất (Điều 3.3). Lương tuần/ngày/sản phẩm/khoán phải quy đổi theo Điều 4.3 trước khi so.
+      Danh mục địa bàn ở Phụ lục của Nghị định — chưa có bảng tra tự động.
+    verified: true
+
+  - id: LD-17
+    clause_type: ld_tien_luong
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "NLĐ hưởng lương tháng bị quy định kỳ trả lương thưa hơn 01 tháng/lần?"
+    rule:
+      extract: ky_tra_luong_thang
+      unit: thang
+      op: ">"
+      value: 1
+    legal_basis: ["BLLD2019#D97.2"]
+    fix: "Tiền lương được trả 01 tháng/lần (hoặc nửa tháng/lần) vào ngày … hằng tháng."
+    note: Kỳ trả lương trong hợp đồng khác với việc chậm trả do bất khả kháng (tối đa 30 ngày — Điều 97.4).
+    verified: true
+
+  # --- Hành vi bị cấm, kỷ luật, bồi thường ------------------------------------------
+  - id: LD-18
+    clause_type: quyen_nghia_vu
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "HĐLĐ yêu cầu NLĐ đặt cọc, ký quỹ, nộp tài sản bảo đảm, hoặc giao giữ bản chính giấy tờ tùy thân/văn bằng/chứng chỉ?"
+    legal_basis: ["BLLD2019#D17.1", "BLLD2019#D17.2"]
+    fix: "Xóa nội dung yêu cầu đặt cọc/ký quỹ/giữ bản chính giấy tờ. Việc lưu bản sao giấy tờ chỉ trong phạm vi cần thiết, có mục đích rõ ràng và tuân thủ quy định bảo vệ dữ liệu cá nhân."
+    verified: true
+
+  - id: LD-19
+    clause_type: ld_ky_luat
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Có quy định phạt tiền, cắt lương thay cho xử lý kỷ luật lao động?"
+    legal_basis: ["BLLD2019#D127.2", "BLLD2019#D124"]
+    fix: "Bỏ nội dung phạt tiền, cắt lương thay cho xử lý kỷ luật; xử lý vi phạm theo các hình thức tại Điều 124 BLLĐ 2019 và nội quy lao động. Khấu trừ lương để bồi thường thiệt hại (nếu có) chỉ theo Điều 102 và 129."
+    note: Không xóa nhầm các khoản khấu trừ hợp pháp (bồi thường thiệt hại tài sản theo Điều 102, 129).
+    verified: true
+
+  - id: LD-20
+    clause_type: ld_ky_luat
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "Mức khấu trừ lương hằng tháng để bồi thường vượt 30% tiền lương thực trả (sau khi trích nộp BHXH, BHYT, BHTN, thuế TNCN)?"
+    rule:
+      extract: muc_khau_tru_tren_luong_thuc_tra
+      unit: phan_tram
+      op: ">"
+      value: 30
+    legal_basis: ["BLLD2019#D102.1", "BLLD2019#D102.3"]
+    fix: "Chỉ khấu trừ tiền lương để bồi thường thiệt hại do làm hư hỏng dụng cụ, thiết bị, tài sản theo Điều 129; mức khấu trừ hằng tháng không quá 30% tiền lương thực trả sau khi trích nộp BHXH, BHYT, BHTN, thuế TNCN."
+    note: Ngưỡng 30% không cho phép khấu trừ tùy ý — chỉ được khấu trừ vì lý do tại Điều 102.1.
+    verified: true
+
+  - id: LD-21
+    clause_type: ld_ky_luat
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: trung_binh
+    question: "NLĐ bị buộc bồi thường toàn bộ thiệt hại kể cả khi gây thiệt hại không nghiêm trọng do sơ suất (giá trị không quá 10 tháng lương tối thiểu vùng)?"
+    legal_basis: ["BLLD2019#D129.1"]
+    fix: "Mức bồi thường xác định theo Điều 129 BLLĐ 2019: thiệt hại không nghiêm trọng do sơ suất với giá trị không quá 10 tháng lương tối thiểu vùng thì bồi thường nhiều nhất 03 tháng tiền lương, khấu trừ hằng tháng theo Điều 102.3."
+    note: Giới hạn 03 tháng lương chỉ áp dụng khi đủ cả hai điều kiện (do sơ suất VÀ giá trị không quá 10 tháng lương tối thiểu vùng).
+    verified: true
+
+  # --- Thời giờ làm việc, nghỉ ngơi ---------------------------------------------------
+  - id: LD-22
+    clause_type: ld_thoi_gio_lam_viec
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "Thời giờ làm việc bình thường vượt giới hạn theo ngày hoặc theo tuần?"
+    rule:
+      - extract: gio_lam_viec_binh_thuong_moi_ngay
+        unit: gio
+        op: ">"
+        value_by: che_do_gio_lam_viec
+        values:
+          theo_ngay: 8
+          theo_tuan: 10
+      - extract: gio_lam_viec_binh_thuong_moi_tuan
+        unit: gio
+        op: ">"
+        value: 48
+    legal_basis: ["BLLD2019#D105.1", "BLLD2019#D105.2"]
+    fix: "Thời giờ làm việc bình thường không quá 08 giờ/ngày và 48 giờ/tuần (nếu quy định theo tuần: không quá 10 giờ/ngày và 48 giờ/tuần)."
+    note: Phải xác định NSDLĐ quy định giờ làm theo ngày hay theo tuần trước khi so ngưỡng — tránh báo sai.
+    verified: true
+
+  - id: LD-23
+    clause_type: ld_thoi_gio_lam_viec
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Làm thêm giờ không cần NLĐ đồng ý (ngoài các trường hợp đặc biệt của Điều 108), hoặc vượt giới hạn: 50% giờ làm việc bình thường trong ngày (12 giờ/ngày nếu tính theo tuần), 40 giờ/tháng, 200 giờ/năm (300 giờ/năm với ngành, trường hợp tại khoản 3 Điều 107)?"
+    legal_basis: ["BLLD2019#D107.2", "BLLD2019#D107.3", "BLLD2019#D108"]
+    fix: "Làm thêm giờ chỉ khi có sự đồng ý của NLĐ, trong giới hạn của Điều 107 BLLĐ 2019 (trừ trường hợp Điều 108), và được trả lương làm thêm giờ theo Điều 98."
+    note: Mức 300 giờ/năm chỉ cho ngành, trường hợp tại Điều 107.3 và phải thông báo cơ quan lao động cấp tỉnh (Điều 107.4).
+    verified: true
+
+  - id: LD-24
+    clause_type: ld_thoi_gio_lam_viec
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: cao
+    question: "Số ngày nghỉ hằng năm hưởng nguyên lương (cho NLĐ làm đủ 12 tháng) ít hơn mức luật định theo điều kiện làm việc?"
+    rule:
+      extract: so_ngay_nghi_hang_nam_khi_du_12_thang
+      unit: ngay_lam_viec
+      op: "<"
+      value_by: dieu_kien_lam_viec
+      values:
+        binh_thuong: 12
+        chua_thanh_nien_khuyet_tat_nang_nhoc_doc_hai: 14
+        dac_biet_nang_nhoc_doc_hai: 16
+    legal_basis: ["BLLD2019#D113.1", "BLLD2019#D113.2", "BLLD2019#D114"]
+    fix: "NLĐ được nghỉ hằng năm hưởng nguyên lương … ngày làm việc (không ít hơn mức tại Điều 113.1 tương ứng điều kiện làm việc), cộng thêm 01 ngày cho mỗi đủ 05 năm làm việc (Điều 114)."
+    note: >-
+      So với mức cho NLĐ làm ĐỦ 12 tháng; người làm chưa đủ 12 tháng được tính theo tỷ lệ
+      (Điều 113.2) — không so số ngày đã chia tỷ lệ với 12. Cộng thêm ngày theo thâm niên (Điều 114).
+    verified: true
+
+  # --- Bảo hiểm -------------------------------------------------------------------------
+  - id: LD-25
+    clause_type: ld_bao_hiem
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Có thỏa thuận không tham gia BHXH bắt buộc, hoặc trả khoản tiền BHXH vào lương thay cho việc đóng, đối với NLĐ thuộc diện tham gia bắt buộc?"
+    legal_basis: ["LBHXH2024#D2.1.a", "LBHXH2024#D2.2", "BLLD2019#D168.1", "BLLD2019#D168.3"]
+    fix: "Hai bên tham gia BHXH, BHYT, BHTN bắt buộc theo quy định; bỏ thỏa thuận trả tiền bảo hiểm vào lương đối với NLĐ thuộc diện tham gia bắt buộc."
+    note: >-
+      Diện bắt buộc: công dân Việt Nam có HĐLĐ từ đủ 01 tháng (Điều 2.1.a); người nước ngoài có
+      HĐLĐ xác định thời hạn từ đủ 12 tháng, trừ các trường hợp tại Điều 2.2. Chỉ NLĐ KHÔNG thuộc
+      diện bắt buộc mới được trả khoản tương đương vào lương (Điều 168.3 BLLĐ). BHYT, BHTN theo
+      luật riêng (chưa có trong kho).
+    verified: true
+
+  # --- Chấm dứt HĐLĐ -----------------------------------------------------------------
+  - id: LD-26
+    clause_type: cham_dut
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Quyền đơn phương chấm dứt của NSDLĐ rộng hơn các căn cứ luật định, cho phép chấm dứt trong trường hợp bị cấm, hoặc thời hạn báo trước ngắn hơn luật?"
+    legal_basis: ["BLLD2019#D36", "BLLD2019#D37", "ND145_2020#D7"]
+    fix: "NSDLĐ chỉ đơn phương chấm dứt HĐLĐ trong các trường hợp và với thời hạn báo trước theo Điều 36 BLLĐ 2019 (ngành, nghề đặc thù theo Điều 7 Nghị định 145/2020/NĐ-CP), và không thực hiện trong các trường hợp tại Điều 37."
+    note: >-
+      Báo trước: 45 ngày (không xác định thời hạn), 30 ngày (12–36 tháng), 03 ngày làm việc
+      (dưới 12 tháng); không cần báo trước với căn cứ tại Điều 36.1.d, e. Ngành đặc thù (gồm
+      người quản lý doanh nghiệp): ít nhất 120 ngày hoặc 1/4 thời hạn hợp đồng (NĐ 145 Điều 7).
+      Cấm đơn phương chấm dứt khi NLĐ đang điều trị ốm đau, nghỉ phép, mang thai, nuôi con dưới
+      12 tháng… (Điều 37).
+    verified: true
+
+  - id: LD-27
+    clause_type: cham_dut
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: cao
+    question: "Hạn chế quyền đơn phương chấm dứt của NLĐ (báo trước dài hơn luật, phạt tiền khi nghỉ việc, giữ lương/giấy tờ)?"
+    legal_basis: ["BLLD2019#D35", "BLLD2019#D40", "ND145_2020#D7"]
+    fix: "Bỏ các hạn chế; quyền đơn phương chấm dứt của NLĐ thực hiện theo Điều 35 BLLĐ 2019. Trường hợp NLĐ đơn phương chấm dứt trái luật, chỉ áp dụng các nghĩa vụ tại Điều 40."
+    note: >-
+      Có lợi trước mắt cho X nhưng trái Điều 35 → phần thỏa thuận đó không được áp dụng. Phân
+      biệt với: thời hạn báo trước dài hơn hợp pháp cho ngành đặc thù (NĐ 145 Điều 7), và các
+      khoản bồi thường hợp pháp khi NLĐ nghỉ trái luật (nửa tháng lương, tiền lương những ngày
+      không báo trước, chi phí đào tạo — Điều 40).
+    verified: true
+
+  - id: LD-28
+    clause_type: cham_dut
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: rule
+    severity: trung_binh
+    question: "Thời hạn thanh toán các khoản cho NLĐ khi chấm dứt HĐLĐ vượt 14 ngày làm việc (ngoài các trường hợp được kéo dài)?"
+    rule:
+      extract: thoi_han_thanh_toan_khi_cham_dut_hdld
+      unit: ngay_lam_viec
+      op: ">"
+      value: 14
+    legal_basis: ["BLLD2019#D48.1"]
+    fix: "Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt HĐLĐ, hai bên thanh toán đầy đủ các khoản liên quan; chỉ kéo dài (không quá 30 ngày) trong các trường hợp tại Điều 48.1."
+    note: >-
+      Được kéo dài nhưng không quá 30 ngày khi: NSDLĐ chấm dứt hoạt động, thay đổi cơ cấu/công
+      nghệ/lý do kinh tế, chia tách/sáp nhập…, thiên tai/dịch bệnh (Điều 48.1.a–d). Quy định
+      quá 30 ngày thì chắc chắn trái luật; 14–30 ngày cần xét có thuộc ngoại lệ không.
+    verified: true
+
+  # --- Đào tạo, điều chuyển, bảo mật, không cạnh tranh, dữ liệu cá nhân ---------------
+  - id: LD-29
+    clause_type: ld_dao_tao
+    contract_types: [lao_dong]
+    risk_kind: kho_thuc_thi
+    check_method: llm
+    severity: trung_binh
+    question: "Có cam kết bồi hoàn chi phí đào tạo nhưng không có hợp đồng đào tạo nghề bằng văn bản nêu rõ chi phí, thời hạn cam kết làm việc và trách nhiệm hoàn trả?"
+    legal_basis: ["BLLD2019#D62", "BLLD2019#D40.3"]
+    fix: "Ký hợp đồng đào tạo nghề bằng văn bản theo Điều 62 BLLĐ 2019: nghề đào tạo, địa điểm, thời gian, tiền lương khi đào tạo, chi phí (có chứng từ hợp lệ), thời hạn cam kết làm việc và trách nhiệm hoàn trả."
+    note: Hoàn trả theo chi phí đào tạo thực tế có chứng từ (Điều 62.3), không biến chi phí thành khoản phạt.
+    verified: true
+
+  - id: LD-30
+    clause_type: ld_cong_viec_dia_diem
+    contract_types: [lao_dong]
+    risk_kind: trai_luat
+    check_method: llm
+    severity: trung_binh
+    question: "NSDLĐ được tùy ý điều chuyển NLĐ sang công việc khác hợp đồng mà không giới hạn lý do, thời gian, thời hạn báo trước?"
+    legal_basis: ["BLLD2019#D29"]
+    fix: "Việc tạm thời chuyển NLĐ làm công việc khác thực hiện theo Điều 29 BLLĐ 2019: lý do luật định hoặc nhu cầu sản xuất ghi trong nội quy, báo trước ít nhất 03 ngày làm việc, tối đa 60 ngày làm việc cộng dồn/năm (quá mức này phải được NLĐ đồng ý bằng văn bản), tiền lương theo khoản 3."
+    verified: true
+
+  - id: LD-31
+    clause_type: ld_khong_canh_tranh
+    contract_types: [lao_dong]
+    risk_kind: kho_thuc_thi
+    check_method: llm
+    severity: trung_binh
+    question: "Có điều khoản cấm NLĐ làm việc cho đối thủ sau khi nghỉ việc mà không giới hạn hợp lý về thời gian, phạm vi, hoặc không có khoản bù đắp?"
+    legal_basis: ["BLLD2019#D10.1", "BLLD2019#D21.2"]
+    fix: "Ưu tiên thỏa thuận bảo vệ bí mật kinh doanh, bí mật công nghệ (Điều 21.2); nếu giữ điều khoản không cạnh tranh, giới hạn rõ thời gian, phạm vi địa lý/ngành nghề và có khoản bù đắp cho NLĐ."
+    note: >-
+      Cần đánh giá khả năng thực thi vì NLĐ có quyền tự do lựa chọn việc làm (Điều 10.1); thực
+      tiễn xét xử chưa thống nhất. Thiếu khoản bù đắp không tự quyết định hiệu lực.
+    verified: true
+
+  - id: LD-32
+    clause_type: bao_mat
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: llm
+    severity: trung_binh
+    question: "NLĐ làm việc liên quan trực tiếp đến bí mật kinh doanh/công nghệ nhưng không có thỏa thuận bảo mật bằng văn bản (trong HĐLĐ hoặc văn bản riêng) về nội dung, thời hạn và bồi thường khi vi phạm?"
+    legal_basis: ["BLLD2019#D21.2"]
+    fix: "Bổ sung thỏa thuận bảo mật bằng văn bản: nội dung thông tin, thời hạn bảo vệ, quyền lợi và bồi thường khi vi phạm (khoản 2 Điều 21 BLLĐ 2019)."
+    note: Luật cho NSDLĐ quyền thỏa thuận, không bắt buộc ghi trong HĐLĐ — có thể là văn bản riêng.
+    verified: true
+
+  - id: LD-33
+    clause_type: du_lieu_ca_nhan
+    contract_types: [lao_dong]
+    risk_kind: thieu
+    check_method: llm
+    severity: trung_binh
+    question: "HĐLĐ/hồ sơ lao động không làm rõ việc NSDLĐ xử lý dữ liệu cá nhân của NLĐ (mục đích, loại dữ liệu, căn cứ xử lý, thời hạn lưu trữ, xóa khi chấm dứt hợp đồng)?"
+    legal_basis: ["LBVDLCN2025#D25.2", "LBVDLCN2025#D9", "LBVDLCN2025#D19.1.d"]
+    fix: "Bổ sung điều khoản xử lý dữ liệu cá nhân của NLĐ: mục đích, loại dữ liệu, căn cứ xử lý (sự đồng ý theo Điều 9, hoặc trường hợp không cần đồng ý theo Điều 19), thời hạn lưu trữ, quyền của NLĐ, và việc xóa, hủy dữ liệu khi chấm dứt hợp đồng (trừ khi có thỏa thuận hoặc luật quy định khác)."
+    note: >-
+      Không phải mọi xử lý đều cần một văn bản đồng ý chung: có trường hợp không cần sự đồng ý,
+      vd thực hiện thỏa thuận với chủ thể dữ liệu (Điều 19.1.d). Sự đồng ý nếu dùng phải theo
+      từng mục đích, im lặng không phải đồng ý (Điều 9.4).
+    verified: true
+
+  # ===========================================================================
+  # NB — CHÍNH SÁCH NỘI BỘ của Tập đoàn X (GIẢ ĐỊNH, không phải quy định pháp luật)
+  # Ghi rõ trong báo cáo đây là ngưỡng do nhóm tự đặt để mô phỏng "checklist nội bộ".
+  # Tất cả chờ người có thẩm quyền của X phê duyệt.
+  # ===========================================================================
+  - id: NB-01
+    clause_type: gia_thanh_toan
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: noi_bo
+    check_method: rule
+    severity: thap
+    question: "Thời hạn thanh toán của X ngắn hơn 30 ngày kể từ khi nhận đủ hồ sơ thanh toán hợp lệ?"
+    rule:
+      extract: thoi_han_thanh_toan_cua_x
+      unit: ngay
+      op: "<"
+      value: 30
+    legal_basis: []
+    fix: "Bên A thanh toán trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ."
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "30 ngày là mức phổ biến, đủ để X đối soát hóa đơn và hoàn tất nghiệm thu trước khi thanh toán."
+
+  - id: NB-02
+    clause_type: gia_thanh_toan
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: noi_bo
+    check_method: llm
+    severity: trung_binh
+    question: "Tạm ứng vượt 30% giá trị hợp đồng mà không có bảo lãnh hoàn trả tạm ứng?"
+    legal_basis: []
+    fix: "Tạm ứng không quá 30% giá trị hợp đồng, kèm bảo lãnh hoàn trả tạm ứng của ngân hàng có giá trị tương đương."
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Hạn chế rủi ro mất tiền tạm ứng khi đối tác không thực hiện hợp đồng."
+
+  - id: NB-03
+    clause_type: gioi_han_trach_nhiem
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: noi_bo
+    check_method: rule
+    severity: trung_binh
+    question: "Trần (giới hạn tối đa) trách nhiệm của đối tác thấp hơn 100% giá trị hợp đồng?"
+    rule:
+      extract: tran_trach_nhiem_doi_tac_tren_gia_tri_hd
+      unit: phan_tram
+      op: "<"
+      value: 100
+    legal_basis: []
+    fix: "Giới hạn trách nhiệm tối đa của Bên B (nếu có) không thấp hơn 100% giá trị hợp đồng."
+    note: Trần trách nhiệm là giới hạn TỐI ĐA, không phải cam kết trả tối thiểu.
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Giới hạn trách nhiệm tối đa của đối tác ít nhất bằng số tiền X bỏ ra."
+
+  - id: NB-04
+    clause_type: bao_dam_thuc_hien
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    x_role: ben_mua
+    risk_kind: noi_bo
+    check_method: llm
+    severity: trung_binh
+    question: "Hợp đồng có giá trị từ 01 tỷ đồng trở lên nhưng không có bảo đảm thực hiện hợp đồng?"
+    legal_basis: []
+    fix: "Bên B nộp bảo lãnh thực hiện hợp đồng bằng …% (3–10%) giá trị hợp đồng, có hiệu lực đến khi hoàn thành nghĩa vụ bảo hành."
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Chỉ yêu cầu bảo lãnh thực hiện với hợp đồng giá trị lớn (từ 01 tỷ đồng) để cân bằng chi phí và rủi ro."
+
+  - id: NB-05
+    clause_type: bao_mat
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: noi_bo
+    check_method: rule
+    severity: thap
+    question: "Thời hạn bảo mật sau khi chấm dứt hợp đồng ngắn hơn 03 năm?"
+    rule:
+      extract: thoi_han_bao_mat_sau_cham_dut
+      unit: nam
+      op: "<"
+      value: 3
+    legal_basis: []
+    fix: "Nghĩa vụ bảo mật tiếp tục có hiệu lực tối thiểu 03 năm sau khi chấm dứt hợp đồng."
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "03 năm hợp lý cho thông tin mật thông thường; thông tin đặc biệt nhạy cảm có thể thỏa thuận dài hơn."
+
+  - id: NB-06
+    clause_type: chat_luong_bao_hanh
+    contract_types: [mua_ban_hang_hoa]
+    x_role: ben_mua
+    risk_kind: noi_bo
+    check_method: rule
+    severity: thap
+    question: "Thời hạn bảo hành ngắn hơn 12 tháng?"
+    rule:
+      extract: thoi_han_bao_hanh
+      unit: thang
+      op: "<"
+      value: 12
+    legal_basis: []
+    fix: "Thời hạn bảo hành tối thiểu 12 tháng kể từ ngày nghiệm thu."
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "12 tháng là thời hạn bảo hành phổ biến với hàng hóa thông thường."
+
+  - id: NB-07
+    clause_type: luat_ap_dung_tranh_chap
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: noi_bo
+    check_method: llm
+    severity: thap
+    question: "Luật áp dụng không phải pháp luật Việt Nam, hoặc cơ quan giải quyết tranh chấp không phải Tòa án nơi X đặt trụ sở chính hoặc Trung tâm Trọng tài Quốc tế Việt Nam (VIAC)?"
+    legal_basis: []
+    fix: "Hợp đồng được điều chỉnh bởi pháp luật Việt Nam; tranh chấp được giải quyết tại [chọn MỘT: Tòa án có thẩm quyền nơi Bên A đặt trụ sở chính / Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng của Trung tâm này]."
+    note: Chọn một phương thức rõ ràng, không để "Tòa án hoặc VIAC" (xem CH-30).
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Thuận lợi cho X khi giải quyết tranh chấp; phải chọn một phương thức rõ ràng (xem CH-30)."
+
+  - id: NB-08
+    clause_type: tuan_thu
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    risk_kind: noi_bo
+    check_method: missing
+    severity: thap
+    question: "Hợp đồng có cam kết chống hối lộ, xung đột lợi ích không?"
+    legal_basis: []
+    fix: "Bổ sung cam kết chống hối lộ: không đưa, nhận, môi giới hối lộ; thông báo xung đột lợi ích; Bên A có quyền chấm dứt hợp đồng nếu Bên B vi phạm."
+    verified: false
+    approval:
+      by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
+      date: 2026-10-20
+      rationale: "Yêu cầu tuân thủ phổ biến trong quan hệ với nhà cung cấp."

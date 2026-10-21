@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "legal-agent"
+version = "0.1.0"
+description = "Backend cho AI Agent soạn thảo & rà soát rủi ro hợp đồng (đề tài BO-03)"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "httpx>=0.27",
+    "numpy>=2.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pypdfium2>=4.30",
+    "python-docx>=1.1",
+    "pyyaml>=6.0",
+    "qdrant-client>=1.19",
+    # kéo theo torch; trên Windows bản torch từ PyPI là bản chạy CPU
+    "sentence-transformers>=6.0",
+    "truststore>=0.10",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+legal-agent = "legal_agent.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    # test dùng Qdrant trong bộ nhớ: payload index chỉ có tác dụng trên Qdrant server
+    "ignore:Payload indexes have no effect:UserWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

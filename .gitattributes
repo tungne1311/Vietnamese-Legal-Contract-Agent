@@ -1,0 +1,2 @@
+# Luôn dùng LF (khớp .editorconfig) — tránh git trên Windows đổi sang CRLF
+* text=auto eol=lf

@@ -1,0 +1,16 @@
+# Dịch vụ chạy kèm khi phát triển. Bật: `docker compose up -d qdrant` (xem docs/retrieval.md)
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.19.2 # khớp qdrant-client 1.19 trong backend
+    container_name: legal-agent-qdrant
+    ports:
+      # Chỉ mở cho máy này (127.0.0.1): Qdrant chạy local không có mật khẩu
+      - "127.0.0.1:6333:6333" # REST API + giao diện web http://localhost:6333/dashboard
+      - "127.0.0.1:6334:6334" # gRPC
+    volumes:
+      # Volume của Docker thay vì thư mục Windows: Qdrant cần hệ thống file kiểu Linux
+      - qdrant_storage:/qdrant/storage
+    restart: unless-stopped
+
+volumes:
+  qdrant_storage:

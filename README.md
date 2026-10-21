@@ -1,0 +1,120 @@
+# Legal Contract Agent
+
+AI Agent soạn thảo & rà soát rủi ro hợp đồng (đề tài **BO-03**, khối Back office).
+Agent đọc hợp đồng, đối chiếu với checklist nội bộ và văn bản pháp luật hiện hành, rồi đề xuất
+sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được chuyên viên pháp chế bấm Accept.
+
+> Trạng thái: đã có dữ liệu nền (taxonomy, checklist, kho văn bản luật) và phần tìm căn cứ luật
+> (embedding + Qdrant). Backend API, Agent (LangGraph) và frontend (Next.js) sẽ thêm ở các bước sau.
+
+## Cấu trúc thư mục
+
+```
+.
+├── backend/                     # Python: package legal_agent (FastAPI sẽ đặt ở đây)
+│   ├── pyproject.toml
+│   ├── .env.example
+│   ├── src/legal_agent/
+│   │   ├── cli.py               # lệnh `legal-agent`
+│   │   ├── config.py            # cấu hình qua biến môi trường LCA_*
+│   │   ├── knowledge/           # đọc + kiểm tra taxonomy, checklist, danh mục văn bản luật
+│   │   ├── legal_corpus/        # xây kho văn bản luật (tầng trên chỉ dùng tầng dưới)
+│   │   │   ├── pipeline.py      #   điều phối các bước + gộp báo cáo
+│   │   │   ├── sources/         #   hiểu từng website
+│   │   │   │   ├── vbpl.py      #     vbpl.vn: tìm văn bản + tình trạng hiệu lực
+│   │   │   │   └── congbao.py   #     Công báo: trang văn bản + tải file toàn văn
+│   │   │   ├── parsing/         #   file → văn bản có cấu trúc (không truy cập mạng)
+│   │   │   │   ├── readers.py   #     đọc .pdf (kèm cỡ chữ) / .docx thành dòng
+│   │   │   │   ├── layout.py    #     gỡ bố cục Công báo: đầu trang, chú thích, nối dòng
+│   │   │   │   ├── patterns.py  #     ngữ pháp văn bản luật: Điều/Khoản/Điểm, chú thích
+│   │   │   │   ├── structure.py #     tách Phần/Chương/Mục/Tiểu mục/Điều/Khoản/Điểm
+│   │   │   │   └── document.py  #     ghép nhiều kỳ Công báo + kiểm tra chất lượng
+│   │   │   ├── fetch/           #   tải dữ liệu, không biết gì về website cụ thể
+│   │   │   │   ├── client.py    #     HTTP client lịch sự (giãn cách, thử lại, Retry-After)
+│   │   │   │   └── robots.py    #     đọc robots.txt theo RFC 9309
+│   │   │   ├── citations.py     #   trích nguyên văn căn cứ "LTM2005#D301" + kiểm tra tham chiếu
+│   │   │   ├── chunking.py      #   chia kho luật thành chunk (theo Điều → nhóm khoản → nhóm điểm)
+│   │   │   ├── models.py        #   kiểu dữ liệu đầu ra (Article, LegalDocument…)
+│   │   │   └── text.py          #   tiện ích chữ tiếng Việt
+│   │   └── retrieval/           # tìm căn cứ luật (RAG) — xem docs/retrieval.md
+│   │       ├── keywords.py      #   BM25: tìm khớp chính xác "8%", "Điều 301"
+│   │       ├── embedding.py     #   mô hình nhúng vector chạy trên máy + bộ nhớ đệm vector
+│   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
+│   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
+│   └── tests/                   # 101 test, không cần mạng, Docker hay mô hình thật
+├── data/                        # xem data/README.md
+│   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
+│   ├── models/                  # mô hình embedding tải về (không commit)
+│   ├── raw/                     # bản tải về (không commit)
+│   └── processed/               # kết quả xử lý (không commit)
+├── docs/
+│   ├── data-sources.md          # nguồn dữ liệu, quyết định kỹ thuật, giới hạn
+│   ├── retrieval.md             # tìm căn cứ luật: mô hình, Qdrant, cách đánh giá, kết quả
+│   └── checklist-review.md      # biên bản rà soát checklist & văn bản luật (20/10/2026)
+└── docker-compose.yml           # Qdrant cho môi trường phát triển
+```
+
+## Cài đặt (Windows, PowerShell)
+
+Yêu cầu Python 3.12+. Mọi lệnh chạy trong thư mục `backend/`.
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+```
+
+Nếu `pip` tải quá chậm, có thể dùng [uv](https://docs.astral.sh/uv/) để cài vào **cùng venv đó**:
+`uv pip install -e ".[dev]"` (chạy sau khi đã kích hoạt `.venv`).
+
+Nếu PowerShell báo *running scripts is disabled*, chạy một lần:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+Trong VS Code: `Ctrl+Shift+P` → **Python: Select Interpreter** → chọn `backend\.venv`.
+
+## Lệnh thường dùng
+
+```powershell
+legal-agent --help
+
+# Kiểm tra taxonomy / checklist / danh mục văn bản luật có khớp nhau không
+legal-agent knowledge validate
+
+# Xây kho văn bản luật: kiểm tra hiệu lực trên vbpl.vn + tải toàn văn từ Công báo
+legal-agent corpus crawl                       # tất cả văn bản
+legal-agent corpus crawl --only LTM2005        # một văn bản
+legal-agent corpus crawl --refresh             # tải lại kể cả khi đã có bản lưu
+legal-agent corpus crawl --no-check-status     # bỏ qua bước vbpl.vn (nhanh hơn)
+
+# Chia kho luật thành chunk → data/processed/legal/chunks.jsonl
+legal-agent corpus chunk                       # mặc định tối đa 2000 ký tự nội dung
+
+# Xem nguyên văn căn cứ pháp lý (dùng khi duyệt checklist)
+legal-agent corpus cite LTM2005#D301 BLLD2019#D21.1.đ
+
+# Tìm căn cứ luật (cần Qdrant: docker compose up -d qdrant — xem docs/retrieval.md)
+legal-agent index embed                        # nhúng vector mọi chunk (không cần Qdrant)
+legal-agent index build                        # nạp vào Qdrant (dùng lại vector đã nhúng)
+legal-agent index search "phạt vi phạm hợp đồng tối đa bao nhiêu" --contract-type dich_vu
+legal-agent index search "8%" --mode keywords --code LTM2005
+legal-agent index eval                         # đo chất lượng tìm kiếm
+
+# Kiểm thử và kiểm tra code
+pytest
+ruff check src tests
+ruff format src tests
+```
+
+Kết quả nằm ở `data/processed/legal/<MÃ>.json`, báo cáo ở `data/processed/legal/_report.json`.
+
+## Cấu hình
+
+Sao chép `backend/.env.example` thành `backend/.env` nếu cần đổi giá trị mặc định
+(thư mục dữ liệu, User-Agent, mô hình embedding, địa chỉ Qdrant / Qdrant Cloud...).
+
+## Nguồn dữ liệu
+
+Toàn văn lấy từ **Công báo Chính phủ**, tình trạng hiệu lực từ **vbpl.vn** (Bộ Tư pháp).
+Crawler tôn trọng robots.txt, tự khai danh tính, giãn cách request. Chi tiết và giới hạn:
+[docs/data-sources.md](docs/data-sources.md).

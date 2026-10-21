@@ -1,0 +1,172 @@
+# =============================================================================
+# DANH MỤC VĂN BẢN PHÁP LUẬT được checklist trích dẫn
+# (đồng thời là "registry" để crawler xây kho luật cho Qdrant)
+#
+# Cách checklist tham chiếu:  "<MÃ>#D<điều>.<khoản>.<điểm>"
+#   ví dụ  "LTM2005#D301"      = Điều 301 Luật Thương mại 2005
+#          "BLLD2019#D21.1.đ"  = điểm đ khoản 1 Điều 21 Bộ luật Lao động 2019
+# Xem nguyên văn: `legal-agent corpus cite LTM2005#D301`
+#
+# Các trường:
+#   doc_type     loại văn bản đúng như tên gọi (Bộ luật, Luật, Nghị định, Thông tư)
+#                → crawler dùng để tìm văn bản trên vbpl.vn và lấy tình trạng hiệu lực
+#   text_source  nơi lấy TOÀN VĂN, chọn một trong hai:
+#                  congbao: URL trang văn bản trên congbao.chinhphu.vn
+#                  file:    đường dẫn file tải thủ công, tính từ thư mục data/
+#                version: bản đang dùng (ưu tiên văn bản hợp nhất mới nhất)
+#   note         văn bản sửa đổi đã xác định trong đợt rà soát (không phải danh sách đầy đủ)
+#   verified     true = đã đối chiếu số hiệu + tình trạng hiệu lực (vbpl.vn) và có toàn văn
+#                       trong kho tại ngày rà soát. Hiệu lực có thể thay đổi — chạy lại crawl.
+#
+# Vì sao không lấy toàn văn từ vbpl.vn: toàn văn ở đó chỉ tải qua /api/, mà robots.txt
+# của vbpl.vn cấm /api/. Xem docs/data-sources.md.
+# =============================================================================
+review:
+  date: 2026-10-20
+  reviewer: AI (Claude) — chưa qua thẩm định của luật sư
+  method: >-
+    Tình trạng hiệu lực từ JSON-LD trên trang vbpl.vn; toàn văn từ Công báo (bản hợp nhất mới
+    nhất nếu có); danh sách văn bản sửa đổi lấy từ phần đầu văn bản hợp nhất. Đối chiếu với
+    báo cáo LEGAL_AUDIT_2026-10-20 — xem docs/checklist-review.md.
+  pending: TT10_2020 chưa có toàn văn.
+
+sources:
+  BLDS2015:
+    title: Bộ luật Dân sự
+    doc_type: Bộ luật
+    number: 91/2015/QH13
+    effective_from: 2017-01-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/luat-so-91-2015-qh13-18397.htm
+      version: Văn bản gốc (đăng 2 kỳ Công báo 1243+1244 và 1245+1246)
+    note: Còn hiệu lực (vbpl.vn, 20/10/2026); chưa thấy văn bản sửa đổi trong phạm vi tra cứu.
+    verified: true
+
+  LTM2005:
+    title: Luật Thương mại
+    doc_type: Luật
+    number: 36/2005/QH11
+    effective_from: 2006-01-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-113-vbhn-vpqh-46050.htm
+      version: Văn bản hợp nhất 113/VBHN-VPQH ngày 27/08/2025
+    note: >-
+      Hết hiệu lực một phần (vbpl.vn). Sửa đổi bởi Luật Quản lý ngoại thương 05/2017/QH14 (bãi
+      bỏ một số điều, khoản lẻ, vd Điều 31, 33), Luật 44/2019/QH14, Luật 75/2025/QH15 (khoản 2
+      Điều 2 bãi bỏ Mục quảng cáo thương mại, Điều 102–116, từ 01/01/2026).
+    verified: true
+
+  BLLD2019:
+    title: Bộ luật Lao động
+    doc_type: Bộ luật
+    number: 45/2019/QH14
+    effective_from: 2021-01-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-18-vbhn-vpqh-468971/62878.htm
+      version: Văn bản hợp nhất 18/VBHN-VPQH ngày 12/02/2026
+    note: >-
+      Hết hiệu lực một phần (vbpl.vn). Sửa đổi bởi Luật 71/2025/QH15, 113/2025/QH15,
+      124/2025/QH15 — VBHN 18/2026 mới hơn VBHN 125/VBHN-VPQH (08/2025) nêu trong audit.
+    verified: true
+
+  ND145_2020:
+    title: Nghị định quy định chi tiết và hướng dẫn thi hành một số điều của BLLĐ về điều kiện lao động và quan hệ lao động
+    doc_type: Nghị định
+    number: 145/2020/NĐ-CP
+    effective_from: 2021-02-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-145-2020-nd-cp-32732/33806.htm
+      version: Văn bản gốc (đăng 2 kỳ Công báo) — chưa tìm thấy văn bản hợp nhất
+    note: >-
+      Hết hiệu lực một phần (vbpl.vn). NĐ 35/2022/NĐ-CP sửa quy định báo cáo của doanh nghiệp
+      cho thuê lại lao động; NĐ 10/2024/NĐ-CP theo audit — chưa kiểm chứng. Có dự thảo sửa đổi
+      năm 2026 CHƯA ban hành, không dùng. Checklist chỉ dẫn Điều 7 (không bị các sửa đổi trên chạm tới).
+    verified: true
+
+  TT10_2020:
+    title: Thông tư quy định chi tiết một số điều của BLLĐ về nội dung của hợp đồng lao động
+    doc_type: Thông tư
+    number: 10/2020/TT-BLĐTBXH
+    effective_from: 2021-01-01
+    text_source: null
+    note: >-
+      Còn hiệu lực (vbpl.vn). Chưa có toàn văn: không thấy trên Công báo. Tải thủ công
+      (PDF/DOCX) vào data/raw/manual/ rồi khai báo text_source: {file: raw/manual/<tên file>}.
+      Chưa có item checklist nào dẫn chiếu văn bản này.
+    verified: false
+
+  LBHXH2024:
+    title: Luật Bảo hiểm xã hội
+    doc_type: Luật
+    number: 41/2024/QH15
+    effective_from: 2025-07-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-19-vbhn-vpqh-468972.htm
+      version: Văn bản hợp nhất 19/VBHN-VPQH ngày 12/02/2026
+    note: >-
+      Hết hiệu lực một phần (vbpl.vn). Sửa đổi bởi Luật 73/2025/QH15, 84/2025/QH15,
+      113/2025/QH15, 142/2025/QH15.
+    verified: true
+
+  ND_LTTV:
+    title: Nghị định quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động
+    doc_type: Nghị định
+    number: 293/2025/NĐ-CP
+    effective_from: 2026-01-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-293-2025-nd-cp-46568/59713.htm
+      version: Văn bản gốc
+    note: >-
+      Còn hiệu lực (vbpl.vn). Thay thế Nghị định 74/2024/NĐ-CP. Dùng cho item LD-16; danh mục
+      địa bàn từng vùng ở Phụ lục (phần closing của file kết quả).
+    verified: true
+
+  LTTTM2010:
+    title: Luật Trọng tài thương mại
+    doc_type: Luật
+    number: 54/2010/QH12
+    effective_from: 2011-01-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-60-vbhn-vpqh-45852.htm
+      version: Văn bản hợp nhất 60/VBHN-VPQH ngày 15/08/2025
+    note: >-
+      vbpl.vn ghi "Còn hiệu lực"; VBHN 60/2025 ghi nhận sửa đổi bởi Luật 81/2025/QH15 (sửa
+      Luật Tổ chức Tòa án nhân dân) — tình trạng trên vbpl.vn có thể chưa cập nhật.
+    verified: true
+
+  LDN2020:
+    title: Luật Doanh nghiệp
+    doc_type: Luật
+    number: 59/2020/QH14
+    effective_from: 2021-01-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-67-vbhn-vpqh-45865.htm
+      version: Văn bản hợp nhất 67/VBHN-VPQH ngày 15/08/2025
+    note: Hết hiệu lực một phần (vbpl.vn). Sửa đổi bởi Luật 03/2022/QH15, 76/2025/QH15.
+    verified: true
+
+  LSHTT:
+    title: Luật Sở hữu trí tuệ
+    doc_type: Luật
+    number: 50/2005/QH11
+    effective_from: 2006-07-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-67-vbhn-vpqh-469197.htm
+      version: Văn bản hợp nhất 67/VBHN-VPQH ngày 23/03/2026
+    note: >-
+      Hết hiệu lực một phần (vbpl.vn). Sửa đổi bởi Luật 36/2009/QH12, 42/2019/QH14,
+      07/2022/QH15, 93/2025/QH15, 131/2025/QH15 (VBHN 155/2025 trước đây chưa gộp Luật 131/2025).
+    verified: true
+
+  LBVDLCN2025:
+    title: Luật Bảo vệ dữ liệu cá nhân
+    doc_type: Luật
+    number: 91/2025/QH15
+    effective_from: 2026-01-01
+    text_source:
+      congbao: https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm
+      version: Văn bản gốc
+    note: >-
+      Còn hiệu lực (vbpl.vn); chưa thấy văn bản sửa đổi. Văn bản hướng dẫn: Nghị định
+      356/2025/NĐ-CP (chưa đưa vào kho).
+    verified: true

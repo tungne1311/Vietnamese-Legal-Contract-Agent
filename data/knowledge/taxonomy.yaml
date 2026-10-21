@@ -1,0 +1,334 @@
+# =============================================================================
+# TAXONOMY — danh sách các LOẠI ĐIỀU KHOẢN ("các bộ phận" của một hợp đồng)
+#
+# Mọi thứ trong hệ thống đều gắn một mã `code` ở đây: chunk hợp đồng upload,
+# đoạn template chuẩn, chunk văn bản luật, câu hỏi checklist, nhãn hợp đồng test.
+#
+# Quy ước: "X" = Tập đoàn X (khách hàng của hệ thống). Trong text đề xuất sửa,
+# Bên A = X.
+# Trạng thái: BẢN NHÁP — chưa qua thẩm định của luật sư.
+# =============================================================================
+version: "0.1"
+status: draft
+
+# --- Loại hợp đồng (bước Plan của Agent phải xác định được) ------------------
+contract_types:
+  mua_ban_hang_hoa:
+    name: Hợp đồng mua bán hàng hóa (nhà cung cấp)
+    default_x_role: ben_mua
+    main_laws: [LTM2005, BLDS2015, LTTTM2010, LDN2020, LSHTT]
+  dich_vu:
+    name: Hợp đồng dịch vụ
+    default_x_role: ben_mua
+    main_laws: [LTM2005, BLDS2015, BLLD2019, LSHTT, LBVDLCN2025, LTTTM2010, LDN2020]
+  lao_dong:
+    name: Hợp đồng lao động
+    default_x_role: nsdld
+    main_laws: [BLLD2019, ND145_2020, TT10_2020, LBHXH2024, ND_LTTV, LBVDLCN2025]
+
+# --- Vai trò của X trong hợp đồng ---------------------------------------------
+# Cùng một điều khoản có thể bất lợi khi X là bên mua nhưng có lợi khi X là bên bán.
+x_roles:
+  any: Áp dụng bất kể X đứng ở phía nào (thường là kiểm tra tính hợp pháp)
+  ben_mua: X là bên mua hàng hoặc bên sử dụng dịch vụ (bên trả tiền)
+  ben_ban: X là bên bán hoặc bên cung ứng dịch vụ (bên nhận tiền)
+  nsdld: X là người sử dụng lao động
+
+# --- Điều kiện áp dụng luật (Agent xác định ở bước Plan) ----------------------
+conditions:
+  thuong_mai: >-
+    Cả hai bên là thương nhân và giao dịch nhằm mục đích sinh lợi →
+    áp dụng Luật Thương mại 2005, phần không có thì áp dụng BLDS 2015
+  dan_su: >-
+    Có ít nhất một bên không phải thương nhân (ví dụ cá nhân) hoặc không nhằm
+    mục đích sinh lợi → áp dụng BLDS 2015
+
+# --- Mức độ nghiêm trọng -------------------------------------------------------
+severity_levels:
+  cao: >-
+    Trái quy định bắt buộc của pháp luật (điều khoản có thể vô hiệu, bị xử phạt)
+    hoặc có thể gây thiệt hại tài chính lớn cho X
+  trung_binh: Thiếu điều khoản quan trọng hoặc bất lợi đáng kể cho X nhưng không trái luật
+  thap: Chưa chặt chẽ, hoặc lệch nhỏ so với chính sách nội bộ của X
+
+# --- Loại rủi ro ------------------------------------------------------------------
+risk_kinds:
+  trai_luat: Nội dung trái quy định bắt buộc của pháp luật
+  thieu: Thiếu điều khoản hoặc thiếu nội dung cần có
+  bat_loi: Hợp pháp nhưng bất lợi, mất cân bằng cho X
+  mo_ho: Diễn đạt mơ hồ, mâu thuẫn, dễ phát sinh tranh chấp
+  kho_thuc_thi: Có nguy cơ vô hiệu hoặc khó thực thi khi có tranh chấp
+  noi_bo: Lệch chính sách nội bộ của X (ngưỡng do X tự đặt, không phải luật)
+
+# --- Cách kiểm tra -----------------------------------------------------------------
+check_methods:
+  missing: >-
+    Kiểm tra sự có mặt — không có chunk nào mang mã clause_type này thì báo thiếu
+    (phạm vi: toàn bộ hợp đồng)
+  rule: >-
+    LLM chỉ TRÍCH giá trị (số %, số ngày, số tháng...), code so sánh với ngưỡng
+    → rẻ và chính xác
+  llm: LLM đánh giá ngữ nghĩa (cần hiểu nội dung, không quy được về một con số)
+
+# --- Đơn vị của giá trị trong rule (bắt buộc ghi để không so nhầm ngày lịch với ngày làm việc) ---
+units:
+  phan_tram: "% (tỷ lệ trên một giá trị gốc nêu trong câu hỏi)"
+  phan_tram_nam: "%/năm"
+  ngay: ngày theo lịch
+  ngay_lam_viec: ngày làm việc
+  thang: tháng
+  nam: năm
+  gio: giờ
+  vnd_thang: đồng/tháng
+  vnd_gio: đồng/giờ
+
+# =============================================================================
+# CÁC LOẠI ĐIỀU KHOẢN
+#   contract_types : loại hợp đồng có thể chứa điều khoản này
+#   mandatory_for  : loại hợp đồng BẮT BUỘC phải có (theo luật hoặc chính sách X)
+#   aliases        : các tiêu đề hay gặp → giúp Agent nhận diện
+# =============================================================================
+clause_types:
+  # ---------------------------- Dùng chung --------------------------------------
+  - code: chu_the
+    name: Thông tin các bên và thẩm quyền ký
+    description: >-
+      Tên, mã số doanh nghiệp, địa chỉ, người đại diện, văn bản ủy quyền;
+      với HĐLĐ là thông tin cá nhân của người lao động.
+    aliases: ["Các bên tham gia hợp đồng", "Thông tin các bên", "Bên A", "Bên B",
+              "Người đại diện", "Người sử dụng lao động", "Người lao động"]
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu, lao_dong]
+
+  - code: dinh_nghia
+    name: Định nghĩa và giải thích từ ngữ
+    description: Các thuật ngữ được định nghĩa dùng trong hợp đồng.
+    aliases: ["Định nghĩa", "Giải thích từ ngữ"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: []
+
+  - code: doi_tuong
+    name: Đối tượng, phạm vi hợp đồng
+    description: >-
+      Hàng hóa (tên, chủng loại, quy cách, số lượng, xuất xứ) hoặc phạm vi dịch vụ,
+      kết quả bàn giao.
+    aliases: ["Đối tượng hợp đồng", "Nội dung hợp đồng", "Hàng hóa", "Danh mục hàng hóa",
+              "Phạm vi công việc", "Phạm vi dịch vụ"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: gia_thanh_toan
+    name: Giá và thanh toán
+    description: Giá trị hợp đồng, thuế, tạm ứng, phương thức, thời hạn, hồ sơ thanh toán, lãi chậm trả.
+    aliases: ["Giá trị hợp đồng", "Giá cả", "Phương thức thanh toán", "Điều khoản thanh toán", "Tạm ứng"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: giao_nhan_tien_do
+    name: Giao nhận, tiến độ thực hiện
+    description: >-
+      Thời hạn, địa điểm, phương thức giao hàng hoặc thực hiện dịch vụ; vận chuyển;
+      chuyển rủi ro và chuyển quyền sở hữu.
+    aliases: ["Giao hàng", "Thời gian và địa điểm giao hàng", "Tiến độ thực hiện", "Vận chuyển"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: nghiem_thu
+    name: Kiểm tra, nghiệm thu
+    description: Thủ tục kiểm tra, nghiệm thu, biên bản, thời hạn khiếu nại.
+    aliases: ["Nghiệm thu", "Kiểm tra hàng hóa", "Bàn giao", "Khiếu nại"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: chat_luong_bao_hanh
+    name: Chất lượng, tiêu chuẩn dịch vụ và bảo hành
+    description: Tiêu chuẩn chất lượng, chỉ tiêu dịch vụ (SLA), bảo hành, khắc phục khiếm khuyết.
+    aliases: ["Chất lượng hàng hóa", "Bảo hành", "Tiêu chuẩn kỹ thuật",
+              "Cam kết chất lượng dịch vụ", "SLA"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: quyen_nghia_vu
+    name: Quyền và nghĩa vụ của các bên
+    description: Quyền, nghĩa vụ, trách nhiệm chung của mỗi bên.
+    aliases: ["Quyền và nghĩa vụ của Bên A", "Quyền và nghĩa vụ của Bên B",
+              "Trách nhiệm của các bên", "Nghĩa vụ của người lao động"]
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    mandatory_for: []
+
+  - code: phat_vi_pham
+    name: Phạt vi phạm
+    description: Khoản tiền phạt khi một bên vi phạm nghĩa vụ hợp đồng.
+    aliases: ["Phạt hợp đồng", "Chế tài", "Phạt chậm tiến độ", "Trách nhiệm do vi phạm hợp đồng"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: []
+
+  - code: boi_thuong
+    name: Bồi thường thiệt hại
+    description: Trách nhiệm và phạm vi bồi thường thiệt hại do vi phạm hợp đồng.
+    aliases: ["Bồi thường", "Trách nhiệm bồi thường"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: []
+
+  - code: gioi_han_trach_nhiem
+    name: Giới hạn và miễn trừ trách nhiệm
+    description: Trần trách nhiệm, loại trừ thiệt hại gián tiếp, các trường hợp miễn trách.
+    aliases: ["Giới hạn trách nhiệm", "Miễn trừ trách nhiệm", "Trách nhiệm tối đa"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: []
+
+  - code: bat_kha_khang
+    name: Bất khả kháng
+    description: Định nghĩa sự kiện bất khả kháng, nghĩa vụ thông báo, hậu quả.
+    aliases: ["Sự kiện bất khả kháng", "Trường hợp bất khả kháng", "Force majeure"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: cham_dut
+    name: Tạm ngừng, chấm dứt, đơn phương chấm dứt
+    description: Căn cứ chấm dứt, thời hạn báo trước, thanh lý, xử lý hậu quả.
+    aliases: ["Chấm dứt hợp đồng", "Đơn phương chấm dứt", "Thanh lý hợp đồng", "Hủy bỏ hợp đồng"]
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: bao_mat
+    name: Bảo mật thông tin
+    description: Phạm vi thông tin mật, nghĩa vụ không tiết lộ, thời hạn bảo mật, bí mật kinh doanh.
+    aliases: ["Bảo mật", "Thông tin mật", "Bí mật kinh doanh"]
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    mandatory_for: [dich_vu]
+
+  - code: du_lieu_ca_nhan
+    name: Bảo vệ dữ liệu cá nhân
+    description: Mục đích, phạm vi xử lý, biện pháp bảo vệ, xóa/hoàn trả dữ liệu cá nhân.
+    aliases: ["Dữ liệu cá nhân", "Xử lý dữ liệu cá nhân", "Thông tin cá nhân"]
+    contract_types: [dich_vu, lao_dong]
+    mandatory_for: []
+
+  - code: so_huu_tri_tue
+    name: Quyền sở hữu trí tuệ
+    description: Quyền sở hữu kết quả công việc, cam kết không vi phạm quyền của bên thứ ba.
+    aliases: ["Sở hữu trí tuệ", "Quyền tác giả", "Quyền sở hữu sản phẩm"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: []
+
+  - code: bao_dam_thuc_hien
+    name: Bảo đảm thực hiện hợp đồng
+    description: Bảo lãnh thực hiện hợp đồng, bảo lãnh tạm ứng, đặt cọc, ký quỹ.
+    aliases: ["Bảo lãnh thực hiện hợp đồng", "Bảo lãnh tạm ứng", "Đặt cọc", "Ký quỹ"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: []
+
+  - code: chuyen_nhuong
+    name: Chuyển nhượng, thầu phụ
+    description: Chuyển giao quyền và nghĩa vụ, giao lại công việc cho bên thứ ba.
+    aliases: ["Chuyển giao quyền và nghĩa vụ", "Chuyển nhượng hợp đồng", "Nhà thầu phụ"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: []
+
+  - code: luat_ap_dung_tranh_chap
+    name: Luật áp dụng và giải quyết tranh chấp
+    description: Luật điều chỉnh, thương lượng, trọng tài hoặc tòa án có thẩm quyền.
+    aliases: ["Giải quyết tranh chấp", "Luật điều chỉnh", "Trọng tài"]
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: hieu_luc_gia_han
+    name: Hiệu lực, thời hạn và gia hạn
+    description: Thời điểm có hiệu lực, thời hạn hợp đồng, gia hạn.
+    aliases: ["Hiệu lực hợp đồng", "Thời hạn hợp đồng", "Gia hạn"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: [mua_ban_hang_hoa, dich_vu]
+
+  - code: dieu_khoan_cuoi
+    name: Điều khoản chung, điều khoản thi hành
+    description: Sửa đổi bổ sung, phụ lục, thứ tự ưu tiên, ngôn ngữ, số bản, thông báo.
+    aliases: ["Điều khoản chung", "Điều khoản thi hành", "Điều khoản cuối cùng",
+              "Phụ lục hợp đồng", "Thông báo"]
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    mandatory_for: []
+
+  - code: tuan_thu
+    name: Tuân thủ, chống hối lộ
+    description: Cam kết chống hối lộ, xung đột lợi ích, quy tắc ứng xử.
+    aliases: ["Chống tham nhũng", "Chống hối lộ", "Xung đột lợi ích", "Quy tắc ứng xử"]
+    contract_types: [mua_ban_hang_hoa, dich_vu]
+    mandatory_for: []
+
+  # ------------------- Riêng hợp đồng lao động (Điều 21 BLLĐ 2019) -------------------
+  - code: ld_cong_viec_dia_diem
+    name: Công việc và địa điểm làm việc
+    description: Công việc phải làm, chức danh, địa điểm làm việc (điểm c khoản 1 Điều 21).
+    aliases: ["Công việc phải làm", "Chức danh", "Vị trí công việc", "Địa điểm làm việc"]
+    contract_types: [lao_dong]
+    mandatory_for: [lao_dong]
+
+  - code: ld_loai_thoi_han
+    name: Loại và thời hạn hợp đồng lao động
+    description: Loại HĐLĐ, thời hạn, ngày bắt đầu làm việc (điểm d khoản 1 Điều 21).
+    aliases: ["Loại hợp đồng lao động", "Thời hạn hợp đồng", "Ngày bắt đầu làm việc"]
+    contract_types: [lao_dong]
+    mandatory_for: [lao_dong]
+
+  - code: ld_thu_viec
+    name: Thử việc
+    description: Thời gian thử việc, lương thử việc, kết thúc thử việc.
+    aliases: ["Thời gian thử việc", "Lương thử việc"]
+    contract_types: [lao_dong]
+    mandatory_for: []
+
+  - code: ld_tien_luong
+    name: Tiền lương, phụ cấp, hình thức và kỳ hạn trả lương
+    description: Mức lương, phụ cấp, các khoản bổ sung, hình thức và thời hạn trả lương (điểm đ khoản 1 Điều 21).
+    aliases: ["Mức lương", "Tiền lương", "Phụ cấp", "Thưởng", "Hình thức trả lương"]
+    contract_types: [lao_dong]
+    mandatory_for: [lao_dong]
+
+  - code: ld_nang_luong
+    name: Chế độ nâng bậc, nâng lương
+    description: Điều kiện, thời gian xét nâng bậc, nâng lương (điểm e khoản 1 Điều 21).
+    aliases: ["Nâng lương", "Nâng bậc", "Xét tăng lương"]
+    contract_types: [lao_dong]
+    mandatory_for: [lao_dong]
+
+  - code: ld_thoi_gio_lam_viec
+    name: Thời giờ làm việc, thời giờ nghỉ ngơi
+    description: Giờ làm việc, làm thêm giờ, nghỉ hằng năm (điểm g khoản 1 Điều 21).
+    aliases: ["Thời giờ làm việc", "Thời giờ nghỉ ngơi", "Làm thêm giờ", "Nghỉ phép năm"]
+    contract_types: [lao_dong]
+    mandatory_for: [lao_dong]
+
+  - code: ld_bao_ho_lao_dong
+    name: Trang bị bảo hộ lao động
+    description: Trang bị bảo hộ lao động cho người lao động (điểm h khoản 1 Điều 21).
+    aliases: ["Bảo hộ lao động", "An toàn vệ sinh lao động", "Phương tiện bảo vệ cá nhân"]
+    contract_types: [lao_dong]
+    mandatory_for: [lao_dong]
+
+  - code: ld_bao_hiem
+    name: Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp
+    description: Tham gia BHXH, BHYT, BHTN (điểm i khoản 1 Điều 21).
+    aliases: ["Bảo hiểm xã hội", "Bảo hiểm y tế", "Bảo hiểm thất nghiệp"]
+    contract_types: [lao_dong]
+    mandatory_for: [lao_dong]
+
+  - code: ld_dao_tao
+    name: Đào tạo, bồi dưỡng, nâng cao trình độ
+    description: Đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề (điểm k khoản 1 Điều 21).
+    aliases: ["Đào tạo", "Bồi dưỡng", "Chi phí đào tạo"]
+    contract_types: [lao_dong]
+    mandatory_for: [lao_dong]
+
+  - code: ld_ky_luat
+    name: Kỷ luật lao động và trách nhiệm vật chất
+    description: Xử lý vi phạm kỷ luật, bồi thường thiệt hại, khấu trừ lương.
+    aliases: ["Kỷ luật lao động", "Xử lý vi phạm", "Trách nhiệm vật chất", "Khấu trừ lương"]
+    contract_types: [lao_dong]
+    mandatory_for: []
+
+  - code: ld_khong_canh_tranh
+    name: Thỏa thuận không cạnh tranh
+    description: Hạn chế người lao động làm việc cho đối thủ sau khi nghỉ việc.
+    aliases: ["Không cạnh tranh", "Cam kết không làm việc cho đối thủ"]
+    contract_types: [lao_dong]
+    mandatory_for: []

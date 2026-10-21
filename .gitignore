@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Biến môi trường (chứa khóa API sau này) — chỉ commit .env.example
+.env
+
+# Dữ liệu tải về / sinh ra: tái tạo được bằng `legal-agent corpus crawl`
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+# Trọng số mô hình tải từ Hugging Face (~2,3 GB)
+data/models/
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
