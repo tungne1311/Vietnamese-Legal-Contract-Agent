@@ -1,0 +1,258 @@
+# Hợp đồng thử — công ty phần mềm nhận mẫu MAU-DV của X rồi sửa một số điều khoản có lợi cho mình.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-02
+kind: test
+contract_type: dich_vu
+scenario: sua_mau_x
+summary: "Công ty phần mềm sửa mẫu của X cho dự án ứng dụng khách hàng thân thiết: giữ quyền tác giả mã nguồn, bỏ cam kết không vi phạm SHTT, tạm ứng 50% không bảo lãnh, nghiệm thu mặc nhiên sau 03 ngày, bảo mật 01 năm, tiến độ theo kế hoạch của Bên B, điều khoản dữ liệu cá nhân sơ sài."
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG DỊCH VỤ"
+number: "Số: 33/2026/HĐDV/X-LHV"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ Luật Thương mại số 36/2005/QH11 và các văn bản sửa đổi, bổ sung;"
+  - "Căn cứ Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15;"
+  - "Căn cứ nhu cầu và khả năng của hai Bên."
+intro: "Hôm nay, ngày 02 tháng 6 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN SỬ DỤNG DỊCH VỤ (sau đây gọi là “Bên A”):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở chính", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản số", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+  - role: B
+    label: "BÊN CUNG ỨNG DỊCH VỤ (sau đây gọi là “Bên B”):"
+    name: "CÔNG TY TNHH GIẢI PHÁP PHẦN MỀM LẠC HỒNG VIỆT"
+    details:
+      - ["Mã số doanh nghiệp", "0109376021"]
+      - ["Địa chỉ trụ sở chính", "Tầng 9, Tòa nhà số 25 phố Lê Văn Lương, phường Thanh Xuân, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3556 2121"]
+      - ["Tài khoản số", "0451 0028 6699 tại Ngân hàng TMCP Kỹ Nghệ – Chi nhánh Thanh Xuân"]
+      - ["Người đại diện", "Ông Trịnh Quốc Bảo – Chức vụ: Giám đốc"]
+      - ["Văn bản ủy quyền (nếu người ký không phải người đại diện theo pháp luật)", "Không áp dụng – Ông Trịnh Quốc Bảo là người đại diện theo pháp luật của Bên B"]
+    signer: "Trịnh Quốc Bảo"
+lead_in: "Hai Bên thống nhất ký kết Hợp đồng dịch vụ (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Định nghĩa và giải thích từ ngữ"
+    clause_types: [dinh_nghia]
+    paragraphs:
+      - "1.1. “Dịch vụ” là các công việc phát triển ứng dụng X Rewards mà Bên B thực hiện cho Bên A theo Điều 2 và Phụ lục 01."
+      - "1.2. “Kết quả bàn giao” là tài liệu đặc tả, thiết kế giao diện, bản cài đặt ứng dụng, mã nguồn, tài liệu kỹ thuật và kết quả công việc khác mà Bên B phải bàn giao theo Phụ lục 01."
+      - "1.3. “Ứng dụng” là ứng dụng di động X Rewards trên nền tảng iOS, Android và trang quản trị kèm theo."
+      - "1.4. “Thông tin mật” có nghĩa như quy định tại khoản 9.1."
+      - "1.5. “Ngày làm việc” là các ngày từ thứ Hai đến thứ Sáu, trừ ngày nghỉ lễ, Tết theo quy định của pháp luật."
+
+  - number: "2"
+    title: "Phạm vi dịch vụ và kết quả bàn giao"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "2.1. Bên B cung ứng cho Bên A dịch vụ thiết kế, lập trình, kiểm thử, triển khai và chuyển giao Ứng dụng cho chương trình khách hàng thân thiết của Bên A, với danh mục hạng mục, Kết quả bàn giao, tiêu chí chấp nhận theo Phụ lục 01 (Phạm vi công việc và tiến độ)."
+      - "2.2. Bên B có nghĩa vụ thực hiện Dịch vụ đạt kết quả theo đúng các tiêu chí chấp nhận tại Phụ lục 01."
+
+  - number: "3"
+    title: "Tiến độ và địa điểm thực hiện"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "3.1. Bên B thực hiện các hạng mục theo kế hoạch triển khai do Bên B lập và cập nhật trong quá trình thực hiện. Thời hạn hoàn thành toàn bộ Dịch vụ dự kiến khoảng 06 tháng kể từ ngày Hợp đồng có hiệu lực."
+      - "3.2. Địa điểm thực hiện Dịch vụ: văn phòng của Bên B tại Tầng 9, Tòa nhà số 25 phố Lê Văn Lương, phường Thanh Xuân, Thành phố Hà Nội và/hoặc trụ sở của Bên A."
+      - "3.3. Bên B thông báo ngay bằng văn bản cho Bên A khi có nguy cơ chậm tiến độ, nêu rõ nguyên nhân và biện pháp khắc phục."
+
+  - number: "4"
+    title: "Giá dịch vụ và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "4.1. Tổng giá trị Hợp đồng là 860.000.000 VNĐ (bằng chữ: Tám trăm sáu mươi triệu đồng). Dịch vụ phần mềm thuộc đối tượng không chịu thuế GTGT; giá trị trên đã bao gồm mọi chi phí để Bên B thực hiện Dịch vụ (nhân sự, đi lại, công cụ, phần mềm của Bên B). Chi tiết theo Phụ lục 01."
+      - "4.2. Giá trị Hợp đồng cố định trong suốt thời hạn Hợp đồng. Mọi điều chỉnh giá chỉ có hiệu lực khi được hai Bên thỏa thuận bằng văn bản, trừ trường hợp sửa đổi Hợp đồng theo quy định của pháp luật (Điều 420, 421 Bộ luật Dân sự)."
+      - "4.3. Bên A tạm ứng cho Bên B 50% giá trị Hợp đồng, tương ứng 430.000.000 VNĐ, trong vòng 05 ngày làm việc kể từ ngày ký Hợp đồng; khoản tạm ứng được khấu trừ dần vào các lần thanh toán theo hạng mục."
+      - "4.4. Bên A thanh toán bằng chuyển khoản theo từng hạng mục đã nghiệm thu, trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ gồm: (a) hóa đơn điện tử hợp lệ; (b) biên bản nghiệm thu hạng mục; (c) đề nghị thanh toán của Bên B."
+      - "4.5. Trường hợp chậm thanh toán, bên chậm trả phải trả tiền lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán, tương ứng với thời gian chậm trả."
+
+  - number: "5"
+    title: "Nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "5.1. Khi hoàn thành mỗi hạng mục, Bên B gửi thông báo nghiệm thu kèm Kết quả bàn giao. Trong vòng 03 ngày làm việc kể từ ngày nhận Kết quả bàn giao, Bên A kiểm tra theo tiêu chí chấp nhận tại Phụ lục 01 và ký biên bản nghiệm thu hoặc thông báo bằng văn bản các điểm chưa đạt. Hết thời hạn này mà Bên A không có ý kiến bằng văn bản thì hạng mục được coi là đã được Bên A nghiệm thu."
+      - "5.2. Bên B khắc phục các điểm chưa đạt trong vòng 10 ngày làm việc bằng chi phí của mình, sau đó hai Bên tiến hành nghiệm thu lại."
+      - "5.3. Thành phần nghiệm thu gồm đại diện có thẩm quyền của hai Bên; kết quả nghiệm thu được lập thành biên bản có chữ ký của hai Bên."
+
+  - number: "6"
+    title: "Chất lượng dịch vụ và bảo hành"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "6.1. Dịch vụ được thực hiện phù hợp với tiêu chuẩn nghề nghiệp, quy chuẩn kỹ thuật áp dụng và các tiêu chí tại Phụ lục 01."
+      - "6.2. Bên B bảo hành Ứng dụng và các Kết quả bàn giao khác trong thời hạn 12 tháng kể từ ngày nghiệm thu hạng mục triển khai chính thức: phản hồi trong vòng 04 giờ làm việc và khắc phục lỗi trong vòng 03 ngày làm việc kể từ khi nhận thông báo của Bên A; chi phí bảo hành do Bên B chịu."
+
+  - number: "7"
+    title: "Nhân sự thực hiện dịch vụ"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên B bố trí nhân sự có năng lực, kinh nghiệm phù hợp theo danh sách được Bên A chấp thuận; không thay đổi trưởng dự án và trưởng nhóm lập trình khi chưa có chấp thuận bằng văn bản của Bên A."
+      - "7.2. Bên B là người sử dụng lao động đối với nhân sự thực hiện Dịch vụ, chịu trách nhiệm trả lương, đóng bảo hiểm xã hội và quản lý kỷ luật đối với nhân sự này. Bên B tự tổ chức, điều hành công việc của nhân sự để đạt kết quả theo Hợp đồng."
+      - "7.3. Khi làm việc tại cơ sở của Bên A, nhân sự của Bên B tuân thủ nội quy an ninh, an toàn của Bên A; hai Bên phối hợp bảo đảm an toàn, vệ sinh lao động tại địa điểm làm việc của Bên A."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của các Bên"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên A có quyền: yêu cầu Bên B thực hiện Dịch vụ đúng phạm vi, chất lượng, tiến độ; kiểm tra, giám sát kết quả thực hiện; từ chối nghiệm thu hạng mục không đạt tiêu chí chấp nhận."
+      - "8.2. Bên A có nghĩa vụ: cung cấp kịp thời thông tin, tài liệu và điều kiện làm việc cần thiết theo Phụ lục 01; thanh toán theo Điều 4."
+      - "8.3. Bên B có quyền: được thanh toán đầy đủ, đúng hạn theo Điều 4; yêu cầu Bên A cung cấp thông tin, tài liệu cần thiết để thực hiện Dịch vụ."
+      - "8.4. Bên B có nghĩa vụ: thực hiện Dịch vụ đúng Hợp đồng; báo cáo tiến độ định kỳ 02 tuần một lần; bảo quản và hoàn trả tài liệu, phương tiện Bên A giao sau khi hoàn thành công việc."
+
+  - number: "9"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "9.1. Thông tin mật là mọi thông tin kỹ thuật, kinh doanh, tài chính, dữ liệu, tài liệu của Bên A mà Bên B nhận được hoặc tiếp cận trong quá trình đàm phán, thực hiện Hợp đồng."
+      - "9.2. Bên B không tiết lộ Thông tin mật cho bên thứ ba, không sử dụng ngoài mục đích Hợp đồng; chỉ cung cấp cho nhân sự cần biết để thực hiện Dịch vụ và bảo đảm nhân sự đó tuân thủ nghĩa vụ bảo mật tương đương."
+      - "9.3. Khi Hợp đồng chấm dứt, Bên B hoàn trả hoặc tiêu hủy Thông tin mật theo yêu cầu của Bên A. Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 01 năm sau khi Hợp đồng chấm dứt."
+      - "9.4. Bên B bồi thường toàn bộ thiệt hại cho Bên A nếu vi phạm Điều này."
+
+  - number: "10"
+    title: "Dữ liệu cá nhân"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "10.1. Trong quá trình phát triển, kiểm thử và chuyển đổi dữ liệu, Bên A cung cấp cho Bên B dữ liệu hội viên của chương trình khách hàng thân thiết, gồm họ tên, số điện thoại, ngày sinh, email và lịch sử mua hàng."
+      - "10.2. Bên B cam kết sử dụng dữ liệu nêu tại khoản 10.1 đúng mục đích và được lưu giữ bản sao dữ liệu trên hệ thống của Bên B để phục vụ bảo hành, hỗ trợ sau triển khai."
+
+  - number: "11"
+    title: "Quyền sở hữu trí tuệ"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "11.1. Bên B là chủ sở hữu quyền tác giả đối với mã nguồn, thiết kế giao diện và tài liệu kỹ thuật của Ứng dụng. Bên A được Bên B cấp quyền sử dụng không độc quyền, không thời hạn đối với bản thực thi của Ứng dụng để phục vụ hoạt động kinh doanh của Bên A; Bên A không được sửa đổi, sao chép mã nguồn hoặc chuyển giao cho bên thứ ba."
+      - "11.2. Bên B không chịu trách nhiệm đối với khiếu nại của bên thứ ba liên quan đến các thư viện, thành phần mã nguồn mở hoặc phần mềm của bên thứ ba được tích hợp trong Ứng dụng."
+
+  - number: "12"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "12.1. Trường hợp Bên B chậm hoàn thành hạng mục so với tiến độ tại Phụ lục 01, Bên B chịu phạt 0,2% giá trị hạng mục chậm cho mỗi ngày chậm."
+      - "12.2. Bên vi phạm các nghĩa vụ khác của Hợp đồng chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "12.3. Mức phạt đối với một vi phạm hoặc tổng mức phạt đối với nhiều vi phạm không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "12.4. Ngoài tiền phạt, bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm, gồm giá trị tổn thất thực tế, trực tiếp mà bên bị vi phạm phải chịu và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm."
+
+  - number: "13"
+    title: "Giới hạn trách nhiệm"
+    clause_types: [gioi_han_trach_nhiem]
+    paragraphs:
+      - "13.1. Tổng trách nhiệm bồi thường của mỗi Bên theo Hợp đồng không vượt quá 100% giá trị Hợp đồng. Không Bên nào chịu trách nhiệm đối với thiệt hại gián tiếp của Bên kia (như mất cơ hội kinh doanh, mất uy tín), trừ khoản lợi trực tiếp quy định tại khoản 12.4."
+      - "13.2. Giới hạn tại khoản 13.1 không áp dụng đối với thiệt hại do lỗi cố ý, do vi phạm nghĩa vụ bảo mật, vi phạm quy định về bảo vệ dữ liệu cá nhân hoặc vi phạm quyền sở hữu trí tuệ."
+
+  - number: "14"
+    title: "Bảo đảm thực hiện hợp đồng"
+    clause_types: [bao_dam_thuc_hien]
+    paragraphs:
+      - "14.1. Trong vòng 07 ngày làm việc kể từ ngày ký Hợp đồng, Bên B nộp cho Bên A bảo lãnh thực hiện hợp đồng do ngân hàng hoạt động hợp pháp tại Việt Nam phát hành, có giá trị bằng 5% giá trị Hợp đồng (43.000.000 VNĐ) và có hiệu lực đến khi Bên B hoàn thành nghĩa vụ bảo hành."
+      - "14.2. Bên B không được nhận lại bảo lãnh nếu từ chối thực hiện Hợp đồng sau khi Hợp đồng có hiệu lực hoặc vi phạm Hợp đồng dẫn đến Hợp đồng bị chấm dứt."
+
+  - number: "15"
+    title: "Chuyển giao và thầu phụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên B không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc theo Hợp đồng cho bên thứ ba thực hiện thay khi chưa có chấp thuận bằng văn bản của Bên A. Bên B vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "16"
+    title: "Tuân thủ và chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "16.1. Mỗi Bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng."
+      - "16.2. Bên B thông báo ngay bằng văn bản cho Bên A về bất kỳ xung đột lợi ích nào giữa Bên B với cán bộ, nhân viên của Bên A."
+      - "16.3. Bên A có quyền đơn phương chấm dứt Hợp đồng nếu Bên B vi phạm Điều này."
+
+  - number: "17"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "17.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không tự động được coi là sự kiện bất khả kháng; sự cố của nhà cung cấp, nhà thầu phụ chỉ được viện dẫn khi chính sự cố đó thỏa mãn các điều kiện nêu trên."
+      - "17.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho Bên kia, kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại."
+      - "17.3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện bất khả kháng. Nếu sự kiện kéo dài quá 60 ngày, mỗi Bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản; hai Bên thanh toán phần nghĩa vụ đã thực hiện."
+
+  - number: "18"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "18.1. Hợp đồng chấm dứt khi: (a) các Bên hoàn thành nghĩa vụ; (b) hai Bên thỏa thuận chấm dứt; (c) một Bên đơn phương chấm dứt theo khoản 18.2, khoản 17.3 hoặc khoản 16.3; (d) các trường hợp khác theo quy định của pháp luật."
+      - "18.2. Mỗi Bên có quyền đơn phương chấm dứt Hợp đồng khi Bên kia vi phạm nghiêm trọng nghĩa vụ Hợp đồng và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản. Bên chấm dứt phải thông báo bằng văn bản cho Bên kia trước ít nhất 15 ngày. Quyền này không làm mất các trường hợp đơn phương chấm dứt theo quy định của pháp luật."
+      - "18.3. Khi Hợp đồng chấm dứt, Bên B bàn giao toàn bộ Kết quả bàn giao, tài liệu, dữ liệu đã thực hiện; hai Bên đối chiếu và thanh toán phần Dịch vụ đã nghiệm thu; Bên B hoàn trả khoản tạm ứng chưa được khấu trừ; hai Bên lập biên bản thanh lý Hợp đồng trong vòng 30 ngày."
+
+  - number: "19"
+    title: "Luật áp dụng và giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "19.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "19.2. Tranh chấp phát sinh từ hoặc liên quan đến Hợp đồng được giải quyết trước hết bằng thương lượng. Nếu không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng trọng tài của Trung tâm này."
+
+  - number: "20"
+    title: "Hiệu lực và thời hạn"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "20.1. Hợp đồng có hiệu lực từ ngày ký đến ngày 31 tháng 12 năm 2027."
+      - "20.2. Hợp đồng chỉ được gia hạn khi hai Bên ký phụ lục gia hạn."
+
+  - number: "21"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "21.1. Mọi sửa đổi, bổ sung Hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai Bên."
+      - "21.2. Các phụ lục là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn, thứ tự ưu tiên áp dụng là: Hợp đồng, các phụ lục, các tài liệu dẫn chiếu."
+      - "21.3. Mọi thông báo theo Hợp đồng phải được lập bằng văn bản và gửi đến địa chỉ của mỗi Bên nêu tại Hợp đồng."
+      - "21.4. Hợp đồng được lập thành 04 bản bằng tiếng Việt, có giá trị pháp lý như nhau; mỗi Bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: PHẠM VI CÔNG VIỆC, KẾT QUẢ BÀN GIAO VÀ TIẾN ĐỘ"
+    clause_types: [doi_tuong, giao_nhan_tien_do, nghiem_thu]
+    paragraphs:
+      - "(Kèm theo Hợp đồng số 33/2026/HĐDV/X-LHV ngày 02/6/2026)"
+    table:
+      header: ["STT", "Hạng mục", "Kết quả bàn giao", "Tiêu chí chấp nhận", "Thời hạn hoàn thành", "Giá trị (VNĐ)"]
+      rows:
+        - ["1", "Khảo sát, đặc tả yêu cầu", "Tài liệu đặc tả yêu cầu phần mềm (SRS)", "Đủ các nhóm chức năng: tích điểm, đổi quà, ưu đãi, hồ sơ hội viên; được Bên A phê duyệt bằng văn bản", "Theo kế hoạch triển khai của Bên B", "86.000.000"]
+        - ["2", "Thiết kế giao diện (UI/UX)", "Bộ thiết kế giao diện 45 màn hình (tệp Figma)", "Đủ 45 màn hình theo SRS, theo bộ nhận diện thương hiệu của Bên A", "Theo kế hoạch triển khai của Bên B", "129.000.000"]
+        - ["3", "Lập trình ứng dụng iOS, Android và trang quản trị", "Bản cài đặt, mã nguồn, tài liệu kỹ thuật", "Đạt 100% chức năng theo SRS; không còn lỗi mức nghiêm trọng khi kiểm thử", "Theo kế hoạch triển khai của Bên B", "430.000.000"]
+        - ["4", "Kiểm thử chấp nhận (UAT), triển khai chính thức", "Biên bản UAT; Ứng dụng phát hành trên App Store và Google Play", "Phục vụ đồng thời 5.000 người dùng, thời gian phản hồi ≤ 02 giây", "Theo kế hoạch triển khai của Bên B", "172.000.000"]
+        - ["5", "Đào tạo, chuyển giao", "Tài liệu hướng dẫn sử dụng, quản trị; 02 buổi đào tạo", "Tối thiểu 20 nhân viên Bên A được đào tạo", "Theo kế hoạch triển khai của Bên B", "43.000.000"]
+        - ["", "Tổng cộng", "", "", "", "860.000.000"]
+    notes:
+      - "Dữ liệu cá nhân: theo Điều 10 của Hợp đồng."
+      - "Thông tin, tài liệu, điều kiện làm việc Bên A cung cấp: bộ nhận diện thương hiệu, quy chế chương trình khách hàng thân thiết, tài liệu kết nối API của hệ thống bán hàng, môi trường kiểm thử."
+
+expected:
+  - item: CH-26
+    article: "11"
+    quote: "Bên B là chủ sở hữu quyền tác giả đối với mã nguồn, thiết kế giao diện và tài liệu kỹ thuật của Ứng dụng"
+    note: "X trả 860 triệu đồng để đặt làm Ứng dụng nhưng Bên B giữ quyền tác giả mã nguồn, thiết kế; X chỉ được dùng bản thực thi, không được sửa mã nguồn hay chuyển giao. Nhân viên Bên B là tác giả nên quyền thuộc Bên B — cần điều khoản chuyển nhượng cho X (Điều 45.1 LSHTT), mẫu X đã có."
+  - item: CH-27
+    article: "11"
+    quote: "Bên B không chịu trách nhiệm đối với khiếu nại của bên thứ ba liên quan đến các thư viện, thành phần mã nguồn mở hoặc phần mềm của bên thứ ba được tích hợp trong Ứng dụng"
+    note: "Bên B xóa cam kết không vi phạm SHTT của mẫu X và thay bằng điều khoản miễn trách đối với thành phần của bên thứ ba do chính Bên B lựa chọn tích hợp; với dịch vụ, cam kết này chỉ có khi thỏa thuận (Điều 46 LTM chỉ áp cho hàng hóa)."
+  - item: NB-02
+    article: "4"
+    quote: "Bên A tạm ứng cho Bên B 50% giá trị Hợp đồng, tương ứng 430.000.000 VNĐ"
+    note: "Tạm ứng 50% (430 triệu đồng) > 30% giá trị hợp đồng và Bên B đã bỏ yêu cầu bảo lãnh hoàn trả tạm ứng của mẫu X — trái chính sách của X."
+  - item: CH-10
+    article: "5"
+    quote: "Hết thời hạn này mà Bên A không có ý kiến bằng văn bản thì hạng mục được coi là đã được Bên A nghiệm thu"
+    note: "Nghiệm thu mặc nhiên sau 03 ngày làm việc (< 07 ngày làm việc theo chính sách X) — không đủ để kiểm thử phần mềm 45 màn hình; X có thể mất quyền khiếu nại khiếm khuyết."
+  - item: NB-05
+    article: "9"
+    quote: "Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 01 năm sau khi Hợp đồng chấm dứt"
+    note: "Thời hạn bảo mật sau chấm dứt chỉ 01 năm < 03 năm theo chính sách của X (Bên B nắm quy chế khách hàng thân thiết, tài liệu API hệ thống bán hàng)."
+  - item: DV-04
+    article: "3"
+    quote: "Bên B thực hiện các hạng mục theo kế hoạch triển khai do Bên B lập và cập nhật trong quá trình thực hiện. Thời hạn hoàn thành toàn bộ Dịch vụ dự kiến khoảng 06 tháng"
+    note: "Không có mốc hoàn thành từng hạng mục (Phụ lục 01 chỉ ghi “Theo kế hoạch triển khai của Bên B”), thời hạn tổng chỉ “dự kiến khoảng 06 tháng” → phạt chậm tiến độ ở khoản 12.1 gần như không áp dụng được; dễ tranh chấp về “thời hạn hợp lý” (Điều 82.2 LTM)."
+  - item: CH-25
+    article: "10"
+    quote: "Bên B cam kết sử dụng dữ liệu nêu tại khoản 10.1 đúng mục đích và được lưu giữ bản sao dữ liệu trên hệ thống của Bên B để phục vụ bảo hành, hỗ trợ sau triển khai"
+    note: "Bên B nhận dữ liệu cá nhân của hội viên (họ tên, điện thoại, ngày sinh, lịch sử mua hàng) nhưng Điều 10 không xác định vai trò bên xử lý, phạm vi, thời hạn, biện pháp bảo vệ, không có nghĩa vụ xóa/hoàn trả (còn cho Bên B giữ bản sao) và không có nghĩa vụ thông báo vi phạm (Điều 37.2, 23.1 Luật BVDLCN 2025)."

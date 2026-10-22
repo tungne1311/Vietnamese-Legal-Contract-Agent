@@ -1,0 +1,179 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Chi nhánh TP.HCM của X ký HĐLĐ xác định thời hạn lần thứ ba liên tiếp với cùng người lao động.
+id: HD-LD-09
+kind: test
+contract_type: lao_dong
+scenario: noi_bo_soan
+summary: "Chi nhánh TP.HCM của X ký HĐLĐ xác định thời hạn lần thứ ba liên tiếp với chuyên viên phân tích dữ liệu khách hàng (lẽ ra phải là không xác định thời hạn), lại thử việc lần nữa cho cùng vị trí, giờ làm 09 giờ/ngày chưa rõ chế độ, phép năm 10 ngày, bảo mật sơ sài; thiếu điều khoản tiền lương."
+x_party: A
+x_role: nsdld
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 09/2026/HĐLĐ-XHCM"
+preamble:
+  - "Căn cứ Bộ luật Lao động số 45/2019/QH14;"
+  - "Căn cứ Hợp đồng lao động số 15/2022/HĐLĐ-XHCM ngày 25/02/2022 (xác định thời hạn 12 tháng, từ ngày 01/3/2022 đến ngày 28/02/2023, trong đó Bên B đã thử việc 60 ngày) và Hợp đồng lao động số 31/2023/HĐLĐ-XHCM ngày 24/02/2023 (xác định thời hạn 36 tháng, từ ngày 01/3/2023 đến ngày 28/02/2026) đã ký giữa hai Bên cho cùng vị trí Chuyên viên phân tích dữ liệu khách hàng;"
+  - "Xét nhu cầu tiếp tục sử dụng lao động của Chi nhánh và nguyện vọng của người lao động."
+intro: "Hôm nay, ngày 26 tháng 02 năm 2026, tại Chi nhánh Công ty Cổ phần Tập đoàn X tại Thành phố Hồ Chí Minh, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (sau đây gọi là “Bên A”):"
+    name: "CHI NHÁNH CÔNG TY CỔ PHẦN TẬP ĐOÀN X TẠI THÀNH PHỐ HỒ CHÍ MINH"
+    details:
+      - ["Mã số chi nhánh", "0100000001-001"]
+      - ["Địa chỉ", "Tầng 9, số 72 đường Lê Thánh Tôn, phường Sài Gòn, Thành phố Hồ Chí Minh"]
+      - ["Điện thoại", "028 3900 0011"]
+      - ["Người giao kết", "Ông Trương Gia Huy – Chức danh: Giám đốc Chi nhánh (theo Giấy ủy quyền số 06/2026/UQ-X ngày 02/01/2026 của Tổng Giám đốc)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Trương Gia Huy"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (sau đây gọi là “Bên B”):"
+    name: "Bà Đặng Thu Trang"
+    details:
+      - ["Ngày sinh", "30/8/1995"]
+      - ["Giới tính", "Nữ"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Số 88 đường Võ Văn Tần, phường Xuân Hòa, Thành phố Hồ Chí Minh"]
+      - ["Số định danh cá nhân", "079195004321, cấp ngày 22/4/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Điện thoại", "0903 246 810"]
+      - ["Trình độ chuyên môn", "Cử nhân Hệ thống thông tin quản lý"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Đặng Thu Trang"
+lead_in: "Hai Bên thỏa thuận ký kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) và cam kết thực hiện đúng các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Công việc và địa điểm làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "1.1. Chức danh: Chuyên viên phân tích dữ liệu khách hàng – Phòng Kinh doanh. Yêu cầu trình độ: tốt nghiệp đại học chuyên ngành hệ thống thông tin, thống kê hoặc kinh tế."
+      - "1.2. Công việc phải làm: thu thập, làm sạch, phân tích dữ liệu khách hàng và dữ liệu bán hàng; xây dựng báo cáo, mô hình phân khúc khách hàng phục vụ hoạt động kinh doanh của Bên A."
+      - "1.3. Địa điểm làm việc: văn phòng Chi nhánh tại Tầng 9, số 72 đường Lê Thánh Tôn, phường Sài Gòn, Thành phố Hồ Chí Minh."
+
+  - number: "2"
+    title: "Loại hợp đồng, thời hạn và thử việc"
+    clause_types: [ld_loai_thoi_han, ld_thu_viec]
+    paragraphs:
+      - "2.1. Loại hợp đồng: hợp đồng lao động xác định thời hạn 24 tháng, từ ngày 01/3/2026 đến ngày 29/02/2028."
+      - "2.2. Thời gian thử việc: 60 ngày, từ ngày 01/3/2026 đến ngày 29/4/2026. Tiền lương thử việc bằng 85% mức lương của công việc."
+      - "2.3. Hết thời gian thử việc, Bên A đánh giá và thông báo kết quả cho Bên B; nếu Bên B không đạt yêu cầu, Bên A chấm dứt Hợp đồng."
+
+  - number: "3"
+    title: "Thời giờ làm việc, thời giờ nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "3.1. Thời giờ làm việc: 09 giờ/ngày, từ thứ Hai đến thứ Sáu (45 giờ/tuần); buổi sáng từ 08 giờ 00 đến 12 giờ 00, buổi chiều từ 13 giờ 00 đến 18 giờ 00."
+      - "3.2. Làm thêm giờ chỉ thực hiện khi Bên B đồng ý, trong giới hạn tại Điều 107 Bộ luật Lao động, và được trả lương làm thêm giờ theo Điều 98 Bộ luật Lao động."
+      - "3.3. Bên B được nghỉ phép năm 10 ngày làm việc/năm hưởng nguyên lương; được nghỉ lễ, Tết và nghỉ việc riêng theo Bộ luật Lao động."
+
+  - number: "4"
+    title: "Nâng bậc, nâng lương"
+    clause_types: [ld_nang_luong]
+    paragraphs:
+      - "Bên B được xét nâng bậc, nâng lương mỗi năm một lần vào tháng 3, căn cứ kết quả đánh giá công việc theo Quy chế lương, thưởng của Công ty Cổ phần Tập đoàn X."
+
+  - number: "5"
+    title: "Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp"
+    clause_types: [ld_bao_hiem]
+    paragraphs:
+      - "Hai Bên tiếp tục tham gia bảo hiểm xã hội bắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp theo quy định của pháp luật; Bên B đóng 10,5%, Bên A đóng 21,5% tiền lương tháng làm căn cứ đóng bảo hiểm. Bên A trích phần đóng của Bên B từ tiền lương hằng tháng để nộp cùng phần đóng của Bên A."
+
+  - number: "6"
+    title: "Trang bị bảo hộ lao động"
+    clause_types: [ld_bao_ho_lao_dong]
+    paragraphs:
+      - "Bên B được trang bị phương tiện làm việc, phương tiện bảo vệ cá nhân và điều kiện an toàn, vệ sinh lao động phù hợp với công việc văn phòng theo quy định của Bên A."
+
+  - number: "7"
+    title: "Đào tạo, bồi dưỡng"
+    clause_types: [ld_dao_tao]
+    paragraphs:
+      - "Bên B được tham gia các khóa đào tạo, bồi dưỡng về phân tích dữ liệu, công cụ báo cáo theo kế hoạch đào tạo của Bên A; trường hợp được đào tạo bằng kinh phí của Bên A mà có cam kết làm việc sau đào tạo, hai Bên ký hợp đồng đào tạo nghề theo Điều 62 Bộ luật Lao động."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của người lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên B được hưởng tiền lương và các chế độ theo Hợp đồng; được nghỉ theo Điều 3; được tham gia bảo hiểm theo Điều 5; được đơn phương chấm dứt Hợp đồng theo Điều 13."
+      - "8.2. Bên B có nghĩa vụ hoàn thành công việc được giao; chấp hành nội quy lao động và sự điều hành hợp pháp của Bên A; bảo mật thông tin theo Điều 11."
+
+  - number: "9"
+    title: "Quyền và nghĩa vụ của người sử dụng lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "9.1. Bên A có quyền điều hành, phân công công việc theo Hợp đồng; xử lý kỷ luật lao động theo Điều 10."
+      - "9.2. Bên A có nghĩa vụ thực hiện đầy đủ các thỏa thuận trong Hợp đồng; đóng bảo hiểm theo Điều 5; không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B và không yêu cầu Bên B đặt cọc, ký quỹ."
+
+  - number: "10"
+    title: "Kỷ luật lao động và trách nhiệm vật chất"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "10.1. Vi phạm kỷ luật lao động được xử lý theo các hình thức tại Điều 124 Bộ luật Lao động và Nội quy lao động của Bên A; Bên A không áp dụng hình thức phạt tiền, cắt lương thay cho việc xử lý kỷ luật lao động."
+      - "10.2. Bên B làm hư hỏng dụng cụ, thiết bị hoặc có hành vi khác gây thiệt hại tài sản của Bên A thì bồi thường theo Điều 129 Bộ luật Lao động; mức khấu trừ tiền lương hằng tháng để bồi thường không quá 30% tiền lương thực trả sau khi trích nộp bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp và thuế thu nhập cá nhân."
+
+  - number: "11"
+    title: "Bảo mật"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "Bên B giữ bí mật các thông tin mà Bên B biết được trong quá trình làm việc."
+
+  - number: "12"
+    title: "Bảo vệ dữ liệu cá nhân của người lao động"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "12.1. Bên A xử lý dữ liệu cá nhân của Bên B (họ tên, ngày sinh, số định danh cá nhân, nơi cư trú, số tài khoản, thông tin bảo hiểm, trình độ, kết quả đánh giá công việc) nhằm thực hiện Hợp đồng, trả lương, tham gia bảo hiểm và quản lý nhân sự."
+      - "12.2. Căn cứ xử lý là việc thực hiện Hợp đồng với Bên B và nghĩa vụ của Bên A theo quy định của pháp luật lao động, bảo hiểm, thuế; việc xử lý cho mục đích khác chỉ thực hiện khi có sự đồng ý riêng của Bên B."
+      - "12.3. Dữ liệu được lưu trong thời gian thực hiện Hợp đồng và thời hạn lưu trữ hồ sơ theo quy định của pháp luật; hết thời hạn này, Bên A xóa, hủy dữ liệu. Bên B có quyền được biết, truy cập, yêu cầu chỉnh sửa dữ liệu cá nhân của mình."
+
+  - number: "13"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "13.1. Hợp đồng chấm dứt trong các trường hợp tại Điều 34 Bộ luật Lao động."
+      - "13.2. Bên B có quyền đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động, báo trước cho Bên A ít nhất 30 ngày, trừ các trường hợp không cần báo trước tại khoản 2 Điều 35."
+      - "13.3. Bên A chỉ đơn phương chấm dứt Hợp đồng trong các trường hợp và với thời hạn báo trước theo Điều 36 Bộ luật Lao động, và không thực hiện trong các trường hợp tại Điều 37 Bộ luật Lao động."
+      - "13.4. Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, hai Bên thanh toán đầy đủ các khoản tiền liên quan đến quyền lợi của mỗi Bên."
+
+  - number: "14"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp phát sinh từ Hợp đồng được giải quyết trước hết bằng thương lượng; trường hợp không thương lượng được, mỗi Bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án giải quyết theo quy định của Bộ luật Lao động."
+
+  - number: "15"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "15.1. Những vấn đề không ghi trong Hợp đồng thực hiện theo Nội quy lao động của Bên A và pháp luật lao động."
+      - "15.2. Hợp đồng có hiệu lực từ ngày 01/3/2026, được lập thành 02 bản có giá trị như nhau, mỗi Bên giữ 01 bản."
+
+expected:
+  - item: LD-04
+    note: "Hợp đồng không có điều khoản tiền lương: không ghi mức lương, phụ cấp, hình thức và kỳ hạn trả lương (điểm đ khoản 1 Điều 21 BLLĐ 2019); chỉ có lương thử việc tính theo tỷ lệ và điều khoản nâng lương."
+  - item: LD-11
+    article: "2"
+    quote: "hợp đồng lao động xác định thời hạn 24 tháng"
+    note: "Theo phần căn cứ, hai Bên đã ký HĐLĐ xác định thời hạn số 15/2022 (12 tháng) và số 31/2023 (36 tháng) liên tiếp cho cùng vị trí; đây là lần thứ ba, NLĐ không thuộc ngoại lệ (giám đốc DN có vốn nhà nước, người cao tuổi, người nước ngoài, cán bộ công đoàn) nên phải ký HĐLĐ không xác định thời hạn (điểm c khoản 2 Điều 20 BLLĐ)."
+  - item: LD-13
+    article: "2"
+    quote: "Thời gian thử việc: 60 ngày, từ ngày 01/3/2026 đến ngày 29/4/2026"
+    note: "Bên B đã thử việc 60 ngày cho cùng vị trí trong HĐLĐ số 15/2022 và đã làm công việc này 04 năm; thử việc lần nữa vi phạm nguyên tắc chỉ thử việc một lần đối với một công việc (Điều 25 BLLĐ)."
+  - item: LD-22
+    article: "3"
+    quote: "09 giờ/ngày, từ thứ Hai đến thứ Sáu (45 giờ/tuần)"
+    outcome: needs_review
+    note: "45 giờ/tuần không vượt 48 giờ; nhưng 09 giờ/ngày chỉ hợp lệ nếu Bên A quy định thời giờ làm việc theo tuần (tối đa 10 giờ/ngày) và đã thông báo cho NLĐ; nếu quy định theo ngày thì vượt 08 giờ/ngày (khoản 1, 2 Điều 105 BLLĐ). Hợp đồng không nói rõ chế độ nào."
+  - item: LD-24
+    article: "3"
+    quote: "nghỉ phép năm 10 ngày làm việc/năm hưởng nguyên lương"
+    note: "Công việc văn phòng trong điều kiện bình thường được nghỉ hằng năm 12 ngày làm việc (điểm a khoản 1 Điều 113 BLLĐ); 10 ngày < 12 ngày."
+  - item: LD-32
+    article: "11"
+    quote: "Bên B giữ bí mật các thông tin mà Bên B biết được trong quá trình làm việc."
+    note: "Chuyên viên phân tích dữ liệu làm việc trực tiếp với cơ sở dữ liệu khách hàng, dữ liệu bán hàng (bí mật kinh doanh); điều khoản bảo mật không xác định nội dung thông tin, thời hạn bảo vệ, quyền lợi và bồi thường khi vi phạm (khoản 2 Điều 21 BLLĐ)."
+
+not_expected:
+  - item: LD-12
+    article: "2"
+    reason: "Vị trí yêu cầu tốt nghiệp đại học → tối đa 60 ngày; thử việc 60 ngày không vượt mức tại khoản 2 Điều 25 BLLĐ. Rủi ro của điều khoản thử việc là thử việc lặp lại (LD-13), không phải độ dài."

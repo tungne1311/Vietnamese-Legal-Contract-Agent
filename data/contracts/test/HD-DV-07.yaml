@@ -1,0 +1,179 @@
+# Hợp đồng thử — công ty thiết kế, in ấn soạn hợp đồng nguyên tắc theo mẫu của họ; X là Bên A.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-07
+kind: test
+contract_type: dich_vu
+scenario: doi_tac_soan
+summary: "Hợp đồng nguyên tắc thiết kế và sản xuất ấn phẩm truyền thông do nhà cung cấp soạn rất sơ sài: không có giá và thanh toán, không có thời hạn và địa điểm giao, không có hiệu lực và thời hạn hợp đồng; phạm vi “theo yêu cầu từng thời điểm”, chỉ cam kết nỗ lực, bồi thường “theo mức thỏa thuận khi phát sinh”, bảo mật 06 tháng."
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG NGUYÊN TẮC CUNG CẤP DỊCH VỤ THIẾT KẾ VÀ SẢN XUẤT ẤN PHẨM"
+number: "Số: 06/2026/HĐNT/ML-X"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ Luật Thương mại số 36/2005/QH11;"
+  - "Căn cứ nhu cầu hợp tác lâu dài của hai bên."
+intro: "Hôm nay, ngày 05 tháng 3 năm 2026, tại Hà Nội, chúng tôi gồm có:"
+parties:
+  - role: A
+    label: "BÊN A (Bên đặt hàng):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+  - role: B
+    label: "BÊN B (Bên cung cấp dịch vụ):"
+    name: "CÔNG TY TNHH THIẾT KẾ VÀ IN ẤN MỘC LAM"
+    details:
+      - ["Mã số doanh nghiệp", "0109825463"]
+      - ["Địa chỉ", "Số 45 ngõ 168 phố Nguyễn Xiển, phường Khương Đình, Thành phố Hà Nội"]
+      - ["Điện thoại", "0243 668 2468"]
+      - ["Tài khoản", "1500 2026 0605 tại Ngân hàng TMCP Đông Đô – Chi nhánh Thanh Xuân"]
+      - ["Người đại diện", "Ông Bùi Quang Huy – Chức vụ: Giám đốc (người đại diện theo pháp luật)"]
+    signer: "Bùi Quang Huy"
+lead_in: "Hai bên thống nhất ký kết hợp đồng nguyên tắc với các nội dung sau:"
+
+articles:
+  - number: "1"
+    title: "Phạm vi hợp tác"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1.1. Bên B cung cấp cho Bên A dịch vụ thiết kế và sản xuất ấn phẩm truyền thông (tờ rơi, catalogue, standee, banner, bao bì, ấn phẩm số) theo yêu cầu của Bên A trong từng thời điểm. Nội dung, số lượng và yêu cầu cụ thể của từng lần do hai bên trao đổi qua thư điện tử."
+      - "1.2. Bên B cam kết nỗ lực và sử dụng khả năng cao nhất để sản phẩm thiết kế đáp ứng mong muốn của Bên A; Bên B không bảo đảm sản phẩm đạt một kết quả cụ thể."
+
+  - number: "2"
+    title: "Trình tự đặt hàng"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "2.1. Mỗi lần có nhu cầu, Bên A gửi yêu cầu thiết kế, in ấn cho Bên B qua thư điện tử của đầu mối mỗi bên."
+      - "2.2. Bên B xác nhận tiếp nhận yêu cầu và gửi bản thiết kế đề xuất cho Bên A."
+
+  - number: "3"
+    title: "Duyệt mẫu và nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "3.1. Trong vòng 07 ngày làm việc kể từ ngày nhận bản thiết kế đề xuất, Bên A duyệt hoặc gửi yêu cầu chỉnh sửa bằng thư điện tử; Bên B chỉnh sửa miễn phí tối đa 03 lần cho mỗi sản phẩm."
+      - "3.2. Trước khi in hàng loạt, Bên B gửi bản in thử để Bên A ký duyệt. Bản in thử đã ký duyệt là mẫu chuẩn để nghiệm thu."
+      - "3.3. Khi nhận ấn phẩm, đại diện có thẩm quyền của hai bên kiểm tra số lượng, chất lượng so với mẫu chuẩn và ký biên bản nghiệm thu; ấn phẩm không đạt được ghi rõ trong biên bản."
+
+  - number: "4"
+    title: "Chất lượng ấn phẩm"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "4.1. Ấn phẩm phải đúng kích thước, chất liệu, định lượng giấy, màu sắc theo mẫu chuẩn; sai lệch màu không vượt quá ΔE 3 so với bản in thử đã duyệt."
+      - "4.2. Ấn phẩm lỗi (sai màu, lem mực, sai kích thước, bong tróc) phát hiện khi nghiệm thu hoặc trong vòng 30 ngày kể từ ngày nghiệm thu được Bên B in lại miễn phí trong vòng 05 ngày làm việc kể từ ngày nhận thông báo của Bên A."
+
+  - number: "5"
+    title: "Quyền và nghĩa vụ của Bên A"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "5.1. Cung cấp nội dung, logo, hình ảnh, bộ nhận diện thương hiệu cần thiết cho việc thiết kế."
+      - "5.2. Từ chối nghiệm thu ấn phẩm không đúng mẫu chuẩn."
+
+  - number: "6"
+    title: "Quyền và nghĩa vụ của Bên B"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "6.1. Tự bố trí nhân sự, máy móc, vật tư tại xưởng của Bên B để thực hiện dịch vụ; tự tổ chức và chịu trách nhiệm đối với nhân sự của mình."
+      - "6.2. Bảo quản và hoàn trả tài liệu, tệp nguồn do Bên A cung cấp sau khi hoàn thành công việc."
+
+  - number: "7"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat, du_lieu_ca_nhan]
+    paragraphs:
+      - "7.1. Bên B không tiết lộ cho bên thứ ba và không sử dụng ngoài mục đích hợp đồng các thông tin về sản phẩm mới, chương trình khuyến mại, kế hoạch truyền thông và tài liệu khác của Bên A mà Bên B biết được trước khi Bên A công bố."
+      - "7.2. Nghĩa vụ bảo mật có hiệu lực trong thời gian hợp tác và 06 tháng sau khi hợp đồng chấm dứt."
+      - "7.3. Bên A không cung cấp và Bên B không xử lý dữ liệu cá nhân của khách hàng, nhân viên của Bên A trong phạm vi hợp đồng này; trường hợp phát sinh, hai bên ký phụ lục về xử lý dữ liệu cá nhân trước khi Bên B tiếp nhận dữ liệu."
+
+  - number: "8"
+    title: "Quyền sở hữu thiết kế"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "8.1. Bên B chuyển nhượng cho Bên A quyền sở hữu quyền tác giả (các quyền tại Điều 20 và khoản 3 Điều 19 Luật Sở hữu trí tuệ) đối với các thiết kế và tệp thiết kế gốc đã được nghiệm thu, kể từ thời điểm nghiệm thu; Bên B bàn giao tệp gốc (định dạng AI, PSD, PDF) cùng ấn phẩm và bảo đảm đã có đủ quyền từ người thiết kế."
+      - "8.2. Bên B cam kết thiết kế, phông chữ, hình ảnh do Bên B sử dụng có bản quyền hợp lệ, không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên A bị khiếu nại, trừ trường hợp phát sinh từ tài liệu do Bên A cung cấp."
+
+  - number: "9"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "9.1. Bên vi phạm nghĩa vụ theo hợp đồng chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "9.2. Ngoài tiền phạt, bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm theo mức do hai bên thỏa thuận khi phát sinh."
+
+  - number: "10"
+    title: "Giao thầu phụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên B không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc (kể cả khâu in, gia công) cho bên thứ ba thực hiện khi chưa có chấp thuận bằng văn bản của Bên A; Bên B vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "11"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "11.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá giấy, mực in, thiếu nhân sự không được coi là sự kiện bất khả kháng."
+      - "11.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho bên kia kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại."
+
+  - number: "12"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "12.1. Mỗi bên có quyền chấm dứt hợp đồng nguyên tắc bằng thông báo bằng văn bản cho bên kia trước 30 ngày; các yêu cầu đã được Bên B xác nhận trước ngày chấm dứt vẫn được thực hiện."
+      - "12.2. Mỗi bên có quyền đơn phương chấm dứt hợp đồng ngay khi bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản."
+      - "12.3. Khi hợp đồng chấm dứt, Bên B bàn giao toàn bộ tệp thiết kế gốc, ấn phẩm đã hoàn thành và tài liệu của Bên A; hai bên đối chiếu các sản phẩm đã nghiệm thu và lập biên bản thanh lý trong vòng 30 ngày."
+
+  - number: "13"
+    title: "Chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "13.1. Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến hợp đồng; Bên B thông báo ngay bằng văn bản cho Bên A về bất kỳ xung đột lợi ích nào giữa Bên B với cán bộ, nhân viên của Bên A."
+      - "13.2. Bên A có quyền đơn phương chấm dứt hợp đồng nếu Bên B vi phạm khoản 13.1."
+
+  - number: "14"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Hợp đồng được điều chỉnh bởi pháp luật Việt Nam. Tranh chấp phát sinh được giải quyết bằng thương lượng trong vòng 30 ngày; nếu không thành, tranh chấp được giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng trọng tài của Trung tâm này."
+
+  - number: "15"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "15.1. Mọi sửa đổi, bổ sung hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai bên."
+      - "15.2. Mọi thông báo chính thức theo hợp đồng được lập bằng văn bản và gửi đến địa chỉ của mỗi bên nêu tại phần đầu hợp đồng."
+      - "15.3. Hợp đồng được lập thành 02 bản bằng tiếng Việt, mỗi bên giữ 01 bản có giá trị pháp lý như nhau."
+
+expected:
+  - item: CH-04
+    note: "Hợp đồng không có điều khoản giá, phương pháp xác định giá hay thanh toán (đơn giá, thuế GTGT, phương thức, thời hạn, hồ sơ); mỗi lần đặt hàng chỉ trao đổi qua thư điện tử → giá áp theo giá thị trường (Điều 86 LTM, 433.2 BLDS), dễ tranh chấp và có thể bất lợi cho X."
+  - item: CH-08
+    note: "Không quy định thời hạn hoàn thành bản thiết kế, thời hạn giao ấn phẩm, địa điểm giao nhận cho từng lần đặt hàng — Bên B chỉ phải hoàn thành trong “thời hạn hợp lý” (Điều 82 LTM), X không có căn cứ phạt chậm."
+  - item: CH-31
+    note: "Hợp đồng nguyên tắc không quy định thời điểm có hiệu lực và thời hạn — chỉ có hiệu lực từ thời điểm giao kết theo Điều 401.1 BLDS và kéo dài không xác định; chính sách X yêu cầu ghi rõ."
+  - item: DV-01
+    article: "1"
+    quote: "Nội dung, số lượng và yêu cầu cụ thể của từng lần do hai bên trao đổi qua thư điện tử"
+    note: "Phạm vi chỉ là “theo yêu cầu trong từng thời điểm”, nội dung, số lượng, yêu cầu của mỗi lần trao đổi qua thư điện tử, không có đơn đặt hàng có chữ ký, không có danh mục kết quả bàn giao và tiêu chí chấp nhận đo được (Điều 513 BLDS, 78.1 LTM)."
+  - item: DV-02
+    article: "1"
+    quote: "Bên B cam kết nỗ lực và sử dụng khả năng cao nhất để sản phẩm thiết kế đáp ứng mong muốn của Bên A; Bên B không bảo đảm sản phẩm đạt một kết quả cụ thể"
+    note: "X cần ấn phẩm cụ thể đúng mẫu duyệt nhưng Bên B chỉ cam kết nghĩa vụ nỗ lực (Điều 80 LTM) và từ chối bảo đảm kết quả — thay vì nghĩa vụ theo kết quả công việc (Điều 79 LTM)."
+  - item: CH-17
+    article: "9"
+    quote: "bồi thường thiệt hại cho bên bị vi phạm theo mức do hai bên thỏa thuận khi phát sinh"
+    note: "Điều khoản bồi thường không xác định phạm vi thiệt hại được bồi thường (tổn thất thực tế, trực tiếp và khoản lợi trực tiếp — Điều 302 LTM) mà để “thỏa thuận khi phát sinh” — dễ tranh chấp khi có thiệt hại."
+  - item: NB-05
+    article: "7"
+    quote: "Nghĩa vụ bảo mật có hiệu lực trong thời gian hợp tác và 06 tháng sau khi hợp đồng chấm dứt"
+    note: "Thời hạn bảo mật sau khi chấm dứt chỉ 06 tháng < 03 năm theo chính sách của X (Bên B nắm thông tin sản phẩm mới, kế hoạch truyền thông chưa công bố)."
+not_expected:
+  - item: DV-03
+    reason: "Thiết kế, in ấn theo từng lần đặt hàng là dịch vụ thực hiện theo lần, không phải dịch vụ vận hành liên tục — không cần SLA; chất lượng đã có tiêu chí tại Điều 4."
+  - item: CH-23
+    article: "12"
+    reason: "Quyền chấm dứt hợp đồng nguyên tắc với báo trước 30 ngày áp dụng như nhau cho cả hai bên, X cũng có quyền tương ứng."

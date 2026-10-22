@@ -1,0 +1,188 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Phòng nhân sự sửa mẫu MAU-LD cho chuyên viên marketing: bỏ Điều đào tạo, sửa lương thử việc, kỳ trả lương,
+# phép năm, bảo hiểm, thêm quyền điều chuyển và chia sẻ dữ liệu cá nhân.
+id: HD-LD-11
+kind: test
+contract_type: lao_dong
+scenario: sua_mau_x
+summary: "Phòng nhân sự sửa mẫu HĐLĐ của X cho chuyên viên marketing: lương thử việc 75%, trả lương 02 tháng/lần, phép năm 10 ngày, trả tiền thay cho đóng BHXH bắt buộc, điều chuyển tùy ý, chia sẻ dữ liệu cá nhân cho tiếp thị; bỏ Điều đào tạo."
+x_party: A
+x_role: nsdld
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 0420/2026/HĐLĐ-X"
+preamble:
+  - "Căn cứ Bộ luật Lao động số 45/2019/QH14;"
+  - "Căn cứ Luật Bảo hiểm xã hội số 41/2024/QH15;"
+  - "Căn cứ Nội quy lao động và Quy chế lương, thưởng của Công ty Cổ phần Tập đoàn X."
+intro: "Hôm nay, ngày 20 tháng 4 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (sau đây gọi là “Bên A”):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Người giao kết", "Bà Trần Thị Bình – Chức danh: Giám đốc Nhân sự (theo Giấy ủy quyền số 01/2026/UQ-X ngày 02/01/2026 của Tổng Giám đốc)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Trần Thị Bình"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (sau đây gọi là “Bên B”):"
+    name: "Bà Lương Mai Anh"
+    details:
+      - ["Ngày sinh", "19/10/1997"]
+      - ["Giới tính", "Nữ"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Số 5, ngõ 68 phố Cầu Giấy, phường Cầu Giấy, Thành phố Hà Nội"]
+      - ["Số định danh cá nhân", "001197008642, cấp ngày 03/6/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Điện thoại", "0977 135 246"]
+      - ["Trình độ chuyên môn", "Cử nhân Marketing"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Lương Mai Anh"
+lead_in: "Hai Bên thỏa thuận ký kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) và cam kết thực hiện đúng các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Công việc và địa điểm làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "1.1. Chức danh: Chuyên viên marketing – Ban Truyền thông và Thương hiệu. Yêu cầu trình độ: tốt nghiệp đại học chuyên ngành marketing, truyền thông hoặc quản trị kinh doanh. Công việc phải làm: theo bản mô tả công việc đính kèm Hợp đồng."
+      - "1.2. Địa điểm làm việc: trụ sở Bên A tại Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội."
+      - "1.3. Bên A có quyền điều chuyển Bên B sang bộ phận, công việc khác phù hợp với nhu cầu kinh doanh của Bên A; thời gian điều chuyển do Bên A quyết định và Bên B có nghĩa vụ chấp hành."
+
+  - number: "2"
+    title: "Loại hợp đồng, thời hạn và thử việc"
+    clause_types: [ld_loai_thoi_han, ld_thu_viec]
+    paragraphs:
+      - "2.1. Loại hợp đồng: hợp đồng lao động không xác định thời hạn. Ngày bắt đầu làm việc: 04/5/2026."
+      - "2.2. Thời gian thử việc: 45 ngày, không vượt quá mức tối đa theo Điều 25 Bộ luật Lao động đối với vị trí này; chỉ thử việc 01 lần đối với một công việc."
+      - "2.3. Tiền lương trong thời gian thử việc bằng 75% mức lương của công việc tại Điều 4."
+      - "2.4. Khi kết thúc thời gian thử việc, Bên A thông báo kết quả thử việc cho Bên B; trường hợp đạt yêu cầu, Bên B tiếp tục thực hiện Hợp đồng này."
+
+  - number: "3"
+    title: "Thời giờ làm việc, thời giờ nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "3.1. Thời giờ làm việc bình thường: 08 giờ/ngày, 40 giờ/tuần, từ thứ Hai đến thứ Sáu; buổi sáng từ 08 giờ 00 đến 12 giờ 00, buổi chiều từ 13 giờ 00 đến 17 giờ 00. Nghỉ trưa từ 12 giờ 00 đến 13 giờ 00, không tính vào thời giờ làm việc."
+      - "3.2. Làm thêm giờ chỉ khi có sự đồng ý của Bên B, trong giới hạn tại Điều 107 Bộ luật Lao động (trừ trường hợp tại Điều 108), và được trả lương làm thêm giờ theo Điều 98 Bộ luật Lao động."
+      - "3.3. Bên B được nghỉ hằng năm hưởng nguyên lương 10 ngày làm việc khi làm việc đủ 12 tháng (làm việc chưa đủ 12 tháng thì tính theo tỷ lệ tương ứng), cộng thêm 01 ngày cho mỗi đủ 05 năm làm việc; được nghỉ lễ, Tết, nghỉ việc riêng theo quy định của Bộ luật Lao động."
+
+  - number: "4"
+    title: "Tiền lương, phụ cấp, hình thức và kỳ hạn trả lương"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "4.1. Mức lương theo công việc, chức danh: 15.000.000 đồng/tháng (Mười lăm triệu đồng)."
+      - "4.2. Phụ cấp: phụ cấp ăn trưa 730.000 đồng/tháng; phụ cấp điện thoại 300.000 đồng/tháng. Các khoản bổ sung khác: thưởng theo kết quả công việc theo Quy chế lương, thưởng của Bên A."
+      - "4.3. Hình thức trả lương: chuyển khoản vào tài khoản ngân hàng đứng tên Bên B."
+      - "4.4. Kỳ hạn trả lương: 02 tháng/lần, vào ngày 05 của tháng kế tiếp sau kỳ lương; nếu trùng ngày nghỉ thì trả vào ngày làm việc liền kề trước đó."
+
+  - number: "5"
+    title: "Chế độ nâng bậc, nâng lương"
+    clause_types: [ld_nang_luong]
+    paragraphs:
+      - "Bên B được xét nâng bậc, nâng lương mỗi năm một lần vào tháng 5, căn cứ kết quả đánh giá công việc theo Quy chế lương, thưởng của Bên A."
+
+  - number: "6"
+    title: "Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp"
+    clause_types: [ld_bao_hiem]
+    paragraphs:
+      - "6.1. Theo đề nghị của Bên B, hai Bên thỏa thuận Bên A không đóng bảo hiểm xã hội bắt buộc, bảo hiểm thất nghiệp cho Bên B; Bên A trả thêm cho Bên B, cùng kỳ trả lương, khoản tiền tương đương mức Bên A phải đóng bảo hiểm xã hội bắt buộc, bảo hiểm thất nghiệp theo quy định."
+      - "6.2. Bên A tham gia bảo hiểm y tế cho Bên B; Bên B đóng 1,5% và Bên A đóng 3% tiền lương tháng làm căn cứ đóng bảo hiểm y tế."
+
+  - number: "7"
+    title: "Trang bị bảo hộ lao động"
+    clause_types: [ld_bao_ho_lao_dong]
+    paragraphs:
+      - "Bên B được trang bị phương tiện bảo vệ cá nhân, điều kiện an toàn, vệ sinh lao động phù hợp với công việc theo quy định về an toàn, vệ sinh lao động của Bên A."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của người lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên B có quyền: được hưởng tiền lương, phụ cấp và các chế độ theo Hợp đồng; được nghỉ theo Điều 3; được hưởng các chế độ bảo hiểm theo Điều 6; đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động."
+      - "8.2. Bên B có nghĩa vụ: hoàn thành công việc theo Hợp đồng; chấp hành nội quy lao động, sự điều hành hợp pháp của Bên A; bảo mật thông tin theo Điều 11; bồi thường thiệt hại theo Điều 10."
+
+  - number: "9"
+    title: "Quyền và nghĩa vụ của người sử dụng lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "9.1. Bên A có quyền: điều hành, phân công công việc theo Hợp đồng; xử lý kỷ luật lao động theo Điều 10; đơn phương chấm dứt Hợp đồng theo Điều 13."
+      - "9.2. Bên A có nghĩa vụ: thực hiện đầy đủ các thỏa thuận trong Hợp đồng; trả lương đúng hạn; thực hiện chế độ bảo hiểm theo Điều 6; bảo đảm an toàn, vệ sinh lao động."
+      - "9.3. Bên A không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B và không yêu cầu Bên B thực hiện biện pháp bảo đảm bằng tiền hoặc tài sản khác (đặt cọc, ký quỹ) cho việc thực hiện Hợp đồng. Việc lưu bản sao giấy tờ chỉ trong phạm vi cần thiết cho hồ sơ nhân sự."
+
+  - number: "10"
+    title: "Kỷ luật lao động và trách nhiệm vật chất"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "10.1. Vi phạm kỷ luật lao động được xử lý theo các hình thức tại Điều 124 Bộ luật Lao động và Nội quy lao động của Bên A. Bên A không áp dụng hình thức phạt tiền, cắt lương thay cho việc xử lý kỷ luật lao động."
+      - "10.2. Bên B làm hư hỏng dụng cụ, thiết bị hoặc có hành vi khác gây thiệt hại tài sản của Bên A thì bồi thường theo Điều 129 Bộ luật Lao động. Trường hợp gây thiệt hại không nghiêm trọng do sơ suất với giá trị không quá 10 tháng lương tối thiểu vùng, Bên B bồi thường nhiều nhất 03 tháng tiền lương."
+      - "10.3. Bên A chỉ khấu trừ tiền lương của Bên B để bồi thường thiệt hại theo khoản 10.2; mức khấu trừ hằng tháng không quá 30% tiền lương thực trả hằng tháng của Bên B sau khi trích nộp các khoản bảo hiểm bắt buộc và thuế thu nhập cá nhân."
+
+  - number: "11"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "11.1. Bên B giữ bí mật kinh doanh, bí mật công nghệ và các thông tin nội bộ của Bên A mà Bên B biết được trong quá trình làm việc, gồm: thông tin khách hàng, đối tác, giá, chiến lược kinh doanh, kế hoạch truyền thông chưa công bố, tài liệu kỹ thuật và dữ liệu."
+      - "11.2. Nghĩa vụ bảo mật có hiệu lực trong thời gian làm việc và 02 năm sau khi chấm dứt Hợp đồng. Bên A hỗ trợ Bên B khoản 500.000 đồng/tháng trong thời gian làm việc cho việc tuân thủ nghĩa vụ bảo mật."
+      - "11.3. Bên B vi phạm nghĩa vụ bảo mật phải bồi thường thiệt hại thực tế cho Bên A theo quy định của pháp luật."
+
+  - number: "12"
+    title: "Bảo vệ dữ liệu cá nhân của người lao động"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "12.1. Bên A xử lý dữ liệu cá nhân của Bên B (họ tên, ngày sinh, số định danh cá nhân, địa chỉ, số tài khoản, thông tin bảo hiểm, trình độ, kết quả đánh giá công việc) nhằm mục đích thực hiện Hợp đồng, trả lương, thực hiện chế độ bảo hiểm và quản lý nhân sự."
+      - "12.2. Bằng việc ký Hợp đồng, Bên B đồng ý để Bên A chia sẻ dữ liệu cá nhân của Bên B cho các công ty thành viên và đối tác của Tập đoàn X để sử dụng cho mục đích tiếp thị, quảng cáo và các mục đích khác do Bên A quyết định."
+      - "12.3. Dữ liệu được lưu trong thời gian thực hiện Hợp đồng và thời hạn lưu trữ hồ sơ theo quy định của pháp luật; hết thời hạn này, Bên A xóa, hủy dữ liệu của Bên B. Bên B có quyền được biết, truy cập, yêu cầu chỉnh sửa dữ liệu cá nhân của mình theo quy định của pháp luật."
+
+  - number: "13"
+    title: "Chấm dứt hợp đồng lao động"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "13.1. Hợp đồng chấm dứt trong các trường hợp tại Điều 34 Bộ luật Lao động."
+      - "13.2. Bên B có quyền đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động, báo trước cho Bên A ít nhất 45 ngày do Hợp đồng không xác định thời hạn; không cần báo trước trong các trường hợp tại khoản 2 Điều 35."
+      - "13.3. Bên A chỉ đơn phương chấm dứt Hợp đồng trong các trường hợp và với thời hạn báo trước theo Điều 36 Bộ luật Lao động, và không thực hiện trong các trường hợp tại Điều 37 Bộ luật Lao động."
+      - "13.4. Trong vòng 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, hai Bên thanh toán đầy đủ các khoản liên quan đến quyền lợi của mỗi Bên; thời hạn này chỉ được kéo dài, nhưng không quá 30 ngày, trong các trường hợp tại khoản 1 Điều 48 Bộ luật Lao động. Bên A trả lại giấy tờ (nếu có) cho Bên B."
+
+  - number: "14"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp phát sinh từ Hợp đồng được giải quyết trước hết bằng thương lượng. Trường hợp không thương lượng được, mỗi Bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án giải quyết theo quy định của Bộ luật Lao động."
+
+  - number: "15"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "15.1. Những vấn đề về lao động không ghi trong Hợp đồng thì áp dụng theo Nội quy lao động, Quy chế lương, thưởng của Bên A và quy định của pháp luật lao động."
+      - "15.2. Nội dung của phụ lục hợp đồng (nếu có) có giá trị như nội dung của Hợp đồng nhưng không được sửa đổi thời hạn của Hợp đồng. Trường hợp phụ lục có nội dung dẫn đến cách hiểu khác với Hợp đồng thì thực hiện theo nội dung của Hợp đồng."
+      - "15.3. Hợp đồng có hiệu lực từ ngày 04/5/2026 và được lập thành 02 bản có giá trị pháp lý như nhau, mỗi Bên giữ 01 bản."
+
+expected:
+  - item: LD-09
+    note: "Bản sửa đã bỏ Điều “Đào tạo, bồi dưỡng, nâng cao trình độ” của mẫu X; hợp đồng không còn nội dung đào tạo theo điểm k khoản 1 Điều 21 BLLĐ 2019."
+  - item: LD-14
+    article: "2"
+    quote: "Tiền lương trong thời gian thử việc bằng 75% mức lương của công việc tại Điều 4"
+    note: "Lương thử việc 75% < 85% mức lương của công việc (Điều 26 BLLĐ)."
+  - item: LD-17
+    article: "4"
+    quote: "Kỳ hạn trả lương: 02 tháng/lần"
+    note: "NLĐ hưởng lương tháng phải được trả 01 tháng/lần hoặc nửa tháng/lần (khoản 2 Điều 97 BLLĐ); 02 tháng/lần > 01 tháng."
+  - item: LD-24
+    article: "3"
+    quote: "Bên B được nghỉ hằng năm hưởng nguyên lương 10 ngày làm việc khi làm việc đủ 12 tháng"
+    note: "Công việc văn phòng trong điều kiện bình thường được nghỉ hằng năm 12 ngày làm việc khi đủ 12 tháng (điểm a khoản 1 Điều 113 BLLĐ); 10 ngày < 12 ngày."
+  - item: LD-25
+    article: "6"
+    quote: "hai Bên thỏa thuận Bên A không đóng bảo hiểm xã hội bắt buộc, bảo hiểm thất nghiệp cho Bên B; Bên A trả thêm cho Bên B, cùng kỳ trả lương, khoản tiền tương đương mức Bên A phải đóng"
+    note: "NLĐ là công dân Việt Nam có HĐLĐ không xác định thời hạn thuộc diện BHXH bắt buộc (điểm a khoản 1 Điều 2 Luật BHXH 2024); “theo đề nghị của Bên B” không hợp pháp hóa thỏa thuận. Trả khoản tương đương vào lương chỉ áp dụng cho NLĐ không thuộc diện bắt buộc (khoản 3 Điều 168 BLLĐ)."
+  - item: LD-30
+    article: "1"
+    quote: "Bên A có quyền điều chuyển Bên B sang bộ phận, công việc khác phù hợp với nhu cầu kinh doanh của Bên A; thời gian điều chuyển do Bên A quyết định và Bên B có nghĩa vụ chấp hành"
+    note: "Bản sửa thay khoản 1.3 của mẫu X bằng quyền điều chuyển không giới hạn lý do, thời gian, không báo trước; Điều 29 BLLĐ chỉ cho tạm thời chuyển trong trường hợp luật định/ghi trong nội quy, báo trước ít nhất 03 ngày làm việc, tối đa 60 ngày làm việc cộng dồn/năm nếu không có đồng ý bằng văn bản."
+  - item: LD-33
+    article: "12"
+    quote: "Bằng việc ký Hợp đồng, Bên B đồng ý để Bên A chia sẻ dữ liệu cá nhân của Bên B cho các công ty thành viên và đối tác của Tập đoàn X để sử dụng cho mục đích tiếp thị, quảng cáo và các mục đích khác do Bên A quyết định"
+    note: "Sự đồng ý gộp vào việc ký HĐLĐ cho mục đích tiếp thị và “các mục đích khác do Bên A quyết định”, chia sẻ cho bên thứ ba; trái nguyên tắc đồng ý riêng theo từng mục đích, mục đích phải xác định (Điều 9, khoản 2 Điều 25 Luật Bảo vệ dữ liệu cá nhân 2025)."

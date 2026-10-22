@@ -1,0 +1,209 @@
+# Hợp đồng mẫu chuẩn của Tập đoàn X — MUA BÁN HÀNG HÓA (X là Bên A, bên mua).
+# Mẫu GIẢ ĐỊNH cho đồ án, soạn theo các đoạn `fix` của checklist; chưa qua thẩm định của luật sư.
+# [●] = thông tin của từng giao dịch, điền khi sử dụng. Quy ước: docs/contracts.md
+id: MAU-MB
+kind: template
+contract_type: mua_ban_hang_hoa
+scenario: mau_x
+summary: Mẫu hợp đồng mua bán hàng hóa của X với nhà cung cấp trong nước (hợp đồng thương mại).
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+
+title: HỢP ĐỒNG MUA BÁN HÀNG HÓA
+number: "Số: [●]/[●]/HĐMB/X-[●]"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ Luật Thương mại số 36/2005/QH11 và các văn bản sửa đổi, bổ sung;"
+  - "Căn cứ nhu cầu và khả năng của hai Bên."
+intro: "Hôm nay, ngày [●] tháng [●] năm [●], tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN MUA (sau đây gọi là “Bên A”):"
+    name: CÔNG TY CỔ PHẦN TẬP ĐOÀN X
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở chính", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản số", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: Nguyễn Văn An
+  - role: B
+    label: "BÊN BÁN (sau đây gọi là “Bên B”):"
+    name: "[TÊN DOANH NGHIỆP BÊN BÁN]"
+    details:
+      - ["Mã số doanh nghiệp", "[●]"]
+      - ["Địa chỉ trụ sở chính", "[●]"]
+      - ["Điện thoại", "[●]"]
+      - ["Tài khoản số", "[●] tại Ngân hàng [●]"]
+      - ["Người đại diện", "[●] – Chức vụ: [●]"]
+      - ["Văn bản ủy quyền (nếu người ký không phải người đại diện theo pháp luật)", "Giấy ủy quyền số [●] ngày [●] của [●]; bản sao đính kèm Hợp đồng"]
+lead_in: "Hai Bên thống nhất ký kết Hợp đồng mua bán hàng hóa (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: Định nghĩa và giải thích từ ngữ
+    clause_types: [dinh_nghia]
+    paragraphs:
+      - "1.1. “Hàng hóa” là các hàng hóa được mô tả tại Điều 2 và Phụ lục 01 của Hợp đồng."
+      - "1.2. “Giá trị phần nghĩa vụ bị vi phạm” là giá trị của phần Hàng hóa hoặc phần nghĩa vụ mà bên vi phạm chưa thực hiện hoặc thực hiện không đúng Hợp đồng."
+      - "1.3. “Ngày làm việc” là các ngày từ thứ Hai đến thứ Sáu, trừ ngày nghỉ lễ, Tết theo quy định của pháp luật."
+      - "1.4. “Biên bản giao nhận” là biên bản do đại diện hai Bên ký khi giao nhận Hàng hóa tại địa điểm giao hàng, chỉ xác nhận số lượng, chủng loại và tình trạng bên ngoài của kiện hàng."
+      - "1.5. “Biên bản nghiệm thu” là biên bản xác nhận Hàng hóa đạt yêu cầu về chất lượng theo Điều 5."
+
+  - number: "2"
+    title: Hàng hóa
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "2.1. Bên B bán và Bên A mua Hàng hóa với tên, chủng loại, model/quy cách, xuất xứ, đơn vị tính, số lượng, đơn giá và tiêu chuẩn chất lượng theo Phụ lục 01 (Danh mục hàng hóa)."
+      - "2.2. Hàng hóa phải mới 100%, chưa qua sử dụng, sản xuất từ năm [●] trở về sau, có giấy chứng nhận xuất xứ (C/O) và giấy chứng nhận chất lượng (C/Q) của nhà sản xuất."
+
+  - number: "3"
+    title: Giá và thanh toán
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "3.1. Tổng giá trị Hợp đồng là [●] VNĐ (bằng chữ: [●] đồng), đã bao gồm thuế giá trị gia tăng (GTGT) [●]%, chi phí đóng gói, vận chuyển, bốc dỡ, bảo hiểm Hàng hóa đến địa điểm giao hàng và chi phí bảo hành. Chi tiết theo Phụ lục 01."
+      - "3.2. Đơn giá cố định trong suốt thời hạn Hợp đồng. Mọi điều chỉnh giá chỉ có hiệu lực khi được hai Bên thỏa thuận bằng văn bản, trừ trường hợp sửa đổi Hợp đồng theo quy định của pháp luật (Điều 420, 421 Bộ luật Dân sự)."
+      - "3.3. Tạm ứng (nếu có): không quá 30% giá trị Hợp đồng, được thanh toán trong vòng 15 ngày kể từ ngày Bên A nhận được bảo lãnh hoàn trả tạm ứng do ngân hàng phát hành có giá trị tương đương số tiền tạm ứng."
+      - "3.4. Bên A thanh toán bằng chuyển khoản vào tài khoản của Bên B nêu tại Hợp đồng trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ, gồm: (a) hóa đơn GTGT hợp lệ; (b) Biên bản giao nhận và Biên bản nghiệm thu; (c) C/O, C/Q của Hàng hóa; (d) đề nghị thanh toán của Bên B. Khoản tạm ứng (nếu có) được khấu trừ vào lần thanh toán này."
+      - "3.5. Trường hợp chậm thanh toán, bên chậm trả phải trả tiền lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán, tương ứng với thời gian chậm trả."
+
+  - number: "4"
+    title: Giao hàng, chuyển rủi ro và quyền sở hữu
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "4.1. Thời hạn giao hàng: chậm nhất [●] ngày kể từ ngày Hợp đồng có hiệu lực, theo tiến độ tại Phụ lục 01."
+      - "4.2. Địa điểm giao hàng: [●] (kho của Bên A). Bên B chịu chi phí vận chuyển, bốc dỡ và bảo hiểm Hàng hóa đến địa điểm giao hàng."
+      - "4.3. Bên B thông báo bằng văn bản cho Bên A thời gian giao hàng cụ thể trước ít nhất 03 ngày làm việc. Bên A có quyền từ chối nhận Hàng hóa giao trước thời hạn hoặc không phù hợp với Hợp đồng."
+      - "4.4. Trường hợp giao thiếu, Bên B phải giao bù hoặc khắc phục trong vòng 07 ngày kể từ ngày nhận thông báo của Bên A và chịu mọi chi phí phát sinh cho Bên A."
+      - "4.5. Rủi ro mất mát, hư hỏng và quyền sở hữu Hàng hóa chuyển sang Bên A kể từ thời điểm hai Bên ký Biên bản giao nhận tại địa điểm giao hàng."
+
+  - number: "5"
+    title: Kiểm tra, nghiệm thu và khiếu nại
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "5.1. Khi giao hàng, hai Bên kiểm đếm và ký Biên bản giao nhận. Việc ký Biên bản giao nhận chỉ xác nhận số lượng kiện hàng, không phải nghiệm thu chất lượng."
+      - "5.2. Trong vòng 07 ngày làm việc kể từ ngày ký Biên bản giao nhận, Bên A kiểm tra chất lượng Hàng hóa theo tiêu chí tại Phụ lục 01, với sự tham gia của đại diện Bên B (nếu Bên B cử). Kết quả được lập thành Biên bản nghiệm thu."
+      - "5.3. Hàng hóa không đạt yêu cầu được Bên B khắc phục hoặc thay thế trong vòng 10 ngày kể từ ngày nhận thông báo của Bên A, bằng chi phí của Bên B."
+      - "5.4. Thời hạn khiếu nại về số lượng là 03 tháng và về chất lượng là 06 tháng kể từ ngày giao hàng; với Hàng hóa có bảo hành, thời hạn khiếu nại về chất lượng là 03 tháng kể từ ngày hết thời hạn bảo hành."
+
+  - number: "6"
+    title: Chất lượng và bảo hành
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "6.1. Hàng hóa phải phù hợp với tiêu chuẩn chất lượng, thông số kỹ thuật tại Phụ lục 01 và tiêu chuẩn của nhà sản xuất."
+      - "6.2. Thời hạn bảo hành là 12 tháng kể từ ngày ký Biên bản nghiệm thu. Trong thời hạn bảo hành, Bên B có mặt trong vòng 24 giờ và khắc phục trong vòng 05 ngày làm việc kể từ khi nhận thông báo của Bên A; mọi chi phí bảo hành do Bên B chịu."
+      - "6.3. Bên B chịu trách nhiệm về khiếm khuyết của Hàng hóa có trước thời điểm chuyển rủi ro (kể cả khi phát hiện sau thời điểm đó) và khiếm khuyết phát sinh trong thời hạn bảo hành, trừ khiếm khuyết mà Bên A đã biết hoặc phải biết khi giao kết Hợp đồng."
+
+  - number: "7"
+    title: Quyền và nghĩa vụ của các Bên
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên A có quyền: nhận Hàng hóa đúng chủng loại, số lượng, chất lượng và thời hạn; từ chối nhận Hàng hóa không phù hợp với Hợp đồng; yêu cầu Bên B bảo hành theo Điều 6."
+      - "7.2. Bên A có nghĩa vụ: thanh toán theo Điều 3; bố trí mặt bằng, nhân sự nhận hàng; kiểm tra và ký các biên bản theo đúng thời hạn tại Điều 5."
+      - "7.3. Bên B có quyền: được thanh toán đầy đủ, đúng hạn theo Điều 3."
+      - "7.4. Bên B có nghĩa vụ: giao Hàng hóa và chứng từ kèm theo đúng Hợp đồng; hướng dẫn lắp đặt, sử dụng (nếu có); thực hiện bảo hành theo Điều 6."
+
+  - number: "8"
+    title: Quyền sở hữu trí tuệ
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "Bên B cam kết Hàng hóa không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên A bị khiếu nại, khởi kiện, trừ vi phạm phát sinh từ việc Bên B tuân thủ thiết kế, yêu cầu kỹ thuật do Bên A cung cấp."
+
+  - number: "9"
+    title: Phạt vi phạm và bồi thường thiệt hại
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "9.1. Trường hợp Bên B chậm giao hàng, Bên B chịu phạt 0,5% giá trị phần Hàng hóa chậm giao cho mỗi ngày chậm."
+      - "9.2. Bên vi phạm các nghĩa vụ khác của Hợp đồng chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "9.3. Mức phạt đối với một vi phạm hoặc tổng mức phạt đối với nhiều vi phạm không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "9.4. Ngoài tiền phạt, bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm, gồm giá trị tổn thất thực tế, trực tiếp mà bên bị vi phạm phải chịu và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm."
+      - "9.5. Bên A được khấu trừ tiền phạt, tiền bồi thường mà Bên B phải trả vào các khoản thanh toán cho Bên B."
+
+  - number: "10"
+    title: Giới hạn trách nhiệm
+    clause_types: [gioi_han_trach_nhiem]
+    paragraphs:
+      - "10.1. Tổng trách nhiệm bồi thường của mỗi Bên theo Hợp đồng không vượt quá 100% giá trị Hợp đồng. Không Bên nào chịu trách nhiệm đối với thiệt hại gián tiếp của Bên kia (như mất cơ hội kinh doanh, mất uy tín), trừ khoản lợi trực tiếp quy định tại khoản 9.4."
+      - "10.2. Giới hạn tại khoản 10.1 không áp dụng đối với thiệt hại do lỗi cố ý, do vi phạm nghĩa vụ bảo mật hoặc vi phạm quyền sở hữu trí tuệ."
+
+  - number: "11"
+    title: Bảo đảm thực hiện hợp đồng
+    clause_types: [bao_dam_thuc_hien]
+    paragraphs:
+      - "11.1. Đối với Hợp đồng có giá trị từ 01 tỷ đồng trở lên, trong vòng 07 ngày làm việc kể từ ngày ký Hợp đồng, Bên B nộp cho Bên A bảo lãnh thực hiện hợp đồng do ngân hàng hoạt động hợp pháp tại Việt Nam phát hành, có giá trị bằng [●]% (từ 3% đến 10%) giá trị Hợp đồng và có hiệu lực đến khi Bên B hoàn thành nghĩa vụ bảo hành."
+      - "11.2. Bên B không được nhận lại bảo lãnh nếu từ chối thực hiện Hợp đồng sau khi Hợp đồng có hiệu lực hoặc vi phạm Hợp đồng dẫn đến Hợp đồng bị chấm dứt."
+
+  - number: "12"
+    title: Bất khả kháng
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "12.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không tự động được coi là sự kiện bất khả kháng; sự cố của nhà cung cấp, nhà thầu phụ chỉ được viện dẫn khi chính sự cố đó thỏa mãn các điều kiện nêu trên."
+      - "12.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho Bên kia, kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại."
+      - "12.3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện bất khả kháng. Nếu sự kiện kéo dài quá 60 ngày, mỗi Bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản; hai Bên thanh toán phần nghĩa vụ đã thực hiện."
+
+  - number: "13"
+    title: Bảo mật thông tin
+    clause_types: [bao_mat]
+    paragraphs:
+      - "13.1. Mỗi Bên giữ bí mật mọi thông tin của Bên kia nhận được trong quá trình đàm phán, thực hiện Hợp đồng; không tiết lộ cho bên thứ ba và không sử dụng ngoài mục đích Hợp đồng, trừ trường hợp pháp luật yêu cầu."
+      - "13.2. Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 03 năm sau khi Hợp đồng chấm dứt."
+
+  - number: "14"
+    title: Chuyển giao quyền và nghĩa vụ
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên B không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc theo Hợp đồng cho bên thứ ba thực hiện thay khi chưa có chấp thuận bằng văn bản của Bên A. Bên B vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "15"
+    title: Tuân thủ và chống hối lộ
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "15.1. Mỗi Bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng."
+      - "15.2. Bên B thông báo ngay bằng văn bản cho Bên A về bất kỳ xung đột lợi ích nào giữa Bên B với cán bộ, nhân viên của Bên A."
+      - "15.3. Bên A có quyền đơn phương chấm dứt Hợp đồng nếu Bên B vi phạm Điều này."
+
+  - number: "16"
+    title: Chấm dứt hợp đồng
+    clause_types: [cham_dut]
+    paragraphs:
+      - "16.1. Hợp đồng chấm dứt khi: (a) các Bên hoàn thành nghĩa vụ; (b) hai Bên thỏa thuận chấm dứt; (c) một Bên đơn phương chấm dứt theo khoản 16.2, khoản 12.3 hoặc khoản 15.3; (d) các trường hợp khác theo quy định của pháp luật."
+      - "16.2. Mỗi Bên có quyền đơn phương chấm dứt Hợp đồng khi Bên kia vi phạm nghiêm trọng nghĩa vụ Hợp đồng và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản. Bên chấm dứt phải thông báo bằng văn bản cho Bên kia trước ít nhất 15 ngày. Quyền này không làm mất các trường hợp đơn phương chấm dứt theo quy định của pháp luật."
+      - "16.3. Khi Hợp đồng chấm dứt, hai Bên đối chiếu và thanh toán phần nghĩa vụ đã thực hiện; Bên B hoàn trả khoản tạm ứng chưa được khấu trừ; các Bên hoàn trả tài liệu của nhau và lập biên bản thanh lý Hợp đồng trong vòng 30 ngày."
+
+  - number: "17"
+    title: Luật áp dụng và giải quyết tranh chấp
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "17.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "17.2. Tranh chấp phát sinh từ hoặc liên quan đến Hợp đồng được giải quyết trước hết bằng thương lượng. Nếu không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng trọng tài của Trung tâm này."
+
+  - number: "18"
+    title: Hiệu lực và thời hạn
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "18.1. Hợp đồng có hiệu lực từ ngày ký và có thời hạn đến khi các Bên hoàn thành mọi nghĩa vụ theo Hợp đồng, bao gồm nghĩa vụ bảo hành."
+      - "18.2. Hợp đồng chỉ được gia hạn khi hai Bên ký phụ lục gia hạn."
+
+  - number: "19"
+    title: Điều khoản chung
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "19.1. Mọi sửa đổi, bổ sung Hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai Bên."
+      - "19.2. Các phụ lục là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn, thứ tự ưu tiên áp dụng là: Hợp đồng, các phụ lục, các tài liệu dẫn chiếu."
+      - "19.3. Mọi thông báo theo Hợp đồng phải được lập bằng văn bản và gửi đến địa chỉ của mỗi Bên nêu tại Hợp đồng."
+      - "19.4. Hợp đồng được lập thành 04 bản bằng tiếng Việt, có giá trị pháp lý như nhau; mỗi Bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: DANH MỤC HÀNG HÓA, TIẾN ĐỘ GIAO HÀNG VÀ TIÊU CHÍ NGHIỆM THU"
+    clause_types: [doi_tuong, chat_luong_bao_hanh, nghiem_thu]
+    paragraphs:
+      - "(Kèm theo Hợp đồng số [●] ngày [●])"
+      - "1. Danh mục hàng hóa:"
+    table:
+      header: ["STT", "Tên hàng hóa", "Model/Quy cách", "Xuất xứ", "Đơn vị tính", "Số lượng", "Đơn giá (VNĐ, đã gồm GTGT)", "Thành tiền (VNĐ)", "Thời hạn giao"]
+      rows:
+        - ["1", "[●]", "[●]", "[●]", "[●]", "[●]", "[●]", "[●]", "[●]"]
+        - ["", "Tổng cộng", "", "", "", "", "", "[●]", ""]
+    notes:
+      - "2. Tiêu chuẩn chất lượng và tiêu chí nghiệm thu: [tiêu chuẩn kỹ thuật, chỉ tiêu kiểm tra, phương pháp kiểm tra của từng mặt hàng]."

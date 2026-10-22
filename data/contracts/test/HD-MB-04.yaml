@@ -1,0 +1,223 @@
+# Hợp đồng thử — nhà cung cấp soạn theo mẫu của họ, X là Bên B (bên mua).
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-MB-04
+kind: test
+contract_type: mua_ban_hang_hoa
+scenario: doi_tac_soan
+summary: "Nhà cung cấp vật tư hoàn thiện (gạch, sơn, thiết bị vệ sinh) soạn hợp đồng cho công trình cải tạo văn phòng của X: không có Điều bất khả kháng, phạt 12%, bảo hành 09 tháng, gạch tồn kho bán theo hiện trạng, không bảo lãnh thực hiện dù giá trị trên 01 tỷ."
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG CUNG CẤP VẬT TƯ HOÀN THIỆN"
+number: "Số: 0312/2026/HĐKT/ĐP-X"
+preamble:
+  - "- Căn cứ Bộ luật Dân sự năm 2015;"
+  - "- Căn cứ Luật Thương mại năm 2005;"
+  - "- Căn cứ Báo giá số BG-0226/ĐP ngày 20/02/2026 của Công ty Cổ phần Vật liệu Hoàn thiện Đại Phúc và nhu cầu của Bên B."
+intro: "Hôm nay, ngày 03 tháng 3 năm 2026, tại Văn phòng giao dịch của Công ty Cổ phần Vật liệu Hoàn thiện Đại Phúc tại Hà Nội, chúng tôi gồm có:"
+parties:
+  - role: A
+    label: "BÊN BÁN (gọi tắt là Bên A):"
+    name: "CÔNG TY CỔ PHẦN VẬT LIỆU HOÀN THIỆN ĐẠI PHÚC"
+    details:
+      - ["Mã số thuế", "0109471036"]
+      - ["Trụ sở", "Lô CN-05, Khu công nghiệp Quế Võ, phường Phương Liễu, tỉnh Bắc Ninh"]
+      - ["Văn phòng giao dịch", "Tầng 5, số 112 đường Trường Chinh, phường Kim Liên, Thành phố Hà Nội"]
+      - ["Điện thoại", "0222 3618 868"]
+      - ["Tài khoản", "2201 0007 1036 – Ngân hàng TMCP Kinh Bắc Phát – Chi nhánh Bắc Ninh"]
+      - ["Đại diện", "Ông Vũ Mạnh Cường – Chức vụ: Giám đốc"]
+    signer: "Vũ Mạnh Cường"
+  - role: B
+    label: "BÊN MUA (gọi tắt là Bên B):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số thuế", "0100000001"]
+      - ["Trụ sở", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản", "1000 0000 0001 – Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Sau khi bàn bạc, hai bên thống nhất ký kết hợp đồng với các điều khoản sau đây:"
+
+articles:
+  - number: "1"
+    title: "Hàng hóa và giá trị hợp đồng"
+    clause_types: [doi_tuong, gia_thanh_toan]
+    paragraphs:
+      - "1. Bên A đồng ý bán và Bên B đồng ý mua vật tư hoàn thiện phục vụ công trình cải tạo Tầng 15 đến Tầng 17, Tòa nhà X Tower (sau đây gọi là “hàng hóa”) với tên hàng, quy cách, tiêu chuẩn, xuất xứ, đơn vị tính, số lượng và đơn giá chi tiết tại Phụ lục 01 kèm theo Hợp đồng."
+      - "2. Hàng hóa là hàng mới, sản xuất năm 2026; mỗi lô hàng có phiếu kiểm tra chất lượng xuất xưởng (CQ) và chứng nhận xuất xứ (CO) của nhà sản xuất."
+      - "3. Tổng giá trị Hợp đồng: 1.358.000.000 đồng (Bằng chữ: Một tỷ ba trăm năm mươi tám triệu đồng chẵn). Giá trên đã bao gồm thuế GTGT 8%."
+      - "4. Đơn giá nêu tại Phụ lục 01 là đơn giá cố định trong suốt thời gian thực hiện Hợp đồng; mọi thay đổi phải được hai bên thống nhất bằng văn bản."
+
+  - number: "2"
+    title: "Chất lượng hàng hóa và bảo hành"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "1. Hàng hóa đúng chủng loại, quy cách, tiêu chuẩn chất lượng nêu tại Phụ lục 01 và mẫu đã được Bên B duyệt."
+      - "2. Hàng hóa được bảo hành 09 tháng kể từ ngày giao hàng, trừ trường hợp quy định tại khoản 3 Điều này. Trong thời gian bảo hành, Bên A cử kỹ thuật có mặt trong vòng 48 giờ kể từ khi nhận thông báo của Bên B và khắc phục, thay thế miễn phí hàng hóa bị lỗi."
+      - "3. Riêng gạch ốp lát mẫu ĐP-M6120 (mục 1 Phụ lục 01) là hàng tồn kho, được bán theo hiện trạng với giá ưu đãi: Bên A không bảo hành và không chịu trách nhiệm đối với khiếm khuyết của lô gạch này phát hiện sau khi hai bên ký biên bản nghiệm thu."
+
+  - number: "3"
+    title: "Thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "1. Đồng tiền thanh toán: Việt Nam đồng (VNĐ)."
+      - "2. Hình thức thanh toán: chuyển khoản vào tài khoản của Bên A nêu tại phần đầu Hợp đồng."
+      - "3. Tiến độ thanh toán:"
+      - "a) Đợt 1: Bên B tạm ứng 20% giá trị Hợp đồng theo khoản 1 Điều 4;"
+      - "b) Đợt 2: Bên B thanh toán 80% giá trị Hợp đồng còn lại trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ của đợt giao hàng cuối cùng."
+      - "4. Hồ sơ thanh toán gồm: hóa đơn GTGT; biên bản giao nhận hàng hóa của các đợt; biên bản nghiệm thu chất lượng; CQ, CO của hàng hóa; giấy đề nghị thanh toán của Bên A."
+      - "5. Trường hợp Bên B chậm thanh toán, Bên B phải trả lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán tương ứng với thời gian chậm trả."
+
+  - number: "4"
+    title: "Tạm ứng và bảo đảm thực hiện hợp đồng"
+    clause_types: [gia_thanh_toan, bao_dam_thuc_hien]
+    paragraphs:
+      - "1. Trong vòng 05 ngày làm việc kể từ ngày ký Hợp đồng, Bên B tạm ứng cho Bên A 20% giá trị Hợp đồng, tương ứng 271.600.000 đồng. Khoản tạm ứng được khấu trừ vào đợt thanh toán thứ hai."
+      - "2. Các bên thống nhất không áp dụng bảo lãnh thực hiện hợp đồng và bảo lãnh hoàn trả tạm ứng đối với Bên A."
+
+  - number: "5"
+    title: "Giao hàng"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "1. Thời gian giao hàng: Bên A giao hàng làm 03 đợt theo tiến độ tại Phụ lục 01; đợt cuối cùng chậm nhất ngày 30/4/2026."
+      - "2. Địa điểm giao hàng: chân công trình tại Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội."
+      - "3. Chi phí vận chuyển, bốc xếp hàng hóa đến chân công trình được hai bên thống nhất theo từng đợt giao hàng."
+      - "4. Bên A thông báo cho Bên B lịch giao hàng trước ít nhất 02 ngày làm việc. Bên B có quyền từ chối nhận hàng giao trước thời hạn hoặc không đúng chủng loại, quy cách."
+      - "5. Trường hợp giao thiếu, Bên A phải giao bù trong vòng 05 ngày kể từ ngày nhận thông báo của Bên B và chịu mọi chi phí phát sinh."
+      - "6. Rủi ro mất mát, hư hỏng và quyền sở hữu hàng hóa chuyển sang Bên B kể từ khi hai bên ký biên bản giao nhận tại địa điểm giao hàng."
+
+  - number: "6"
+    title: "Kiểm tra và nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "1. Khi giao hàng, hai bên kiểm đếm số lượng, chủng loại và ký biên bản giao nhận. Biên bản giao nhận chỉ xác nhận số lượng, chủng loại hàng hóa, không phải là nghiệm thu chất lượng."
+      - "2. Trong vòng 07 ngày làm việc kể từ ngày ký biên bản giao nhận, Bên B kiểm tra chất lượng hàng hóa theo tiêu chuẩn tại Phụ lục 01 (có thể lấy mẫu thử tại phòng thí nghiệm hợp chuẩn) với sự tham gia của Bên A và lập biên bản nghiệm thu."
+      - "3. Hàng hóa không đạt chất lượng được Bên A thay thế trong vòng 07 ngày kể từ ngày nhận thông báo của Bên B, bằng chi phí của Bên A."
+
+  - number: "7"
+    title: "Quyền và nghĩa vụ của Bên A"
+    clause_types: [quyen_nghia_vu, so_huu_tri_tue]
+    paragraphs:
+      - "a) Giao hàng đúng chủng loại, số lượng, chất lượng, tiến độ và cung cấp đầy đủ chứng từ kèm theo;"
+      - "b) Hướng dẫn Bên B và đơn vị thi công của Bên B về quy trình bảo quản, thi công vật tư;"
+      - "c) Cam kết hàng hóa không vi phạm quyền sở hữu trí tuệ (nhãn hiệu, kiểu dáng công nghiệp) của bên thứ ba và chịu mọi trách nhiệm, chi phí nếu Bên B bị khiếu nại, khởi kiện;"
+      - "d) Được Bên B thanh toán đầy đủ, đúng hạn theo Điều 3."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của Bên B"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "a) Thanh toán cho Bên A theo Điều 3;"
+      - "b) Bố trí mặt bằng tập kết và nhân sự nhận hàng tại chân công trình;"
+      - "c) Được từ chối nhận hàng không đúng Hợp đồng và yêu cầu Bên A bảo hành theo Điều 2."
+
+  - number: "9"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "1. Bên A giao hàng chậm so với tiến độ tại Phụ lục 01 thì chịu phạt 0,2% giá trị phần hàng hóa giao chậm cho mỗi ngày chậm, tổng mức phạt không quá 8% giá trị phần hàng hóa giao chậm."
+      - "2. Bên vi phạm các nghĩa vụ khác của Hợp đồng phải chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "3. Ngoài việc chịu phạt, bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm."
+      - "4. Bên B được khấu trừ tiền phạt, tiền bồi thường mà Bên A phải trả vào khoản thanh toán cho Bên A."
+
+  - number: "10"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "1. Mỗi bên có quyền đơn phương chấm dứt Hợp đồng nếu bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản; bên chấm dứt phải thông báo bằng văn bản cho bên kia trước ít nhất 15 ngày."
+      - "2. Bên B có quyền đơn phương chấm dứt Hợp đồng nếu Bên A vi phạm Điều 12."
+      - "3. Khi Hợp đồng chấm dứt, hai bên đối chiếu, thanh toán phần nghĩa vụ đã thực hiện; Bên A hoàn trả khoản tạm ứng chưa được khấu trừ; hai bên lập biên bản thanh lý trong vòng 30 ngày."
+
+  - number: "11"
+    title: "Bảo mật"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "Mỗi bên giữ bí mật các thông tin về giá cả, bản vẽ công trình và thông tin kinh doanh của bên kia, không tiết lộ cho bên thứ ba khi chưa có sự đồng ý bằng văn bản của bên kia, trừ trường hợp pháp luật yêu cầu. Nghĩa vụ này có hiệu lực trong thời hạn Hợp đồng và 03 năm sau khi Hợp đồng chấm dứt."
+
+  - number: "12"
+    title: "Chống hối lộ và xung đột lợi ích"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "1. Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng."
+      - "2. Bên A thông báo ngay bằng văn bản cho Bên B khi phát sinh xung đột lợi ích giữa Bên A với cán bộ, nhân viên của Bên B."
+
+  - number: "13"
+    title: "Chuyển giao quyền và nghĩa vụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Không bên nào được chuyển giao quyền, nghĩa vụ hoặc giao một phần việc cung cấp hàng hóa theo Hợp đồng cho bên thứ ba khi chưa có sự đồng ý bằng văn bản của bên kia. Bên chuyển giao vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "14"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "1. Hợp đồng được điều chỉnh theo pháp luật Việt Nam."
+      - "2. Mọi tranh chấp phát sinh được hai bên giải quyết bằng thương lượng. Trường hợp không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính."
+
+  - number: "15"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "Hợp đồng có hiệu lực kể từ ngày ký và chấm dứt hiệu lực khi hai bên hoàn thành các nghĩa vụ theo Hợp đồng, kể cả nghĩa vụ bảo hành, và ký biên bản thanh lý."
+
+  - number: "16"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "1. Mọi sửa đổi, bổ sung Hợp đồng phải được lập thành văn bản và có chữ ký của đại diện hợp pháp hai bên."
+      - "2. Phụ lục 01 là bộ phận không tách rời của Hợp đồng; trường hợp có mâu thuẫn giữa Hợp đồng và Phụ lục thì áp dụng Hợp đồng."
+      - "3. Hợp đồng được lập thành 04 bản bằng tiếng Việt có giá trị pháp lý như nhau, mỗi bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: DANH MỤC, ĐƠN GIÁ VÀ TIẾN ĐỘ GIAO HÀNG"
+    clause_types: [doi_tuong, gia_thanh_toan, giao_nhan_tien_do]
+    paragraphs:
+      - "(Kèm theo Hợp đồng số 0312/2026/HĐKT/ĐP-X ngày 03/3/2026)"
+    table:
+      header: ["STT", "Tên hàng", "Quy cách/Mẫu", "Tiêu chuẩn", "Xuất xứ", "ĐVT", "Số lượng", "Đơn giá (đ, đã gồm VAT)", "Thành tiền (đ)", "Đợt giao"]
+      rows:
+        - ["1", "Gạch porcelain mài bóng lát nền", "Mẫu ĐP-M6120, 600 x 1200 mm, dày 10 mm", "TCVN 7745:2007", "Việt Nam", "m2", "1.800", "285.000", "513.000.000", "Đợt 1 (trước 25/3/2026)"]
+        - ["2", "Gạch ceramic ốp tường", "Mẫu ĐP-W3060, 300 x 600 mm", "TCVN 7745:2007", "Việt Nam", "m2", "650", "180.000", "117.000.000", "Đợt 1 (trước 25/3/2026)"]
+        - ["3", "Sơn nội thất gốc nước", "Mã ĐP-NT18, thùng 18 lít", "TCVN 8652:2020", "Việt Nam", "Thùng", "220", "1.650.000", "363.000.000", "Đợt 2 (trước 10/4/2026)"]
+        - ["4", "Bồn cầu một khối, xả xoáy", "Model ĐP-BC1068, kèm nắp đóng êm", "TCVN 6073:2005", "Việt Nam", "Bộ", "36", "6.500.000", "234.000.000", "Đợt 3 (trước 30/4/2026)"]
+        - ["5", "Chậu rửa lavabo đặt bàn kèm vòi", "Model ĐP-LV520", "TCVN 6073:2005", "Việt Nam", "Bộ", "40", "3.275.000", "131.000.000", "Đợt 3 (trước 30/4/2026)"]
+        - ["", "Tổng cộng", "", "", "", "", "", "", "1.358.000.000", ""]
+    notes:
+      - "Tiêu chí nghiệm thu: đúng mẫu đã duyệt; gạch kiểm tra kích thước, độ phẳng, độ hút nước, độ bền uốn theo TCVN 7745:2007; sơn kiểm tra theo TCVN 8652:2020; thiết bị vệ sinh kiểm tra ngoại quan, thử xả và thử rò rỉ."
+
+expected:
+  - item: CH-20
+    note: "Hợp đồng không có điều khoản bất khả kháng: không định nghĩa sự kiện, không có nghĩa vụ thông báo và cách xử lý khi sự kiện kéo dài (luật vẫn cho miễn trách theo Điều 294.1.b LTM nhưng dễ tranh chấp)."
+  - item: CH-13
+    article: "9"
+    quote: "phải chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm"
+    note: "Hợp đồng thương mại, mức phạt 12% > trần 8% giá trị phần nghĩa vụ bị vi phạm (Điều 301 LTM); phần vượt có nguy cơ không được công nhận."
+  - item: NB-06
+    article: "2"
+    quote: "Hàng hóa được bảo hành 09 tháng kể từ ngày giao hàng"
+    note: "Bảo hành 09 tháng (tính từ ngày giao, không phải ngày nghiệm thu) < 12 tháng theo chính sách của X; riêng gạch mẫu ĐP-M6120 (513 triệu đồng) không được bảo hành."
+  - item: MB-05
+    article: "2"
+    quote: "Bên A không bảo hành và không chịu trách nhiệm đối với khiếm khuyết của lô gạch này phát hiện sau khi hai bên ký biên bản nghiệm thu"
+    note: "Gạch tồn kho “bán theo hiện trạng”: Bên A loại trừ trách nhiệm với khiếm khuyết ẩn (chênh màu, cong vênh chỉ lộ ra khi thi công) của lô hàng 513 triệu đồng — trái mặc định Điều 40 LTM, bất lợi cho X."
+    accept_also: [MB-04]
+  - item: MB-03
+    article: "5"
+    quote: "Chi phí vận chuyển, bốc xếp hàng hóa đến chân công trình được hai bên thống nhất theo từng đợt giao hàng"
+    note: "Chưa xác định bên chịu chi phí vận chuyển, bốc xếp (để thỏa thuận theo từng đợt) và không đề cập bảo hiểm hàng hóa; giá tại Điều 1 cũng không nói đã gồm các chi phí này."
+  - item: NB-04
+    article: "4"
+    quote: "Các bên thống nhất không áp dụng bảo lãnh thực hiện hợp đồng"
+    note: "Giá trị hợp đồng 1,358 tỷ đồng ≥ 01 tỷ đồng nhưng nhà cung cấp không nộp bảo lãnh thực hiện hợp đồng — trái chính sách của X."
+  - item: CH-17
+    article: "9"
+    quote: "Ngoài việc chịu phạt, bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm."
+    note: "Không xác định phạm vi thiệt hại được bồi thường (tổn thất thực tế, trực tiếp và khoản lợi trực tiếp — Điều 302 LTM), dễ tranh chấp khi X đòi bồi thường chi phí thi công lại."
+
+not_expected:
+  - item: NB-02
+    article: "4"
+    reason: "Tạm ứng 20% giá trị hợp đồng ≤ 30% nên không bắt buộc bảo lãnh hoàn trả tạm ứng theo chính sách của X."

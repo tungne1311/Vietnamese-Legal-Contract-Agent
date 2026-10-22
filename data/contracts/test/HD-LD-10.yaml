@@ -1,0 +1,182 @@
+# Hợp đồng thử SẠCH — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Chi nhánh Cần Thơ của X Retail soạn theo văn phong riêng, cấu trúc khác mẫu X nhưng đạt mọi item.
+id: HD-LD-10
+kind: test
+contract_type: lao_dong
+scenario: noi_bo_soan
+summary: "Chi nhánh Cần Thơ của X Retail tự soạn HĐLĐ cho nhân viên chăm sóc khách hàng với văn phong và thứ tự Điều khác mẫu X nhưng đủ nội dung và đúng luật (hợp đồng sạch); có bẫy 48 giờ/tuần và thời hạn thanh toán kéo dài hợp lệ."
+x_party: A
+x_role: nsdld
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 1708/2026/HĐLĐ-XRCT"
+preamble:
+  - "Căn cứ Bộ luật Lao động ngày 20 tháng 11 năm 2019;"
+  - "Căn cứ Luật Bảo hiểm xã hội số 41/2024/QH15;"
+  - "Căn cứ Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15;"
+  - "Căn cứ Nội quy lao động, Thang lương, bảng lương và Quy chế lương, thưởng của Công ty TNHH X Retail."
+intro: "Hôm nay, ngày 17 tháng 8 năm 2026, tại Chi nhánh Công ty TNHH X Retail tại Cần Thơ, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (sau đây gọi là “Công ty”):"
+    name: "CHI NHÁNH CÔNG TY TNHH X RETAIL TẠI CẦN THƠ"
+    details:
+      - ["Mã số chi nhánh", "0100000004-001"]
+      - ["Địa chỉ", "Số 30 đại lộ Hòa Bình, phường Ninh Kiều, Thành phố Cần Thơ"]
+      - ["Điện thoại", "0292 390 0041"]
+      - ["Người giao kết", "Ông Lâm Chí Thiện – Chức danh: Giám đốc Chi nhánh (theo Giấy ủy quyền số 04/2026/UQ-XR ngày 05/01/2026 của Giám đốc Công ty TNHH X Retail)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Lâm Chí Thiện"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (sau đây gọi là “Người lao động”):"
+    name: "Ông Nguyễn Hoàng Long"
+    details:
+      - ["Ngày sinh", "05/12/1998"]
+      - ["Giới tính", "Nam"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Số 112 đường 3 Tháng 2, phường Tân An, Thành phố Cần Thơ"]
+      - ["Số định danh cá nhân", "092098006543, cấp ngày 18/5/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Điện thoại", "0939 880 776"]
+      - ["Trình độ chuyên môn", "Cao đẳng Quản trị dịch vụ"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Nguyễn Hoàng Long"
+lead_in: "Công ty và Người lao động (gọi chung là “hai bên”) thống nhất giao kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) với các nội dung sau:"
+
+articles:
+  - number: "1"
+    title: "Thời hạn và loại hợp đồng"
+    clause_types: [ld_loai_thoi_han]
+    paragraphs:
+      - "1.1. Hợp đồng này là hợp đồng lao động xác định thời hạn 12 tháng, có hiệu lực từ ngày 07 tháng 9 năm 2026 đến hết ngày 06 tháng 9 năm 2027."
+      - "1.2. Ngày Người lao động bắt đầu làm việc: 07/9/2026."
+
+  - number: "2"
+    title: "Công việc, chức danh và nơi làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "2.1. Người lao động đảm nhận chức danh Nhân viên chăm sóc khách hàng tại Trung tâm Chăm sóc khách hàng của Chi nhánh. Yêu cầu trình độ: tốt nghiệp cao đẳng trở lên."
+      - "2.2. Công việc chính: tiếp nhận và giải đáp yêu cầu của khách hàng qua tổng đài, thư điện tử và tại quầy; ghi nhận, theo dõi việc xử lý khiếu nại; cập nhật thông tin khách hàng trên hệ thống quản lý khách hàng."
+      - "2.3. Nơi làm việc: Trung tâm Chăm sóc khách hàng, số 30 đại lộ Hòa Bình, phường Ninh Kiều, Thành phố Cần Thơ."
+
+  - number: "3"
+    title: "Thử việc"
+    clause_types: [ld_thu_viec]
+    paragraphs:
+      - "3.1. Người lao động thử việc 30 ngày, từ ngày 07/9/2026 đến hết ngày 06/10/2026; Công ty chỉ áp dụng thử việc một lần đối với công việc này."
+      - "3.2. Tiền lương thử việc bằng 90% mức lương của công việc quy định tại Điều 5."
+      - "3.3. Kết thúc thời gian thử việc, Công ty thông báo kết quả cho Người lao động; nếu đạt yêu cầu, Hợp đồng tiếp tục được thực hiện."
+
+  - number: "4"
+    title: "Thời giờ làm việc và nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "4.1. Công ty áp dụng thời giờ làm việc theo ngày: 08 giờ/ngày, 06 ngày/tuần từ thứ Hai đến thứ Bảy, tổng cộng 48 giờ/tuần; ca làm việc từ 07 giờ 30 đến 16 giờ 30, nghỉ giữa ca 60 phút không tính vào giờ làm việc. Người lao động nghỉ hằng tuần vào ngày Chủ nhật."
+      - "4.2. Công ty chỉ bố trí làm thêm giờ khi được Người lao động đồng ý; số giờ làm thêm không quá 50% số giờ làm việc bình thường trong ngày, không quá 40 giờ/tháng và 200 giờ/năm; tiền lương làm thêm giờ trả theo Điều 98 Bộ luật Lao động."
+      - "4.3. Người lao động được nghỉ hằng năm hưởng nguyên lương 12 ngày làm việc khi làm việc đủ 12 tháng; nếu chưa đủ 12 tháng thì số ngày nghỉ được tính theo tỷ lệ tương ứng với số tháng làm việc. Người lao động được nghỉ lễ, Tết và nghỉ việc riêng theo Bộ luật Lao động."
+
+  - number: "5"
+    title: "Tiền lương và các khoản bổ sung"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "5.1. Mức lương theo chức danh: 7.200.000 đồng/tháng (Bảy triệu hai trăm nghìn đồng)."
+      - "5.2. Phụ cấp: phụ cấp ăn ca 730.000 đồng/tháng; phụ cấp đi lại 300.000 đồng/tháng. Các khoản bổ sung khác: thưởng theo kết quả đánh giá chất lượng phục vụ theo Quy chế lương, thưởng của Công ty."
+      - "5.3. Hình thức trả lương: chuyển khoản vào tài khoản ngân hàng đứng tên Người lao động."
+      - "5.4. Kỳ hạn trả lương: mỗi tháng một lần, vào ngày 07 hằng tháng; trường hợp trùng ngày nghỉ thì trả vào ngày làm việc liền kề trước đó."
+
+  - number: "6"
+    title: "Nâng bậc, nâng lương"
+    clause_types: [ld_nang_luong]
+    paragraphs:
+      - "Người lao động được xem xét nâng bậc, nâng lương định kỳ 12 tháng một lần căn cứ kết quả đánh giá hoàn thành công việc, theo Thang lương, bảng lương và Quy chế lương, thưởng của Công ty."
+
+  - number: "7"
+    title: "Bảo hiểm bắt buộc"
+    clause_types: [ld_bao_hiem]
+    paragraphs:
+      - "7.1. Công ty và Người lao động tham gia bảo hiểm xã hội bắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp theo quy định của pháp luật kể từ tháng bắt đầu thực hiện Hợp đồng."
+      - "7.2. Người lao động đóng 10,5% và Công ty đóng 21,5% tiền lương tháng làm căn cứ đóng bảo hiểm; tỷ lệ đóng được điều chỉnh theo quy định của pháp luật từng thời kỳ."
+
+  - number: "8"
+    title: "An toàn, vệ sinh lao động và bảo hộ lao động"
+    clause_types: [ld_bao_ho_lao_dong]
+    paragraphs:
+      - "Công ty bảo đảm nơi làm việc đáp ứng điều kiện an toàn, vệ sinh lao động; trang bị cho Người lao động tai nghe chuyên dụng, ghế làm việc phù hợp và các phương tiện bảo vệ cá nhân cần thiết cho công việc theo quy định của Công ty."
+
+  - number: "9"
+    title: "Đào tạo, nâng cao trình độ"
+    clause_types: [ld_dao_tao]
+    paragraphs:
+      - "9.1. Người lao động được tham gia chương trình đào tạo hội nhập và các khóa bồi dưỡng kỹ năng chăm sóc khách hàng do Công ty tổ chức."
+      - "9.2. Trường hợp Công ty cử Người lao động đi đào tạo bằng kinh phí của Công ty và hai bên thỏa thuận cam kết làm việc sau đào tạo, hai bên ký hợp đồng đào tạo nghề theo Điều 62 Bộ luật Lao động, ghi rõ chi phí đào tạo có chứng từ hợp lệ, thời hạn cam kết làm việc và trách nhiệm hoàn trả."
+
+  - number: "10"
+    title: "Nghĩa vụ và quyền lợi của Người lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "10.1. Người lao động có nghĩa vụ thực hiện công việc theo Hợp đồng; chấp hành Nội quy lao động và sự điều hành hợp pháp của Công ty; giữ bí mật thông tin theo Điều 13; bồi thường thiệt hại theo Điều 12."
+      - "10.2. Người lao động được hưởng tiền lương, phụ cấp, các chế độ nghỉ và bảo hiểm theo Hợp đồng; được đề xuất, khiếu nại về các vấn đề liên quan đến quyền lợi; được đơn phương chấm dứt Hợp đồng theo Điều 15."
+
+  - number: "11"
+    title: "Nghĩa vụ và quyền hạn của Công ty"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "11.1. Công ty có quyền điều hành, phân công công việc theo Hợp đồng; khen thưởng và xử lý kỷ luật lao động theo Điều 12."
+      - "11.2. Công ty có nghĩa vụ trả lương đầy đủ, đúng hạn; đóng bảo hiểm theo Điều 7; bảo đảm an toàn, vệ sinh lao động; không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Người lao động và không yêu cầu Người lao động đặt cọc, ký quỹ hay thực hiện biện pháp bảo đảm bằng tiền, tài sản khác."
+
+  - number: "12"
+    title: "Kỷ luật lao động, trách nhiệm vật chất"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "12.1. Người lao động vi phạm kỷ luật lao động bị xử lý theo các hình thức tại Điều 124 Bộ luật Lao động và Nội quy lao động; Công ty không phạt tiền, cắt lương thay cho việc xử lý kỷ luật lao động."
+      - "12.2. Người lao động làm hư hỏng dụng cụ, thiết bị hoặc gây thiệt hại tài sản của Công ty thì bồi thường theo Điều 129 Bộ luật Lao động; trường hợp thiệt hại không nghiêm trọng do sơ suất với giá trị không quá 10 tháng lương tối thiểu vùng thì bồi thường nhiều nhất 03 tháng tiền lương."
+      - "12.3. Khoản bồi thường theo khoản 12.2 được khấu trừ hằng tháng vào lương, mỗi tháng không quá 30% tiền lương thực trả sau khi trích nộp bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp và thuế thu nhập cá nhân; Người lao động được thông báo lý do khấu trừ."
+
+  - number: "13"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "13.1. Người lao động giữ bí mật dữ liệu khách hàng, nội dung cuộc gọi, hồ sơ khiếu nại, chính sách giá và chương trình khuyến mại chưa công bố của Công ty mà Người lao động biết được trong quá trình làm việc."
+      - "13.2. Nghĩa vụ bảo mật có hiệu lực trong thời gian làm việc và 02 năm sau khi chấm dứt Hợp đồng; Công ty hỗ trợ Người lao động 200.000 đồng/tháng trong thời gian làm việc cho việc tuân thủ nghĩa vụ này."
+      - "13.3. Người lao động vi phạm nghĩa vụ bảo mật phải bồi thường thiệt hại thực tế cho Công ty theo quy định của pháp luật."
+
+  - number: "14"
+    title: "Dữ liệu cá nhân của Người lao động"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "14.1. Công ty xử lý các dữ liệu sau của Người lao động: họ tên, ngày sinh, số định danh cá nhân, nơi cư trú, số điện thoại, số tài khoản, thông tin bảo hiểm, trình độ, kết quả đánh giá công việc và bản ghi âm cuộc gọi với khách hàng."
+      - "14.2. Mục đích xử lý: thực hiện Hợp đồng, trả lương, tham gia bảo hiểm, quản lý nhân sự và kiểm soát chất lượng dịch vụ. Căn cứ xử lý là việc thực hiện Hợp đồng với Người lao động và nghĩa vụ của Công ty theo pháp luật lao động, bảo hiểm, thuế; xử lý cho mục đích khác phải có sự đồng ý riêng của Người lao động cho từng mục đích."
+      - "14.3. Bản ghi âm cuộc gọi được lưu không quá 12 tháng; các dữ liệu khác được lưu trong thời gian thực hiện Hợp đồng và thời hạn lưu trữ hồ sơ theo quy định của pháp luật, sau đó được xóa, hủy. Người lao động có quyền được biết, truy cập, yêu cầu chỉnh sửa dữ liệu cá nhân của mình."
+
+  - number: "15"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "15.1. Hợp đồng chấm dứt trong các trường hợp quy định tại Điều 34 Bộ luật Lao động."
+      - "15.2. Người lao động có quyền đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động; thời hạn báo trước là ít nhất 30 ngày, trừ các trường hợp không cần báo trước tại khoản 2 Điều 35."
+      - "15.3. Công ty chỉ đơn phương chấm dứt Hợp đồng trong các trường hợp tại khoản 1 Điều 36 Bộ luật Lao động, báo trước ít nhất 30 ngày (trừ các trường hợp được báo trước ít hơn hoặc không phải báo trước theo khoản 2, khoản 3 Điều 36), và không thực hiện trong các trường hợp tại Điều 37 Bộ luật Lao động."
+      - "15.4. Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, hai bên thanh toán đầy đủ các khoản tiền liên quan đến quyền lợi của mỗi bên; thời hạn này có thể kéo dài nhưng không quá 30 ngày trong các trường hợp tại khoản 1 Điều 48 Bộ luật Lao động."
+
+  - number: "16"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp lao động phát sinh được hai bên ưu tiên thương lượng; trường hợp không thương lượng được, mỗi bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án giải quyết theo trình tự của Bộ luật Lao động."
+
+  - number: "17"
+    title: "Điều khoản cuối cùng"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "17.1. Những nội dung không quy định trong Hợp đồng được thực hiện theo Nội quy lao động, Quy chế lương, thưởng của Công ty và pháp luật lao động."
+      - "17.2. Việc sửa đổi, bổ sung Hợp đồng được thực hiện bằng phụ lục hợp đồng lao động; phụ lục không được sửa đổi thời hạn của Hợp đồng; nếu phụ lục có nội dung dẫn đến cách hiểu khác với Hợp đồng thì thực hiện theo Hợp đồng."
+      - "17.3. Hợp đồng được lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản."
+
+expected: []
+
+not_expected:
+  - item: LD-22
+    article: "4"
+    reason: "08 giờ/ngày × 06 ngày = 48 giờ/tuần theo chế độ làm việc theo ngày — đúng bằng giới hạn, không vượt (khoản 1 Điều 105 BLLĐ)."
+  - item: LD-28
+    article: "15"
+    reason: "Thời hạn thanh toán 14 ngày làm việc, chỉ kéo dài tối đa 30 ngày trong các trường hợp tại khoản 1 Điều 48 — đúng luật, không phải thời hạn quá dài."

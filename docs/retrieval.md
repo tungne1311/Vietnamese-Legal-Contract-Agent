@@ -107,6 +107,30 @@ Nhận xét:
   rủi ro trong hợp đồng ("đối tác được đơn phương tăng giá"), còn luật viết thành quy tắc chung
   ("sửa đổi hợp đồng", BLDS Điều 421).
 
+### Đo lại bằng hợp đồng thử (22/10/2026)
+
+Bộ đề thứ hai (`legal-agent index eval --source contracts`) dùng **điều khoản trong 32 hợp đồng thử**
+([docs/contracts.md](contracts.md)): 108 rủi ro nằm trong một Điều và có căn cứ luật, tổng cộng 238 căn
+cứ. Mình thử 3 cách đặt câu hỏi, đều dùng hybrid và lọc theo loại hợp đồng (Qdrant chạy trong bộ nhớ):
+
+| Câu hỏi đưa vào tìm kiếm | hit@1 | hit@5 | hit@10 | recall@10 | MRR |
+|---|---|---|---|---|---|
+| A. Nguyên văn cả Điều | 24,1% | 58,3% | 71,3% | 47,5% | 0,373 |
+| B. Tên Điều + câu chứa rủi ro | 45,4% | 72,2% | 79,6% | 61,3% | 0,566 |
+| C. Câu chứa rủi ro + câu hỏi checklist | **75,0%** | **87,0%** | **91,7%** | **79,0%** | **0,806** |
+
+**Kết luận cho thiết kế Agent:**
+
+- **Không tìm bằng nguyên cả Điều.** Một Điều có nhiều khoản, rủi ro thường chỉ nằm ở một câu, nên
+  phần còn lại làm loãng câu hỏi. Đọc hợp đồng thì nên tách tới mức **khoản**.
+- **Câu hỏi phải được đặt theo góc nhìn pháp lý.** Câu hợp đồng "Bên B được điều chỉnh giá khi tỷ giá
+  biến động" cần đi kèm vấn đề cần kiểm tra ("đối tác có được đơn phương tăng giá không?"), khi đó mới tìm
+  ra BLDS Điều 421. Ở bước Review, Agent đã biết loại điều khoản, nên lấy được các câu hỏi checklist
+  ứng viên (cách C). Với rủi ro ngoài checklist, để LLM tự viết câu hỏi pháp lý trước khi tìm.
+- Cách C hơi lạc quan vì dùng đúng câu hỏi của item đáp án; khi chạy thật Agent phải tự chọn item.
+- Một số trường hợp trượt là do Nghị định hướng dẫn cùng chủ đề (vd NĐ 145 về thời giờ làm việc) đứng
+  trên điều luật gốc của BLLĐ. Bước xếp hạng lại (reranker) có thể giúp ở đây.
+
 Hướng cải thiện (chọn theo số đo, không làm theo cảm tính):
 
 1. Thêm bước xếp hạng lại (reranker) cho khoảng 20–30 ứng viên đầu.

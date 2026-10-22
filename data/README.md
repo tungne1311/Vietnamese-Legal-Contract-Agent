@@ -6,17 +6,21 @@ data/
 │   ├── taxonomy.yaml       33 loại điều khoản, loại hợp đồng, mức độ, loại rủi ro
 │   ├── checklist.yaml      88 câu hỏi kiểm tra rủi ro — 88/88 đã chốt (73 đối chiếu luật, 15 chính sách đã duyệt)
 │   └── legal_sources.yaml  11 văn bản luật được trích dẫn + nguồn lấy toàn văn
+├── contracts/          # Hợp đồng mẫu của X + hợp đồng thử có nhãn (YAML) — CÓ trong git
+│   ├── templates/          MAU-MB, MAU-DV, MAU-LD: mẫu chuẩn của X
+│   └── test/               HD-MB-xx, HD-DV-xx, HD-LD-xx: hợp đồng thử + nhãn đáp án
 ├── models/             # Trọng số mô hình embedding tải từ Hugging Face — KHÔNG đưa lên git
 ├── raw/                # Bản tải về (cache) — KHÔNG đưa lên git
 │   └── legal/
 │       ├── vbpl_sitemaps/  sitemap vbpl.vn (cache 7 ngày)
 │       └── <MÃ>/           congbao.html, vbpl.html, files/*.pdf|docx
 └── processed/          # Kết quả xử lý, tái tạo được — KHÔNG đưa lên git
+    ├── contracts/          .docx sinh từ data/contracts/ (legal-agent contracts render)
     └── legal/
         ├── <MÃ>.json       văn bản đã tách Chương/Mục/Điều/Khoản/Điểm
         ├── chunks.jsonl    các chunk để nhúng vector (mỗi dòng một chunk)
         ├── embeddings/     vector đã nhúng, lưu đệm theo nội dung chunk (<mô hình>.npz)
-        ├── retrieval_eval.json  kết quả `legal-agent index eval` gần nhất
+        ├── retrieval_eval*.json kết quả `legal-agent index eval` gần nhất (theo --source)
         └── _report.json    báo cáo của lần crawl gần nhất
 ```
 
@@ -68,3 +72,8 @@ nhóm khoản liền nhau (khoản quá dài tách theo nhóm điểm), không c
 | `heading` | `Luật Thương mại 36/2005/QH11 › Chương VII… › Điều 301. Mức phạt vi phạm` | "Địa chỉ" của chunk |
 | `body` | nguyên văn nội dung | Dùng để trích dẫn nguyên văn |
 | `text` | `heading` + `body` | Dùng để nhúng vector |
+
+## Hợp đồng mẫu và hợp đồng thử (`contracts/`)
+
+Định dạng YAML, quy ước gắn nhãn và cách chấm điểm: [docs/contracts.md](../docs/contracts.md).
+Sau mỗi lần sửa, chạy `legal-agent contracts validate`.

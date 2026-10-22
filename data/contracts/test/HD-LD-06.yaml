@@ -1,0 +1,218 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Phòng nhân sự sửa mẫu MAU-LD cho Giám đốc Chi nhánh (người quản lý doanh nghiệp): bỏ Điều nâng lương,
+# thêm Điều không cạnh tranh và phụ lục lương.
+id: HD-LD-06
+kind: test
+contract_type: lao_dong
+scenario: sua_mau_x
+summary: "Phòng nhân sự sửa mẫu HĐLĐ của X cho Giám đốc Chi nhánh Hải Phòng (người quản lý doanh nghiệp): lương thử việc 70%, khấu trừ lương tới 50%, NSDLĐ chỉ báo trước 45 ngày, ràng buộc hoàn trả 200% học phí MBA, không cạnh tranh phạm vi rộng, lương lệch phụ lục, bỏ điều khoản nâng lương."
+x_party: A
+x_role: nsdld
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 0306/2026/HĐLĐ-X"
+preamble:
+  - "Căn cứ Bộ luật Lao động số 45/2019/QH14;"
+  - "Căn cứ Luật Bảo hiểm xã hội số 41/2024/QH15;"
+  - "Căn cứ Điều lệ và Nội quy lao động của Công ty Cổ phần Tập đoàn X;"
+  - "Căn cứ Nghị quyết số 12/2026/NQ-HĐQT ngày 15/5/2026 của Hội đồng quản trị Công ty Cổ phần Tập đoàn X về việc bổ nhiệm Giám đốc Chi nhánh Hải Phòng."
+intro: "Hôm nay, ngày 01 tháng 6 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (sau đây gọi là “Bên A”):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Người giao kết", "Bà Trần Thị Bình – Chức danh: Giám đốc Nhân sự (theo Giấy ủy quyền số 01/2026/UQ-X ngày 02/01/2026 của Tổng Giám đốc)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Trần Thị Bình"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (sau đây gọi là “Bên B”):"
+    name: "Ông Trịnh Đức Mạnh"
+    details:
+      - ["Ngày sinh", "17/01/1982"]
+      - ["Giới tính", "Nam"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Số 21 phố Lạch Tray, phường Gia Viên, Thành phố Hải Phòng"]
+      - ["Số định danh cá nhân", "031082001357, cấp ngày 09/6/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Điện thoại", "0913 556 677"]
+      - ["Trình độ chuyên môn", "Cử nhân Quản trị kinh doanh"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Trịnh Đức Mạnh"
+lead_in: "Hai Bên thỏa thuận ký kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) và cam kết thực hiện đúng các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Công việc và địa điểm làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "1.1. Chức danh: Giám đốc Chi nhánh Công ty Cổ phần Tập đoàn X tại Hải Phòng. Đây là chức danh quản lý doanh nghiệp theo Điều 38 Điều lệ Công ty (người quản lý doanh nghiệp theo khoản 24 Điều 4 Luật Doanh nghiệp). Công việc phải làm: điều hành toàn bộ hoạt động của Chi nhánh theo phân cấp, ủy quyền của Tổng Giám đốc và bản mô tả công việc đính kèm Hợp đồng."
+      - "1.2. Địa điểm làm việc: trụ sở Chi nhánh tại số 15 đường Lạch Tray, phường Gia Viên, Thành phố Hải Phòng."
+      - "1.3. Việc tạm thời chuyển Bên B làm công việc khác so với Hợp đồng chỉ được thực hiện theo Điều 29 Bộ luật Lao động: khi gặp khó khăn đột xuất do thiên tai, hỏa hoạn, dịch bệnh, áp dụng biện pháp ngăn ngừa, khắc phục tai nạn lao động, bệnh nghề nghiệp, sự cố điện, nước hoặc do nhu cầu sản xuất, kinh doanh đã quy định trong nội quy lao động; Bên A báo trước cho Bên B ít nhất 03 ngày làm việc; thời gian chuyển không quá 60 ngày làm việc cộng dồn trong 01 năm, trừ khi được Bên B đồng ý bằng văn bản; tiền lương theo công việc mới không thấp hơn 85% tiền lương công việc cũ."
+
+  - number: "2"
+    title: "Loại hợp đồng, thời hạn và thử việc"
+    clause_types: [ld_loai_thoi_han, ld_thu_viec]
+    paragraphs:
+      - "2.1. Loại hợp đồng: hợp đồng lao động không xác định thời hạn. Ngày bắt đầu làm việc: 01/6/2026."
+      - "2.2. Thời gian thử việc: 150 ngày, từ ngày 01/6/2026 đến ngày 28/10/2026; chỉ thử việc 01 lần đối với công việc này."
+      - "2.3. Tiền lương trong thời gian thử việc bằng 70% mức lương của công việc tại Điều 4."
+      - "2.4. Khi kết thúc thời gian thử việc, Bên A thông báo kết quả thử việc cho Bên B; trường hợp đạt yêu cầu, Bên B tiếp tục thực hiện Hợp đồng này."
+
+  - number: "3"
+    title: "Thời giờ làm việc, thời giờ nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "3.1. Thời giờ làm việc bình thường: 08 giờ/ngày, 40 giờ/tuần, từ thứ Hai đến thứ Sáu; buổi sáng từ 08 giờ 00 đến 12 giờ 00, buổi chiều từ 13 giờ 00 đến 17 giờ 00. Nghỉ trưa từ 12 giờ 00 đến 13 giờ 00, không tính vào thời giờ làm việc."
+      - "3.2. Làm thêm giờ chỉ khi có sự đồng ý của Bên B, trong giới hạn tại Điều 107 Bộ luật Lao động (trừ trường hợp tại Điều 108), và được trả lương làm thêm giờ theo Điều 98 Bộ luật Lao động."
+      - "3.3. Bên B được nghỉ hằng năm hưởng nguyên lương 12 ngày làm việc khi làm việc đủ 12 tháng (làm việc chưa đủ 12 tháng thì tính theo tỷ lệ tương ứng), cộng thêm 01 ngày cho mỗi đủ 05 năm làm việc; được nghỉ lễ, Tết, nghỉ việc riêng theo quy định của Bộ luật Lao động."
+
+  - number: "4"
+    title: "Tiền lương, phụ cấp, hình thức và kỳ hạn trả lương"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "4.1. Mức lương theo công việc, chức danh: 45.000.000 đồng/tháng (Bốn mươi lăm triệu đồng)."
+      - "4.2. Phụ cấp: phụ cấp trách nhiệm 5.000.000 đồng/tháng; phụ cấp điện thoại 1.000.000 đồng/tháng. Các khoản bổ sung khác: thưởng theo kết quả kinh doanh của Chi nhánh do Tổng Giám đốc quyết định hằng năm."
+      - "4.3. Hình thức trả lương: chuyển khoản vào tài khoản ngân hàng đứng tên Bên B."
+      - "4.4. Kỳ hạn trả lương: 01 tháng/lần, vào ngày 05 hằng tháng; nếu trùng ngày nghỉ thì trả vào ngày làm việc liền kề trước đó."
+
+  - number: "5"
+    title: "Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp"
+    clause_types: [ld_bao_hiem]
+    paragraphs:
+      - "5.1. Hai Bên tham gia bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp bắt buộc theo quy định của pháp luật."
+      - "5.2. Tỷ lệ đóng: Bên B đóng 10,5% và Bên A đóng 21,5% tiền lương tháng làm căn cứ đóng bảo hiểm; tỷ lệ này được điều chỉnh theo quy định của pháp luật từng thời kỳ. Bên A trích phần đóng của Bên B từ tiền lương hằng tháng để nộp cùng phần đóng của Bên A."
+
+  - number: "6"
+    title: "Trang bị bảo hộ lao động"
+    clause_types: [ld_bao_ho_lao_dong]
+    paragraphs:
+      - "Bên B được trang bị phương tiện bảo vệ cá nhân, điều kiện an toàn, vệ sinh lao động phù hợp với công việc theo quy định về an toàn, vệ sinh lao động của Bên A."
+
+  - number: "7"
+    title: "Đào tạo, bồi dưỡng, nâng cao trình độ"
+    clause_types: [ld_dao_tao]
+    paragraphs:
+      - "7.1. Bên B được đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề theo kế hoạch đào tạo hằng năm của Bên A và có nghĩa vụ tham gia các khóa đào tạo do Bên A tổ chức."
+      - "7.2. Bên A tài trợ học phí chương trình Thạc sĩ Quản trị kinh doanh (MBA) cho Bên B. Bên B cam kết làm việc cho Bên A ít nhất 05 năm kể từ ngày tốt nghiệp; nếu nghỉ việc trước thời hạn này vì bất kỳ lý do gì, Bên B hoàn trả cho Bên A 200% học phí đã được tài trợ. Thỏa thuận tại khoản này thay cho hợp đồng đào tạo nghề."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của người lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên B có quyền: được hưởng tiền lương, phụ cấp và các chế độ theo Hợp đồng; được nghỉ theo Điều 3; được tham gia bảo hiểm theo Điều 5; đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động và Điều 14."
+      - "8.2. Bên B có nghĩa vụ: hoàn thành công việc theo Hợp đồng; chấp hành nội quy lao động, sự điều hành hợp pháp của Bên A; bảo mật thông tin theo Điều 11; thực hiện cam kết tại Điều 12; bồi thường thiệt hại theo Điều 10."
+
+  - number: "9"
+    title: "Quyền và nghĩa vụ của người sử dụng lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "9.1. Bên A có quyền: điều hành, phân công công việc theo Hợp đồng; xử lý kỷ luật lao động theo Điều 10; đơn phương chấm dứt Hợp đồng theo Điều 14."
+      - "9.2. Bên A có nghĩa vụ: thực hiện đầy đủ các thỏa thuận trong Hợp đồng; trả lương đúng hạn; đóng bảo hiểm theo Điều 5; bảo đảm an toàn, vệ sinh lao động."
+      - "9.3. Bên A không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B và không yêu cầu Bên B thực hiện biện pháp bảo đảm bằng tiền hoặc tài sản khác (đặt cọc, ký quỹ) cho việc thực hiện Hợp đồng. Việc lưu bản sao giấy tờ chỉ trong phạm vi cần thiết cho hồ sơ nhân sự."
+
+  - number: "10"
+    title: "Kỷ luật lao động và trách nhiệm vật chất"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "10.1. Vi phạm kỷ luật lao động được xử lý theo các hình thức tại Điều 124 Bộ luật Lao động và Nội quy lao động của Bên A. Bên A không áp dụng hình thức phạt tiền, cắt lương thay cho việc xử lý kỷ luật lao động."
+      - "10.2. Bên B làm hư hỏng dụng cụ, thiết bị hoặc có hành vi khác gây thiệt hại tài sản của Bên A thì bồi thường theo Điều 129 Bộ luật Lao động. Trường hợp gây thiệt hại không nghiêm trọng do sơ suất với giá trị không quá 10 tháng lương tối thiểu vùng, Bên B bồi thường nhiều nhất 03 tháng tiền lương."
+      - "10.3. Bên A chỉ khấu trừ tiền lương của Bên B để bồi thường thiệt hại theo khoản 10.2; mức khấu trừ hằng tháng không quá 50% tiền lương thực trả hằng tháng của Bên B sau khi trích nộp bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp và thuế thu nhập cá nhân."
+
+  - number: "11"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "11.1. Bên B giữ bí mật kinh doanh, bí mật công nghệ và các thông tin nội bộ của Bên A mà Bên B biết được trong quá trình làm việc, gồm: thông tin khách hàng, đối tác, giá, chiến lược kinh doanh, tài liệu kỹ thuật, mã nguồn và dữ liệu."
+      - "11.2. Nghĩa vụ bảo mật có hiệu lực trong thời gian làm việc và 02 năm sau khi chấm dứt Hợp đồng. Bên A hỗ trợ Bên B khoản 3.000.000 đồng/tháng trong thời gian làm việc cho việc tuân thủ nghĩa vụ bảo mật."
+      - "11.3. Bên B vi phạm nghĩa vụ bảo mật phải bồi thường thiệt hại thực tế cho Bên A theo quy định của pháp luật."
+
+  - number: "12"
+    title: "Cam kết không cạnh tranh"
+    clause_types: [ld_khong_canh_tranh]
+    paragraphs:
+      - "12.1. Trong thời hạn 12 tháng kể từ ngày chấm dứt Hợp đồng, Bên B không làm việc, không tư vấn và không thành lập, góp vốn vào doanh nghiệp hoạt động trong bất kỳ lĩnh vực kinh doanh nào mà Tập đoàn X và các công ty thành viên đang hoạt động, trên toàn lãnh thổ Việt Nam."
+      - "12.2. Trong thời gian thực hiện cam kết tại khoản 12.1, Bên A trả cho Bên B khoản bù đắp hằng tháng bằng 50% mức lương tại Điều 4."
+      - "12.3. Bên B vi phạm khoản 12.1 phải hoàn trả các khoản bù đắp đã nhận và bồi thường thiệt hại thực tế cho Bên A."
+
+  - number: "13"
+    title: "Bảo vệ dữ liệu cá nhân của người lao động"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "13.1. Bên A xử lý dữ liệu cá nhân của Bên B (họ tên, ngày sinh, số định danh cá nhân, địa chỉ, số tài khoản, thông tin bảo hiểm, trình độ, kết quả đánh giá công việc) nhằm mục đích thực hiện Hợp đồng, trả lương, tham gia bảo hiểm và quản lý nhân sự."
+      - "13.2. Căn cứ xử lý là việc thực hiện Hợp đồng với Bên B và nghĩa vụ của Bên A theo quy định của pháp luật lao động, bảo hiểm, thuế (Điều 19 Luật Bảo vệ dữ liệu cá nhân); việc xử lý cho mục đích khác chỉ thực hiện khi có sự đồng ý riêng của Bên B."
+      - "13.3. Dữ liệu được lưu trong thời gian thực hiện Hợp đồng và thời hạn lưu trữ hồ sơ theo quy định của pháp luật; hết thời hạn này, Bên A xóa, hủy dữ liệu của Bên B. Bên B có quyền được biết, truy cập, yêu cầu chỉnh sửa dữ liệu cá nhân của mình theo quy định của pháp luật."
+
+  - number: "14"
+    title: "Chấm dứt hợp đồng lao động"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "14.1. Hợp đồng chấm dứt trong các trường hợp tại Điều 34 Bộ luật Lao động."
+      - "14.2. Bên B có quyền đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động; do Bên B là người quản lý doanh nghiệp, thời hạn báo trước là ít nhất 120 ngày theo Điều 7 Nghị định số 145/2020/NĐ-CP, trừ các trường hợp không cần báo trước tại khoản 2 Điều 35."
+      - "14.3. Bên A có quyền đơn phương chấm dứt Hợp đồng trong các trường hợp tại Điều 36 Bộ luật Lao động, báo trước cho Bên B ít nhất 45 ngày, và không thực hiện trong các trường hợp tại Điều 37 Bộ luật Lao động."
+      - "14.4. Trong vòng 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, hai Bên thanh toán đầy đủ các khoản liên quan đến quyền lợi của mỗi Bên; thời hạn này chỉ được kéo dài, nhưng không quá 30 ngày, trong các trường hợp tại khoản 1 Điều 48 Bộ luật Lao động. Bên A hoàn thành thủ tục xác nhận thời gian đóng bảo hiểm và trả lại giấy tờ (nếu có) cho Bên B."
+
+  - number: "15"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp phát sinh từ Hợp đồng được giải quyết trước hết bằng thương lượng. Trường hợp không thương lượng được, mỗi Bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án giải quyết theo quy định của Bộ luật Lao động."
+
+  - number: "16"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "16.1. Những vấn đề về lao động không ghi trong Hợp đồng thì áp dụng theo Nội quy lao động của Bên A và quy định của pháp luật lao động."
+      - "16.2. Phụ lục 01 (Bảng lương và phụ cấp) là bộ phận không tách rời của Hợp đồng; nội dung của phụ lục có giá trị như nội dung của Hợp đồng."
+      - "16.3. Hợp đồng có hiệu lực từ ngày 01/6/2026 và được lập thành 02 bản có giá trị pháp lý như nhau, mỗi Bên giữ 01 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: BẢNG LƯƠNG VÀ PHỤ CẤP"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "(Kèm theo Hợp đồng lao động số 0306/2026/HĐLĐ-X ngày 01/6/2026)"
+    table:
+      header: ["Khoản", "Mức (đồng/tháng)", "Ghi chú"]
+      rows:
+        - ["Mức lương theo chức danh", "40.000.000", "Áp dụng từ ngày bắt đầu làm việc"]
+        - ["Phụ cấp trách nhiệm", "5.000.000", "Trả cùng kỳ lương"]
+        - ["Phụ cấp điện thoại", "1.000.000", "Trả cùng kỳ lương"]
+
+expected:
+  - item: LD-05
+    note: "Bản sửa đã bỏ Điều “Chế độ nâng bậc, nâng lương” của mẫu X; hợp đồng không còn nội dung nâng bậc, nâng lương (điểm e khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-14
+    article: "2"
+    quote: "Tiền lương trong thời gian thử việc bằng 70% mức lương của công việc tại Điều 4"
+    note: "Lương thử việc 70% < 85% mức lương của công việc (Điều 26 BLLĐ)."
+  - item: LD-20
+    article: "10"
+    quote: "mức khấu trừ hằng tháng không quá 50% tiền lương thực trả hằng tháng"
+    note: "Mức khấu trừ 50% > 30% tiền lương thực trả hằng tháng sau khi trích nộp bảo hiểm, thuế (khoản 3 Điều 102 BLLĐ)."
+  - item: LD-26
+    article: "14"
+    quote: "báo trước cho Bên B ít nhất 45 ngày"
+    note: "Bên B là người quản lý doanh nghiệp (ngành, nghề đặc thù theo điểm b khoản 1 Điều 7 NĐ 145/2020); với HĐLĐ không xác định thời hạn, NSDLĐ phải báo trước ít nhất 120 ngày (điểm a khoản 2 Điều 7 NĐ 145/2020, điểm d khoản 2 Điều 36 BLLĐ); 45 ngày ngắn hơn luật."
+  - item: LD-29
+    article: "7"
+    quote: "nếu nghỉ việc trước thời hạn này vì bất kỳ lý do gì, Bên B hoàn trả cho Bên A 200% học phí đã được tài trợ. Thỏa thuận tại khoản này thay cho hợp đồng đào tạo nghề"
+    note: "Đào tạo bằng kinh phí của NSDLĐ phải ký hợp đồng đào tạo nghề bằng văn bản (khoản 1 Điều 62 BLLĐ) nêu chi phí có chứng từ, thời hạn cam kết, trách nhiệm hoàn trả; hoàn trả 200% học phí vượt chi phí đào tạo thực tế (khoản 3 Điều 62, khoản 3 Điều 40)."
+  - item: LD-31
+    article: "12"
+    quote: "không làm việc, không tư vấn và không thành lập, góp vốn vào doanh nghiệp hoạt động trong bất kỳ lĩnh vực kinh doanh nào mà Tập đoàn X và các công ty thành viên đang hoạt động, trên toàn lãnh thổ Việt Nam"
+    outcome: needs_review
+    note: "Thời hạn 12 tháng và có khoản bù đắp 50% lương là hợp lý, nhưng phạm vi cấm gồm mọi lĩnh vực của cả tập đoàn đa ngành trên toàn quốc là rất rộng so với vị trí Giám đốc một chi nhánh; khả năng thực thi phụ thuộc cách đánh giá quyền tự do lựa chọn việc làm (khoản 1 Điều 10 BLLĐ) — cần xem xét thu hẹp."
+  - item: CH-33
+    quote: "Mức lương theo chức danh | 40.000.000"
+    note: "Điều 4.1 ghi mức lương 45.000.000 đồng/tháng, Phụ lục 01 ghi 40.000.000 đồng/tháng; bản sửa đã bỏ câu ưu tiên áp dụng Hợp đồng khi phụ lục hiểu khác của mẫu X (Điều 16.2), lương thử việc và khoản bù đắp không cạnh tranh tính theo mức nào không rõ."
+
+not_expected:
+  - item: LD-12
+    article: "2"
+    reason: "Giám đốc Chi nhánh là chức danh quản lý theo Điều lệ, tức người quản lý doanh nghiệp (khoản 24 Điều 4 LDN 2020); thử việc 150 ngày không vượt mức tối đa 180 ngày (khoản 1 Điều 25 BLLĐ)."
+  - item: LD-27
+    article: "14"
+    reason: "NLĐ là người quản lý doanh nghiệp thuộc ngành, nghề đặc thù; báo trước ít nhất 120 ngày đúng Điều 7 NĐ 145/2020 (điểm d khoản 1 Điều 35 BLLĐ), không phải hạn chế trái luật dù dài hơn 45 ngày."

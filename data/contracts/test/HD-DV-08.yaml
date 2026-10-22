@@ -1,0 +1,165 @@
+# Hợp đồng thử — trung tâm phân phối của X Logistics tự soạn "hợp đồng cộng tác viên" với một cá nhân.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-08
+kind: test
+contract_type: dich_vu
+scenario: noi_bo_soan
+summary: "X Logistics ký “hợp đồng cộng tác viên” kho vận với một cá nhân nhưng có ca làm cố định, chấm công vân tay, nội quy, tiền lương tháng, không đóng BHXH — thực chất là hợp đồng lao động; mẫu nội bộ còn thiếu điều khoản bảo mật, phạt vi phạm, bất khả kháng, giải quyết tranh chấp."
+condition: dan_su
+x_party: A
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG CỘNG TÁC VIÊN"
+number: "Số: 118/2026/HĐCTV/XLOG-HY"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ nhu cầu của Công ty TNHH X Logistics và khả năng của ông Lương Văn Đức."
+intro: "Hôm nay, ngày 28 tháng 8 năm 2026, tại Trung tâm phân phối X Logistics – Hưng Yên, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN A (Bên thuê cộng tác viên):"
+    name: "CÔNG TY TNHH X LOGISTICS"
+    details:
+      - ["Mã số doanh nghiệp", "0100000002"]
+      - ["Địa chỉ trụ sở chính", "Tầng 12, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0002"]
+      - ["Người đại diện", "Ông Lê Minh Quang – Chức vụ: Giám đốc"]
+    signer: "Lê Minh Quang"
+  - role: B
+    label: "BÊN B (Cộng tác viên):"
+    name: "Ông LƯƠNG VĂN ĐỨC"
+    details:
+      - ["Ngày sinh", "12/04/1998"]
+      - ["Số định danh cá nhân", "033098012345, cấp ngày 15/3/2022 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Nơi cư trú", "Thôn Đông, xã Như Quỳnh, tỉnh Hưng Yên"]
+      - ["Điện thoại", "0912 345 618"]
+      - ["Tài khoản số", "0331 0009 8123 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hưng Yên"]
+    signature_title: "BÊN B"
+    signer: "Lương Văn Đức"
+lead_in: "Hai bên thỏa thuận ký kết hợp đồng cộng tác viên với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Công việc cộng tác"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1.1. Bên B nhận làm cộng tác viên kho vận tại Trung tâm phân phối X Logistics, thực hiện: kiểm đếm, sắp xếp hàng hóa nhập, xuất kho; dán nhãn vận chuyển; cập nhật số liệu nhập, xuất lên hệ thống quản lý kho (WMS)."
+      - "1.2. Kết quả công việc được đánh giá theo số lô hàng kiểm đếm, tỷ lệ sai lệch số liệu và thời gian cập nhật WMS theo Điều 8."
+
+  - number: "2"
+    title: "Thời hạn và địa điểm thực hiện"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "2.1. Thời hạn hợp đồng: 12 tháng, từ ngày 01 tháng 9 năm 2026 đến hết ngày 31 tháng 8 năm 2027."
+      - "2.2. Địa điểm: Trung tâm phân phối X Logistics, Lô CN-07, Khu công nghiệp Phố Nối A, xã Như Quỳnh, tỉnh Hưng Yên."
+      - "2.3. Mỗi lô hàng nhập, xuất phải được kiểm đếm xong trong vòng 02 giờ kể từ khi xe vào cửa nhập hàng; số liệu được cập nhật lên WMS ngay trong ca làm việc."
+
+  - number: "3"
+    title: "Tiền lương và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "3.1. Bên A trả cho Bên B tiền lương 9.500.000 đồng/tháng (bằng chữ: Chín triệu năm trăm nghìn đồng một tháng) cho đủ 26 ngày công; ngày công thiếu bị trừ theo tỷ lệ; giờ làm thêm theo yêu cầu của Trưởng ca được trả bằng 150% đơn giá giờ."
+      - "3.2. Khoản tiền trên đã bao gồm mọi loại thuế (kể cả thuế GTGT, nếu có); Bên A khấu trừ thuế thu nhập cá nhân 10% trước khi chi trả và cấp chứng từ khấu trừ thuế cho Bên B."
+      - "3.3. Bên A thanh toán bằng chuyển khoản vào tài khoản của Bên B trong vòng 30 ngày kể từ ngày nhận đủ bảng chấm công đã được Trưởng ca xác nhận, biên bản xác nhận khối lượng công việc của tháng và đề nghị thanh toán của Bên B."
+      - "3.4. Tiền lương cố định trong thời hạn hợp đồng; mọi điều chỉnh do hai bên thỏa thuận bằng văn bản."
+
+  - number: "4"
+    title: "Chế độ làm việc"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "4.1. Bên B làm việc 08 giờ/ngày, 06 ngày/tuần theo ca do Trưởng ca của Bên A phân công (ca 1 từ 06 giờ đến 14 giờ, ca 2 từ 14 giờ đến 22 giờ)."
+      - "4.2. Bên B có mặt đúng giờ, chấm công bằng vân tay khi vào, ra ca, tuân thủ nội quy lao động của Bên A và chịu sự điều hành, giám sát trực tiếp của Trưởng ca."
+      - "4.3. Bên B nghỉ việc phải xin phép Trưởng ca trước ít nhất 01 ngày; vi phạm nội quy bị xử lý theo quy chế khen thưởng, kỷ luật của Trung tâm phân phối."
+
+  - number: "5"
+    title: "Quyền và nghĩa vụ của Bên A"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "5.1. Cấp cho Bên B đồng phục, giày bảo hộ, găng tay, thẻ ra vào và tài khoản WMS; hướng dẫn quy trình an toàn khi làm việc với xe nâng, kệ hàng."
+      - "5.2. Bảo đảm điều kiện an toàn, vệ sinh lao động tại khu vực kho."
+      - "5.3. Thanh toán đầy đủ, đúng hạn theo Điều 3."
+
+  - number: "6"
+    title: "Quyền và nghĩa vụ của Bên B"
+    clause_types: [quyen_nghia_vu, chuyen_nhuong]
+    paragraphs:
+      - "6.1. Trực tiếp thực hiện công việc; không được giao cho người khác làm thay khi chưa có đồng ý bằng văn bản của Bên A."
+      - "6.2. Bảo quản và hoàn trả đồng phục, công cụ, thẻ ra vào khi kết thúc hợp đồng."
+      - "6.3. Bên B tự chịu trách nhiệm tham gia bảo hiểm xã hội, bảo hiểm y tế theo hình thức tự nguyện; Bên A không có nghĩa vụ đóng bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp cho Bên B."
+
+  - number: "7"
+    title: "Xác nhận khối lượng công việc"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "7.1. Cuối mỗi tháng, Trưởng ca lập bảng chấm công và biên bản xác nhận khối lượng công việc (số lô hàng kiểm đếm, tỷ lệ sai lệch, thời gian cập nhật WMS) để Bên B ký xác nhận."
+      - "7.2. Trong vòng 07 ngày làm việc kể từ ngày nhận biên bản có chữ ký của Bên B, đại diện có thẩm quyền của Bên A kiểm tra và ký xác nhận hoặc thông báo bằng văn bản các điểm chưa đạt."
+
+  - number: "8"
+    title: "Chất lượng công việc"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "8.1. Tỷ lệ sai lệch giữa số liệu kiểm đếm của Bên B và số liệu kiểm kê không quá 0,1% số kiện hàng trong tháng; 100% số liệu nhập, xuất được cập nhật lên WMS trong ca làm việc."
+      - "8.2. Sai lệch do lỗi của Bên B phải được kiểm đếm lại ngay trong ca. Bên B bồi thường thiệt hại thực tế phát sinh từ sai lệch do lỗi của mình theo Điều 9."
+
+  - number: "9"
+    title: "Bồi thường thiệt hại"
+    clause_types: [boi_thuong]
+    paragraphs:
+      - "Bên B làm mất, hư hỏng hàng hóa, công cụ, thiết bị của Bên A hoặc của khách hàng do lỗi của mình phải bồi thường toàn bộ thiệt hại thực tế, gồm giá trị tài sản bị mất, hư hỏng theo giá ghi trên chứng từ nhập kho và chi phí hợp lý để khắc phục thiệt hại."
+
+  - number: "10"
+    title: "Dữ liệu cá nhân của người nhận hàng"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "10.1. Khi dán nhãn vận chuyển và cập nhật WMS, Bên B tiếp cận họ tên, số điện thoại, địa chỉ người nhận hàng. Bên A là bên kiểm soát dữ liệu cá nhân; Bên B chỉ sử dụng dữ liệu này để kiểm đếm, dán nhãn, cập nhật WMS trong ca làm việc."
+      - "10.2. Bên B không chụp, sao chép, ghi lại hoặc chuyển dữ liệu ra ngoài hệ thống WMS; tuân thủ các biện pháp bảo vệ dữ liệu cá nhân do Bên A ban hành; khi kết thúc hợp đồng, tài khoản WMS của Bên B bị khóa và Bên B xác nhận bằng văn bản không lưu giữ dữ liệu."
+      - "10.3. Bên B báo ngay cho Trưởng ca, chậm nhất trong vòng 24 giờ, khi phát hiện việc lộ, mất dữ liệu cá nhân."
+
+  - number: "11"
+    title: "Liêm chính"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "11.1. Bên B không đưa, nhận, môi giới hối lộ; không nhận tiền, quà của lái xe, nhà cung cấp, khách hàng để bỏ qua sai lệch hàng hóa; thông báo ngay cho Bên A về bất kỳ xung đột lợi ích nào."
+      - "11.2. Bên A có quyền đơn phương chấm dứt hợp đồng nếu Bên B vi phạm khoản 11.1."
+
+  - number: "12"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "12.1. Hợp đồng chấm dứt khi hết thời hạn, khi hai bên thỏa thuận chấm dứt hoặc theo khoản 11.2."
+      - "12.2. Mỗi bên có quyền đơn phương chấm dứt hợp đồng khi bên kia vi phạm nghĩa vụ và không khắc phục trong vòng 07 ngày kể từ ngày nhận thông báo bằng văn bản; bên chấm dứt phải báo trước cho bên kia ít nhất 15 ngày."
+      - "12.3. Khi hợp đồng chấm dứt, Bên A thanh toán tiền lương đến ngày chấm dứt; Bên B bàn giao công việc đang làm, đồng phục, công cụ, thẻ ra vào; hai bên ký biên bản thanh lý trong vòng 15 ngày."
+
+  - number: "13"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "Hợp đồng có hiệu lực từ ngày 01 tháng 9 năm 2026 đến hết ngày 31 tháng 8 năm 2027. Việc gia hạn chỉ được thực hiện khi hai bên ký phụ lục gia hạn."
+
+  - number: "14"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "14.1. Mọi sửa đổi, bổ sung hợp đồng được lập thành văn bản có chữ ký của hai bên."
+      - "14.2. Hợp đồng được lập thành 02 bản bằng tiếng Việt, mỗi bên giữ 01 bản có giá trị pháp lý như nhau."
+
+expected:
+  - item: DV-05
+    article: "4"
+    quote: "chấm công bằng vân tay khi vào, ra ca, tuân thủ nội quy lao động của Bên A và chịu sự điều hành, giám sát trực tiếp của Trưởng ca"
+    note: "Gọi là “cộng tác viên” nhưng có đủ dấu hiệu quan hệ lao động: làm 08 giờ/ngày, 06 ngày/tuần theo ca do X phân công, chấm công, theo nội quy và chịu kỷ luật, nhận “tiền lương” 9,5 triệu đồng/tháng theo ngày công (Điều 3), X không đóng BHXH (khoản 6.3) → được coi là hợp đồng lao động (Điều 13.1 BLLĐ), thuộc diện BHXH bắt buộc (Điều 2.1.a Luật BHXH 2024); phải ký HĐLĐ và rà soát theo checklist lao động."
+  - item: CH-24
+    note: "Không có điều khoản bảo mật thông tin của X (khách hàng doanh nghiệp, sản lượng, lịch xuất nhập hàng, sơ đồ kho); Điều 10 chỉ về dữ liệu cá nhân của người nhận hàng — bên cung ứng chỉ phải giữ bí mật khi có thỏa thuận (Điều 517.5 BLDS)."
+  - item: CH-12
+    note: "Không có thỏa thuận phạt vi phạm — X chỉ được đòi bồi thường thiệt hại (Điều 9) và phải chứng minh thiệt hại, không được đòi tiền phạt (Điều 418.1 BLDS)."
+  - item: CH-20
+    note: "Hợp đồng không có điều khoản bất khả kháng (định nghĩa, nghĩa vụ thông báo, xử lý khi sự kiện kéo dài); luật vẫn miễn trách do bất khả kháng (Điều 351.2 BLDS) nhưng thiếu cơ chế thông báo và chấm dứt."
+  - item: CH-29
+    note: "Hợp đồng không có điều khoản luật áp dụng và phương thức giải quyết tranh chấp (thương lượng, cơ quan giải quyết)."
+not_expected:
+  - item: DV-07
+    article: "6"
+    reason: "Bên B là cá nhân tự thực hiện công việc, không có “nhân sự của bên cung ứng”; việc X không đóng BHXH là dấu hiệu của quan hệ lao động trá hình (đã gắn DV-05), không phải DV-07."
+  - item: DV-06
+    reason: "Bên B là cá nhân tự làm việc, không phải doanh nghiệp đưa người lao động sang làm cho X — không phải cho thuê lại lao động."

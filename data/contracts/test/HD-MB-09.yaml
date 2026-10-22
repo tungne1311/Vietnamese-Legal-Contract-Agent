@@ -1,0 +1,175 @@
+# Hợp đồng thử — hợp đồng DÂN SỰ: X mua tác phẩm của cá nhân không đăng ký kinh doanh.
+# Văn phòng Tập đoàn X tự soạn (noi_bo_soan). Áp dụng BLDS: không có trần phạt 8%, lãi chậm trả ≤ 20%/năm,
+# phải ghi “vừa phạt vừa bồi thường”. Dữ liệu GIẢ ĐỊNH; nhãn chưa qua thẩm định của luật sư.
+id: HD-MB-09
+kind: test
+contract_type: mua_ban_hang_hoa
+scenario: noi_bo_soan
+summary: "Văn phòng Tập đoàn X tự soạn hợp đồng mua 05 tranh và 02 bộ bình phong sơn mài của một nghệ nhân cá nhân: lãi chậm trả 2%/tháng, có phạt 12% nhưng không thỏa thuận vừa phạt vừa bồi thường, tổng giá trị lệch với phụ lục, không có điều khoản giao nhận, giải quyết tranh chấp và chống hối lộ."
+condition: dan_su
+x_party: A
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG MUA BÁN TÁC PHẨM SƠN MÀI"
+number: "Số: 12/2026/HĐMB/X-VP"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ nhu cầu trang trí sảnh và phòng khách Tòa nhà X Tower của Bên A."
+intro: "Hôm nay, ngày 09 tháng 7 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN MUA (sau đây gọi là “Bên A”):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở chính", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản số", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+  - role: B
+    label: "BÊN BÁN (sau đây gọi là “Bên B”):"
+    name: "ÔNG ĐINH VĂN KHẢI"
+    details:
+      - ["Ngày sinh", "14/02/1971"]
+      - ["Số định danh cá nhân", "001071004528, cấp ngày 25/6/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Nơi cư trú", "Thôn Hạ Thái, xã Thường Tín, Thành phố Hà Nội"]
+      - ["Điện thoại", "0983 271 456"]
+      - ["Tài khoản số", "0021 0045 2871 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Thường Tín"]
+      - ["Nghề nghiệp", "Họa sĩ, nghệ nhân sơn mài (cá nhân, không đăng ký kinh doanh)"]
+    signature_title: "BÊN B (ký, ghi rõ họ tên)"
+    signer: "Đinh Văn Khải"
+lead_in: "Sau khi trao đổi, hai Bên thống nhất ký kết Hợp đồng mua bán tác phẩm sơn mài (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Đối tượng hợp đồng"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1.1. Bên B bán và Bên A mua 05 bức tranh sơn mài và 02 bộ bình phong sơn mài do Bên B sáng tác, chế tác (sau đây gọi chung là “tác phẩm”), có tên, kích thước, chất liệu, kỹ thuật, năm sáng tác, xuất xứ, số lượng và đơn giá theo Phụ lục 01."
+      - "1.2. Tác phẩm là bản gốc, vẽ bằng sơn ta truyền thống trên vóc gỗ, hoàn thiện bằng kỹ thuật mài, có chữ ký của tác giả."
+
+  - number: "2"
+    title: "Giá trị hợp đồng"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "2.1. Tổng giá trị Hợp đồng là 420.000.000 đồng (Bốn trăm hai mươi triệu đồng). Đơn giá từng tác phẩm theo Phụ lục 01 và không thay đổi trong thời gian thực hiện Hợp đồng."
+      - "2.2. Giá trên là giá trọn gói. Bên B là cá nhân không kinh doanh nên giao dịch không phát sinh thuế giá trị gia tăng; Bên B tự kê khai, nộp thuế thu nhập cá nhân phát sinh (nếu có)."
+
+  - number: "3"
+    title: "Thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "3.1. Đồng tiền thanh toán là đồng Việt Nam; hình thức thanh toán là chuyển khoản vào tài khoản của Bên B nêu tại Hợp đồng."
+      - "3.2. Đợt 1: Bên A tạm ứng 20% giá trị Hợp đồng, tương ứng 84.000.000 đồng, trong vòng 07 ngày làm việc kể từ ngày ký Hợp đồng."
+      - "3.3. Đợt 2: Bên A thanh toán phần giá trị còn lại trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ thanh toán gồm: biên bản nghiệm thu tác phẩm, giấy đề nghị thanh toán của Bên B và bản sao giấy tờ tùy thân của Bên B."
+      - "3.4. Trường hợp Bên A chậm thanh toán, Bên A trả lãi trên số tiền chậm trả với lãi suất 2%/tháng tương ứng với thời gian chậm trả."
+
+  - number: "4"
+    title: "Nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "4.1. Việc Bên A ký nhận tác phẩm chỉ xác nhận số lượng, không phải nghiệm thu chất lượng."
+      - "4.2. Trong vòng 07 ngày làm việc kể từ ngày nhận tác phẩm, Bên A kiểm tra tác phẩm theo mô tả tại Phụ lục 01 (kích thước, chất liệu, độ hoàn thiện bề mặt; không nứt, bong, phồng rộp) với sự tham gia của Bên B và lập biên bản nghiệm thu."
+      - "4.3. Tác phẩm không đạt yêu cầu được Bên B sửa chữa, hoàn thiện hoặc thay thế trong vòng 30 ngày kể từ ngày nhận thông báo của Bên A."
+
+  - number: "5"
+    title: "Chất lượng và bảo hành"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "5.1. Tác phẩm đúng mô tả tại Phụ lục 01; không sử dụng sơn công nghiệp (sơn điều, sơn PU) thay cho sơn ta."
+      - "5.2. Bên B bảo hành tác phẩm 24 tháng kể từ ngày ký biên bản nghiệm thu đối với hiện tượng nứt vóc, bong tróc, phồng rộp lớp sơn trong điều kiện trưng bày trong nhà; trong thời hạn bảo hành, Bên B sửa chữa miễn phí trong vòng 30 ngày kể từ ngày nhận thông báo của Bên A."
+      - "5.3. Bên B chịu trách nhiệm về khiếm khuyết của tác phẩm có trước thời điểm Bên A nhận tác phẩm, kể cả khi khiếm khuyết được phát hiện sau thời điểm đó."
+
+  - number: "6"
+    title: "Cam kết về quyền tác giả"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "6.1. Bên B cam kết tác phẩm do chính Bên B sáng tác, không sao chép, không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên A bị khiếu nại, khởi kiện."
+      - "6.2. Bên B đồng ý để Bên A trưng bày tác phẩm tại các cơ sở của Bên A và chụp ảnh tác phẩm trong không gian trưng bày để giới thiệu hình ảnh của Bên A."
+
+  - number: "7"
+    title: "Quyền và nghĩa vụ của các Bên"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên A có quyền nhận tác phẩm đúng mô tả tại Phụ lục 01 và yêu cầu Bên B bảo hành theo Điều 5; có nghĩa vụ thanh toán theo Điều 3 và bố trí vị trí treo, đặt tác phẩm."
+      - "7.2. Bên B có quyền được thanh toán theo Điều 3; có nghĩa vụ hướng dẫn Bên A cách bảo quản tác phẩm sơn mài và thực hiện bảo hành theo Điều 5."
+
+  - number: "8"
+    title: "Phạt vi phạm"
+    clause_types: [phat_vi_pham]
+    paragraphs:
+      - "8.1. Bên vi phạm nghĩa vụ theo Hợp đồng chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "8.2. Bên A được khấu trừ tiền phạt mà Bên B phải trả vào khoản thanh toán còn lại cho Bên B."
+
+  - number: "9"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "9.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép (Điều 156 Bộ luật Dân sự). Khó khăn tài chính, biến động giá nguyên liệu không được coi là sự kiện bất khả kháng."
+      - "9.2. Bên gặp sự kiện bất khả kháng phải thông báo bằng văn bản cho Bên kia, kèm bằng chứng, trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra; thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện."
+
+  - number: "10"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "10.1. Mỗi Bên có quyền đơn phương chấm dứt Hợp đồng khi Bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản; Bên chấm dứt phải thông báo bằng văn bản cho Bên kia trước ít nhất 15 ngày."
+      - "10.2. Khi Hợp đồng chấm dứt, hai Bên thanh toán phần nghĩa vụ đã thực hiện; Bên B hoàn trả khoản tạm ứng tương ứng với phần tác phẩm chưa giao trong vòng 15 ngày; hai Bên lập biên bản thanh lý Hợp đồng."
+
+  - number: "11"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "Hợp đồng có hiệu lực kể từ ngày ký và có thời hạn đến khi hai Bên hoàn thành mọi nghĩa vụ, kể cả nghĩa vụ bảo hành."
+
+  - number: "12"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "12.1. Mọi sửa đổi, bổ sung Hợp đồng phải được lập thành văn bản có chữ ký của hai Bên."
+      - "12.2. Phụ lục 01 là bộ phận không tách rời của Hợp đồng."
+      - "12.3. Hợp đồng được lập thành 04 bản bằng tiếng Việt có giá trị pháp lý như nhau; Bên A giữ 03 bản, Bên B giữ 01 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: DANH MỤC TÁC PHẨM"
+    clause_types: [doi_tuong, gia_thanh_toan]
+    paragraphs:
+      - "(Kèm theo Hợp đồng số 12/2026/HĐMB/X-VP ngày 09/7/2026)"
+    table:
+      header: ["STT", "Tên tác phẩm", "Loại / Kích thước", "Chất liệu – kỹ thuật", "Năm sáng tác", "Xuất xứ", "ĐVT", "Số lượng", "Đơn giá (đồng)", "Thành tiền (đồng)"]
+      rows:
+        - ["1", "“Ruộng bậc thang mùa nước đổ”", "Tranh, 120 x 240 cm (ghép 3 tấm)", "Sơn ta trên vóc gỗ, cẩn trứng, dát vàng", "2025", "Việt Nam", "Bức", "1", "120.000.000", "120.000.000"]
+        - ["2", "“Phố cổ Hà Nội”", "Tranh, 80 x 120 cm", "Sơn ta trên vóc gỗ, dát bạc", "2025", "Việt Nam", "Bức", "1", "55.000.000", "55.000.000"]
+        - ["3", "“Sen Tây Hồ”", "Tranh, 80 x 120 cm", "Sơn ta trên vóc gỗ, cẩn ốc", "2026", "Việt Nam", "Bức", "1", "55.000.000", "55.000.000"]
+        - ["4", "“Chợ quê”", "Tranh, 60 x 90 cm", "Sơn ta trên vóc gỗ", "2026", "Việt Nam", "Bức", "1", "35.000.000", "35.000.000"]
+        - ["5", "“Thuyền về bến”", "Tranh, 60 x 90 cm", "Sơn ta trên vóc gỗ", "2026", "Việt Nam", "Bức", "1", "35.000.000", "35.000.000"]
+        - ["6", "Bình phong “Tứ quý”", "Bình phong 4 tấm, mỗi tấm 50 x 180 cm", "Sơn ta, khảm trai, khung gỗ sồi", "2026", "Việt Nam", "Bộ", "2", "75.000.000", "150.000.000"]
+        - ["", "Tổng cộng", "", "", "", "", "", "", "", "450.000.000"]
+
+expected:
+  - item: CH-06
+    article: "3"
+    quote: "lãi suất 2%/tháng"
+    note: "Hợp đồng dân sự (bên bán là cá nhân không kinh doanh): lãi chậm trả 2%/tháng = 24%/năm > 20%/năm (Điều 357.2, 468.1 BLDS); phần vượt 4%/năm không có hiệu lực."
+  - item: CH-15
+    article: "8"
+    quote: "Bên vi phạm nghĩa vụ theo Hợp đồng chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+    note: "Hợp đồng dân sự có thỏa thuận phạt nhưng không thỏa thuận “vừa chịu phạt vừa bồi thường thiệt hại” (và không có điều khoản bồi thường) → theo Điều 418.3 BLDS, X chỉ được đòi tiền phạt, không đòi được bồi thường thiệt hại."
+  - item: CH-33
+    article: "2"
+    quote: "Tổng giá trị Hợp đồng là 420.000.000 đồng"
+    note: "Điều 2 ghi tổng giá trị 420.000.000 đồng nhưng Phụ lục 01 cộng 450.000.000 đồng (chênh 30 triệu đồng); Điều 12 không quy định thứ tự ưu tiên giữa Hợp đồng và Phụ lục (Điều 403 BLDS)."
+  - item: CH-08
+    note: "Hợp đồng không quy định thời hạn, địa điểm, phương thức giao tác phẩm (ai vận chuyển, lắp đặt tại X Tower, chi phí, thời điểm chuyển rủi ro) — phải dựa vào quy tắc mặc định của BLDS (Điều 434, 435), dễ tranh chấp."
+  - item: CH-29
+    note: "Hợp đồng không có điều khoản luật áp dụng và phương thức giải quyết tranh chấp; tranh chấp sẽ thuộc Tòa án theo quy định chung về thẩm quyền, không chủ động chọn được cơ quan giải quyết thuận lợi cho X."
+  - item: NB-08
+    note: "Hợp đồng do đơn vị của X tự soạn nhưng không có cam kết chống hối lộ, xung đột lợi ích — trái chính sách nội bộ của X."
+
+not_expected:
+  - item: CH-13
+    article: "8"
+    reason: "Phạt 12% hợp lệ với hợp đồng dân sự: mức phạt do các bên thỏa thuận (Điều 418.2 BLDS); trần 8% của Điều 301 LTM chỉ áp dụng cho hợp đồng thương mại."
+  - item: CH-01
+    reason: "Bên bán là cá nhân: thông tin định danh là họ tên, ngày sinh, số định danh cá nhân, nơi cư trú — không có mã số doanh nghiệp hay người đại diện nhưng vẫn đủ để xác định chủ thể."

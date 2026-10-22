@@ -1,0 +1,164 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Chi nhánh TP.HCM của X Logistics dùng mẫu HĐLĐ cũ cho lái xe giao hàng.
+id: HD-LD-04
+kind: test
+contract_type: lao_dong
+scenario: noi_bo_soan
+summary: "Chi nhánh X Logistics tại TP.HCM dùng mẫu cũ cho lái xe giao hàng: thiếu giới tính, nơi cư trú của người lao động, thiếu loại và thời hạn hợp đồng, thiếu bảo hộ lao động; bắt ký quỹ 10 triệu đồng, trả lương 02 tháng/lần, bồi thường toàn bộ kể cả do sơ suất, thu thập dữ liệu định vị không giới hạn."
+x_party: A
+x_role: nsdld
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 045/2026/HĐLĐ-XLHCM"
+preamble:
+  - "Căn cứ Bộ luật Lao động số 45/2019/QH14;"
+  - "Căn cứ Quy chế quản lý đội xe của Chi nhánh Công ty TNHH X Logistics tại Thành phố Hồ Chí Minh."
+intro: "Hôm nay, ngày 20 tháng 4 năm 2026, tại Chi nhánh Công ty TNHH X Logistics tại Thành phố Hồ Chí Minh, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN SỬ DỤNG LAO ĐỘNG (Bên A):"
+    name: "CHI NHÁNH CÔNG TY TNHH X LOGISTICS TẠI THÀNH PHỐ HỒ CHÍ MINH"
+    details:
+      - ["Mã số chi nhánh", "0100000002-001"]
+      - ["Địa chỉ", "Số 120 đường Nguyễn Văn Linh, phường Tân Thuận, Thành phố Hồ Chí Minh"]
+      - ["Điện thoại", "028 3900 0221"]
+      - ["Người giao kết", "Ông Lý Quốc Bảo – Chức danh: Giám đốc Chi nhánh (theo Giấy ủy quyền số 03/2026/UQ-XL ngày 05/01/2026 của Giám đốc Công ty TNHH X Logistics)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Lý Quốc Bảo"
+  - role: B
+    label: "BÊN LAO ĐỘNG (Bên B):"
+    name: "Ông Huỳnh Tấn Phát"
+    details:
+      - ["Ngày sinh", "08/11/1990"]
+      - ["Số định danh cá nhân", "079090007788"]
+      - ["Điện thoại", "0909 445 566"]
+      - ["Giấy phép lái xe", "Hạng C, số 790123456789"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Huỳnh Tấn Phát"
+lead_in: "Hai Bên thống nhất ký kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Công việc và địa điểm làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "1.1. Chức danh: Lái xe giao hàng. Yêu cầu: có giấy phép lái xe hạng C còn hiệu lực."
+      - "1.2. Công việc phải làm: điều khiển xe tải của Bên A giao, nhận hàng hóa cho khách hàng theo lộ trình được phân công; kiểm đếm, bàn giao hàng hóa và chứng từ giao nhận."
+      - "1.3. Địa điểm làm việc: Kho giao vận của Bên A tại số 120 đường Nguyễn Văn Linh, phường Tân Thuận, Thành phố Hồ Chí Minh và các tuyến giao hàng trên địa bàn Thành phố Hồ Chí Minh."
+
+  - number: "2"
+    title: "Thời giờ làm việc, thời giờ nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "2.1. Thời giờ làm việc: từ thứ Hai đến thứ Sáu 08 giờ/ngày và sáng thứ Bảy 04 giờ (44 giờ/tuần); giờ bắt đầu, kết thúc theo lịch phân tuyến được thông báo trước cho Bên B."
+      - "2.2. Làm thêm giờ chỉ thực hiện khi Bên B đồng ý, trong giới hạn tại Điều 107 Bộ luật Lao động, và được trả lương làm thêm giờ theo Điều 98 Bộ luật Lao động."
+      - "2.3. Bên B được nghỉ hằng năm hưởng nguyên lương 14 ngày làm việc khi làm việc đủ 12 tháng (chưa đủ 12 tháng thì tính theo tỷ lệ tương ứng); được nghỉ lễ, Tết, nghỉ việc riêng theo quy định của Bộ luật Lao động."
+
+  - number: "3"
+    title: "Tiền lương, phụ cấp"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "3.1. Mức lương theo chức danh: 8.500.000 đồng/tháng (Tám triệu năm trăm nghìn đồng)."
+      - "3.2. Phụ cấp chuyến: 50.000 đồng/chuyến đối với tuyến giao hàng trên 50 km; phụ cấp ăn ca: 730.000 đồng/tháng."
+      - "3.3. Hình thức trả lương: chuyển khoản vào tài khoản ngân hàng của Bên B."
+      - "3.4. Tiền lương được trả 02 tháng/lần, vào ngày 10 của tháng kế tiếp sau kỳ lương."
+
+  - number: "4"
+    title: "Nâng bậc, nâng lương"
+    clause_types: [ld_nang_luong]
+    paragraphs:
+      - "Bên B được xét nâng lương mỗi năm một lần vào tháng 01, căn cứ tỷ lệ giao hàng đúng hạn, kết quả đánh giá công việc và Quy chế lương của Bên A."
+
+  - number: "5"
+    title: "Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp"
+    clause_types: [ld_bao_hiem]
+    paragraphs:
+      - "Hai Bên tham gia bảo hiểm xã hội bắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp theo quy định của pháp luật. Bên A trích từ tiền lương của Bên B phần Bên B phải đóng để nộp cùng phần đóng của Bên A."
+
+  - number: "6"
+    title: "Đào tạo, bồi dưỡng"
+    clause_types: [ld_dao_tao]
+    paragraphs:
+      - "Bên B được Bên A tổ chức bồi dưỡng về quy trình giao nhận hàng hóa, kỹ năng phục vụ khách hàng và kỹ năng lái xe tiết kiệm nhiên liệu; chi phí do Bên A chi trả."
+
+  - number: "7"
+    title: "Quyền và nghĩa vụ của người lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên B được hưởng tiền lương, phụ cấp, chế độ nghỉ ngơi, bảo hiểm theo Hợp đồng; được đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động."
+      - "7.2. Bên B có nghĩa vụ điều khiển xe đúng lộ trình, giao hàng đúng hẹn; bảo quản xe, hàng hóa, chứng từ được giao; chấp hành nội quy lao động và Quy chế quản lý đội xe."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của người sử dụng lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên A có quyền phân tuyến, điều hành và kiểm tra hoạt động giao hàng của Bên B; xử lý kỷ luật lao động theo Nội quy lao động."
+      - "8.2. Bên A có nghĩa vụ giao xe đủ điều kiện lưu hành, thực hiện đầy đủ các thỏa thuận trong Hợp đồng và đóng bảo hiểm cho Bên B theo Điều 5."
+      - "8.3. Khi nhận xe, Bên B nộp cho Bên A khoản tiền ký quỹ 10.000.000 đồng (Mười triệu đồng) để bảo đảm trách nhiệm đối với phương tiện và hàng hóa; khoản ký quỹ được hoàn trả khi chấm dứt Hợp đồng sau khi trừ các khoản bồi thường (nếu có)."
+
+  - number: "9"
+    title: "Kỷ luật lao động, trách nhiệm vật chất"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "9.1. Vi phạm kỷ luật lao động được xử lý theo các hình thức tại Điều 124 Bộ luật Lao động và Nội quy lao động của Bên A; Bên A không phạt tiền, cắt lương thay cho việc xử lý kỷ luật lao động."
+      - "9.2. Bên B làm hư hỏng xe, thiết bị hoặc hàng hóa trong quá trình vận chuyển, kể cả do sơ suất và giá trị thiệt hại nhỏ, phải bồi thường toàn bộ thiệt hại."
+      - "9.3. Việc khấu trừ tiền lương để bồi thường thiệt hại thực hiện theo Điều 102 Bộ luật Lao động."
+
+  - number: "10"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "10.1. Bên B giữ bí mật thông tin khách hàng (tên, địa chỉ, số điện thoại người nhận), giá cước, lộ trình và lịch giao hàng của Bên A mà Bên B biết được trong quá trình làm việc."
+      - "10.2. Nghĩa vụ bảo mật có hiệu lực trong thời gian làm việc và 01 năm sau khi chấm dứt Hợp đồng; Bên B vi phạm phải bồi thường thiệt hại thực tế cho Bên A theo quy định của pháp luật."
+
+  - number: "11"
+    title: "Thông tin cá nhân của người lao động"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "Bên B đồng ý để Bên A thu thập, sử dụng thông tin cá nhân và dữ liệu định vị GPS của Bên B (kể cả ngoài giờ làm việc) và cung cấp cho khách hàng, đối tác khi Bên A thấy cần thiết."
+
+  - number: "12"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "12.1. Hợp đồng chấm dứt trong các trường hợp tại Điều 34 Bộ luật Lao động."
+      - "12.2. Bên B có quyền đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động; Bên A có quyền đơn phương chấm dứt Hợp đồng theo Điều 36 Bộ luật Lao động; thời hạn báo trước theo các Điều này. Bên A không đơn phương chấm dứt Hợp đồng trong các trường hợp tại Điều 37 Bộ luật Lao động."
+      - "12.3. Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, hai Bên thanh toán đầy đủ các khoản tiền liên quan đến quyền lợi của mỗi Bên."
+
+  - number: "13"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp phát sinh được hai Bên thương lượng giải quyết; không thương lượng được thì mỗi Bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án có thẩm quyền giải quyết theo quy định của pháp luật."
+
+  - number: "14"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "14.1. Những vấn đề không ghi trong Hợp đồng thực hiện theo Nội quy lao động, Quy chế quản lý đội xe của Bên A và pháp luật lao động."
+      - "14.2. Hợp đồng có hiệu lực kể từ ngày 20/4/2026, được lập thành 02 bản, mỗi Bên giữ 01 bản."
+
+expected:
+  - item: LD-01
+    note: "Phần thông tin người lao động chỉ có họ tên, ngày sinh, số định danh; thiếu giới tính và nơi cư trú (điểm b khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-03
+    note: "Hợp đồng không ghi loại hợp đồng (không xác định thời hạn hay xác định thời hạn), thời hạn và ngày bắt đầu làm việc; chỉ có ngày hiệu lực (khoản 1 Điều 20, điểm d khoản 1 Điều 21 BLLĐ)."
+  - item: LD-07
+    note: "Lái xe giao hàng nhưng hợp đồng không có nội dung trang bị bảo hộ lao động (điểm h khoản 1 Điều 21 BLLĐ)."
+  - item: LD-17
+    article: "3"
+    quote: "Tiền lương được trả 02 tháng/lần"
+    note: "NLĐ hưởng lương tháng phải được trả 01 tháng/lần hoặc nửa tháng/lần (khoản 2 Điều 97 BLLĐ); kỳ trả lương 02 tháng/lần > 01 tháng."
+  - item: LD-18
+    article: "8"
+    quote: "Bên B nộp cho Bên A khoản tiền ký quỹ 10.000.000 đồng (Mười triệu đồng) để bảo đảm trách nhiệm đối với phương tiện và hàng hóa"
+    note: "Buộc NLĐ ký quỹ 10.000.000 đồng là biện pháp bảo đảm bằng tiền cho việc thực hiện HĐLĐ — bị cấm theo khoản 2 Điều 17 BLLĐ."
+  - item: LD-21
+    article: "9"
+    quote: "Bên B làm hư hỏng xe, thiết bị hoặc hàng hóa trong quá trình vận chuyển, kể cả do sơ suất và giá trị thiệt hại nhỏ, phải bồi thường toàn bộ thiệt hại"
+    note: "Thiệt hại không nghiêm trọng do sơ suất, giá trị không quá 10 tháng lương tối thiểu vùng thì NLĐ chỉ bồi thường nhiều nhất 03 tháng tiền lương (khoản 1 Điều 129 BLLĐ); hợp đồng buộc bồi thường toàn bộ."
+  - item: LD-33
+    article: "11"
+    quote: "Bên B đồng ý để Bên A thu thập, sử dụng thông tin cá nhân và dữ liệu định vị GPS của Bên B (kể cả ngoài giờ làm việc) và cung cấp cho khách hàng, đối tác khi Bên A thấy cần thiết"
+    note: "Thu thập dữ liệu định vị cả ngoài giờ làm việc, cung cấp cho bên thứ ba tùy ý; không nêu mục đích cụ thể, loại dữ liệu, căn cứ xử lý, thời hạn lưu trữ, quyền của NLĐ và việc xóa dữ liệu khi chấm dứt hợp đồng (Điều 9, khoản 2 Điều 25 Luật Bảo vệ dữ liệu cá nhân 2025)."

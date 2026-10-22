@@ -1,0 +1,219 @@
+# Hợp đồng thử — nhà cung cấp soạn theo mẫu của họ; bên mua là công ty thành viên của X (X Logistics, Bên A).
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-MB-07
+kind: test
+contract_type: mua_ban_hang_hoa
+scenario: doi_tac_soan
+summary: "Nhà cung cấp xe nâng điện soạn hợp đồng bán cho X Logistics: Phụ lục thiết bị không được đính kèm nên không xác định được hàng hóa, người ký là Giám đốc chi nhánh, chỉ X bị phạt và chịu trách nhiệm không giới hạn, X buộc nhận hàng giao sớm, khiếu nại chất lượng 30 ngày, chọn cả trọng tài lẫn tòa án."
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG MUA BÁN THIẾT BỊ"
+number: "Số: BV-2026/0317"
+preamble:
+  - "Căn cứ Luật Thương mại số 36/2005/QH11;"
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ nhu cầu của Bên A và khả năng cung cấp của Bên B."
+intro: "Hôm nay, ngày 17 tháng 6 năm 2026, tại Văn phòng Chi nhánh Hà Nội của Công ty Cổ phần Máy công trình và Xe nâng Bắc Việt, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN MUA (Bên A):"
+    name: "CÔNG TY TNHH X LOGISTICS"
+    details:
+      - ["Mã số doanh nghiệp", "0100000002"]
+      - ["Địa chỉ", "Lô C2, Khu công nghiệp Nam Thăng Long, phường Đông Ngạc, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0002"]
+      - ["Tài khoản", "1000 0000 0002 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Phạm Quốc Hùng – Chức vụ: Giám đốc"]
+    signer: "Phạm Quốc Hùng"
+  - role: B
+    label: "BÊN BÁN (Bên B):"
+    name: "CÔNG TY CỔ PHẦN MÁY CÔNG TRÌNH VÀ XE NÂNG BẮC VIỆT"
+    details:
+      - ["Mã số doanh nghiệp", "0109745213"]
+      - ["Trụ sở chính", "Km 9 đường Phạm Văn Đồng, phường Dương Kinh, Thành phố Hải Phòng"]
+      - ["Chi nhánh Hà Nội", "Số 88 đường Phạm Văn Đồng, phường Phú Diễn, Thành phố Hà Nội"]
+      - ["Điện thoại", "0225 3881 777"]
+      - ["Tài khoản", "3301 7452 1300 tại Ngân hàng TMCP Duyên Hải – Chi nhánh Hải Phòng"]
+      - ["Đại diện", "Ông Ngô Thanh Bình – Chức vụ: Giám đốc Chi nhánh Hà Nội"]
+    signer: "Ngô Thanh Bình"
+lead_in: "Hai Bên thỏa thuận ký kết Hợp đồng mua bán thiết bị với các điều khoản và điều kiện sau đây:"
+
+articles:
+  - number: "1"
+    title: "Giải thích từ ngữ"
+    clause_types: [dinh_nghia]
+    paragraphs:
+      - "1.1. “Thiết bị”: là xe nâng điện và phụ kiện, tài liệu kỹ thuật kèm theo được nêu tại Phụ lục số 01 của Hợp đồng này."
+      - "1.2. “Ngày”: là ngày theo dương lịch; “ngày làm việc” là các ngày từ thứ Hai đến thứ Sáu, trừ ngày nghỉ lễ, Tết."
+      - "1.3. “Biên bản bàn giao”: là biên bản do đại diện hai Bên ký khi Bên B giao Thiết bị tại địa điểm giao hàng."
+      - "1.4. “Biên bản nghiệm thu”: là biên bản xác nhận Thiết bị đã chạy thử đạt yêu cầu theo Điều 4."
+
+  - number: "2"
+    title: "Giá trị hợp đồng và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "2.1. Tổng giá trị Hợp đồng: 3.180.000.000 đồng (Bằng chữ: Ba tỷ một trăm tám mươi triệu đồng), đã bao gồm thuế GTGT 8%, chi phí vận chuyển, bốc dỡ, bảo hiểm đến địa điểm giao hàng, chi phí chuyển giao, hướng dẫn vận hành và bảo hành."
+      - "2.2. Giá trị Hợp đồng là cố định, không thay đổi trong suốt thời gian thực hiện Hợp đồng."
+      - "2.3. Phương thức thanh toán: chuyển khoản bằng đồng Việt Nam vào tài khoản của Bên B."
+      - "2.4. Tiến độ thanh toán:"
+      - "a) Đợt 1: Bên A tạm ứng 30% giá trị Hợp đồng (954.000.000 đồng) trong vòng 10 ngày làm việc kể từ ngày nhận được bảo lãnh hoàn trả tạm ứng theo Điều 10;"
+      - "b) Đợt 2: Bên A thanh toán 70% giá trị Hợp đồng (2.226.000.000 đồng) trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ gồm: hóa đơn GTGT, Biên bản bàn giao, Biên bản nghiệm thu, C/O, C/Q và đề nghị thanh toán của Bên B."
+
+  - number: "3"
+    title: "Giao hàng"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "3.1. Thời hạn giao hàng: trong vòng 60 ngày kể từ ngày Bên B nhận được tiền tạm ứng."
+      - "3.2. Địa điểm giao hàng: kho của Bên A tại Lô C2, Khu công nghiệp Nam Thăng Long, phường Đông Ngạc, Thành phố Hà Nội."
+      - "3.3. Bên B chịu chi phí vận chuyển, bốc dỡ và bảo hiểm Thiết bị đến địa điểm giao hàng."
+      - "3.4. Bên B được quyền giao hàng trước thời hạn hoặc giao thành nhiều đợt khi đã thông báo cho Bên A trước 02 ngày làm việc; Bên A có nghĩa vụ tiếp nhận Thiết bị do Bên B giao."
+      - "3.5. Rủi ro mất mát, hư hỏng và quyền sở hữu Thiết bị chuyển sang Bên A kể từ thời điểm hai Bên ký Biên bản bàn giao tại địa điểm giao hàng."
+
+  - number: "4"
+    title: "Kiểm tra, nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "4.1. Khi giao hàng, hai Bên kiểm tra số lượng, tình trạng bên ngoài và ký Biên bản bàn giao. Việc ký Biên bản bàn giao không phải là nghiệm thu chất lượng Thiết bị."
+      - "4.2. Trong vòng 07 ngày làm việc kể từ ngày ký Biên bản bàn giao, Bên B chạy thử Thiết bị có tải với sự tham gia của Bên A; Thiết bị đạt yêu cầu theo tài liệu kỹ thuật của nhà sản xuất thì hai Bên ký Biên bản nghiệm thu."
+      - "4.3. Thiết bị không đạt yêu cầu được Bên B khắc phục hoặc thay thế trong vòng 15 ngày, bằng chi phí của Bên B."
+      - "4.4. Bên A được khiếu nại về số lượng trong vòng 03 tháng kể từ ngày giao hàng và về chất lượng Thiết bị trong vòng 30 ngày kể từ ngày ký Biên bản nghiệm thu."
+
+  - number: "5"
+    title: "Chất lượng và bảo hành"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "5.1. Thiết bị mới 100%, sản xuất năm 2026, đáp ứng tiêu chuẩn kỹ thuật của nhà sản xuất và được kiểm định an toàn trước khi đưa vào sử dụng."
+      - "5.2. Thời hạn bảo hành là 12 tháng kể từ ngày ký Biên bản nghiệm thu."
+      - "5.3. Trong thời hạn bảo hành, Bên B có mặt trong vòng 24 giờ và khắc phục trong vòng 05 ngày làm việc kể từ khi nhận thông báo của Bên A; mọi chi phí bảo hành do Bên B chịu. Bên B chịu trách nhiệm về khiếm khuyết của Thiết bị có trước thời điểm chuyển rủi ro, kể cả khi phát hiện sau đó."
+
+  - number: "6"
+    title: "Quyền và nghĩa vụ của Bên B"
+    clause_types: [quyen_nghia_vu, so_huu_tri_tue]
+    paragraphs:
+      - "6.1. Giao Thiết bị và chứng từ kèm theo (C/O, C/Q, giấy chứng nhận kiểm định, tài liệu hướng dẫn sử dụng bằng tiếng Việt) đúng Hợp đồng."
+      - "6.2. Đào tạo vận hành, bảo dưỡng cho tối thiểu 06 nhân viên của Bên A."
+      - "6.3. Cam kết Thiết bị không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên A bị khiếu nại, khởi kiện."
+      - "6.4. Được thanh toán đầy đủ, đúng hạn theo Điều 2."
+
+  - number: "7"
+    title: "Quyền và nghĩa vụ của Bên A"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Thanh toán cho Bên B theo Điều 2."
+      - "7.2. Bố trí mặt bằng, nguồn điện sạc và nhân sự tiếp nhận Thiết bị."
+      - "7.3. Được yêu cầu Bên B bảo hành, khắc phục khiếm khuyết theo Điều 5."
+
+  - number: "8"
+    title: "Phạt vi phạm"
+    clause_types: [phat_vi_pham]
+    paragraphs:
+      - "8.1. Trường hợp Bên A chậm thanh toán, Bên A chịu phạt 0,05% số tiền chậm thanh toán cho mỗi ngày chậm, tổng mức phạt không vượt quá 8% số tiền chậm thanh toán."
+      - "8.2. Trường hợp Bên A đơn phương chấm dứt Hợp đồng không đúng quy định tại Điều 14, Bên A chịu phạt 8% giá trị phần Hợp đồng chưa thực hiện."
+
+  - number: "9"
+    title: "Bồi thường thiệt hại và giới hạn trách nhiệm"
+    clause_types: [boi_thuong, gioi_han_trach_nhiem]
+    paragraphs:
+      - "9.1. Bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm, gồm giá trị tổn thất thực tế, trực tiếp và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm."
+      - "9.2. Tổng trách nhiệm bồi thường của Bên B theo Hợp đồng không vượt quá 100% giá trị Hợp đồng; Bên B không chịu trách nhiệm đối với thiệt hại gián tiếp của Bên A (như mất cơ hội kinh doanh, mất uy tín), trừ khoản lợi trực tiếp quy định tại khoản 9.1. Giới hạn này không áp dụng đối với thiệt hại do lỗi cố ý, vi phạm nghĩa vụ bảo mật hoặc vi phạm quyền sở hữu trí tuệ của Bên B."
+      - "9.3. Bên A chịu trách nhiệm bồi thường toàn bộ thiệt hại phát sinh cho Bên B do vi phạm của Bên A, bao gồm cả thiệt hại gián tiếp và lợi nhuận bị mất, không giới hạn mức tối đa."
+
+  - number: "10"
+    title: "Bảo lãnh"
+    clause_types: [bao_dam_thuc_hien]
+    paragraphs:
+      - "10.1. Trong vòng 07 ngày làm việc kể từ ngày ký Hợp đồng, Bên B nộp cho Bên A:"
+      - "a) Bảo lãnh thực hiện hợp đồng bằng 5% giá trị Hợp đồng (159.000.000 đồng), có hiệu lực đến khi Bên B hoàn thành nghĩa vụ bảo hành;"
+      - "b) Bảo lãnh hoàn trả tạm ứng bằng 30% giá trị Hợp đồng (954.000.000 đồng), có hiệu lực đến khi khoản tạm ứng được khấu trừ hết."
+      - "10.2. Các bảo lãnh do ngân hàng hoạt động hợp pháp tại Việt Nam phát hành."
+
+  - number: "11"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "11.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không tự động được coi là sự kiện bất khả kháng."
+      - "11.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho Bên kia, kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra."
+      - "11.3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng; nếu sự kiện kéo dài quá 60 ngày, mỗi Bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản và hai Bên thanh toán phần nghĩa vụ đã thực hiện."
+
+  - number: "12"
+    title: "Bảo mật"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "Mỗi Bên giữ bí mật thông tin về giá, điều kiện thương mại và thông tin hoạt động kho bãi của Bên kia, không tiết lộ cho bên thứ ba trừ trường hợp pháp luật yêu cầu. Nghĩa vụ bảo mật có hiệu lực trong thời hạn Hợp đồng và 03 năm sau khi Hợp đồng chấm dứt."
+
+  - number: "13"
+    title: "Chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "13.1. Mỗi Bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng."
+      - "13.2. Bên B thông báo ngay bằng văn bản cho Bên A khi có xung đột lợi ích giữa Bên B với cán bộ, nhân viên của Bên A."
+
+  - number: "14"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "14.1. Mỗi Bên có quyền đơn phương chấm dứt Hợp đồng khi Bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản; Bên chấm dứt thông báo bằng văn bản cho Bên kia trước ít nhất 15 ngày."
+      - "14.2. Khi Hợp đồng chấm dứt, hai Bên thanh toán phần nghĩa vụ đã thực hiện; Bên B hoàn trả khoản tạm ứng chưa được khấu trừ; hai Bên lập biên bản thanh lý trong vòng 30 ngày."
+
+  - number: "15"
+    title: "Chuyển giao quyền và nghĩa vụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên B không được chuyển giao quyền, nghĩa vụ hoặc giao cho bên thứ ba thực hiện việc giao hàng, lắp đặt, bảo hành khi chưa có chấp thuận bằng văn bản của Bên A. Bên B vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "16"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "16.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "16.2. Tranh chấp được giải quyết bằng thương lượng; nếu không thành trong vòng 30 ngày, mỗi Bên có quyền đưa tranh chấp ra Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) hoặc Tòa án nhân dân có thẩm quyền để giải quyết."
+
+  - number: "17"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "Hợp đồng có hiệu lực kể từ ngày ký và có thời hạn đến khi hai Bên hoàn thành mọi nghĩa vụ, kể cả nghĩa vụ bảo hành. Hợp đồng chỉ được gia hạn bằng phụ lục do hai Bên ký."
+
+  - number: "18"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "18.1. Mọi sửa đổi, bổ sung Hợp đồng phải được lập thành văn bản có chữ ký của đại diện hợp pháp hai Bên."
+      - "18.2. Phụ lục số 01 là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn giữa Hợp đồng và Phụ lục thì áp dụng Hợp đồng."
+      - "18.3. Hợp đồng được lập thành 06 bản bằng tiếng Việt có giá trị pháp lý như nhau, mỗi Bên giữ 03 bản."
+
+expected:
+  - item: CH-03
+    note: "Hợp đồng chỉ dẫn chiếu “Phụ lục số 01” để xác định Thiết bị nhưng phụ lục không được đính kèm; không có điều khoản nào xác định chủng loại, model, số lượng, thông số xe nâng dù tổng giá trị 3,18 tỷ đồng → không xác định được đối tượng (Điều 398.2.a BLDS)."
+    accept_also: [MB-01]
+  - item: CH-02
+    quote: "Ông Ngô Thanh Bình – Chức vụ: Giám đốc Chi nhánh Hà Nội"
+    outcome: needs_review
+    note: "Người ký là Giám đốc Chi nhánh, không phải người đại diện theo pháp luật của Bên B, hợp đồng không dẫn chiếu giấy ủy quyền của công ty → cần xác minh thẩm quyền (Điều 142.1 BLDS)."
+  - item: MB-06
+    article: "3"
+    quote: "Bên A có nghĩa vụ tiếp nhận Thiết bị do Bên B giao"
+    note: "Bên B được giao trước hạn, giao nhiều đợt và X buộc phải nhận — mất quyền từ chối hàng giao trước hạn (Điều 38 LTM); hợp đồng cũng không quy định nghĩa vụ giao bù/khắc phục khi giao thiếu."
+  - item: MB-04
+    article: "4"
+    quote: "về chất lượng Thiết bị trong vòng 30 ngày kể từ ngày ký Biên bản nghiệm thu"
+    note: "Xe nâng có bảo hành 12 tháng: mặc định X được khiếu nại chất lượng đến 03 tháng sau khi HẾT bảo hành (Điều 318.2 LTM); hợp đồng rút xuống 30 ngày kể từ nghiệm thu."
+  - item: CH-16
+    article: "8"
+    quote: "Trường hợp Bên A chậm thanh toán, Bên A chịu phạt 0,05% số tiền chậm thanh toán cho mỗi ngày chậm"
+    note: "Chỉ X (Bên A) chịu phạt (chậm thanh toán, chấm dứt sai); Bên B chậm giao hàng hoặc giao không đạt yêu cầu không bị phạt."
+  - item: CH-19
+    article: "9"
+    quote: "bao gồm cả thiệt hại gián tiếp và lợi nhuận bị mất, không giới hạn mức tối đa"
+    note: "X chịu trách nhiệm không giới hạn, kể cả thiệt hại gián tiếp, trong khi trách nhiệm của Bên B bị giới hạn 100% giá trị hợp đồng và loại trừ thiệt hại gián tiếp — không tương hỗ."
+  - item: CH-30
+    article: "16"
+    quote: "Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) hoặc Tòa án nhân dân có thẩm quyền"
+    note: "Đồng thời chọn cả Trọng tài và Tòa án → thỏa thuận trọng tài không rõ ràng, dễ tranh chấp về thẩm quyền và kéo dài thời gian giải quyết."
+  - item: NB-07
+    article: "16"
+    quote: "Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) hoặc Tòa án nhân dân có thẩm quyền"
+    note: "Chính sách X yêu cầu chọn MỘT cơ quan: Tòa án nơi X đặt trụ sở chính hoặc VIAC; ở đây để “VIAC hoặc Tòa án có thẩm quyền” (không xác định là Tòa án nơi X đặt trụ sở)."

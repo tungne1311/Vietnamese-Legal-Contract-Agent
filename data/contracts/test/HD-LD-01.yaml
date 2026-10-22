@@ -1,0 +1,188 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Công ty thành viên của X tại Hà Nội tự soạn HĐLĐ theo mẫu cũ cho nhân viên kinh doanh.
+id: HD-LD-01
+kind: test
+contract_type: lao_dong
+scenario: noi_bo_soan
+summary: "Công ty thành viên của X tại Hà Nội tự soạn HĐLĐ cho nhân viên kinh doanh theo mẫu cũ: lương dưới mức tối thiểu vùng I và lệch với phụ lục lương, phạt tiền khi đi muộn, NSDLĐ chấm dứt chỉ cần báo trước 07 ngày, bảo mật sơ sài, thiếu nâng lương và bảo hộ lao động."
+x_party: A
+x_role: nsdld
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 018/2026/HĐLĐ-TMX"
+preamble:
+  - "Căn cứ Bộ luật Lao động số 45/2019/QH14;"
+  - "Căn cứ nhu cầu tuyển dụng nhân sự kinh doanh của Công ty TNHH Thương mại X."
+intro: "Hôm nay, ngày 05 tháng 01 năm 2026, tại văn phòng Công ty TNHH Thương mại X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (sau đây gọi là “Bên A”):"
+    name: "CÔNG TY TNHH THƯƠNG MẠI X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000003"]
+      - ["Địa chỉ", "Tầng 5, số 25 phố Láng Hạ, phường Đống Đa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0301"]
+      - ["Người giao kết", "Ông Vũ Thành Nam – Chức danh: Giám đốc (người đại diện theo pháp luật)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Vũ Thành Nam"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (sau đây gọi là “Bên B”):"
+    name: "Ông Lê Minh Khang"
+    details:
+      - ["Ngày sinh", "14/02/1999"]
+      - ["Giới tính", "Nam"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Số 18, ngõ 102 phố Trường Chinh, phường Kim Liên, Thành phố Hà Nội"]
+      - ["Số định danh cá nhân", "001099012345, cấp ngày 10/5/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Điện thoại", "0912 345 678"]
+      - ["Trình độ chuyên môn", "Cao đẳng Quản trị kinh doanh"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Lê Minh Khang"
+lead_in: "Hai Bên thỏa thuận ký kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) và cam kết làm đúng những điều khoản sau đây:"
+
+articles:
+  - number: "1"
+    title: "Công việc và địa điểm làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "1.1. Chức danh chuyên môn: Nhân viên kinh doanh. Yêu cầu trình độ: tốt nghiệp cao đẳng trở lên."
+      - "1.2. Công việc phải làm: tìm kiếm, chăm sóc khách hàng; giới thiệu và bán các sản phẩm của Bên A; thực hiện chỉ tiêu doanh số được giao hằng tháng."
+      - "1.3. Địa điểm làm việc: văn phòng Bên A tại Tầng 5, số 25 phố Láng Hạ, phường Đống Đa, Thành phố Hà Nội và các địa điểm gặp gỡ khách hàng trên địa bàn Thành phố Hà Nội theo phân công."
+
+  - number: "2"
+    title: "Thời hạn hợp đồng và thử việc"
+    clause_types: [ld_loai_thoi_han, ld_thu_viec]
+    paragraphs:
+      - "2.1. Loại hợp đồng: hợp đồng lao động xác định thời hạn 24 tháng, từ ngày 05/01/2026 đến ngày 04/01/2028."
+      - "2.2. Thời gian thử việc: 60 ngày, từ ngày 05/01/2026 đến ngày 05/3/2026. Tiền lương thử việc bằng 85% mức lương theo chức danh tại Điều 4."
+      - "2.3. Hết thời gian thử việc, Bên A thông báo kết quả cho Bên B. Nếu đạt yêu cầu, Bên B tiếp tục làm việc theo Hợp đồng này; nếu không đạt yêu cầu, Hợp đồng chấm dứt."
+
+  - number: "3"
+    title: "Thời giờ làm việc, thời giờ nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "3.1. Thời giờ làm việc: từ thứ Hai đến thứ Sáu 08 giờ/ngày và sáng thứ Bảy 04 giờ (44 giờ/tuần). Buổi sáng từ 08 giờ 00 đến 12 giờ 00; buổi chiều từ 13 giờ 30 đến 17 giờ 30."
+      - "3.2. Bên A chỉ huy động Bên B làm thêm giờ khi Bên B đồng ý; số giờ làm thêm không vượt giới hạn tại Điều 107 Bộ luật Lao động và được trả lương làm thêm giờ theo Điều 98 Bộ luật Lao động."
+      - "3.3. Bên B được nghỉ hằng năm 12 ngày làm việc hưởng nguyên lương khi làm việc đủ 12 tháng; chưa đủ 12 tháng thì tính theo tỷ lệ tương ứng với số tháng làm việc. Nghỉ lễ, Tết và nghỉ việc riêng theo quy định của Bộ luật Lao động."
+
+  - number: "4"
+    title: "Tiền lương và hình thức trả lương"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "4.1. Mức lương theo chức danh: 5.000.000 đồng/tháng (Năm triệu đồng)."
+      - "4.2. Phụ cấp xăng xe, điện thoại: 800.000 đồng/tháng. Hoa hồng bán hàng: theo chính sách kinh doanh của Bên A từng thời kỳ."
+      - "4.3. Hình thức trả lương: chuyển khoản vào tài khoản ngân hàng đứng tên Bên B."
+      - "4.4. Thời hạn trả lương: 01 tháng/lần, vào ngày 10 hằng tháng."
+
+  - number: "5"
+    title: "Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp"
+    clause_types: [ld_bao_hiem]
+    paragraphs:
+      - "Bên A và Bên B tham gia bảo hiểm xã hội bắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp theo quy định của pháp luật. Hằng tháng, Bên A trích từ tiền lương của Bên B phần Bên B phải đóng (10,5%) và đóng cùng phần của Bên A (21,5%) tiền lương làm căn cứ đóng bảo hiểm."
+
+  - number: "6"
+    title: "Đào tạo"
+    clause_types: [ld_dao_tao]
+    paragraphs:
+      - "Bên B được tham gia các khóa đào tạo kỹ năng bán hàng, kiến thức sản phẩm do Bên A tổ chức và có nghĩa vụ tham gia đầy đủ. Trường hợp Bên A cử Bên B đi đào tạo bằng kinh phí của Bên A và có cam kết làm việc sau đào tạo, hai Bên ký hợp đồng đào tạo nghề riêng theo Điều 62 Bộ luật Lao động."
+
+  - number: "7"
+    title: "Quyền và nghĩa vụ của người lao động"
+    clause_types: [quyen_nghia_vu, du_lieu_ca_nhan]
+    paragraphs:
+      - "7.1. Bên B được hưởng tiền lương, phụ cấp, hoa hồng và các chế độ theo Hợp đồng; được đơn phương chấm dứt Hợp đồng theo quy định của Bộ luật Lao động."
+      - "7.2. Bên B có nghĩa vụ hoàn thành công việc và chỉ tiêu được giao; chấp hành nội quy lao động và sự điều hành hợp pháp của Bên A."
+      - "7.3. Bên B cung cấp đầy đủ, trung thực thông tin cá nhân, hồ sơ, hình ảnh của mình cho Bên A và đồng ý để Bên A sử dụng các thông tin này cho công việc của Công ty."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của người sử dụng lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên A có quyền điều hành, giao chỉ tiêu và kiểm tra việc thực hiện công việc của Bên B; xử lý kỷ luật lao động theo Nội quy lao động."
+      - "8.2. Bên A có nghĩa vụ trả lương đầy đủ, đúng hạn; đóng bảo hiểm cho Bên B theo Điều 5; không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B và không yêu cầu Bên B đặt cọc, ký quỹ dưới bất kỳ hình thức nào."
+
+  - number: "9"
+    title: "Kỷ luật lao động"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "9.1. Bên B vi phạm nội quy lao động bị xử lý kỷ luật theo các hình thức quy định tại Bộ luật Lao động và Nội quy lao động của Bên A."
+      - "9.2. Bên B đi làm muộn, về sớm bị phạt 100.000 đồng/lần; không mặc đồng phục khi gặp khách hàng bị trừ 5% lương tháng."
+      - "9.3. Bên B làm hư hỏng tài sản của Bên A thì bồi thường theo Điều 129 Bộ luật Lao động; việc khấu trừ tiền lương để bồi thường thực hiện theo Điều 102 Bộ luật Lao động."
+
+  - number: "10"
+    title: "Bảo mật"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "Bên B không được tiết lộ thông tin của Công ty ra bên ngoài."
+
+  - number: "11"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "11.1. Hợp đồng chấm dứt trong các trường hợp quy định tại Điều 34 Bộ luật Lao động."
+      - "11.2. Bên B có quyền đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động, báo trước cho Bên A ít nhất 30 ngày, trừ các trường hợp không cần báo trước tại khoản 2 Điều 35."
+      - "11.3. Bên A có quyền đơn phương chấm dứt Hợp đồng khi Bên B không đạt chỉ tiêu doanh số trong 02 tháng liên tiếp hoặc khi Bên A không còn nhu cầu sử dụng lao động, với điều kiện báo trước cho Bên B 07 ngày."
+      - "11.4. Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, hai Bên thanh toán đầy đủ các khoản tiền liên quan đến quyền lợi của mỗi Bên."
+
+  - number: "12"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp phát sinh từ Hợp đồng được hai Bên thương lượng giải quyết; không thương lượng được thì mỗi Bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án giải quyết theo quy định của Bộ luật Lao động."
+
+  - number: "13"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "13.1. Những vấn đề không ghi trong Hợp đồng thì áp dụng theo Nội quy lao động của Bên A và pháp luật lao động."
+      - "13.2. Phụ lục 01 (Bảng lương, phụ cấp) là một phần không tách rời của Hợp đồng."
+      - "13.3. Hợp đồng có hiệu lực từ ngày 05/01/2026, được lập thành 02 bản, mỗi Bên giữ 01 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: BẢNG LƯƠNG, PHỤ CẤP"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "(Kèm theo Hợp đồng lao động số 018/2026/HĐLĐ-TMX ngày 05/01/2026)"
+    table:
+      header: ["Khoản", "Mức áp dụng"]
+      rows:
+        - ["Mức lương theo chức danh", "6.500.000 đồng/tháng"]
+        - ["Phụ cấp xăng xe, điện thoại", "800.000 đồng/tháng"]
+        - ["Hoa hồng bán hàng", "Theo chính sách kinh doanh từng thời kỳ"]
+    notes:
+      - "Bảng lương áp dụng từ ngày 05/01/2026."
+
+expected:
+  - item: LD-05
+    note: "Hợp đồng không có điều khoản nào về chế độ nâng bậc, nâng lương — thiếu nội dung chủ yếu theo điểm e khoản 1 Điều 21 BLLĐ 2019."
+  - item: LD-07
+    note: "Hợp đồng không quy định trang bị bảo hộ lao động (không có Điều nào về phương tiện bảo vệ cá nhân, điều kiện an toàn, vệ sinh lao động) — thiếu nội dung theo điểm h khoản 1 Điều 21 BLLĐ 2019."
+  - item: LD-16
+    article: "4"
+    quote: "Mức lương theo chức danh: 5.000.000 đồng/tháng"
+    note: "Nơi làm việc và trụ sở Bên A ở phường Đống Đa, Thành phố Hà Nội (vùng I); lương 5.000.000 đồng/tháng thấp hơn mức tối thiểu vùng I 5.310.000 đồng/tháng (khoản 1 Điều 3 NĐ 293/2025, khoản 2 Điều 90 BLLĐ)."
+  - item: LD-19
+    article: "9"
+    quote: "Bên B đi làm muộn, về sớm bị phạt 100.000 đồng/lần; không mặc đồng phục khi gặp khách hàng bị trừ 5% lương tháng"
+    note: "Phạt 100.000 đồng/lần và trừ 5% lương tháng là phạt tiền, cắt lương thay cho xử lý kỷ luật lao động — bị cấm theo khoản 2 Điều 127 BLLĐ."
+  - item: LD-26
+    article: "11"
+    quote: "Bên A có quyền đơn phương chấm dứt Hợp đồng khi Bên B không đạt chỉ tiêu doanh số trong 02 tháng liên tiếp hoặc khi Bên A không còn nhu cầu sử dụng lao động, với điều kiện báo trước cho Bên B 07 ngày"
+    note: "“Không còn nhu cầu sử dụng lao động” không phải căn cứ tại khoản 1 Điều 36; “không đạt doanh số 02 tháng” chỉ hợp lệ khi là “thường xuyên không hoàn thành công việc” theo quy chế đánh giá. Báo trước 07 ngày < 30 ngày bắt buộc cho HĐLĐ 24 tháng (điểm b khoản 2 Điều 36 BLLĐ)."
+  - item: LD-32
+    article: "10"
+    quote: "Bên B không được tiết lộ thông tin của Công ty ra bên ngoài."
+    note: "Nhân viên kinh doanh tiếp cận trực tiếp danh sách khách hàng, chính sách giá — thông tin bí mật kinh doanh; điều khoản chỉ một câu, không xác định nội dung thông tin, thời hạn bảo mật, quyền lợi và bồi thường khi vi phạm (khoản 2 Điều 21 BLLĐ)."
+  - item: LD-33
+    article: "7"
+    quote: "Bên B cung cấp đầy đủ, trung thực thông tin cá nhân, hồ sơ, hình ảnh của mình cho Bên A và đồng ý để Bên A sử dụng các thông tin này cho công việc của Công ty"
+    note: "Chỉ có một câu đồng ý chung chung; không nêu loại dữ liệu, mục đích cụ thể, căn cứ xử lý, thời hạn lưu trữ, quyền của NLĐ và việc xóa dữ liệu khi chấm dứt hợp đồng (Điều 9, khoản 2 Điều 25 Luật Bảo vệ dữ liệu cá nhân 2025)."
+  - item: CH-33
+    quote: "6.500.000 đồng/tháng"
+    note: "Điều 4.1 ghi mức lương theo chức danh 5.000.000 đồng/tháng nhưng Phụ lục 01 ghi 6.500.000 đồng/tháng; Điều 13.2 chỉ nói phụ lục là phần không tách rời, không quy định nội dung nào được ưu tiên (khoản 2 Điều 22 BLLĐ)."
+
+not_expected:
+  - item: LD-14
+    article: "2"
+    reason: "Tiền lương thử việc bằng đúng 85% mức lương theo chức danh — đạt mức tối thiểu tại Điều 26 BLLĐ, không phải rủi ro (rủi ro về lương nằm ở LD-16)."

@@ -4,8 +4,9 @@ AI Agent soạn thảo & rà soát rủi ro hợp đồng.
 Agent đọc hợp đồng, đối chiếu với checklist nội bộ và văn bản pháp luật hiện hành, rồi đề xuất
 sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được chuyên viên pháp chế bấm Accept.
 
-> Trạng thái: đã có dữ liệu nền (taxonomy, checklist, kho văn bản luật) và phần tìm căn cứ luật
-> (embedding + Qdrant). Backend API, Agent (LangGraph) và frontend (Next.js) sẽ thêm ở các bước sau.
+> Trạng thái: đã có dữ liệu nền (taxonomy, checklist, kho văn bản luật), phần tìm căn cứ luật
+> (embedding + Qdrant) và bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn. Backend API, Agent (LangGraph)
+> và frontend (Next.js) sẽ thêm ở các bước sau.
 
 ## Cấu trúc thư mục
 
@@ -17,6 +18,10 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── src/legal_agent/
 │   │   ├── cli.py               # lệnh `legal-agent`
 │   │   ├── config.py            # cấu hình qua biến môi trường LCA_*
+│   │   ├── contracts/           # hợp đồng mẫu + hợp đồng thử có nhãn — xem docs/contracts.md
+│   │   │   ├── models.py        #   cấu trúc YAML: các bên, các Điều, phụ lục, nhãn đáp án
+│   │   │   ├── validation.py    #   kiểm tra nhãn khớp nội dung + độ phủ checklist
+│   │   │   └── render.py        #   sinh .docx giống hợp đồng thật
 │   │   ├── knowledge/           # đọc + kiểm tra taxonomy, checklist, danh mục văn bản luật
 │   │   ├── legal_corpus/        # xây kho văn bản luật (tầng trên chỉ dùng tầng dưới)
 │   │   │   ├── pipeline.py      #   điều phối các bước + gộp báo cáo
@@ -41,15 +46,17 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │       ├── embedding.py     #   mô hình nhúng vector chạy trên máy + bộ nhớ đệm vector
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
-│   └── tests/                   # 101 test, không cần mạng, Docker hay mô hình thật
+│   └── tests/                   # 114 test, không cần mạng, Docker hay mô hình thật
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
+│   ├── contracts/               # hợp đồng mẫu của X + hợp đồng thử có nhãn đáp án (YAML)
 │   ├── models/                  # mô hình embedding tải về (không commit)
 │   ├── raw/                     # bản tải về (không commit)
 │   └── processed/               # kết quả xử lý (không commit)
 ├── docs/
 │   ├── data-sources.md          # nguồn dữ liệu, quyết định kỹ thuật, giới hạn
 │   ├── retrieval.md             # tìm căn cứ luật: mô hình, Qdrant, cách đánh giá, kết quả
+│   ├── contracts.md             # hợp đồng mẫu + hợp đồng thử: định dạng, quy ước chấm điểm
 │   └── checklist-review.md      # biên bản rà soát checklist & văn bản luật (20/10/2026)
 └── docker-compose.yml           # Qdrant cho môi trường phát triển
 ```
@@ -98,7 +105,12 @@ legal-agent index embed                        # nhúng vector mọi chunk (khô
 legal-agent index build                        # nạp vào Qdrant (dùng lại vector đã nhúng)
 legal-agent index search "phạt vi phạm hợp đồng tối đa bao nhiêu" --contract-type dich_vu
 legal-agent index search "8%" --mode keywords --code LTM2005
-legal-agent index eval                         # đo chất lượng tìm kiếm
+legal-agent index eval                         # đo chất lượng tìm kiếm (câu hỏi checklist)
+legal-agent index eval --source contracts      # … bằng điều khoản trong hợp đồng thử
+
+# Hợp đồng mẫu + hợp đồng thử có nhãn (data/contracts/)
+legal-agent contracts validate                 # nhãn khớp nội dung? độ phủ checklist?
+legal-agent contracts render                   # sinh .docx → data/processed/contracts/
 
 # Kiểm thử và kiểm tra code
 pytest

@@ -1,0 +1,161 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Chi nhánh Hải Phòng của Công ty TNHH Thương mại X (thành viên X) tự soạn HĐLĐ cho nhân viên hành chính.
+id: HD-LD-12
+kind: test
+contract_type: lao_dong
+scenario: noi_bo_soan
+summary: "Chi nhánh của Công ty TNHH Thương mại X ở xã Thanh Hà, Hải Phòng tự soạn HĐLĐ cho nhân viên hành chính – văn thư: lương 4.900.000 đồng/tháng ở địa bàn chưa rõ vùng, thử việc 45 ngày chưa rõ yêu cầu trình độ, thanh toán khi chấm dứt tới 02 tháng; thiếu loại hợp đồng, thời giờ làm việc và bảo hiểm."
+x_party: A
+x_role: nsdld
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 22/2026/HĐLĐ-TMX-HP"
+preamble:
+  - "Căn cứ Bộ luật Lao động số 45/2019/QH14;"
+  - "Căn cứ Giấy ủy quyền số 09/2026/UQ-TMX ngày 12/01/2026 của Giám đốc Công ty TNHH Thương mại X."
+intro: "Hôm nay, ngày 08 tháng 6 năm 2026, tại Chi nhánh Công ty TNHH Thương mại X tại Hải Phòng, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (Bên A):"
+    name: "CHI NHÁNH CÔNG TY TNHH THƯƠNG MẠI X TẠI HẢI PHÒNG"
+    details:
+      - ["Mã số chi nhánh", "0100000003-001"]
+      - ["Địa chỉ", "Thôn Phú Lương, xã Thanh Hà, Thành phố Hải Phòng"]
+      - ["Điện thoại", "0225 390 0031"]
+      - ["Người giao kết", "Ông Bùi Văn Hải – Chức danh: Giám đốc Chi nhánh (theo Giấy ủy quyền số 09/2026/UQ-TMX ngày 12/01/2026 của Giám đốc Công ty TNHH Thương mại X)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Bùi Văn Hải"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (Bên B):"
+    name: "Bà Phan Thị Hồng Nhung"
+    details:
+      - ["Ngày sinh", "14/4/2000"]
+      - ["Giới tính", "Nữ"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Thôn Hạ Vĩnh, xã Thanh Hà, Thành phố Hải Phòng"]
+      - ["Số định danh cá nhân", "030300001122, cấp ngày 11/7/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Điện thoại", "0352 468 024"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Phan Thị Hồng Nhung"
+lead_in: "Hai Bên thỏa thuận ký kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Công việc và địa điểm làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "1.1. Chức danh: Nhân viên hành chính – văn thư."
+      - "1.2. Công việc phải làm: tiếp nhận, phát hành, lưu trữ văn bản; quản lý văn phòng phẩm, tài sản văn phòng; hỗ trợ tổ chức hội họp, đón tiếp khách và các công việc hành chính khác do Giám đốc Chi nhánh giao."
+      - "1.3. Địa điểm làm việc: văn phòng Chi nhánh tại thôn Phú Lương, xã Thanh Hà, Thành phố Hải Phòng."
+
+  - number: "2"
+    title: "Thử việc"
+    clause_types: [ld_thu_viec]
+    paragraphs:
+      - "2.1. Thời gian thử việc: 45 ngày, từ ngày 08/6/2026 đến ngày 22/7/2026."
+      - "2.2. Tiền lương trong thời gian thử việc bằng 85% mức lương tại Điều 3."
+      - "2.3. Hết thời gian thử việc, Bên A thông báo kết quả thử việc cho Bên B; trường hợp đạt yêu cầu, Bên B tiếp tục thực hiện Hợp đồng."
+
+  - number: "3"
+    title: "Tiền lương"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "3.1. Mức lương: 4.900.000 đồng/tháng (Bốn triệu chín trăm nghìn đồng)."
+      - "3.2. Phụ cấp xăng xe: 300.000 đồng/tháng; phụ cấp ăn trưa: 500.000 đồng/tháng."
+      - "3.3. Tiền lương được trả bằng chuyển khoản vào tài khoản ngân hàng của Bên B, 01 tháng/lần vào ngày 10 hằng tháng."
+
+  - number: "4"
+    title: "Nâng lương"
+    clause_types: [ld_nang_luong]
+    paragraphs:
+      - "Bên B được xét nâng lương mỗi năm một lần vào tháng 6, căn cứ kết quả hoàn thành công việc."
+
+  - number: "5"
+    title: "Trang bị bảo hộ lao động"
+    clause_types: [ld_bao_ho_lao_dong]
+    paragraphs:
+      - "Bên B được trang bị phương tiện làm việc và phương tiện bảo vệ cá nhân phù hợp với công việc; Bên A bảo đảm điều kiện an toàn, vệ sinh lao động tại văn phòng Chi nhánh."
+
+  - number: "6"
+    title: "Đào tạo, bồi dưỡng"
+    clause_types: [ld_dao_tao]
+    paragraphs:
+      - "Bên B được tham gia các lớp bồi dưỡng nghiệp vụ văn thư, lưu trữ, kỹ năng văn phòng do Bên A tổ chức hoặc cử đi học; trường hợp đào tạo bằng kinh phí của Bên A mà có cam kết làm việc sau đào tạo, hai Bên ký hợp đồng đào tạo nghề theo Điều 62 Bộ luật Lao động."
+
+  - number: "7"
+    title: "Quyền và nghĩa vụ của người lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên B được hưởng lương, phụ cấp và các quyền lợi theo Hợp đồng; được đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động."
+      - "7.2. Bên B có nghĩa vụ hoàn thành công việc được giao; chấp hành sự điều hành hợp pháp của Bên A; bảo mật thông tin theo Điều 10."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của người sử dụng lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên A có quyền điều hành, phân công công việc và kiểm tra việc thực hiện công việc của Bên B; xử lý kỷ luật lao động theo quy định của Bộ luật Lao động."
+      - "8.2. Bên A có nghĩa vụ trả lương đầy đủ, đúng hạn; không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B và không yêu cầu Bên B đặt cọc, ký quỹ."
+
+  - number: "9"
+    title: "Kỷ luật lao động và bồi thường thiệt hại"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "9.1. Vi phạm kỷ luật lao động được xử lý theo các hình thức tại Điều 124 Bộ luật Lao động; Bên A không phạt tiền, cắt lương thay cho việc xử lý kỷ luật lao động."
+      - "9.2. Bên B làm hư hỏng tài sản của Bên A thì bồi thường theo Điều 129 Bộ luật Lao động; mức khấu trừ tiền lương hằng tháng để bồi thường thực hiện theo Điều 102 Bộ luật Lao động."
+
+  - number: "10"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "Bên B giữ bí mật nội dung văn bản, hồ sơ, hợp đồng, thông tin khách hàng và thông tin nội bộ của Bên A mà Bên B quản lý hoặc biết được trong quá trình làm việc; nghĩa vụ này có hiệu lực trong thời gian làm việc và 02 năm sau khi chấm dứt Hợp đồng. Bên B vi phạm phải bồi thường thiệt hại thực tế cho Bên A theo quy định của pháp luật."
+
+  - number: "11"
+    title: "Bảo vệ dữ liệu cá nhân"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "11.1. Bên A xử lý họ tên, ngày sinh, số định danh cá nhân, nơi cư trú, số điện thoại, số tài khoản và kết quả đánh giá công việc của Bên B nhằm thực hiện Hợp đồng, trả lương và quản lý nhân sự."
+      - "11.2. Căn cứ xử lý là việc thực hiện Hợp đồng với Bên B và nghĩa vụ của Bên A theo quy định của pháp luật; việc xử lý cho mục đích khác chỉ thực hiện khi có sự đồng ý riêng của Bên B."
+      - "11.3. Dữ liệu được lưu trong thời gian thực hiện Hợp đồng và thời hạn lưu trữ hồ sơ theo quy định của pháp luật, sau đó được xóa, hủy. Bên B có quyền được biết, truy cập, yêu cầu chỉnh sửa dữ liệu cá nhân của mình."
+
+  - number: "12"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "12.1. Hợp đồng chấm dứt trong các trường hợp tại Điều 34 Bộ luật Lao động."
+      - "12.2. Bên B đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động; Bên A chỉ đơn phương chấm dứt Hợp đồng theo Điều 36 và không thực hiện trong các trường hợp tại Điều 37 Bộ luật Lao động. Thời hạn báo trước theo quy định của các Điều này."
+      - "12.3. Bên A thanh toán cho Bên B các khoản tiền liên quan đến quyền lợi của Bên B trong thời hạn 02 tháng kể từ ngày chấm dứt Hợp đồng."
+
+  - number: "13"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp phát sinh được hai Bên thương lượng giải quyết; không thương lượng được thì mỗi Bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án giải quyết theo quy định của Bộ luật Lao động."
+
+  - number: "14"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "Những vấn đề không ghi trong Hợp đồng thực hiện theo quy định của pháp luật lao động. Hợp đồng có hiệu lực từ ngày 08/6/2026, được lập thành 02 bản, mỗi Bên giữ 01 bản."
+
+expected:
+  - item: LD-03
+    note: "Hợp đồng không ghi loại hợp đồng (không xác định thời hạn hay xác định thời hạn) và thời hạn; chỉ có ngày hiệu lực (khoản 1 Điều 20, điểm d khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-06
+    note: "Hợp đồng không quy định thời giờ làm việc, thời giờ nghỉ ngơi, cũng không dẫn chiếu nội quy lao động (điểm g khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-08
+    note: "Hợp đồng không có nội dung nào về BHXH, BHYT, BHTN (điểm i khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-12
+    article: "2"
+    quote: "Thời gian thử việc: 45 ngày"
+    outcome: needs_review
+    note: "Hợp đồng không ghi yêu cầu trình độ của chức danh “Nhân viên hành chính – văn thư”: nếu là nhân viên nghiệp vụ/trung cấp thì tối đa 30 ngày (45 ngày vượt mức, khoản 3 Điều 25 BLLĐ); nếu yêu cầu cao đẳng trở lên thì tối đa 60 ngày (hợp lệ). Cần xác định yêu cầu trình độ."
+  - item: LD-16
+    article: "3"
+    quote: "Mức lương: 4.900.000 đồng/tháng"
+    outcome: needs_review
+    note: "4.900.000 đồng/tháng thấp hơn mức vùng I (5.310.000) nhưng cao hơn vùng II (4.730.000), vùng III, vùng IV; Chi nhánh đặt tại xã Thanh Hà, Thành phố Hải Phòng — cần tra Phụ lục NĐ 293/2025 để xác định vùng (khoản 2, 3 Điều 3)."
+  - item: LD-28
+    article: "12"
+    quote: "trong thời hạn 02 tháng kể từ ngày chấm dứt Hợp đồng"
+    note: "Thời hạn thanh toán là 14 ngày làm việc, chỉ được kéo dài tối đa 30 ngày trong các trường hợp tại khoản 1 Điều 48 BLLĐ; 02 tháng vượt cả mức kéo dài."

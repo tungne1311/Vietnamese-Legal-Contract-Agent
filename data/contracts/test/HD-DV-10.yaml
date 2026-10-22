@@ -1,0 +1,227 @@
+# Hợp đồng thử SẠCH — công ty tư vấn môi trường soạn theo mẫu của họ, đạt chuẩn mọi item checklist; X là Bên B.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-10
+kind: test
+contract_type: dich_vu
+scenario: doi_tac_soan
+summary: "Hợp đồng tư vấn lập báo cáo đánh giá tác động môi trường và hồ sơ giấy phép môi trường (dịch vụ thực hiện một lần, 680 triệu đồng) do đối tác soạn, cấu trúc khác mẫu X nhưng đạt chuẩn mọi item; có bẫy: không có SLA, nỗ lực cao nhất đối với việc cơ quan nhà nước phê duyệt, không có bảo lãnh thực hiện."
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG DỊCH VỤ TƯ VẤN MÔI TRƯỜNG"
+number: "Số: 1026/2026/HĐTV/AN-X"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ Luật Thương mại số 36/2005/QH11 và các văn bản sửa đổi, bổ sung;"
+  - "Căn cứ Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15;"
+  - "Căn cứ quy định của pháp luật về bảo vệ môi trường;"
+  - "Căn cứ nhu cầu của Công ty Cổ phần Tập đoàn X và năng lực của Công ty Cổ phần Tư vấn Môi trường và Phát triển Bền vững An Nguyên."
+intro: "Hôm nay, ngày 05 tháng 10 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, các bên gồm:"
+parties:
+  - role: A
+    label: "BÊN TƯ VẤN (Bên A):"
+    name: "CÔNG TY CỔ PHẦN TƯ VẤN MÔI TRƯỜNG VÀ PHÁT TRIỂN BỀN VỮNG AN NGUYÊN"
+    details:
+      - ["Mã số doanh nghiệp", "0109567812"]
+      - ["Địa chỉ trụ sở chính", "Số 21 phố Hoàng Quốc Việt, phường Nghĩa Đô, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3756 1020"]
+      - ["Tài khoản", "1020 3040 5060 tại Ngân hàng TMCP Kỹ Nghệ – Chi nhánh Nghĩa Đô"]
+      - ["Người đại diện theo pháp luật", "Ông Phan Văn Thịnh – Chức vụ: Tổng Giám đốc"]
+    signer: "Phan Văn Thịnh"
+  - role: B
+    label: "BÊN SỬ DỤNG DỊCH VỤ (Bên B):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở chính", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện theo pháp luật", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Các bên thống nhất ký kết Hợp đồng dịch vụ tư vấn môi trường (“Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Định nghĩa"
+    clause_types: [dinh_nghia]
+    paragraphs:
+      - "1.1. “Dự án” là Dự án Trung tâm logistics X Bắc Ninh tại Lô CN-12, Khu công nghiệp Yên Phong mở rộng, tỉnh Bắc Ninh, do Bên B làm chủ đầu tư."
+      - "1.2. “Báo cáo ĐTM” là Báo cáo đánh giá tác động môi trường của Dự án."
+      - "1.3. “Kết quả bàn giao” là các báo cáo, hồ sơ, biên bản mà Bên A phải bàn giao theo Phụ lục 01."
+      - "1.4. “Ngày làm việc” là các ngày từ thứ Hai đến thứ Sáu, trừ ngày nghỉ lễ, Tết theo quy định của pháp luật."
+
+  - number: "2"
+    title: "Phạm vi dịch vụ"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "2.1. Bên A cung ứng cho Bên B dịch vụ quan trắc hiện trạng môi trường nền, tham vấn cộng đồng, lập Báo cáo ĐTM, giải trình trước hội đồng thẩm định và lập hồ sơ đề nghị cấp giấy phép môi trường cho Dự án, với hạng mục, Kết quả bàn giao, tiêu chí chấp nhận và thời hạn theo Phụ lục 01."
+      - "2.2. Bên A có nghĩa vụ hoàn thành và bàn giao các Kết quả bàn giao đạt tiêu chí chấp nhận tại Phụ lục 01."
+      - "2.3. Việc phê duyệt kết quả thẩm định Báo cáo ĐTM và cấp giấy phép môi trường thuộc thẩm quyền của cơ quan nhà nước. Đối với việc này, Bên A thực hiện với nỗ lực và khả năng cao nhất, gồm: tiếp thu, giải trình ý kiến của hội đồng thẩm định trong vòng 10 ngày làm việc kể từ khi nhận ý kiến và chỉnh sửa hồ sơ không giới hạn số lần, không thu thêm phí, cho đến khi được phê duyệt hoặc có văn bản từ chối vì lý do không thuộc trách nhiệm của Bên A."
+
+  - number: "3"
+    title: "Tiến độ và địa điểm thực hiện"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "3.1. Bên A thực hiện và bàn giao từng hạng mục theo thời hạn tại Phụ lục 01. Thời gian cơ quan nhà nước thẩm định, xem xét hồ sơ không tính vào thời hạn của Bên A."
+      - "3.2. Địa điểm: khảo sát, lấy mẫu, tham vấn tại khu đất Dự án và địa phương nơi thực hiện Dự án; Kết quả bàn giao được giao tại trụ sở Bên B."
+      - "3.3. Bên A thông báo ngay bằng văn bản cho Bên B khi có nguy cơ chậm tiến độ, nêu rõ nguyên nhân và biện pháp khắc phục."
+
+  - number: "4"
+    title: "Giá trị hợp đồng và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "4.1. Tổng giá trị Hợp đồng là 680.000.000 VNĐ (bằng chữ: Sáu trăm tám mươi triệu đồng), đã bao gồm thuế GTGT 10% và mọi chi phí khảo sát, lấy mẫu, phân tích, đi lại của Bên A; chi tiết theo Phụ lục 01. Phí thẩm định Báo cáo ĐTM nộp ngân sách nhà nước do Bên B nộp trực tiếp theo thông báo của cơ quan có thẩm quyền và không thuộc giá trị Hợp đồng."
+      - "4.2. Giá trị Hợp đồng cố định; mọi điều chỉnh chỉ có hiệu lực khi hai bên thỏa thuận bằng văn bản, trừ trường hợp sửa đổi Hợp đồng theo quy định của pháp luật (Điều 420, 421 Bộ luật Dân sự)."
+      - "4.3. Bên B thanh toán bằng chuyển khoản theo từng hạng mục đã nghiệm thu, trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ gồm: hóa đơn GTGT hợp lệ, biên bản nghiệm thu hạng mục và đề nghị thanh toán của Bên A. Hợp đồng không có tạm ứng."
+      - "4.4. Trường hợp chậm thanh toán, bên chậm trả phải trả tiền lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán, tương ứng với thời gian chậm trả."
+
+  - number: "5"
+    title: "Nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "5.1. Khi hoàn thành mỗi hạng mục, Bên A gửi thông báo nghiệm thu kèm Kết quả bàn giao. Trong vòng 07 ngày làm việc kể từ ngày nhận đủ Kết quả bàn giao, Bên B kiểm tra theo tiêu chí tại Phụ lục 01 và ký biên bản nghiệm thu hoặc thông báo bằng văn bản các điểm chưa đạt."
+      - "5.2. Bên A khắc phục các điểm chưa đạt trong vòng 10 ngày làm việc bằng chi phí của mình, sau đó hai bên nghiệm thu lại."
+      - "5.3. Biên bản nghiệm thu do đại diện có thẩm quyền của hai bên ký."
+
+  - number: "6"
+    title: "Chất lượng và trách nhiệm đối với kết quả tư vấn"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "6.1. Kết quả bàn giao phải phù hợp với quy định của pháp luật về bảo vệ môi trường, quy chuẩn kỹ thuật quốc gia hiện hành và thực tế của Dự án; số liệu quan trắc phải do phòng thí nghiệm được công nhận phân tích."
+      - "6.2. Bên A chịu trách nhiệm về tính chính xác của số liệu, kết quả do mình lập. Trong 12 tháng kể từ ngày có quyết định phê duyệt kết quả thẩm định Báo cáo ĐTM, nếu phát hiện sai sót do lỗi của Bên A, Bên A phản hồi trong vòng 01 ngày làm việc và sửa chữa, bổ sung hồ sơ trong vòng 05 ngày làm việc kể từ khi nhận thông báo của Bên B, chi phí do Bên A chịu."
+
+  - number: "7"
+    title: "Nhân sự thực hiện"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên A bố trí chủ nhiệm Báo cáo ĐTM và các chuyên gia theo danh sách được Bên B chấp thuận; không thay đổi chủ nhiệm khi chưa có chấp thuận bằng văn bản của Bên B."
+      - "7.2. Bên A là người sử dụng lao động đối với nhân sự thực hiện dịch vụ, chịu trách nhiệm trả lương, đóng bảo hiểm xã hội và quản lý kỷ luật đối với nhân sự này; Bên A tự tổ chức, điều hành công việc của nhân sự."
+      - "7.3. Khi làm việc tại khu đất Dự án, nhân sự của Bên A tuân thủ nội quy an ninh, an toàn của Bên B; hai bên phối hợp bảo đảm an toàn, vệ sinh lao động tại khu đất Dự án."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của các bên"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên B cung cấp hồ sơ pháp lý, quy hoạch, thiết kế cơ sở của Dự án; bố trí cho Bên A tiếp cận khu đất Dự án; thanh toán theo Điều 4; được kiểm tra, giám sát và từ chối nghiệm thu hạng mục không đạt."
+      - "8.2. Bên A được thanh toán đầy đủ, đúng hạn; thực hiện dịch vụ đúng Hợp đồng; báo cáo tiến độ 02 tuần một lần; bảo quản và hoàn trả tài liệu Bên B giao sau khi hoàn thành công việc."
+
+  - number: "9"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "9.1. Thông tin mật là mọi thông tin kỹ thuật, kinh doanh, tài chính, tài liệu về Dự án và về Bên B mà Bên A nhận được hoặc tiếp cận trong quá trình đàm phán, thực hiện Hợp đồng, trừ thông tin phải công khai theo quy định về đánh giá tác động môi trường."
+      - "9.2. Bên A không tiết lộ Thông tin mật cho bên thứ ba, không sử dụng ngoài mục đích Hợp đồng; chỉ cung cấp cho nhân sự cần biết và bảo đảm nhân sự đó tuân thủ nghĩa vụ bảo mật tương đương."
+      - "9.3. Khi Hợp đồng chấm dứt, Bên A hoàn trả hoặc tiêu hủy Thông tin mật theo yêu cầu của Bên B. Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 03 năm sau khi Hợp đồng chấm dứt."
+
+  - number: "10"
+    title: "Dữ liệu cá nhân"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "10.1. Khi tham vấn cộng đồng, Bên A thu thập họ tên, địa chỉ, chữ ký và ý kiến của người dân tham dự cho Bên B. Bên B là bên kiểm soát dữ liệu cá nhân, Bên A là bên xử lý dữ liệu cá nhân; dữ liệu chỉ được xử lý cho mục đích lập hồ sơ tham vấn cộng đồng của Dự án, trong thời hạn Hợp đồng."
+      - "10.2. Bên A chỉ xử lý dữ liệu theo Hợp đồng và chỉ dẫn bằng văn bản của Bên B; áp dụng đầy đủ các biện pháp bảo vệ dữ liệu cá nhân theo quy định của pháp luật."
+      - "10.3. Khi hoàn thành hạng mục tham vấn hoặc theo yêu cầu của Bên B, Bên A bàn giao toàn bộ bản gốc biên bản, phiếu ý kiến cho Bên B, xóa, hủy các bản sao và xác nhận bằng văn bản."
+      - "10.4. Bên A thông báo cho Bên B trong vòng 24 giờ kể từ khi phát hiện hành vi vi phạm quy định về bảo vệ dữ liệu cá nhân."
+
+  - number: "11"
+    title: "Quyền sở hữu kết quả tư vấn"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "11.1. Bên A chuyển nhượng cho Bên B quyền sở hữu quyền tác giả (các quyền tại Điều 20 và khoản 3 Điều 19 Luật Sở hữu trí tuệ) đối với Kết quả bàn giao kể từ thời điểm Bên B thanh toán cho hạng mục tương ứng; giá chuyển nhượng đã bao gồm trong giá trị Hợp đồng. Bên A bảo đảm đã có đủ quyền từ tác giả, người lao động của mình và tôn trọng quyền nhân thân của tác giả."
+      - "11.2. Bên A cam kết Kết quả bàn giao không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên B bị khiếu nại, khởi kiện, trừ vi phạm phát sinh từ tài liệu do Bên B cung cấp."
+
+  - number: "12"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "12.1. Bên A chậm hoàn thành hạng mục so với thời hạn tại Phụ lục 01 chịu phạt 0,1% giá trị hạng mục chậm cho mỗi ngày chậm."
+      - "12.2. Bên vi phạm các nghĩa vụ khác của Hợp đồng chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "12.3. Mức phạt đối với một vi phạm hoặc tổng mức phạt đối với nhiều vi phạm không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "12.4. Ngoài tiền phạt, bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm, gồm giá trị tổn thất thực tế, trực tiếp và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm."
+
+  - number: "13"
+    title: "Giới hạn trách nhiệm"
+    clause_types: [gioi_han_trach_nhiem]
+    paragraphs:
+      - "13.1. Tổng trách nhiệm bồi thường của mỗi bên theo Hợp đồng không vượt quá 100% giá trị Hợp đồng; không bên nào chịu trách nhiệm đối với thiệt hại gián tiếp của bên kia, trừ khoản lợi trực tiếp tại khoản 12.4."
+      - "13.2. Giới hạn tại khoản 13.1 không áp dụng đối với thiệt hại do lỗi cố ý, do vi phạm nghĩa vụ bảo mật, vi phạm quy định về bảo vệ dữ liệu cá nhân hoặc vi phạm quyền sở hữu trí tuệ."
+
+  - number: "14"
+    title: "Thầu phụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên A không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc (kể cả việc phân tích mẫu) cho bên thứ ba thực hiện thay khi chưa có chấp thuận bằng văn bản của Bên B. Bên A vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "15"
+    title: "Chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "15.1. Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng, kể cả đối với thành viên hội đồng thẩm định và cán bộ cơ quan nhà nước."
+      - "15.2. Bên A thông báo ngay bằng văn bản cho Bên B về bất kỳ xung đột lợi ích nào giữa Bên A với cán bộ, nhân viên của Bên B hoặc thành viên hội đồng thẩm định."
+      - "15.3. Bên B có quyền đơn phương chấm dứt Hợp đồng nếu Bên A vi phạm Điều này."
+
+  - number: "16"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "16.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không tự động được coi là sự kiện bất khả kháng."
+      - "16.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho bên kia kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại."
+      - "16.3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện. Nếu sự kiện kéo dài quá 60 ngày, mỗi bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản; hai bên thanh toán phần nghĩa vụ đã thực hiện."
+
+  - number: "17"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "17.1. Hợp đồng chấm dứt khi các bên hoàn thành nghĩa vụ, khi hai bên thỏa thuận chấm dứt, theo khoản 15.3, khoản 16.3, khoản 17.2 hoặc các trường hợp khác theo quy định của pháp luật."
+      - "17.2. Mỗi bên có quyền đơn phương chấm dứt Hợp đồng khi bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản; bên chấm dứt phải thông báo bằng văn bản cho bên kia trước ít nhất 15 ngày. Quyền này không làm mất các trường hợp đơn phương chấm dứt theo quy định của pháp luật."
+      - "17.3. Khi Hợp đồng chấm dứt, Bên A bàn giao toàn bộ Kết quả bàn giao, số liệu, tài liệu đã thực hiện; hai bên đối chiếu và thanh toán phần dịch vụ đã nghiệm thu; hai bên lập biên bản thanh lý Hợp đồng trong vòng 30 ngày."
+
+  - number: "18"
+    title: "Luật áp dụng và giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "18.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "18.2. Tranh chấp phát sinh từ hoặc liên quan đến Hợp đồng được giải quyết trước hết bằng thương lượng. Nếu không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng trọng tài của Trung tâm này."
+
+  - number: "19"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "19.1. Hợp đồng có hiệu lực từ ngày ký đến hết ngày 30 tháng 6 năm 2028."
+      - "19.2. Hợp đồng chỉ được gia hạn khi hai bên ký phụ lục gia hạn."
+
+  - number: "20"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "20.1. Mọi sửa đổi, bổ sung Hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai bên."
+      - "20.2. Phụ lục 01 là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn, thứ tự ưu tiên áp dụng là: Hợp đồng, Phụ lục 01, các tài liệu dẫn chiếu."
+      - "20.3. Mọi thông báo theo Hợp đồng phải được lập bằng văn bản và gửi đến địa chỉ của mỗi bên nêu tại Hợp đồng."
+      - "20.4. Hợp đồng được lập thành 04 bản bằng tiếng Việt, có giá trị pháp lý như nhau; mỗi bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: HẠNG MỤC, KẾT QUẢ BÀN GIAO, TIÊU CHÍ CHẤP NHẬN VÀ TIẾN ĐỘ"
+    clause_types: [doi_tuong, giao_nhan_tien_do, nghiem_thu, gia_thanh_toan]
+    paragraphs:
+      - "(Kèm theo Hợp đồng số 1026/2026/HĐTV/AN-X ngày 05/10/2026)"
+    table:
+      header: ["STT", "Hạng mục", "Kết quả bàn giao", "Tiêu chí chấp nhận", "Thời hạn hoàn thành", "Giá trị (VNĐ, đã gồm GTGT)"]
+      rows:
+        - ["1", "Khảo sát, quan trắc hiện trạng môi trường nền", "Báo cáo kết quả quan trắc không khí, nước mặt, nước ngầm, đất, tiếng ồn", "Lấy mẫu 02 đợt; phân tích tại phòng thí nghiệm được công nhận; đủ thông số theo quy chuẩn kỹ thuật quốc gia hiện hành", "30/11/2026", "170.000.000"]
+        - ["2", "Tham vấn cộng đồng", "Biên bản họp tham vấn; văn bản góp ý của Ủy ban nhân dân xã nơi thực hiện Dự án", "Tổ chức họp và lấy ý kiến bằng văn bản đúng đối tượng, trình tự theo quy định", "15/12/2026", "68.000.000"]
+        - ["3", "Lập Báo cáo ĐTM và hồ sơ đề nghị thẩm định", "Báo cáo ĐTM; hồ sơ nộp cơ quan thẩm định", "Đủ nội dung theo quy định pháp luật về bảo vệ môi trường; được Bên B chấp thuận bằng văn bản để nộp", "31/01/2027", "272.000.000"]
+        - ["4", "Giải trình, hoàn thiện Báo cáo ĐTM theo ý kiến hội đồng thẩm định", "Báo cáo ĐTM hoàn thiện; văn bản giải trình", "Tiếp thu, giải trình đủ các ý kiến của hội đồng thẩm định", "10 ngày làm việc kể từ ngày nhận ý kiến của hội đồng", "102.000.000"]
+        - ["5", "Lập hồ sơ đề nghị cấp giấy phép môi trường", "Hồ sơ đề nghị cấp giấy phép môi trường", "Đủ thành phần hồ sơ theo quy định; được Bên B chấp thuận bằng văn bản để nộp", "20 ngày làm việc kể từ ngày có quyết định phê duyệt kết quả thẩm định Báo cáo ĐTM", "68.000.000"]
+        - ["", "Tổng cộng", "", "", "", "680.000.000"]
+
+expected: []
+not_expected:
+  - item: DV-03
+    article: "6"
+    reason: "Tư vấn lập Báo cáo ĐTM, hồ sơ giấy phép là dịch vụ thực hiện một lần theo kết quả bàn giao, không phải dịch vụ vận hành liên tục — không cần SLA (thời gian phản hồi, tỷ lệ sẵn sàng); chất lượng đã được bảo đảm bằng tiêu chí chấp nhận ở Phụ lục 01 và trách nhiệm sửa sai sót tại khoản 6.2."
+  - item: DV-02
+    article: "2"
+    reason: "Bên A cam kết theo kết quả đối với mọi Kết quả bàn giao (khoản 2.2); “nỗ lực và khả năng cao nhất” chỉ áp cho việc cơ quan nhà nước phê duyệt — việc thuộc thẩm quyền nhà nước mà bên tư vấn không thể bảo đảm, kèm nghĩa vụ cụ thể (giải trình trong 10 ngày làm việc, sửa không giới hạn) — đúng bản chất Điều 80 LTM."
+  - item: NB-04
+    reason: "Giá trị hợp đồng 680 triệu đồng < 01 tỷ đồng nên chính sách X không yêu cầu bảo lãnh thực hiện hợp đồng."

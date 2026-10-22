@@ -45,6 +45,11 @@ class Settings(BaseSettings):
         return self.data_dir / "knowledge"
 
     @property
+    def contracts_dir(self) -> Path:
+        """Hợp đồng mẫu + hợp đồng thử có nhãn (YAML, do người soạn) — CÓ trong git."""
+        return self.data_dir / "contracts"
+
+    @property
     def raw_dir(self) -> Path:
         return self.data_dir / "raw"
 

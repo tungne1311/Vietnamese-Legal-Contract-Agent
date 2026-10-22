@@ -1,0 +1,176 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Kho vận của công ty thành viên X Logistics tự soạn HĐLĐ cho công nhân bốc xếp.
+id: HD-LD-03
+kind: test
+contract_type: lao_dong
+scenario: noi_bo_soan
+summary: "Kho trung chuyển của X Logistics tự soạn HĐLĐ cho công nhân bốc xếp: thử việc 30 ngày cho lao động phổ thông, 60 giờ/tuần, làm thêm giờ bắt buộc tới 60 giờ/tháng, bồi thường 100% kể cả khi sơ suất, khấu trừ tới 50% lương, phép năm chưa tính điều kiện nặng nhọc; thiếu điều khoản tiền lương và đào tạo."
+x_party: A
+x_role: nsdld
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 112/2026/HĐLĐ-XL-KBN"
+preamble:
+  - "Căn cứ Bộ luật Lao động năm 2019;"
+  - "Căn cứ Nội quy lao động của Công ty TNHH X Logistics;"
+  - "Căn cứ nhu cầu nhân lực của Kho trung chuyển Bắc Ninh."
+intro: "Hôm nay, ngày 16 tháng 3 năm 2026, tại Kho trung chuyển Bắc Ninh – Công ty TNHH X Logistics, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (Bên A):"
+    name: "CÔNG TY TNHH X LOGISTICS"
+    details:
+      - ["Mã số doanh nghiệp", "0100000002"]
+      - ["Địa chỉ trụ sở", "Tầng 12, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0201"]
+      - ["Người giao kết", "Ông Hoàng Văn Cường – Chức danh: Giám đốc Kho vận (theo Giấy ủy quyền số 05/2026/UQ-XL ngày 05/01/2026 của Giám đốc Công ty)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Hoàng Văn Cường"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (Bên B):"
+    name: "Ông Đỗ Văn Tài"
+    details:
+      - ["Ngày sinh", "03/7/1994"]
+      - ["Giới tính", "Nam"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Thôn Đông Xuyên, xã Yên Phong, tỉnh Bắc Ninh"]
+      - ["Số định danh cá nhân", "027094005678, cấp ngày 20/4/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Điện thoại", "0968 202 303"]
+      - ["Trình độ", "Lao động phổ thông"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Đỗ Văn Tài"
+lead_in: "Hai Bên thỏa thuận ký kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Công việc và địa điểm làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "1.1. Chức danh: Công nhân bốc xếp. Công việc không yêu cầu trình độ chuyên môn, kỹ thuật (lao động phổ thông)."
+      - "1.2. Công việc phải làm: bốc dỡ hàng hóa từ xe xuống kho và từ kho lên xe; sắp xếp hàng trên kệ, pallet; kiểm đếm số lượng theo phiếu xuất, nhập kho."
+      - "1.3. Địa điểm làm việc: Kho trung chuyển Bắc Ninh của Bên A tại Lô C4, Khu công nghiệp Tiên Sơn, tỉnh Bắc Ninh."
+
+  - number: "2"
+    title: "Loại hợp đồng và thời hạn"
+    clause_types: [ld_loai_thoi_han]
+    paragraphs:
+      - "Hợp đồng lao động xác định thời hạn 12 tháng, từ ngày 16/3/2026 đến ngày 15/3/2027."
+
+  - number: "3"
+    title: "Thử việc"
+    clause_types: [ld_thu_viec]
+    paragraphs:
+      - "3.1. Thời gian thử việc: 30 ngày, từ ngày 16/3/2026 đến ngày 14/4/2026."
+      - "3.2. Tiền lương trong thời gian thử việc bằng 85% mức lương của công việc."
+      - "3.3. Trong thời gian thử việc, mỗi Bên có quyền hủy bỏ thỏa thuận thử việc mà không cần báo trước và không phải bồi thường."
+
+  - number: "4"
+    title: "Thời giờ làm việc, thời giờ nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "4.1. Thời giờ làm việc bình thường: 10 giờ/ngày, từ thứ Hai đến thứ Bảy (60 giờ/tuần), chia hai ca: ca sáng từ 06 giờ 00 đến 16 giờ 30, ca chiều từ 11 giờ 30 đến 22 giờ 00, mỗi ca nghỉ giữa giờ 30 phút. Bên B nghỉ hằng tuần vào ngày Chủ nhật."
+      - "4.2. Bên B có nghĩa vụ làm thêm giờ khi Bên A yêu cầu trong các đợt cao điểm hàng hóa; tổng số giờ làm thêm không quá 60 giờ/tháng và 300 giờ/năm. Tiền lương làm thêm giờ trả theo Điều 98 Bộ luật Lao động."
+      - "4.3. Bên B được nghỉ hằng năm hưởng nguyên lương 12 ngày làm việc khi làm việc đủ 12 tháng; chưa đủ 12 tháng thì tính theo tỷ lệ tương ứng với số tháng làm việc. Nghỉ lễ, Tết, nghỉ việc riêng theo Bộ luật Lao động."
+
+  - number: "5"
+    title: "Nâng bậc, nâng lương"
+    clause_types: [ld_nang_luong]
+    paragraphs:
+      - "Bên B được xét nâng lương mỗi năm một lần vào tháng 4, căn cứ kết quả đánh giá hoàn thành công việc và thời gian làm việc liên tục tại Bên A."
+
+  - number: "6"
+    title: "Trang bị bảo hộ lao động"
+    clause_types: [ld_bao_ho_lao_dong]
+    paragraphs:
+      - "6.1. Bên A cấp phát miễn phí cho Bên B: mũ bảo hộ, giày bảo hộ mũi thép, găng tay, áo phản quang, đai lưng hỗ trợ bốc xếp; thay mới khi hư hỏng hoặc hết hạn sử dụng."
+      - "6.2. Bên B có nghĩa vụ sử dụng đúng và bảo quản phương tiện bảo vệ cá nhân được cấp phát; tuân thủ quy định về an toàn, vệ sinh lao động tại kho."
+
+  - number: "7"
+    title: "Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp"
+    clause_types: [ld_bao_hiem]
+    paragraphs:
+      - "Hai Bên tham gia bảo hiểm xã hội bắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp theo quy định của pháp luật; Bên B đóng 10,5%, Bên A đóng 21,5% tiền lương tháng làm căn cứ đóng bảo hiểm. Bên A trích phần đóng của Bên B từ tiền lương hằng tháng để nộp cùng phần đóng của Bên A."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của người lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên B được bố trí công việc, địa điểm theo Hợp đồng; được cấp phát phương tiện bảo vệ cá nhân; được nghỉ ngơi và tham gia bảo hiểm theo Hợp đồng; được đơn phương chấm dứt Hợp đồng theo Điều 12."
+      - "8.2. Bên B có nghĩa vụ chấp hành nội quy kho, quy trình bốc xếp, kiểm đếm; bảo quản hàng hóa, dụng cụ được giao; bồi thường thiệt hại theo Điều 10."
+
+  - number: "9"
+    title: "Quyền và nghĩa vụ của người sử dụng lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "9.1. Bên A có quyền điều hành, phân ca, kiểm tra việc thực hiện công việc của Bên B; xử lý kỷ luật lao động theo Nội quy lao động."
+      - "9.2. Bên A có nghĩa vụ thực hiện đầy đủ các thỏa thuận trong Hợp đồng; bảo đảm điều kiện an toàn, vệ sinh lao động tại kho; không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B và không yêu cầu Bên B đặt cọc, ký quỹ."
+
+  - number: "10"
+    title: "Trách nhiệm vật chất và kỷ luật lao động"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "10.1. Bên B làm hư hỏng, đổ vỡ hàng hóa, dụng cụ, thiết bị trong quá trình bốc xếp, kể cả do sơ suất, phải bồi thường 100% giá trị thiệt hại theo giá thị trường."
+      - "10.2. Bên A được khấu trừ vào tiền lương hằng tháng của Bên B để thu hồi khoản bồi thường; mức khấu trừ không quá 50% tiền lương thực lĩnh hằng tháng."
+      - "10.3. Vi phạm kỷ luật lao động được xử lý theo các hình thức tại Điều 124 Bộ luật Lao động và Nội quy lao động của Bên A."
+
+  - number: "11"
+    title: "Bảo vệ dữ liệu cá nhân"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "11.1. Bên A thu thập và xử lý họ tên, ngày sinh, số định danh cá nhân, nơi cư trú, số tài khoản, thông tin bảo hiểm và hình ảnh camera tại kho của Bên B nhằm thực hiện Hợp đồng, tham gia bảo hiểm, quản lý nhân sự và bảo đảm an ninh kho."
+      - "11.2. Căn cứ xử lý là việc thực hiện Hợp đồng và nghĩa vụ của Bên A theo pháp luật lao động, bảo hiểm, thuế; việc xử lý cho mục đích khác phải có sự đồng ý riêng của Bên B."
+      - "11.3. Dữ liệu được lưu trong thời gian thực hiện Hợp đồng và thời hạn lưu trữ hồ sơ theo quy định của pháp luật; hết thời hạn này, Bên A xóa, hủy dữ liệu. Bên B có quyền được biết, truy cập, yêu cầu chỉnh sửa dữ liệu cá nhân của mình."
+
+  - number: "12"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "12.1. Hợp đồng chấm dứt trong các trường hợp tại Điều 34 Bộ luật Lao động."
+      - "12.2. Bên B có quyền đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động, báo trước cho Bên A ít nhất 30 ngày, trừ các trường hợp không cần báo trước tại khoản 2 Điều 35."
+      - "12.3. Bên A chỉ đơn phương chấm dứt Hợp đồng trong các trường hợp và với thời hạn báo trước theo Điều 36 Bộ luật Lao động; không thực hiện trong các trường hợp tại Điều 37 Bộ luật Lao động."
+      - "12.4. Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, hai Bên thanh toán đầy đủ các khoản tiền liên quan đến quyền lợi của mỗi Bên."
+
+  - number: "13"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp giữa hai Bên được giải quyết bằng thương lượng; trường hợp không thương lượng được, mỗi Bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án giải quyết theo quy định của Bộ luật Lao động."
+
+  - number: "14"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "14.1. Những nội dung không quy định trong Hợp đồng thực hiện theo Nội quy lao động của Bên A và pháp luật lao động."
+      - "14.2. Hợp đồng có hiệu lực từ ngày 16/3/2026, được lập thành 02 bản có giá trị như nhau, mỗi Bên giữ 01 bản."
+
+expected:
+  - item: LD-04
+    note: "Hợp đồng không có điều khoản tiền lương: không ghi mức lương theo công việc, phụ cấp, hình thức và kỳ hạn trả lương — thiếu nội dung chủ yếu theo điểm đ khoản 1 Điều 21 BLLĐ 2019."
+  - item: LD-09
+    note: "Hợp đồng không có nội dung về đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề (điểm k khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-12
+    article: "3"
+    quote: "Thời gian thử việc: 30 ngày"
+    note: "Công nhân bốc xếp, hợp đồng ghi rõ không yêu cầu trình độ chuyên môn, kỹ thuật → nhóm “công việc khác”, thử việc tối đa 06 ngày làm việc; 30 ngày vượt mức (khoản 4 Điều 25 BLLĐ)."
+  - item: LD-20
+    article: "10"
+    quote: "mức khấu trừ không quá 50% tiền lương thực lĩnh hằng tháng"
+    note: "Khấu trừ tới 50% > 30% tiền lương thực trả hằng tháng sau khi trích nộp bảo hiểm, thuế (khoản 3 Điều 102 BLLĐ)."
+  - item: LD-21
+    article: "10"
+    quote: "Bên B làm hư hỏng, đổ vỡ hàng hóa, dụng cụ, thiết bị trong quá trình bốc xếp, kể cả do sơ suất, phải bồi thường 100% giá trị thiệt hại theo giá thị trường"
+    note: "Buộc bồi thường 100% kể cả khi do sơ suất; thiệt hại không nghiêm trọng do sơ suất, giá trị không quá 10 tháng lương tối thiểu vùng chỉ phải bồi thường nhiều nhất 03 tháng tiền lương (khoản 1 Điều 129 BLLĐ)."
+  - item: LD-22
+    article: "4"
+    quote: "10 giờ/ngày, từ thứ Hai đến thứ Bảy (60 giờ/tuần)"
+    note: "Giờ làm việc bình thường 60 giờ/tuần > 48 giờ/tuần (Điều 105 BLLĐ); 10 giờ/ngày còn vượt 08 giờ/ngày nếu quy định theo ngày."
+  - item: LD-23
+    article: "4"
+    quote: "Bên B có nghĩa vụ làm thêm giờ khi Bên A yêu cầu trong các đợt cao điểm hàng hóa; tổng số giờ làm thêm không quá 60 giờ/tháng và 300 giờ/năm"
+    note: "Làm thêm giờ bắt buộc, không cần NLĐ đồng ý (điểm a khoản 2 Điều 107); 60 giờ/tháng > 40 giờ/tháng; 300 giờ/năm chỉ áp dụng cho ngành, trường hợp tại khoản 3 Điều 107 (kho vận không thuộc danh mục), mức chung là 200 giờ/năm."
+  - item: LD-24
+    article: "4"
+    quote: "Bên B được nghỉ hằng năm hưởng nguyên lương 12 ngày làm việc khi làm việc đủ 12 tháng"
+    outcome: needs_review
+    note: "12 ngày làm việc đủ cho điều kiện bình thường, nhưng bốc xếp thủ công có thể thuộc danh mục nghề, công việc nặng nhọc, độc hại, nguy hiểm — khi đó phải là 14 ngày (điểm b khoản 1 Điều 113 BLLĐ). Hợp đồng không xác định điều kiện lao động nên cần xem xét."

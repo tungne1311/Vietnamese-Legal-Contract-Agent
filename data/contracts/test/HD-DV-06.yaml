@@ -1,0 +1,218 @@
+# Hợp đồng thử — công ty cung cấp nhân sự CNTT soạn theo mẫu của họ; X là Bên B.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-06
+kind: test
+contract_type: dich_vu
+scenario: doi_tac_soan
+summary: "Công ty công nghệ soạn hợp đồng “cung cấp dịch vụ CNTT” thực chất là đưa 06 kỹ sư sang làm việc dưới sự điều hành của X (3,024 tỷ đồng): không thể hiện giấy phép cho thuê lại lao động, phạm vi không có kết quả bàn giao, không có điều khoản bảo mật, chất lượng, nghiệm thu; thanh toán theo bảng chấm công không nêu thuế GTGT, hóa đơn; trần trách nhiệm 10%."
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG CUNG CẤP DỊCH VỤ CÔNG NGHỆ THÔNG TIN"
+number: "Số: SK-0912/2026/HĐDV"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ Luật Thương mại số 36/2005/QH11;"
+  - "Căn cứ nhu cầu và năng lực của các bên."
+intro: "Hôm nay, ngày 20 tháng 8 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, các bên gồm:"
+parties:
+  - role: A
+    label: "BÊN A – BÊN CUNG CẤP DỊCH VỤ:"
+    name: "CÔNG TY CỔ PHẦN CÔNG NGHỆ VÀ NHÂN LỰC SAO KHUÊ"
+    details:
+      - ["Mã số doanh nghiệp", "0109741258"]
+      - ["Địa chỉ trụ sở", "Tầng 15, số 6 phố Trần Thái Tông, phường Cầu Giấy, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3200 5868"]
+      - ["Tài khoản", "8868 1234 5009 tại Ngân hàng TMCP Kỹ Nghệ – Chi nhánh Cầu Giấy"]
+      - ["Người đại diện theo pháp luật", "Bà Hoàng Mai Anh – Chức vụ: Tổng Giám đốc"]
+    signer: "Hoàng Mai Anh"
+  - role: B
+    label: "BÊN B – BÊN SỬ DỤNG DỊCH VỤ:"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện theo pháp luật", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Các bên thống nhất ký kết hợp đồng với nội dung sau:"
+
+articles:
+  - number: "1"
+    title: "Nội dung dịch vụ"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1.1. Bên A cung cấp cho Bên B 06 nhân sự công nghệ thông tin theo vị trí, số lượng, yêu cầu tại Phụ lục 01 để hỗ trợ Bên B thực hiện các công việc phát triển, kiểm thử và bảo trì phần mềm theo yêu cầu của Bên B trong từng thời điểm."
+      - "1.2. Bên A bảo đảm nhân sự đáp ứng yêu cầu về trình độ, kinh nghiệm tại Phụ lục 01 trong suốt thời hạn Hợp đồng."
+
+  - number: "2"
+    title: "Giá dịch vụ và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "2.1. Phí dịch vụ hằng tháng là 252.000.000 VNĐ (bằng chữ: Hai trăm năm mươi hai triệu đồng), tính theo đơn giá từng vị trí tại Phụ lục 01; tổng giá trị Hợp đồng trong 12 tháng là 3.024.000.000 VNĐ (bằng chữ: Ba tỷ không trăm hai mươi bốn triệu đồng)."
+      - "2.2. Đơn giá cố định trong suốt thời hạn Hợp đồng; mọi điều chỉnh chỉ có hiệu lực khi hai bên thỏa thuận bằng văn bản."
+      - "2.3. Phí của mỗi tháng được tính theo số ngày công thực tế của từng nhân sự. Bên B thanh toán bằng chuyển khoản trong vòng 30 ngày kể từ ngày nhận bảng chấm công của tháng có xác nhận của Bên B."
+      - "2.4. Trường hợp chậm thanh toán, bên chậm trả phải trả tiền lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán."
+
+  - number: "3"
+    title: "Thời gian, địa điểm cung cấp nhân sự"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "3.1. Bên A bố trí đủ 06 nhân sự có mặt làm việc tại Bên B chậm nhất ngày 01 tháng 9 năm 2026. Thời gian cung cấp nhân sự là 12 tháng, từ ngày 01 tháng 9 năm 2026 đến hết ngày 31 tháng 8 năm 2027."
+      - "3.2. Địa điểm làm việc: văn phòng của Bên B tại Tầng 10, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội."
+      - "3.3. Trường hợp nhân sự nghỉ việc hoặc bị Bên B yêu cầu thay thế, Bên A bố trí nhân sự thay thế có trình độ tương đương trong vòng 10 ngày làm việc."
+
+  - number: "4"
+    title: "Quản lý nhân sự"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "4.1. Nhân sự của Bên A làm việc toàn thời gian tại văn phòng của Bên B, theo giờ làm việc và nội quy lao động của Bên B; chịu sự phân công, điều hành, giám sát trực tiếp của Trưởng phòng Phát triển phần mềm của Bên B."
+      - "4.2. Bên B chấm công nhân sự hằng ngày và xác nhận bảng chấm công hằng tháng."
+      - "4.3. Bên A là người sử dụng lao động, trả lương, đóng bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp và xử lý kỷ luật đối với nhân sự theo đề nghị của Bên B; hai bên phối hợp bảo đảm an toàn, vệ sinh lao động tại văn phòng của Bên B."
+
+  - number: "5"
+    title: "Quyền và nghĩa vụ của Bên A"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "5.1. Được thanh toán đầy đủ, đúng hạn theo Điều 2."
+      - "5.2. Tuyển chọn, cung cấp nhân sự đúng vị trí, số lượng, yêu cầu tại Phụ lục 01; không thay đổi nhân sự khi chưa có chấp thuận bằng văn bản của Bên B."
+      - "5.3. Bảo đảm nhân sự có hợp đồng lao động hợp lệ với Bên A trong suốt thời gian làm việc tại Bên B."
+
+  - number: "6"
+    title: "Quyền và nghĩa vụ của Bên B"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "6.1. Yêu cầu Bên A thay thế nhân sự không đáp ứng yêu cầu công việc."
+      - "6.2. Bố trí chỗ làm việc, máy tính, tài khoản truy cập hệ thống cần thiết cho nhân sự."
+      - "6.3. Thanh toán đầy đủ, đúng hạn theo Điều 2."
+
+  - number: "7"
+    title: "Quyền sở hữu kết quả công việc"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "7.1. Bên A chuyển nhượng cho Bên B quyền sở hữu quyền tác giả (các quyền tại Điều 20 và khoản 3 Điều 19 Luật Sở hữu trí tuệ) đối với mã nguồn, tài liệu và mọi kết quả công việc do nhân sự của Bên A tạo ra khi làm việc cho Bên B, kể từ thời điểm tạo ra; giá chuyển nhượng đã bao gồm trong phí dịch vụ. Bên A bảo đảm đã có đủ quyền từ nhân sự là tác giả và tôn trọng quyền nhân thân của tác giả."
+      - "7.2. Bên A cam kết kết quả công việc do nhân sự của Bên A tạo ra không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên B bị khiếu nại, khởi kiện, trừ vi phạm phát sinh từ tài liệu, yêu cầu do Bên B cung cấp."
+
+  - number: "8"
+    title: "Dữ liệu cá nhân"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "8.1. Khi nhân sự của Bên A truy cập hệ thống có dữ liệu cá nhân của nhân viên, khách hàng của Bên B, Bên B là bên kiểm soát dữ liệu cá nhân và Bên A là bên xử lý dữ liệu cá nhân. Bên A chỉ xử lý dữ liệu cho mục đích phát triển, kiểm thử, bảo trì phần mềm theo chỉ dẫn bằng văn bản của Bên B, trên hệ thống của Bên B và trong thời hạn Hợp đồng."
+      - "8.2. Bên A áp dụng đầy đủ các biện pháp bảo vệ dữ liệu cá nhân theo quy định của pháp luật; không sao chép dữ liệu ra ngoài hệ thống của Bên B."
+      - "8.3. Khi kết thúc Hợp đồng hoặc theo yêu cầu của Bên B, Bên A xóa, hủy dữ liệu cá nhân đã tiếp cận (nếu có) và xác nhận bằng văn bản."
+      - "8.4. Bên A thông báo cho Bên B trong vòng 24 giờ kể từ khi phát hiện hành vi vi phạm quy định về bảo vệ dữ liệu cá nhân."
+
+  - number: "9"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "9.1. Bên A không bố trí đủ nhân sự hoặc không thay thế nhân sự đúng thời hạn tại khoản 3.3 chịu phạt 8% phí dịch vụ của tháng tương ứng với vị trí bị thiếu."
+      - "9.2. Bên vi phạm các nghĩa vụ khác chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm. Tổng mức phạt đối với nhiều vi phạm không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "9.3. Ngoài tiền phạt, bên vi phạm bồi thường cho bên bị vi phạm giá trị tổn thất thực tế, trực tiếp và khoản lợi trực tiếp đáng lẽ được hưởng nếu không có hành vi vi phạm."
+
+  - number: "10"
+    title: "Giới hạn trách nhiệm"
+    clause_types: [gioi_han_trach_nhiem]
+    paragraphs:
+      - "10.1. Tổng trách nhiệm bồi thường của mỗi bên theo Hợp đồng không vượt quá 10% giá trị Hợp đồng; không bên nào chịu trách nhiệm đối với thiệt hại gián tiếp của bên kia."
+      - "10.2. Giới hạn tại khoản 10.1 không áp dụng đối với thiệt hại do lỗi cố ý, do tiết lộ trái phép thông tin, mã nguồn của bên kia, vi phạm quy định về bảo vệ dữ liệu cá nhân hoặc vi phạm quyền sở hữu trí tuệ."
+
+  - number: "11"
+    title: "Bảo lãnh thực hiện hợp đồng"
+    clause_types: [bao_dam_thuc_hien]
+    paragraphs:
+      - "Trong vòng 07 ngày làm việc kể từ ngày ký Hợp đồng, Bên A nộp cho Bên B bảo lãnh thực hiện hợp đồng do ngân hàng hoạt động hợp pháp tại Việt Nam phát hành, có giá trị bằng 5% giá trị Hợp đồng (151.200.000 VNĐ), có hiệu lực đến hết ngày 30 tháng 9 năm 2027. Bên A không được nhận lại bảo lãnh nếu từ chối thực hiện hoặc vi phạm Hợp đồng dẫn đến Hợp đồng bị chấm dứt."
+
+  - number: "12"
+    title: "Chuyển giao hợp đồng"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên A không được chuyển giao quyền, nghĩa vụ theo Hợp đồng hoặc sử dụng nhân sự của bên thứ ba để thực hiện Hợp đồng khi chưa có chấp thuận bằng văn bản của Bên B; Bên A vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "13"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "13.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không được coi là sự kiện bất khả kháng."
+      - "13.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho bên kia kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra. Nếu sự kiện kéo dài quá 60 ngày, mỗi bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản."
+
+  - number: "14"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "14.1. Mỗi bên có quyền đơn phương chấm dứt Hợp đồng khi bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản; bên chấm dứt phải thông báo bằng văn bản cho bên kia trước ít nhất 15 ngày. Quyền này không làm mất các trường hợp đơn phương chấm dứt theo quy định của pháp luật."
+      - "14.2. Khi Hợp đồng chấm dứt, Bên A bàn giao toàn bộ mã nguồn, tài liệu, tài khoản, thiết bị nhân sự đang sử dụng; hai bên đối chiếu và thanh toán phí của số ngày công đã thực hiện; hai bên lập biên bản thanh lý Hợp đồng trong vòng 30 ngày."
+
+  - number: "15"
+    title: "Phòng, chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "15.1. Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng; Bên A thông báo ngay bằng văn bản cho Bên B về bất kỳ xung đột lợi ích nào giữa Bên A với cán bộ, nhân viên của Bên B."
+      - "15.2. Bên B có quyền đơn phương chấm dứt Hợp đồng nếu Bên A vi phạm khoản 15.1."
+
+  - number: "16"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Hợp đồng được điều chỉnh bởi pháp luật Việt Nam. Tranh chấp phát sinh được giải quyết bằng thương lượng trong vòng 30 ngày; nếu không thành, tranh chấp được giải quyết tại Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính."
+
+  - number: "17"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "Hợp đồng có hiệu lực từ ngày ký đến hết ngày 31 tháng 8 năm 2027. Hợp đồng chỉ được gia hạn khi hai bên ký phụ lục gia hạn."
+
+  - number: "18"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "18.1. Mọi sửa đổi, bổ sung Hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai bên."
+      - "18.2. Phụ lục là bộ phận không tách rời của Hợp đồng; trường hợp có mâu thuẫn, Hợp đồng được ưu tiên áp dụng."
+      - "18.3. Hợp đồng được lập thành 04 bản bằng tiếng Việt có giá trị pháp lý như nhau; mỗi bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: VỊ TRÍ, SỐ LƯỢNG, YÊU CẦU VÀ ĐƠN GIÁ NHÂN SỰ"
+    clause_types: [doi_tuong, gia_thanh_toan]
+    table:
+      header: ["STT", "Vị trí", "Số lượng", "Yêu cầu", "Đơn giá (VNĐ/người/tháng)", "Thành tiền (VNĐ/tháng)"]
+      rows:
+        - ["1", "Lập trình viên Java (back-end)", "02", "Tốt nghiệp đại học CNTT, tối thiểu 03 năm kinh nghiệm Java Spring", "45.000.000", "90.000.000"]
+        - ["2", "Lập trình viên front-end (ReactJS)", "02", "Tối thiểu 03 năm kinh nghiệm ReactJS", "42.000.000", "84.000.000"]
+        - ["3", "Kỹ sư kiểm thử phần mềm", "01", "Tối thiểu 02 năm kinh nghiệm kiểm thử tự động", "35.000.000", "35.000.000"]
+        - ["4", "Chuyên viên phân tích nghiệp vụ", "01", "Tối thiểu 03 năm kinh nghiệm trong lĩnh vực bán lẻ", "43.000.000", "43.000.000"]
+        - ["", "Tổng cộng", "06", "", "", "252.000.000"]
+
+expected:
+  - item: DV-06
+    article: "4"
+    outcome: needs_review
+    quote: "chịu sự phân công, điều hành, giám sát trực tiếp của Trưởng phòng Phát triển phần mềm của Bên B"
+    note: "06 kỹ sư của Bên A làm toàn thời gian tại X, theo giờ làm và nội quy của X, do X chấm công và điều hành trực tiếp — dấu hiệu cho thuê lại lao động (Điều 52.1 BLLĐ). Hợp đồng không thể hiện Giấy phép hoạt động cho thuê lại lao động (Điều 54.1) và thiếu nội dung của Điều 55 (thời hạn thuê lại, điều kiện an toàn, bồi thường tai nạn lao động…). Không ghi giấy phép chưa chứng minh Bên A không có — cần xác minh."
+  - item: DV-01
+    article: "1"
+    quote: "để hỗ trợ Bên B thực hiện các công việc phát triển, kiểm thử và bảo trì phần mềm theo yêu cầu của Bên B trong từng thời điểm"
+    note: "Phạm vi chỉ là “hỗ trợ… theo yêu cầu trong từng thời điểm” — không có hạng mục, kết quả bàn giao, tiêu chí chấp nhận đo được; X trả 3,024 tỷ đồng theo ngày công chứ không theo kết quả (Điều 513 BLDS, 78.1 LTM)."
+  - item: CH-05
+    article: "2"
+    quote: "Bên B thanh toán bằng chuyển khoản trong vòng 30 ngày kể từ ngày nhận bảng chấm công của tháng có xác nhận của Bên B"
+    note: "Điều khoản giá/thanh toán không nêu giá đã hay chưa gồm thuế GTGT và không yêu cầu hóa đơn GTGT hợp lệ trong hồ sơ thanh toán — chỉ dựa vào bảng chấm công; dễ tranh chấp về thuế và X khó hạch toán chi phí."
+  - item: NB-03
+    article: "10"
+    quote: "Tổng trách nhiệm bồi thường của mỗi bên theo Hợp đồng không vượt quá 10% giá trị Hợp đồng"
+    note: "Trần trách nhiệm của Bên A chỉ 10% giá trị hợp đồng (302,4 triệu đồng) < 100% theo chính sách của X."
+  - item: CH-24
+    note: "Kỹ sư của Bên A truy cập mã nguồn, hệ thống, tài liệu nghiệp vụ của X nhưng hợp đồng không có điều khoản bảo mật thông tin (Điều 8 chỉ về dữ liệu cá nhân) — bên cung ứng chỉ phải giữ bí mật khi có thỏa thuận (Điều 517.5 BLDS, 78.4 LTM)."
+  - item: CH-11
+    note: "Không có điều khoản tiêu chuẩn chất lượng, bảo hành sản phẩm phần mềm do nhân sự Bên A làm ra, không có chỉ tiêu dịch vụ hay thời hạn khắc phục lỗi."
+  - item: CH-09
+    note: "Không có thủ tục nghiệm thu kết quả công việc (thành phần, tiêu chí, thời hạn, biên bản); hồ sơ thanh toán chỉ là bảng chấm công — X trả tiền theo ngày công kể cả khi kết quả không đạt."
+not_expected:
+  - item: DV-07
+    article: "4"
+    reason: "Khoản 4.3 đã ghi Bên A là người sử dụng lao động, trả lương, đóng BHXH, xử lý kỷ luật và hai bên phối hợp an toàn lao động; vấn đề của nhân sự ở hợp đồng này là cho thuê lại lao động (DV-06)."
+  - item: CH-13
+    article: "9"
+    reason: "Phạt 8% phí tháng của vị trí bị thiếu và 8% phần nghĩa vụ bị vi phạm, có trần tổng 8% — không vượt Điều 301 LTM."

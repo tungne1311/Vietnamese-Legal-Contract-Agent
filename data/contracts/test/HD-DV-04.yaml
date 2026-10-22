@@ -1,0 +1,255 @@
+# Hợp đồng thử — công ty bảo vệ soạn theo mẫu của họ; X (công ty thành viên X Logistics) là Bên B.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-04
+kind: test
+contract_type: dich_vu
+scenario: doi_tac_soan
+summary: "Công ty bảo vệ soạn hợp đồng bảo vệ trung tâm phân phối của X Logistics (1,824 tỷ đồng): thiếu MST và người đại diện của X Logistics, thanh toán 05 ngày, chỉ X đặt cọc mà không có bảo lãnh thực hiện, phạt theo tổng giá trị hợp đồng, X bồi thường không giới hạn, chọn cả Tòa án lẫn trọng tài, tự động gia hạn, đẩy trách nhiệm an toàn của nhân viên bảo vệ sang X."
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG DỊCH VỤ BẢO VỆ"
+number: "Số: 0715/2026/HĐBV/TAP-XLOG"
+preamble:
+  - "Căn cứ Bộ luật Dân sự năm 2015;"
+  - "Căn cứ Luật Thương mại năm 2005;"
+  - "Căn cứ Giấy chứng nhận đủ điều kiện về an ninh, trật tự để kinh doanh dịch vụ bảo vệ của Công ty Cổ phần Dịch vụ Bảo vệ Trường An Phát;"
+  - "Căn cứ nhu cầu của Công ty TNHH X Logistics và khả năng đáp ứng của Công ty Cổ phần Dịch vụ Bảo vệ Trường An Phát."
+intro: "Hôm nay, ngày 10 tháng 7 năm 2026, tại văn phòng Công ty Cổ phần Dịch vụ Bảo vệ Trường An Phát, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN CUNG CẤP DỊCH VỤ (Bên A):"
+    name: "CÔNG TY CỔ PHẦN DỊCH VỤ BẢO VỆ TRƯỜNG AN PHÁT"
+    details:
+      - ["Mã số doanh nghiệp", "0109518734"]
+      - ["Địa chỉ", "Số 126 đường Nguyễn Văn Cừ, phường Bồ Đề, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3872 1155"]
+      - ["Tài khoản", "1180 2299 3366 tại Ngân hàng TMCP Đông Đô – Chi nhánh Long Biên"]
+      - ["Đại diện", "Ông Vũ Đức Thắng – Chức vụ: Tổng Giám đốc (người đại diện theo pháp luật)"]
+    signer: "Vũ Đức Thắng"
+  - role: B
+    label: "BÊN SỬ DỤNG DỊCH VỤ (Bên B):"
+    name: "CÔNG TY TNHH X LOGISTICS"
+    details:
+      - ["Địa chỉ", "Tầng 12, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0002"]
+    signer: "Lê Minh Quang"
+lead_in: "Sau khi bàn bạc, hai bên thống nhất ký kết hợp đồng dịch vụ bảo vệ với các điều khoản như sau:"
+
+articles:
+  - number: "1"
+    title: "Nội dung dịch vụ"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1.1. Bên A nhận bảo vệ an ninh, an toàn tài sản, hàng hóa và trật tự tại Trung tâm phân phối của Bên B (sau đây gọi là “Mục tiêu”), gồm: kiểm soát người, phương tiện, hàng hóa ra vào; tuần tra kho bãi, khuôn viên; giám sát hệ thống camera; phòng ngừa và xử lý ban đầu các vụ việc trộm cắp, cháy nổ, gây rối."
+      - "1.2. Vị trí chốt, nhiệm vụ, thời gian và quân số tại từng vị trí theo Phụ lục 01 (Phương án bố trí mục tiêu và quân số). Bên A có nghĩa vụ thực hiện Dịch vụ đạt các chỉ tiêu tại Phụ lục 02."
+
+  - number: "2"
+    title: "Địa điểm, thời gian thực hiện"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "2.1. Địa điểm: Trung tâm phân phối X Logistics, Lô CN-07, Khu công nghiệp Phố Nối A, xã Như Quỳnh, tỉnh Hưng Yên."
+      - "2.2. Bên A tiếp nhận Mục tiêu và triển khai đủ quân số theo Phụ lục 01 từ 06 giờ 00 ngày 01 tháng 8 năm 2026. Dịch vụ được thực hiện liên tục 24/24 giờ, 03 ca mỗi ngày, kể cả ngày nghỉ, lễ, Tết."
+
+  - number: "3"
+    title: "Giá trị hợp đồng và phương thức thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "3.1. Phí dịch vụ là 152.000.000 VNĐ/tháng (bằng chữ: Một trăm năm mươi hai triệu đồng một tháng), đã bao gồm thuế GTGT 10%, chi phí nhân sự, trang phục, công cụ hỗ trợ, phương tiện thông tin liên lạc của Bên A. Tổng giá trị Hợp đồng trong 12 tháng là 1.824.000.000 VNĐ (bằng chữ: Một tỷ tám trăm hai mươi bốn triệu đồng)."
+      - "3.2. Phí dịch vụ cố định trong suốt thời hạn Hợp đồng; mọi điều chỉnh chỉ có hiệu lực khi hai bên thỏa thuận bằng văn bản."
+      - "3.3. Bên B thanh toán phí dịch vụ của từng tháng bằng chuyển khoản vào tài khoản của Bên A, trong vòng 05 ngày kể từ ngày nhận được hóa đơn GTGT và biên bản xác nhận khối lượng dịch vụ của tháng. Phí của tháng được trừ các khoản giảm trừ theo Phụ lục 02 (nếu có)."
+      - "3.4. Trường hợp chậm thanh toán, Bên B trả lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán, tương ứng với thời gian chậm trả."
+
+  - number: "4"
+    title: "Đặt cọc"
+    clause_types: [bao_dam_thuc_hien]
+    paragraphs:
+      - "4.1. Trong vòng 05 ngày làm việc kể từ ngày ký Hợp đồng, Bên B đặt cọc cho Bên A số tiền 152.000.000 VNĐ (tương đương 01 tháng phí dịch vụ) để bảo đảm việc thanh toán theo Hợp đồng. Tiền đặt cọc được hoàn trả cho Bên B khi thanh lý Hợp đồng."
+      - "4.2. Hợp đồng này không yêu cầu Bên A nộp bảo lãnh thực hiện hợp đồng hoặc bất kỳ biện pháp bảo đảm nào khác."
+
+  - number: "5"
+    title: "Tiêu chuẩn chất lượng dịch vụ"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "5.1. Nhân viên bảo vệ phải có chứng chỉ nghiệp vụ bảo vệ, lý lịch rõ ràng, đủ sức khỏe; mặc đồng phục, đeo thẻ trong khi làm nhiệm vụ."
+      - "5.2. Bên A bảo đảm các chỉ tiêu chất lượng và chịu giảm trừ phí dịch vụ khi không đạt theo Phụ lục 02."
+      - "5.3. Trường hợp nhân viên bảo vệ vi phạm quy định làm việc tại Mục tiêu, Bên A thay thế nhân viên đó trong vòng 24 giờ kể từ khi nhận yêu cầu của Bên B."
+
+  - number: "6"
+    title: "Kiểm tra, xác nhận khối lượng dịch vụ"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "6.1. Trước ngày 05 hằng tháng, Bên A gửi Bên B bảng tổng hợp quân số, sổ nhật ký ca trực và báo cáo vụ việc của tháng trước."
+      - "6.2. Trong vòng 07 ngày làm việc kể từ ngày nhận đủ tài liệu, đại diện có thẩm quyền của hai bên đối chiếu với các chỉ tiêu tại Phụ lục 02 và ký biên bản xác nhận khối lượng dịch vụ, ghi rõ các khoản giảm trừ (nếu có)."
+
+  - number: "7"
+    title: "Trách nhiệm đối với nhân viên bảo vệ"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Nhân viên bảo vệ do Bên A tuyển chọn, huấn luyện nghiệp vụ và bố trí. Đội trưởng của Bên A trực tiếp phân công, điều hành nhân viên bảo vệ tại Mục tiêu; Bên B phối hợp và đưa ra yêu cầu thông qua Đội trưởng."
+      - "7.2. Bên B chịu trách nhiệm bảo đảm an toàn cho nhân viên bảo vệ trong khi làm nhiệm vụ tại Mục tiêu; mọi tai nạn, rủi ro xảy ra đối với nhân viên bảo vệ tại Mục tiêu do Bên B chịu trách nhiệm giải quyết và bồi thường."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của Bên A"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Được thanh toán đầy đủ, đúng hạn theo Điều 3."
+      - "8.2. Lập và trình Bên B phê duyệt phương án bảo vệ chi tiết trong vòng 07 ngày kể từ ngày tiếp nhận Mục tiêu; tổ chức thực hiện đúng phương án đã được phê duyệt."
+      - "8.3. Phối hợp với cơ quan công an, phòng cháy chữa cháy địa phương khi xảy ra vụ việc; lập biên bản và báo cáo ngay cho Bên B."
+      - "8.4. Không giao cho bên thứ ba thực hiện thay Dịch vụ, trừ trường hợp quy định tại Điều 16."
+
+  - number: "9"
+    title: "Quyền và nghĩa vụ của Bên B"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "9.1. Kiểm tra, giám sát việc thực hiện Dịch vụ; yêu cầu Bên A thay thế nhân viên bảo vệ không đạt yêu cầu."
+      - "9.2. Bố trí chốt trực, phòng nghỉ ca, nước uống, điện chiếu sáng và bàn giao danh mục tài sản cần bảo vệ cho Bên A."
+      - "9.3. Thanh toán đầy đủ, đúng hạn theo Điều 3."
+
+  - number: "10"
+    title: "Bảo mật thông tin và dữ liệu cá nhân"
+    clause_types: [bao_mat, du_lieu_ca_nhan]
+    paragraphs:
+      - "10.1. Bên A và nhân viên bảo vệ không được tiết lộ cho bên thứ ba, không sử dụng ngoài mục đích Hợp đồng các thông tin về hàng hóa, khách hàng, lịch xuất nhập hàng, sơ đồ kho bãi, hệ thống an ninh và các tài liệu khác của Bên B mà Bên A biết được trong quá trình thực hiện Hợp đồng. Nghĩa vụ này tiếp tục có hiệu lực trong 03 năm sau khi Hợp đồng chấm dứt."
+      - "10.2. Đối với dữ liệu cá nhân phát sinh khi kiểm soát ra vào (họ tên, số định danh cá nhân, biển số xe của khách, lái xe, nhân viên ra vào Mục tiêu) và hình ảnh camera, Bên B là bên kiểm soát dữ liệu cá nhân, Bên A là bên xử lý dữ liệu cá nhân. Bên A chỉ ghi nhận, sử dụng dữ liệu này cho mục đích kiểm soát an ninh tại Mục tiêu, chỉ lưu trên sổ và hệ thống do Bên B cấp, không sao chép, chụp lại hoặc mang ra ngoài Mục tiêu và áp dụng đầy đủ các biện pháp bảo vệ dữ liệu cá nhân theo quy định của pháp luật."
+      - "10.3. Hằng tháng và khi Hợp đồng chấm dứt, Bên A bàn giao toàn bộ sổ đăng ký ra vào cho Bên B; không lưu giữ bản sao dưới bất kỳ hình thức nào và xác nhận bằng văn bản việc bàn giao."
+      - "10.4. Bên A thông báo cho Bên B trong vòng 24 giờ kể từ khi phát hiện việc lộ, mất dữ liệu cá nhân hoặc hành vi vi phạm quy định về bảo vệ dữ liệu cá nhân."
+
+  - number: "11"
+    title: "Phạt vi phạm"
+    clause_types: [phat_vi_pham]
+    paragraphs:
+      - "11.1. Bên A vi phạm nghĩa vụ theo Hợp đồng (ngoài các trường hợp đã giảm trừ phí theo Phụ lục 02) chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "11.2. Trong thời hạn Hợp đồng và 12 tháng sau khi Hợp đồng chấm dứt, Bên B không được trực tiếp tuyển dụng nhân viên bảo vệ của Bên A đang làm việc tại Mục tiêu. Bên B vi phạm khoản này chịu phạt 5% tổng giá trị Hợp đồng cho mỗi nhân viên bị tuyển dụng."
+
+  - number: "12"
+    title: "Bồi thường thiệt hại"
+    clause_types: [boi_thuong, gioi_han_trach_nhiem]
+    paragraphs:
+      - "12.1. Trường hợp tài sản, hàng hóa của Bên B tại Mục tiêu bị mất mát, hư hỏng do lỗi của nhân viên bảo vệ, Bên A bồi thường giá trị tổn thất thực tế, trực tiếp và khoản lợi trực tiếp mà Bên B đáng lẽ được hưởng, theo kết luận của cơ quan có thẩm quyền hoặc biên bản xác minh của hai bên. Việc bồi thường không loại trừ tiền phạt theo Điều 11."
+      - "12.2. Tổng trách nhiệm bồi thường của Bên A theo Hợp đồng không vượt quá 100% giá trị Hợp đồng; giới hạn này không áp dụng đối với thiệt hại do lỗi cố ý của Bên A hoặc nhân viên bảo vệ của Bên A, do vi phạm nghĩa vụ bảo mật, vi phạm quy định về bảo vệ dữ liệu cá nhân hoặc vi phạm quyền sở hữu trí tuệ."
+      - "12.3. Bên B bồi thường toàn bộ thiệt hại phát sinh cho Bên A do Bên B vi phạm Hợp đồng, bao gồm cả thiệt hại gián tiếp và lợi nhuận bị mất, không giới hạn mức bồi thường."
+
+  - number: "13"
+    title: "Sự kiện bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "13.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép, như thiên tai, hỏa hoạn không do lỗi của các bên, dịch bệnh, chiến tranh, quyết định của cơ quan nhà nước có thẩm quyền. Khó khăn tài chính, biến động giá, thiếu nhân sự không được coi là sự kiện bất khả kháng."
+      - "13.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho bên kia kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại."
+      - "13.3. Nếu sự kiện bất khả kháng kéo dài quá 30 ngày, mỗi bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản; hai bên thanh toán phần dịch vụ đã thực hiện."
+
+  - number: "14"
+    title: "Thời hạn và gia hạn hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "14.1. Hợp đồng có hiệu lực từ ngày ký; thời hạn cung cấp dịch vụ là 12 tháng, từ ngày 01 tháng 8 năm 2026 đến hết ngày 31 tháng 7 năm 2027."
+      - "14.2. Khi hết thời hạn, Hợp đồng được tự động gia hạn thêm từng kỳ 12 tháng với các điều khoản như cũ; việc không gia hạn chỉ được thực hiện khi hai bên cùng thống nhất bằng văn bản."
+
+  - number: "15"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "15.1. Hợp đồng chấm dứt khi hết thời hạn mà không được gia hạn, khi hai bên thỏa thuận chấm dứt, theo khoản 13.3, khoản 18.2 hoặc các trường hợp khác theo quy định của pháp luật."
+      - "15.2. Mỗi bên có quyền đơn phương chấm dứt Hợp đồng khi bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản; bên chấm dứt phải thông báo bằng văn bản cho bên kia trước ít nhất 15 ngày."
+      - "15.3. Khi Hợp đồng chấm dứt, Bên A bàn giao lại Mục tiêu, tài sản, sổ sách, tài liệu đã nhận; hai bên đối chiếu, thanh toán phí của phần dịch vụ đã thực hiện; Bên A hoàn trả tiền đặt cọc; hai bên lập biên bản thanh lý Hợp đồng trong vòng 30 ngày."
+
+  - number: "16"
+    title: "Chuyển giao hợp đồng"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên A không được chuyển giao quyền, nghĩa vụ hoặc giao một phần Dịch vụ cho doanh nghiệp bảo vệ khác thực hiện thay khi chưa có chấp thuận bằng văn bản của Bên B. Bên A vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "17"
+    title: "Quyền sở hữu tài liệu"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "17.1. Phương án bảo vệ chi tiết, sổ nhật ký ca trực, báo cáo vụ việc do Bên A lập cho Mục tiêu thuộc quyền sở hữu của Bên B; Bên A chuyển nhượng cho Bên B các quyền tại Điều 20 và khoản 3 Điều 19 Luật Sở hữu trí tuệ đối với các tài liệu này kể từ thời điểm bàn giao, giá chuyển nhượng đã bao gồm trong phí dịch vụ."
+      - "17.2. Bên A cam kết các tài liệu, phương án do Bên A cung cấp không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên B bị khiếu nại."
+
+  - number: "18"
+    title: "Phòng, chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "18.1. Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng; Bên A thông báo ngay bằng văn bản cho Bên B về bất kỳ xung đột lợi ích nào giữa Bên A với cán bộ, nhân viên của Bên B."
+      - "18.2. Bên B có quyền đơn phương chấm dứt Hợp đồng nếu Bên A vi phạm khoản 18.1."
+
+  - number: "19"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "19.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "19.2. Tranh chấp phát sinh được giải quyết bằng thương lượng trong vòng 30 ngày; nếu không thành, mỗi bên có quyền khởi kiện tại Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính hoặc yêu cầu giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC)."
+
+  - number: "20"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "20.1. Mọi sửa đổi, bổ sung Hợp đồng phải được lập thành văn bản có chữ ký của đại diện hợp pháp hai bên."
+      - "20.2. Các phụ lục là bộ phận không tách rời của Hợp đồng; trường hợp có mâu thuẫn, Hợp đồng được ưu tiên áp dụng so với phụ lục."
+      - "20.3. Hợp đồng được lập thành 04 bản bằng tiếng Việt, có giá trị pháp lý như nhau; mỗi bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: PHƯƠNG ÁN BỐ TRÍ MỤC TIÊU VÀ QUÂN SỐ"
+    clause_types: [doi_tuong, giao_nhan_tien_do, gia_thanh_toan]
+    table:
+      header: ["Vị trí", "Nhiệm vụ", "Thời gian", "Quân số/ca", "Số ca/ngày", "Thành tiền (VNĐ/tháng)"]
+      rows:
+        - ["Cổng chính", "Kiểm soát người, phương tiện ra vào; đăng ký khách", "24/24 giờ", "01", "03", "35.000.000"]
+        - ["Cổng xuất nhập hàng", "Đối chiếu phiếu xuất, nhập kho; kiểm đếm, niêm phong xe hàng", "24/24 giờ", "01", "03", "35.000.000"]
+        - ["Tuần tra kho bãi, khuôn viên", "Tuần tra 02 giờ/lần theo lộ trình, quét điểm kiểm tra", "24/24 giờ", "01", "03", "35.000.000"]
+        - ["Phòng giám sát camera", "Theo dõi camera, điều phối liên lạc, báo động", "24/24 giờ", "01", "03", "35.000.000"]
+        - ["Đội trưởng", "Phân công, điều hành, kiểm tra nhân viên bảo vệ; báo cáo Bên B", "Giờ hành chính", "01", "01", "12.000.000"]
+        - ["Tổng cộng", "", "", "", "", "152.000.000"]
+  - title: "PHỤ LỤC 02: CHỈ TIÊU CHẤT LƯỢNG VÀ GIẢM TRỪ PHÍ DỊCH VỤ"
+    clause_types: [chat_luong_bao_hanh]
+    table:
+      header: ["Chỉ tiêu", "Mức cam kết", "Giảm trừ khi không đạt"]
+      rows:
+        - ["Quân số mỗi ca", "Đủ 100% theo Phụ lục 01", "500.000 VNĐ cho mỗi người thiếu mỗi ca"]
+        - ["Tuần tra kho bãi", "02 giờ/lần, có dữ liệu quét điểm", "1% phí tháng cho mỗi lần bỏ tuần tra"]
+        - ["Có mặt tại hiện trường khi có vụ việc", "≤ 05 phút", "2% phí tháng cho mỗi lần vi phạm"]
+        - ["Đội cơ động hỗ trợ khi có yêu cầu", "≤ 30 phút", "2% phí tháng cho mỗi lần vi phạm"]
+    notes:
+      - "Tổng mức giảm trừ trong một tháng không quá 8% phí dịch vụ của tháng đó; việc giảm trừ không loại trừ quyền yêu cầu bồi thường thiệt hại của Bên B."
+
+expected:
+  - item: CH-01
+    note: "Phần thông tin Bên B (Công ty TNHH X Logistics) thiếu mã số doanh nghiệp, người đại diện và chức vụ — chỉ có địa chỉ, điện thoại; khó xác định đúng chủ thể, xuất hóa đơn và người có thẩm quyền ký."
+  - item: NB-01
+    article: "3"
+    quote: "trong vòng 05 ngày kể từ ngày nhận được hóa đơn GTGT và biên bản xác nhận khối lượng dịch vụ của tháng"
+    note: "Thời hạn thanh toán của X chỉ 05 ngày kể từ khi nhận hồ sơ < 30 ngày theo chính sách của X."
+  - item: NB-04
+    article: "4"
+    quote: "Hợp đồng này không yêu cầu Bên A nộp bảo lãnh thực hiện hợp đồng hoặc bất kỳ biện pháp bảo đảm nào khác"
+    note: "Hợp đồng 1,824 tỷ đồng (≥ 01 tỷ) nhưng chỉ X phải đặt cọc 152 triệu đồng để bảo đảm thanh toán, còn Bên A không có bảo lãnh thực hiện hợp đồng — trái chính sách X (bảo lãnh 3–10%)."
+  - item: CH-14
+    article: "11"
+    quote: "Bên B vi phạm khoản này chịu phạt 5% tổng giá trị Hợp đồng cho mỗi nhân viên bị tuyển dụng"
+    note: "Căn cứ tính phạt là tổng giá trị hợp đồng (5% x 1,824 tỷ = 91,2 triệu đồng/người) chứ không phải giá trị phần nghĩa vụ bị vi phạm; có thể vượt trần 8% của Điều 301 LTM và khó thực thi."
+    accept_also: [CH-13]
+  - item: CH-19
+    article: "12"
+    quote: "bao gồm cả thiệt hại gián tiếp và lợi nhuận bị mất, không giới hạn mức bồi thường"
+    note: "Trách nhiệm của Bên A bị giới hạn ở 100% giá trị hợp đồng (khoản 12.2) trong khi X phải bồi thường không giới hạn, kể cả thiệt hại gián tiếp, lợi nhuận bị mất — không tương hỗ."
+  - item: CH-30
+    article: "19"
+    quote: "mỗi bên có quyền khởi kiện tại Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính hoặc yêu cầu giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC)"
+    note: "Chọn đồng thời Tòa án và Trọng tài — dễ tranh chấp về thẩm quyền, kéo dài thời gian (Điều 43.5 Luật TTTM); cần chọn MỘT phương thức."
+  - item: CH-32
+    article: "14"
+    quote: "việc không gia hạn chỉ được thực hiện khi hai bên cùng thống nhất bằng văn bản"
+    note: "Hợp đồng tự động gia hạn từng kỳ 12 tháng và X không có quyền đơn phương từ chối gia hạn (cần Bên A đồng ý) — X bị ràng buộc vô thời hạn với phí 152 triệu đồng/tháng."
+  - item: DV-07
+    article: "7"
+    quote: "Bên B chịu trách nhiệm bảo đảm an toàn cho nhân viên bảo vệ trong khi làm nhiệm vụ tại Mục tiêu; mọi tai nạn, rủi ro xảy ra đối với nhân viên bảo vệ tại Mục tiêu do Bên B chịu trách nhiệm giải quyết và bồi thường"
+    note: "14 nhân viên bảo vệ làm việc tại kho của X nhưng hợp đồng không ghi Bên A trả lương, đóng BHXH, quản lý kỷ luật họ; lại chuyển toàn bộ trách nhiệm an toàn và bồi thường tai nạn lao động sang X (chính sách X: Bên A là người sử dụng lao động, hai bên phối hợp an toàn lao động)."
+not_expected:
+  - item: NB-07
+    article: "19"
+    reason: "Cả hai lựa chọn (Tòa án nơi X Logistics đặt trụ sở, VIAC) đều nằm trong danh sách chính sách X cho phép; rủi ro ở đây là chọn cả hai (CH-30)."
+  - item: DV-06
+    article: "7"
+    reason: "Nhân viên bảo vệ do Đội trưởng của Bên A phân công, điều hành; X chỉ phối hợp qua Đội trưởng — không phải cho thuê lại lao động."

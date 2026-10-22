@@ -1,0 +1,195 @@
+# Hợp đồng thử — chuyên gia tư vấn cá nhân (độc lập) soạn hợp đồng theo mẫu của mình; X là Bên B.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-09
+kind: test
+contract_type: dich_vu
+scenario: doi_tac_soan
+summary: "Chuyên gia cá nhân tư vấn ISO 9001 cho X (hợp đồng dân sự, trả theo kết quả, chuyên gia tự quyết cách làm): lãi chậm trả 2%/tháng, có phạt 12% nhưng không thỏa thuận vừa phạt vừa bồi thường, chuyên gia giữ quyền tác giả tài liệu, thù lao trong hợp đồng và phụ lục vênh nhau, không có mốc từng hạng mục, Tòa án không xác định."
+condition: dan_su
+x_party: B
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG DỊCH VỤ TƯ VẤN"
+number: "Số: 09/2026/HĐTV"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ nhu cầu của Công ty Cổ phần Tập đoàn X và khả năng của chuyên gia tư vấn."
+intro: "Hôm nay, ngày 14 tháng 9 năm 2026, tại Hà Nội, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN A (Bên tư vấn):"
+    name: "Bà NGUYỄN THỊ THU TRANG"
+    details:
+      - ["Ngày sinh", "23/11/1979"]
+      - ["Số định danh cá nhân", "048179004567, cấp ngày 10/7/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Nơi cư trú", "Số 27 đường Nguyễn Chí Thanh, phường Hải Châu, Thành phố Đà Nẵng"]
+      - ["Điện thoại", "0905 214 377"]
+      - ["Tài khoản số", "0041 0037 7214 tại Ngân hàng TMCP Đông Đô – Chi nhánh Đà Nẵng"]
+      - ["Chứng chỉ chuyên môn", "Chuyên gia đánh giá trưởng hệ thống quản lý chất lượng ISO 9001:2015, chứng chỉ số LA-2019-0457"]
+    signature_title: "BÊN A"
+    signer: "Nguyễn Thị Thu Trang"
+  - role: B
+    label: "BÊN B (Bên sử dụng dịch vụ tư vấn):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở chính", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản số", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Hai bên thỏa thuận ký kết hợp đồng dịch vụ tư vấn với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Nội dung công việc tư vấn"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1.1. Bên A tư vấn cho Bên B xây dựng và áp dụng hệ thống quản lý chất lượng theo tiêu chuẩn ISO 9001:2015 cho Khối Dịch vụ khách hàng của Bên B, gồm các hạng mục, kết quả bàn giao và tiêu chí chấp nhận tại Phụ lục 01."
+      - "1.2. Bên A có nghĩa vụ bàn giao các kết quả đạt tiêu chí chấp nhận tại Phụ lục 01. Việc tổ chức chứng nhận cấp giấy chứng nhận ISO 9001:2015 không thuộc phạm vi Hợp đồng."
+
+  - number: "2"
+    title: "Thời hạn và địa điểm thực hiện"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "2.1. Bên A tự quyết định trình tự, thời điểm thực hiện từng hạng mục, bảo đảm hoàn thành toàn bộ công việc trong thời hạn 04 tháng kể từ ngày ký Hợp đồng."
+      - "2.2. Kết quả bàn giao được gửi bản điện tử qua thư điện tử và bản giấy có chữ ký của Bên A tại trụ sở Bên B."
+
+  - number: "3"
+    title: "Thù lao và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "3.1. Tổng thù lao cho toàn bộ công việc là 180.000.000 đồng (bằng chữ: Một trăm tám mươi triệu đồng), thanh toán theo từng hạng mục tại Phụ lục 01. Thù lao đã bao gồm thuế thu nhập cá nhân và các loại thuế khác (kể cả thuế GTGT, nếu có), chi phí đi lại, lưu trú của Bên A; Bên B khấu trừ, nộp thay thuế thu nhập cá nhân theo quy định trước khi chi trả."
+      - "3.2. Thù lao cố định trong thời hạn Hợp đồng; mọi điều chỉnh do hai bên thỏa thuận bằng văn bản."
+      - "3.3. Bên B thanh toán bằng chuyển khoản vào tài khoản của Bên A trong vòng 30 ngày kể từ ngày nhận biên bản nghiệm thu hạng mục và giấy đề nghị thanh toán của Bên A."
+      - "3.4. Bên B chậm thanh toán phải trả lãi 2%/tháng trên số tiền chậm trả, tương ứng với thời gian chậm trả."
+
+  - number: "4"
+    title: "Phương thức thực hiện"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "4.1. Bên A tự quyết định phương pháp tư vấn, thời gian, địa điểm làm việc và tự trang bị phương tiện làm việc; Bên A không chịu sự quản lý, điều hành, giám sát của Bên B, không chấm công và không áp dụng nội quy lao động của Bên B."
+      - "4.2. Thù lao được trả theo từng hạng mục kết quả đã được nghiệm thu, không phụ thuộc vào thời gian làm việc của Bên A."
+      - "4.3. Bên A tự thực hiện công việc, không sử dụng người lao động; không được giao người khác thực hiện thay khi chưa có đồng ý bằng văn bản của Bên B. Bên A tự chịu trách nhiệm về thuế thu nhập cá nhân, bảo hiểm của bản thân."
+      - "4.4. Khi đến trụ sở Bên B để khảo sát, họp, đào tạo, Bên A tuân thủ quy định ra vào và an ninh của tòa nhà."
+
+  - number: "5"
+    title: "Quyền và nghĩa vụ của Bên B"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "5.1. Cung cấp thông tin, quy trình hiện hành, sơ đồ tổ chức của Khối Dịch vụ khách hàng; cử 01 đầu mối phối hợp."
+      - "5.2. Bố trí phòng họp, học viên cho các buổi đào tạo theo đề nghị của Bên A."
+      - "5.3. Thanh toán đầy đủ, đúng hạn theo Điều 3."
+
+  - number: "6"
+    title: "Nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "6.1. Trong vòng 07 ngày làm việc kể từ ngày nhận kết quả bàn giao của mỗi hạng mục, Bên B kiểm tra theo tiêu chí tại Phụ lục 01 và ký biên bản nghiệm thu hoặc gửi nhận xét bằng văn bản."
+      - "6.2. Bên A chỉnh sửa theo nhận xét của Bên B trong vòng 05 ngày làm việc; biên bản nghiệm thu do đại diện có thẩm quyền của Bên B và Bên A ký."
+
+  - number: "7"
+    title: "Chất lượng tư vấn"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "7.1. Tài liệu, kết quả tư vấn phải phù hợp với các yêu cầu của tiêu chuẩn ISO 9001:2015 và thực tế hoạt động của Khối Dịch vụ khách hàng."
+      - "7.2. Trong 06 tháng kể từ ngày nghiệm thu hạng mục cuối cùng, Bên A chỉnh sửa miễn phí tài liệu khi phát hiện điểm không phù hợp với tiêu chuẩn, trong vòng 10 ngày làm việc kể từ khi nhận thông báo của Bên B."
+
+  - number: "8"
+    title: "Quyền sở hữu tài liệu"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "8.1. Bên A là tác giả và giữ quyền tác giả đối với báo cáo, sổ tay chất lượng, quy trình, biểu mẫu, giáo trình đào tạo và phương pháp tư vấn. Bên B được sử dụng các tài liệu này trong nội bộ Bên B; không được sửa đổi, sao chép cho đơn vị khác hoặc công bố khi chưa có đồng ý bằng văn bản của Bên A."
+      - "8.2. Bên A cam kết tài liệu do Bên A soạn không sao chép trái phép tài liệu của bên thứ ba và tự chịu trách nhiệm giải quyết nếu Bên B bị khiếu nại về quyền sở hữu trí tuệ đối với các tài liệu này."
+
+  - number: "9"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat, du_lieu_ca_nhan]
+    paragraphs:
+      - "9.1. Bên A không tiết lộ cho bên thứ ba, không sử dụng ngoài mục đích Hợp đồng các thông tin về tổ chức, quy trình, số liệu hoạt động, khách hàng và tài liệu khác của Bên B mà Bên A biết được khi thực hiện Hợp đồng. Nghĩa vụ này có hiệu lực trong 03 năm sau khi Hợp đồng chấm dứt."
+      - "9.2. Bên B không cung cấp và Bên A không xử lý dữ liệu cá nhân của nhân viên, khách hàng của Bên B; trường hợp cần xem hồ sơ có dữ liệu cá nhân, hai bên ký phụ lục về xử lý dữ liệu cá nhân trước khi Bên A tiếp nhận dữ liệu."
+
+  - number: "10"
+    title: "Phạt vi phạm"
+    clause_types: [phat_vi_pham]
+    paragraphs:
+      - "Bên nào vi phạm nghĩa vụ theo Hợp đồng thì phải chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+
+  - number: "11"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "11.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Ốm đau thông thường, khó khăn tài chính không được coi là sự kiện bất khả kháng."
+      - "11.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho bên kia kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc; thời hạn thực hiện được kéo dài tương ứng. Nếu sự kiện kéo dài quá 30 ngày, mỗi bên có quyền chấm dứt Hợp đồng và thanh toán phần việc đã nghiệm thu."
+
+  - number: "12"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "12.1. Mỗi bên có quyền đơn phương chấm dứt Hợp đồng khi bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 10 ngày kể từ ngày nhận thông báo bằng văn bản; bên chấm dứt phải báo trước cho bên kia ít nhất 10 ngày."
+      - "12.2. Khi Hợp đồng chấm dứt, Bên A bàn giao các kết quả đã thực hiện và hoàn trả tài liệu của Bên B; Bên B thanh toán các hạng mục đã nghiệm thu; hai bên lập biên bản thanh lý trong vòng 15 ngày."
+
+  - number: "13"
+    title: "Liêm chính"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "Mỗi bên cam kết không đưa, nhận, môi giới hối lộ liên quan đến Hợp đồng; Bên A thông báo ngay cho Bên B về mọi xung đột lợi ích với cán bộ, nhân viên của Bên B. Bên B có quyền đơn phương chấm dứt Hợp đồng nếu Bên A vi phạm Điều này."
+
+  - number: "14"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Hợp đồng được điều chỉnh bởi pháp luật Việt Nam. Tranh chấp phát sinh trước hết được giải quyết bằng thương lượng; nếu không thành, một bên có quyền khởi kiện tại Tòa án nhân dân có thẩm quyền theo quy định của pháp luật."
+
+  - number: "15"
+    title: "Hiệu lực và điều khoản chung"
+    clause_types: [hieu_luc_gia_han, dieu_khoan_cuoi]
+    paragraphs:
+      - "15.1. Hợp đồng có hiệu lực từ ngày ký đến khi hai bên ký biên bản thanh lý, nhưng không muộn hơn ngày 31 tháng 3 năm 2027; không tự động gia hạn."
+      - "15.2. Mọi sửa đổi, bổ sung Hợp đồng phải lập thành văn bản có chữ ký của hai bên. Phụ lục 01 là bộ phận không tách rời của Hợp đồng."
+      - "15.3. Hợp đồng được lập thành 02 bản bằng tiếng Việt, mỗi bên giữ 01 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: HẠNG MỤC, KẾT QUẢ BÀN GIAO VÀ THÙ LAO"
+    clause_types: [doi_tuong, nghiem_thu, gia_thanh_toan]
+    table:
+      header: ["STT", "Hạng mục", "Kết quả bàn giao", "Tiêu chí chấp nhận", "Thù lao (đồng)"]
+      rows:
+        - ["1", "Khảo sát, đánh giá hiện trạng", "Báo cáo đánh giá khoảng cách so với ISO 9001:2015", "Đánh giá đủ các điều khoản 4–10 của tiêu chuẩn; có kế hoạch khắc phục cho từng điểm chưa đáp ứng", "60.000.000"]
+        - ["2", "Xây dựng hệ thống tài liệu", "Sổ tay chất lượng, 18 quy trình, bộ biểu mẫu", "Bao quát các quá trình tiếp nhận, xử lý yêu cầu và khiếu nại khách hàng; được Trưởng Khối Dịch vụ khách hàng chấp thuận", "80.000.000"]
+        - ["3", "Đào tạo và đánh giá nội bộ", "02 khóa đào tạo; báo cáo đánh giá nội bộ lần 1", "Tối thiểu 30 học viên được đào tạo nhận thức, 08 đánh giá viên nội bộ đạt bài kiểm tra; báo cáo nêu đủ điểm không phù hợp và hành động khắc phục", "70.000.000"]
+        - ["", "Tổng cộng", "", "", "210.000.000"]
+
+expected:
+  - item: CH-06
+    article: "3"
+    quote: "Bên B chậm thanh toán phải trả lãi 2%/tháng trên số tiền chậm trả"
+    note: "Hợp đồng dân sự (bên tư vấn là cá nhân): lãi chậm trả 2%/tháng = 24%/năm > 20%/năm — phần vượt không có hiệu lực (Điều 357.2, 468.1 BLDS)."
+  - item: CH-15
+    article: "10"
+    quote: "Bên nào vi phạm nghĩa vụ theo Hợp đồng thì phải chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm"
+    note: "Hợp đồng dân sự có phạt vi phạm nhưng không thỏa thuận “vừa chịu phạt vừa bồi thường thiệt hại” và không có điều khoản bồi thường → khi Bên A vi phạm (lộ thông tin, tài liệu không đạt), X chỉ được đòi tiền phạt, không được đòi bồi thường (Điều 418.3 BLDS)."
+  - item: CH-26
+    article: "8"
+    quote: "Bên A là tác giả và giữ quyền tác giả đối với báo cáo, sổ tay chất lượng, quy trình, biểu mẫu, giáo trình đào tạo và phương pháp tư vấn"
+    note: "X giao kết hợp đồng trực tiếp với tác giả nên theo Điều 39.2 LSHTT X là chủ sở hữu quyền tác giả “trừ trường hợp có thỏa thuận khác” — khoản 8.1 chính là thỏa thuận khác: chuyên gia giữ quyền, X không được sửa đổi sổ tay, quy trình (trong khi hệ thống ISO phải cập nhật thường xuyên)."
+  - item: CH-33
+    article: "3"
+    quote: "Tổng thù lao cho toàn bộ công việc là 180.000.000 đồng"
+    note: "Điều 3 ghi tổng thù lao 180 triệu đồng nhưng Phụ lục 01 cộng ba hạng mục ra 210 triệu đồng (60 + 80 + 70), trong khi Điều 3 lại dẫn chiếu Phụ lục để thanh toán theo hạng mục; hợp đồng không quy định thứ tự ưu tiên giữa Hợp đồng và Phụ lục (Điều 403 BLDS)."
+  - item: NB-07
+    article: "14"
+    quote: "một bên có quyền khởi kiện tại Tòa án nhân dân có thẩm quyền theo quy định của pháp luật"
+    note: "Không xác định Tòa án cụ thể. Theo quy tắc thẩm quyền theo lãnh thổ, Tòa án thường là nơi bị đơn cư trú — có thể là Tòa án tại Đà Nẵng (nơi Bên A cư trú) chứ không phải nơi X đặt trụ sở chính hay VIAC; cần làm rõ và ghi đích danh theo chính sách X."
+  - item: DV-04
+    article: "2"
+    quote: "Bên A tự quyết định trình tự, thời điểm thực hiện từng hạng mục, bảo đảm hoàn thành toàn bộ công việc trong thời hạn 04 tháng kể từ ngày ký Hợp đồng"
+    note: "Chỉ có thời hạn tổng 04 tháng, không có mốc hoàn thành từng hạng mục (Phụ lục 01 không có cột thời hạn) — X không kiểm soát được tiến độ báo cáo hiện trạng, tài liệu, đào tạo và khó áp phạt chậm từng hạng mục; hợp đồng dân sự không có quy tắc “thời hạn hợp lý” của Điều 82 LTM nên càng cần thỏa thuận mốc cụ thể."
+not_expected:
+  - item: DV-05
+    article: "4"
+    reason: "Chuyên gia tự quyết định phương pháp, thời gian, địa điểm, không chấm công, không theo nội quy, không chịu điều hành của X và được trả theo kết quả từng hạng mục nghiệm thu — không có dấu hiệu quan hệ lao động (Điều 13.1 BLLĐ)."
+  - item: CH-13
+    article: "10"
+    reason: "Hợp đồng dân sự (một bên là cá nhân) nên mức phạt 12% hợp lệ — Điều 418.2 BLDS để các bên tự thỏa thuận; trần 8% của Điều 301 LTM chỉ áp cho hợp đồng thương mại."

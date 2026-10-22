@@ -1,0 +1,185 @@
+# Hợp đồng thử — nhà cung cấp soạn theo mẫu của họ, X là Bên B (bên mua).
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-MB-05
+kind: test
+contract_type: mua_ban_hang_hoa
+scenario: doi_tac_soan
+summary: "Nhà cung cấp thiết bị y tế soạn hợp đồng sơ sài cho phòng y tế của X: không có điều khoản giá – thanh toán và chấm dứt, người ký là Phó Giám đốc, ký bàn giao coi như nghiệm thu, bảo hành 06 tháng, AED chưa xác định hãng/model, nhà cung cấp từ chối trách nhiệm sở hữu trí tuệ."
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG CUNG CẤP THIẾT BỊ Y TẾ"
+number: "Số: 115/2026/HĐ-AKM"
+preamble:
+  - "Căn cứ Bộ luật Dân sự năm 2015;"
+  - "Căn cứ Luật Thương mại năm 2005;"
+  - "Căn cứ Nghị định số 98/2021/NĐ-CP của Chính phủ về quản lý trang thiết bị y tế và các văn bản sửa đổi, bổ sung;"
+  - "Căn cứ nhu cầu của Bên B và khả năng cung cấp của Bên A."
+intro: "Hôm nay, ngày 21 tháng 5 năm 2026, tại Hà Nội, chúng tôi gồm có:"
+parties:
+  - role: A
+    label: "BÊN A (BÊN BÁN):"
+    name: "CÔNG TY TNHH THIẾT BỊ Y TẾ AN KHANG MEDIC"
+    details:
+      - ["Mã số doanh nghiệp", "0109638254"]
+      - ["Địa chỉ", "Số 15 ngõ 82 phố Chùa Láng, phường Láng, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3775 2468"]
+      - ["Số tài khoản", "1903 6382 5401 tại Ngân hàng TMCP Thăng Long Mới – Chi nhánh Đống Đa"]
+      - ["Người đại diện", "Ông Lê Minh Tuấn – Chức vụ: Phó Giám đốc"]
+    signer: "Lê Minh Tuấn"
+  - role: B
+    label: "BÊN B (BÊN MUA):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Số tài khoản", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Hai bên thỏa thuận ký kết hợp đồng cung cấp thiết bị y tế với các điều khoản như sau:"
+
+articles:
+  - number: "1"
+    title: "Thiết bị và số lượng"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "Bên A cung cấp cho Bên B các thiết bị y tế mới 100%, sản xuất năm 2026, có số lưu hành trang thiết bị y tế còn hiệu lực, để trang bị cho Phòng Y tế tại Tầng 2, Tòa nhà X Tower, gồm:"
+      - "a) Máy điện tim 6 kênh: model ECG-1260, hãng Kanto Medical, xuất xứ Nhật Bản; số lượng: 01 máy;"
+      - "b) Máy đo huyết áp tự động để bàn: model BP-900A, hãng Hanmed, xuất xứ Hàn Quốc; số lượng: 02 máy;"
+      - "c) Máy đo nồng độ oxy trong máu (SpO2) cầm tay: model OX-210, hãng Hanmed, xuất xứ Hàn Quốc; số lượng: 03 máy;"
+      - "d) Máy khử rung tim tự động (AED): số lượng 02 máy; hãng sản xuất và model do Bên A lựa chọn tại thời điểm giao hàng, bảo đảm tính năng tương đương thiết bị cùng loại trên thị trường;"
+      - "đ) Giường khám bệnh inox có nệm: model GK-02, xuất xứ Việt Nam; số lượng: 02 chiếc;"
+      - "e) Tủ đựng thuốc inox 2 cánh kính: model TT-04, xuất xứ Việt Nam; số lượng: 02 chiếc."
+      - "Thiết bị đạt tiêu chuẩn chất lượng của nhà sản xuất và có đầy đủ tài liệu hướng dẫn sử dụng bằng tiếng Việt."
+
+  - number: "2"
+    title: "Giao hàng và lắp đặt"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "2.1. Thời gian giao hàng, lắp đặt: trong vòng 20 ngày kể từ ngày ký Hợp đồng."
+      - "2.2. Địa điểm giao hàng: Phòng Y tế, Tầng 2, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội."
+      - "2.3. Bên A chịu toàn bộ chi phí vận chuyển, bốc dỡ, bảo hiểm hàng hóa đến địa điểm giao hàng và chi phí lắp đặt, chạy thử."
+      - "2.4. Bên B có quyền từ chối nhận thiết bị giao trước thời hạn hoặc không đúng chủng loại, số lượng. Trường hợp giao thiếu, Bên A giao bù trong vòng 07 ngày kể từ ngày nhận thông báo của Bên B và chịu chi phí phát sinh."
+      - "2.5. Rủi ro và quyền sở hữu thiết bị chuyển sang Bên B kể từ thời điểm hai bên ký biên bản bàn giao tại địa điểm giao hàng."
+
+  - number: "3"
+    title: "Bàn giao và nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "3.1. Sau khi lắp đặt, chạy thử, hai bên lập biên bản bàn giao thiết bị. Biên bản bàn giao có chữ ký của đại diện Bên B đồng thời là biên bản nghiệm thu chất lượng thiết bị."
+      - "3.2. Bên A hướng dẫn sử dụng, vận hành cho tối thiểu 03 cán bộ y tế của Bên B tại thời điểm bàn giao."
+      - "3.3. Thời hạn khiếu nại thực hiện theo quy định tại Điều 318 Luật Thương mại."
+
+  - number: "4"
+    title: "Bảo hành"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "4.1. Thiết bị được bảo hành 06 tháng kể từ ngày ký biên bản bàn giao; riêng máy điện tim được bảo hành 12 tháng."
+      - "4.2. Trong thời gian bảo hành, Bên A có mặt trong vòng 24 giờ và khắc phục trong vòng 05 ngày làm việc kể từ khi nhận thông báo của Bên B; trường hợp không khắc phục được, Bên A thay thế thiết bị mới cùng loại. Mọi chi phí bảo hành do Bên A chịu."
+      - "4.3. Bên A chịu trách nhiệm về khiếm khuyết của thiết bị có trước thời điểm bàn giao, kể cả khi khiếm khuyết được phát hiện sau thời điểm đó."
+
+  - number: "5"
+    title: "Quyền sở hữu trí tuệ và phần mềm"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "5.1. Phần mềm điều khiển cài đặt sẵn trên thiết bị được cung cấp theo giấy phép sử dụng của nhà sản xuất."
+      - "5.2. Bên A không chịu trách nhiệm đối với các khiếu nại của bên thứ ba liên quan đến quyền sở hữu trí tuệ đối với thiết bị và phần mềm đi kèm; Bên B tự giải quyết các khiếu nại đó (nếu có)."
+
+  - number: "6"
+    title: "Trách nhiệm của Bên A"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "6.1. Giao thiết bị đúng chủng loại, số lượng, thời hạn; cung cấp bản sao số lưu hành, CO, CQ và tài liệu hướng dẫn sử dụng."
+      - "6.2. Lắp đặt, chạy thử, hướng dẫn vận hành và bảo hành thiết bị theo Hợp đồng."
+      - "6.3. Cung cấp vật tư tiêu hao, linh kiện thay thế cho thiết bị trong thời gian tối thiểu 05 năm kể từ ngày bàn giao khi Bên B có yêu cầu."
+
+  - number: "7"
+    title: "Trách nhiệm của Bên B"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bố trí mặt bằng, nguồn điện phù hợp và cán bộ tiếp nhận thiết bị."
+      - "7.2. Cử cán bộ y tế tham gia hướng dẫn vận hành; sử dụng, bảo quản thiết bị theo đúng hướng dẫn của nhà sản xuất."
+      - "7.3. Thông báo kịp thời cho Bên A khi thiết bị có sự cố."
+
+  - number: "8"
+    title: "Phạt vi phạm"
+    clause_types: [phat_vi_pham]
+    paragraphs:
+      - "8.1. Bên A giao hàng chậm so với thời hạn tại khoản 2.1 thì chịu phạt 0,1% giá trị phần thiết bị giao chậm cho mỗi ngày chậm, tổng mức phạt không quá 8% giá trị phần thiết bị giao chậm."
+      - "8.2. Bên vi phạm các nghĩa vụ khác của Hợp đồng chịu phạt 5% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+
+  - number: "9"
+    title: "Bồi thường thiệt hại"
+    clause_types: [boi_thuong]
+    paragraphs:
+      - "Ngoài tiền phạt, bên vi phạm phải bồi thường cho bên bị vi phạm giá trị tổn thất thực tế, trực tiếp mà bên bị vi phạm phải chịu do vi phạm gây ra và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm."
+
+  - number: "10"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "10.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép, như thiên tai, hỏa hoạn, dịch bệnh, chiến tranh, quyết định của cơ quan nhà nước có thẩm quyền."
+      - "10.2. Bên gặp sự kiện bất khả kháng phải thông báo bằng văn bản cho bên kia trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, kèm bằng chứng, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại."
+      - "10.3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện bất khả kháng; nếu sự kiện kéo dài quá 60 ngày, hai bên thương lượng phương án tiếp tục thực hiện Hợp đồng."
+
+  - number: "11"
+    title: "Chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng; Bên A thông báo ngay bằng văn bản cho Bên B khi phát sinh xung đột lợi ích với cán bộ, nhân viên của Bên B."
+
+  - number: "12"
+    title: "Chuyển giao nghĩa vụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên A không được chuyển giao nghĩa vụ hoặc giao cho bên thứ ba thực hiện việc giao hàng, lắp đặt, bảo hành khi chưa có sự đồng ý bằng văn bản của Bên B; Bên A vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "13"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "13.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "13.2. Tranh chấp phát sinh được hai bên giải quyết trước hết bằng thương lượng, hòa giải. Trường hợp không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính."
+
+  - number: "14"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "Hợp đồng có hiệu lực kể từ ngày ký và hết hiệu lực khi hai bên hoàn thành các nghĩa vụ theo Hợp đồng, kể cả nghĩa vụ bảo hành."
+
+  - number: "15"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "15.1. Hai bên cam kết thực hiện đúng các điều khoản đã thỏa thuận trong Hợp đồng."
+      - "15.2. Mọi sửa đổi, bổ sung Hợp đồng phải được lập thành văn bản có chữ ký của đại diện hợp pháp hai bên."
+      - "15.3. Hợp đồng được lập thành 04 bản bằng tiếng Việt có giá trị pháp lý như nhau, mỗi bên giữ 02 bản."
+
+expected:
+  - item: CH-02
+    quote: "Ông Lê Minh Tuấn – Chức vụ: Phó Giám đốc"
+    outcome: needs_review
+    note: "Người ký phía Bên A là Phó Giám đốc, không phải người đại diện theo pháp luật, và hợp đồng không dẫn chiếu giấy ủy quyền → cần xác minh thẩm quyền ký (Điều 142.1, 143 BLDS)."
+  - item: CH-04
+    note: "Hợp đồng không có điều khoản giá và thanh toán: không có đơn giá, tổng giá trị, đồng tiền, thuế GTGT, phương thức, thời hạn, hồ sơ thanh toán. Không vô hiệu (giá xác định theo Điều 52 LTM) nhưng dễ tranh chấp về giá."
+  - item: CH-22
+    note: "Hợp đồng không có điều khoản chấm dứt: không có căn cứ đơn phương chấm dứt, thời hạn báo trước, hoàn trả, thanh lý (phải dựa vào Điều 310, 312, 314 LTM)."
+  - item: CH-10
+    article: "3"
+    quote: "Biên bản bàn giao có chữ ký của đại diện Bên B đồng thời là biên bản nghiệm thu chất lượng thiết bị"
+    note: "Ký bàn giao ngay sau lắp đặt được coi là nghiệm thu chất lượng — X không có thời hạn tối thiểu 07 ngày làm việc để kiểm tra (chính sách X), dễ mất quyền khiếu nại khiếm khuyết đã biết hoặc phải biết khi kiểm tra (Điều 44.4 LTM)."
+  - item: CH-27
+    article: "5"
+    quote: "Bên A không chịu trách nhiệm đối với các khiếu nại của bên thứ ba liên quan đến quyền sở hữu trí tuệ đối với thiết bị và phần mềm đi kèm"
+    note: "Bên bán không cam kết, còn từ chối trách nhiệm về quyền sở hữu trí tuệ của thiết bị và phần mềm, đẩy rủi ro khiếu nại sang X (trái nghĩa vụ mặc định của bên bán tại Điều 46 LTM)."
+  - item: MB-01
+    article: "1"
+    quote: "hãng sản xuất và model do Bên A lựa chọn tại thời điểm giao hàng"
+    note: "Máy khử rung tim (AED) — thiết bị quan trọng nhất về cấp cứu — không xác định hãng, model, xuất xứ; “tính năng tương đương” không có tiêu chí cụ thể."
+  - item: NB-06
+    article: "4"
+    quote: "Thiết bị được bảo hành 06 tháng kể từ ngày ký biên bản bàn giao"
+    note: "Bảo hành 06 tháng (trừ máy điện tim 12 tháng) < 12 tháng theo chính sách của X; áp dụng cho cả máy AED, máy đo huyết áp, SpO2."

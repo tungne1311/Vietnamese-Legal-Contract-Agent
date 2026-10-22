@@ -1,0 +1,201 @@
+# Hợp đồng thử — công ty tiếp thị soạn theo mẫu song ngữ của họ; X là Bên B.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-05
+kind: test
+contract_type: dich_vu
+scenario: doi_tac_soan
+summary: "Công ty tiếp thị soạn hợp đồng chiến dịch kích hoạt thương hiệu và chăm sóc hội viên cho X: phạm vi chỉ dẫn chiếu “Đề xuất” không đính kèm, PG làm việc dưới sự điều hành của cửa hàng X nhưng tự nhận không cần giấy phép cho thuê lại lao động, dữ liệu hội viên được giữ lại dùng tiếp, phạt X 15%, không có điều khoản chấm dứt, song ngữ không có ngôn ngữ ưu tiên; người ký là Phó Giám đốc."
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG DỊCH VỤ TIẾP THỊ (MARKETING SERVICES AGREEMENT)"
+number: "Số: NP-2607/2026/HĐDV"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13 và Luật Thương mại số 36/2005/QH11;"
+  - "Căn cứ Đề xuất chiến dịch số NP-0615 ngày 15/6/2026 của Công ty TNHH Tiếp thị Nam Phong Asia;"
+  - "Căn cứ nhu cầu của Công ty Cổ phần Tập đoàn X."
+intro: "Hợp đồng này được lập ngày 26 tháng 7 năm 2026 tại Hà Nội, giữa:"
+parties:
+  - role: A
+    label: "BÊN CUNG CẤP DỊCH VỤ / SERVICE PROVIDER (“Bên A”):"
+    name: "CÔNG TY TNHH TIẾP THỊ NAM PHONG ASIA"
+    details:
+      - ["Mã số doanh nghiệp", "0109633127"]
+      - ["Trụ sở", "Tầng 7, số 88 phố Láng Hạ, phường Láng, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3514 7799"]
+      - ["Tài khoản", "0011 0045 2626 tại Ngân hàng TMCP Đông Đô – Chi nhánh Đống Đa"]
+      - ["Đại diện", "Ông Đặng Hoàng Nam – Chức vụ: Phó Giám đốc Kinh doanh"]
+    signer: "Đặng Hoàng Nam"
+  - role: B
+    label: "BÊN SỬ DỤNG DỊCH VỤ / CLIENT (“Bên B”):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Trụ sở", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Hai bên đồng ý ký kết Hợp đồng dịch vụ tiếp thị với các điều khoản và điều kiện sau:"
+
+articles:
+  - number: "1"
+    title: "Giải thích từ ngữ"
+    clause_types: [dinh_nghia]
+    paragraphs:
+      - "a) “Chiến dịch” là chiến dịch kích hoạt thương hiệu và chăm sóc hội viên X Rewards năm 2026 của Bên B."
+      - "b) “Đề xuất” là Đề xuất chiến dịch số NP-0615 ngày 15/6/2026 do Bên A gửi Bên B qua thư điện tử."
+      - "c) “Cửa hàng” là các cửa hàng thuộc chuỗi X Mart của Bên B trên địa bàn Thành phố Hà Nội."
+
+  - number: "2"
+    title: "Thời gian và địa điểm thực hiện"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "a) Giai đoạn chuẩn bị (tuyển chọn, đào tạo nhân viên, hoàn thiện kịch bản và ấn phẩm): hoàn thành trước ngày 31/7/2026."
+      - "b) Giai đoạn triển khai tại Cửa hàng và gọi điện chăm sóc hội viên: từ ngày 01/8/2026 đến hết ngày 15/11/2026."
+      - "c) Báo cáo tổng kết Chiến dịch: bàn giao cho Bên B trước ngày 30/11/2026."
+      - "d) Địa điểm: tại các Cửa hàng theo danh sách do Bên B cung cấp bằng văn bản và tại văn phòng của Bên A."
+
+  - number: "3"
+    title: "Tiêu chuẩn chất lượng và báo cáo"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "a) Bên A thực hiện Chiến dịch phù hợp với quy định pháp luật về quảng cáo và bộ nhận diện thương hiệu của Bên B."
+      - "b) Nhân viên của Bên A phải được đào tạo về sản phẩm và quy chế hội viên trước khi làm việc; Bên A thay thế nhân viên không đạt yêu cầu trong vòng 24 giờ kể từ khi nhận yêu cầu của Bên B."
+      - "c) Chỉ tiêu chất lượng: tỷ lệ nhân viên tư vấn có mặt đúng ca tại Cửa hàng ≥ 98%/tháng; tỷ lệ cuộc gọi tuân thủ kịch bản ≥ 95% theo kiểm tra ngẫu nhiên của Bên B. Mỗi chỉ tiêu không đạt trong tháng, phí dịch vụ của tháng đó được giảm trừ 3%; tổng mức giảm trừ trong tháng không quá 8%."
+      - "d) Trước ngày 05 hằng tháng, Bên A gửi Bên B báo cáo kết quả của tháng trước gồm số ca làm việc, số cuộc gọi thành công, số hội viên mới và số lượt đổi quà."
+
+  - number: "4"
+    title: "Phí dịch vụ và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "a) Phí dịch vụ trọn gói để Bên A thực hiện Chiến dịch theo Đề xuất số NP-0615 ngày 15/6/2026 là 780.000.000 VNĐ (bằng chữ: Bảy trăm tám mươi triệu đồng), đã bao gồm thuế GTGT 10%, được chia đều cho 04 tháng triển khai, mỗi tháng 195.000.000 VNĐ."
+      - "b) Phí dịch vụ cố định trong suốt thời hạn Hợp đồng; mọi điều chỉnh chỉ có hiệu lực khi hai bên thỏa thuận bằng văn bản."
+      - "c) Bên B thanh toán bằng chuyển khoản phí của từng tháng đã được nghiệm thu, trong vòng 30 ngày kể từ ngày nhận đủ hóa đơn GTGT hợp lệ, biên bản nghiệm thu tháng và đề nghị thanh toán của Bên A, sau khi trừ khoản giảm trừ theo Điều 3 (nếu có)."
+
+  - number: "5"
+    title: "Nhân sự thực hiện Chiến dịch"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "a) Bên A bố trí 40 nhân viên tư vấn bán hàng (PG/PB) làm việc tại các Cửa hàng và 10 nhân viên gọi điện chăm sóc hội viên làm việc tại văn phòng của Bên A."
+      - "b) Nhân viên PG/PB làm việc theo ca do Cửa hàng trưởng của Bên B phân công, chịu sự điều hành, giám sát trực tiếp của Cửa hàng trưởng và tuân thủ nội quy lao động của Bên B; Bên B có quyền yêu cầu Bên A thay thế nhân viên không đáp ứng yêu cầu."
+      - "c) Bên A là bên giao kết hợp đồng lao động, trả lương, đóng bảo hiểm xã hội và xử lý kỷ luật đối với nhân viên; hai bên phối hợp bảo đảm an toàn, vệ sinh lao động tại Cửa hàng."
+      - "d) Hai bên xác nhận Hợp đồng này là hợp đồng dịch vụ, không phải hợp đồng cho thuê lại lao động; Bên A không phải có Giấy phép hoạt động cho thuê lại lao động để thực hiện Hợp đồng."
+
+  - number: "6"
+    title: "Nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "a) Trong vòng 07 ngày làm việc kể từ ngày nhận báo cáo tháng theo điểm d Điều 3, Bên B đối chiếu với các chỉ tiêu tại Điều 3 và ký biên bản nghiệm thu tháng hoặc thông báo bằng văn bản các điểm chưa đạt."
+      - "b) Báo cáo tổng kết Chiến dịch được nghiệm thu theo cùng thủ tục; biên bản nghiệm thu do đại diện có thẩm quyền của hai bên ký."
+
+  - number: "7"
+    title: "Sử dụng dữ liệu khách hàng"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "a) Bên B cung cấp cho Bên A danh sách hội viên X Rewards gồm họ tên, số điện thoại, email, hạng hội viên và lịch sử mua hàng để Bên A gửi tin nhắn, thư điện tử và gọi điện chăm sóc hội viên trong Chiến dịch."
+      - "b) Bên A được sử dụng danh sách hội viên cho Chiến dịch và được lưu trữ danh sách để phục vụ các chương trình chăm sóc khách hàng tiếp theo do Bên A thực hiện."
+
+  - number: "8"
+    title: "Bảo mật"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "a) Bên A không tiết lộ cho bên thứ ba, không sử dụng ngoài mục đích Hợp đồng các thông tin về kế hoạch kinh doanh, giá bán, chương trình khuyến mại, số liệu doanh thu và tài liệu khác của Bên B mà Bên A nhận được hoặc biết được khi thực hiện Hợp đồng."
+      - "b) Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 03 năm sau khi Hợp đồng chấm dứt. Bên A bồi thường thiệt hại cho Bên B nếu vi phạm Điều này."
+
+  - number: "9"
+    title: "Quyền sở hữu sản phẩm truyền thông"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "a) Bên A chuyển nhượng cho Bên B quyền sở hữu quyền tác giả (các quyền tại Điều 20 và khoản 3 Điều 19 Luật Sở hữu trí tuệ) đối với kịch bản, hình ảnh chủ đạo, ấn phẩm, ảnh và video do Bên A tạo ra cho Chiến dịch kể từ thời điểm Bên B thanh toán phí của tháng tương ứng; giá chuyển nhượng đã bao gồm trong phí dịch vụ. Bên A bảo đảm đã có đủ quyền từ tác giả, người biểu diễn và người lao động của mình."
+      - "b) Bên A cam kết các sản phẩm truyền thông không vi phạm quyền sở hữu trí tuệ, quyền đối với hình ảnh của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên B bị khiếu nại, khởi kiện, trừ vi phạm phát sinh từ tài liệu do Bên B cung cấp."
+
+  - number: "10"
+    title: "Quyền và nghĩa vụ khác của các bên"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "a) Bên B cung cấp bộ nhận diện thương hiệu, quy chế hội viên, quà tặng và bố trí vị trí tư vấn tại Cửa hàng."
+      - "b) Bên A tuân thủ quy định về quảng cáo, tiếp thị qua tin nhắn, thư điện tử và gọi điện; chỉ liên hệ hội viên trong khung giờ từ 08 giờ đến 20 giờ."
+
+  - number: "11"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "a) Bên B chậm thanh toán so với thời hạn tại Điều 4 chịu phạt 15% giá trị khoản thanh toán chậm."
+      - "b) Bên A vi phạm nghĩa vụ thực hiện Chiến dịch (ngoài các khoản giảm trừ tại Điều 3) chịu phạt 5% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "c) Ngoài tiền phạt, bên vi phạm bồi thường cho bên bị vi phạm giá trị tổn thất thực tế, trực tiếp và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm."
+
+  - number: "12"
+    title: "Giao việc cho bên thứ ba"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên A không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc cho bên thứ ba thực hiện thay khi chưa có chấp thuận bằng văn bản của Bên B; Bên A vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "13"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "a) Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không được coi là sự kiện bất khả kháng."
+      - "b) Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho bên kia kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra; thời hạn thực hiện nghĩa vụ được kéo dài tương ứng và hai bên thỏa thuận điều chỉnh lịch Chiến dịch."
+
+  - number: "14"
+    title: "Chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng; Bên A thông báo ngay bằng văn bản cho Bên B về bất kỳ xung đột lợi ích nào giữa Bên A với cán bộ, nhân viên của Bên B."
+
+  - number: "15"
+    title: "Luật áp dụng và giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Hợp đồng được điều chỉnh bởi pháp luật Việt Nam. Tranh chấp phát sinh được giải quyết bằng thương lượng trong vòng 30 ngày; nếu không thành, tranh chấp được giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng trọng tài của Trung tâm này."
+
+  - number: "16"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "Hợp đồng có hiệu lực từ ngày ký đến hết ngày 31 tháng 12 năm 2026. Việc kéo dài thời hạn chỉ được thực hiện khi hai bên ký phụ lục gia hạn."
+
+  - number: "17"
+    title: "Ngôn ngữ và điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "a) Mọi sửa đổi, bổ sung Hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai bên."
+      - "b) Hợp đồng được lập thành 04 bản bằng tiếng Việt và 04 bản bằng tiếng Anh, mỗi bên giữ 02 bản mỗi thứ tiếng."
+      - "c) Mọi thông báo theo Hợp đồng được gửi bằng văn bản đến địa chỉ của mỗi bên nêu tại phần đầu Hợp đồng."
+
+expected:
+  - item: CH-02
+    outcome: needs_review
+    quote: "Ông Đặng Hoàng Nam – Chức vụ: Phó Giám đốc Kinh doanh"
+    note: "Người ký phía Bên A là Phó Giám đốc Kinh doanh — thường không phải người đại diện theo pháp luật — và hợp đồng không dẫn chiếu văn bản ủy quyền. Cần xác minh thẩm quyền và yêu cầu bản sao giấy ủy quyền (Điều 142.1, 143.1 BLDS; Điều 12.1 LDN)."
+  - item: CH-03
+    quote: "để Bên A thực hiện Chiến dịch theo Đề xuất số NP-0615 ngày 15/6/2026"
+    note: "Không Điều nào xác định phạm vi dịch vụ (hoạt động, số Cửa hàng, số cuộc gọi, kênh tiếp thị, sản phẩm truyền thông, KPI); đối tượng chỉ được dẫn chiếu tới “Đề xuất” gửi qua thư điện tử, không đính kèm, không phải phụ lục hợp đồng → không xác định được nghĩa vụ của Bên A với khoản phí 780 triệu đồng (Điều 398.2.a BLDS)."
+    accept_also: [DV-01]
+  - item: DV-06
+    article: "5"
+    quote: "chịu sự điều hành, giám sát trực tiếp của Cửa hàng trưởng và tuân thủ nội quy lao động của Bên B"
+    note: "40 PG/PB của Bên A làm việc theo ca do Cửa hàng trưởng của X phân công, điều hành, giám sát và theo nội quy lao động của X — thực chất là cho thuê lại lao động (Điều 52.1 BLLĐ); điểm d còn khẳng định Bên A không có Giấy phép cho thuê lại lao động (ngành nghề có điều kiện — Điều 52.2, 54.1) và hợp đồng thiếu các nội dung bắt buộc của Điều 55."
+  - item: CH-25
+    article: "7"
+    quote: "được lưu trữ danh sách để phục vụ các chương trình chăm sóc khách hàng tiếp theo do Bên A thực hiện"
+    note: "Bên A nhận dữ liệu cá nhân của hội viên (họ tên, điện thoại, email, lịch sử mua hàng) nhưng Điều 7 không xác định vai trò bên xử lý, biện pháp bảo vệ, nghĩa vụ xóa/hoàn trả, thông báo vi phạm; còn cho Bên A giữ dữ liệu dùng cho chương trình khác — vượt mục đích (Điều 37.2 Luật BVDLCN 2025)."
+  - item: CH-13
+    article: "11"
+    quote: "chịu phạt 15% giá trị khoản thanh toán chậm"
+    note: "Hợp đồng thương mại, mức phạt 15% giá trị khoản thanh toán chậm vượt trần 8% giá trị phần nghĩa vụ bị vi phạm (Điều 301 LTM) — phần vượt không được áp dụng."
+  - item: CH-22
+    note: "Hợp đồng không có điều khoản chấm dứt: không có căn cứ đơn phương chấm dứt, thời hạn báo trước, thanh toán phần việc đã làm, bàn giao dữ liệu, thanh lý; kể cả khi Bên A vi phạm chống hối lộ hay bất khả kháng kéo dài, X cũng không có quyền chấm dứt theo hợp đồng."
+  - item: CH-34
+    article: "17"
+    quote: "Hợp đồng được lập thành 04 bản bằng tiếng Việt và 04 bản bằng tiếng Anh, mỗi bên giữ 02 bản mỗi thứ tiếng"
+    note: "Hợp đồng song ngữ Việt – Anh nhưng không quy định ngôn ngữ ưu tiên khi hai bản có khác biệt."
+not_expected:
+  - item: DV-07
+    article: "5"
+    reason: "Điểm c Điều 5 đã ghi Bên A trả lương, đóng BHXH, xử lý kỷ luật và hai bên phối hợp an toàn lao động tại Cửa hàng; rủi ro của nhân sự ở hợp đồng này là cho thuê lại lao động (DV-06)."
+  - item: NB-04
+    reason: "Giá trị hợp đồng 780 triệu đồng < 01 tỷ đồng nên chính sách X không yêu cầu bảo lãnh thực hiện hợp đồng."

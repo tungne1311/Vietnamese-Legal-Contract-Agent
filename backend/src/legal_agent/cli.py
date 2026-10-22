@@ -13,6 +13,12 @@ from rich.progress import BarColumn, Progress, TimeElapsedColumn, TimeRemainingC
 from rich.table import Table
 
 from legal_agent.config import Settings, get_settings
+from legal_agent.contracts import (
+    ContractFileError,
+    load_contracts,
+    render_docx,
+    validate_contracts,
+)
 from legal_agent.knowledge import (
     KnowledgeFileError,
     load_knowledge,
@@ -49,9 +55,13 @@ corpus_app = typer.Typer(help="Xây kho văn bản luật (crawl + tách cấu t
 index_app = typer.Typer(
     help="Kho vector Qdrant: nhúng chunk, nạp, tìm kiếm, đánh giá.", no_args_is_help=True
 )
+contracts_app = typer.Typer(
+    help="Hợp đồng mẫu của X và hợp đồng thử có nhãn đáp án.", no_args_is_help=True
+)
 app.add_typer(knowledge_app, name="knowledge")
 app.add_typer(corpus_app, name="corpus")
 app.add_typer(index_app, name="index")
+app.add_typer(contracts_app, name="contracts")
 
 console = Console()
 
@@ -242,6 +252,79 @@ def corpus_cite(
         raise typer.Exit(1)
 
 
+@contracts_app.command("validate")
+def contracts_validate() -> None:
+    """Kiểm tra hợp đồng mẫu/thử khớp taxonomy + checklist và thống kê độ phủ của nhãn."""
+    settings = get_settings()
+    try:
+        kb = load_knowledge(settings.knowledge_dir)
+        docs = load_contracts(settings.contracts_dir)
+    except (KnowledgeFileError, ContractFileError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    report, coverage = validate_contracts(docs, kb)
+
+    tests = [d for d in docs if d.kind == "test"]
+    table = Table(title="Bộ hợp đồng")
+    for column in (
+        "Loại hợp đồng",
+        "Mẫu",
+        "Hợp đồng thử",
+        "Rủi ro cài sẵn",
+        "Bẫy",
+        "Hợp đồng sạch",
+    ):
+        table.add_column(column, justify="left" if column == "Loại hợp đồng" else "right")
+    for contract_type in kb.taxonomy.contract_types:
+        group = [d for d in tests if d.contract_type == contract_type]
+        table.add_row(
+            contract_type,
+            str(sum(d.kind == "template" and d.contract_type == contract_type for d in docs)),
+            str(len(group)),
+            str(sum(len(d.expected) for d in group)),
+            str(sum(len(d.not_expected) for d in group)),
+            str(sum(not d.expected for d in group)),
+        )
+    console.print(table)
+
+    applicable = [i for i in kb.checklist.items if coverage.applicable[i.id]]
+    at_least = {n: sum(coverage.positives[i.id] >= n for i in applicable) for n in (1, 2)}
+    console.print(
+        f"Độ phủ checklist: {at_least[1]}/{len(applicable)} item có ≥1 ví dụ rủi ro, "
+        f"{at_least[2]}/{len(applicable)} item có ≥2 ví dụ"
+    )
+    if report.todos:
+        console.print(f"\n[yellow]CẦN LÀM ({len(report.todos)}):[/yellow]")
+        for todo in report.todos:
+            console.print(f"  - {todo}")
+    if not report.ok:
+        console.print(f"\n[red]LỖI ({len(report.errors)}):[/red]")
+        for error in report.errors:
+            console.print(f"  - {error}")
+        raise typer.Exit(1)
+    console.print("\n[green]OK[/green] — nhãn khớp nội dung hợp đồng.")
+
+
+@contracts_app.command("render")
+def contracts_render() -> None:
+    """Sinh file .docx cho mọi hợp đồng → data/processed/contracts/."""
+    settings = get_settings()
+    try:
+        docs = load_contracts(settings.contracts_dir)
+    except ContractFileError as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    output = settings.processed_dir / "contracts"
+    for doc in docs:
+        render_docx(
+            doc, output / ("templates" if doc.kind == "template" else "test") / f"{doc.id}.docx"
+        )
+    console.print(
+        f"[green]OK[/green] — {len(docs)} file .docx trong "
+        f"{output.relative_to(settings.data_dir).as_posix()}/"
+    )
+
+
 @index_app.command("embed")
 def index_embed() -> None:
     """Nhúng vector cho mọi chunk và lưu đệm (không cần Qdrant). Lần đầu mất hàng chục phút."""
@@ -317,20 +400,39 @@ def index_eval(
     limit: Annotated[int, typer.Option(help="Số kết quả lấy về cho mỗi câu hỏi.")] = 10,
     filter_by_contract: Annotated[
         bool,
-        typer.Option("--filter/--no-filter", help="Lọc theo loại hợp đồng của item checklist."),
+        typer.Option("--filter/--no-filter", help="Lọc theo loại hợp đồng của câu hỏi."),
     ] = True,
+    source: Annotated[
+        str,
+        typer.Option(
+            help="checklist: câu hỏi = câu hỏi checklist; "
+            "contracts: câu hỏi = Điều có cài rủi ro trong hợp đồng thử."
+        ),
+    ] = "checklist",
 ) -> None:
-    """Đo chất lượng tìm kiếm: câu hỏi checklist có tìm ra đúng căn cứ luật của nó không."""
+    """Đo chất lượng tìm kiếm: câu hỏi có tìm ra đúng căn cứ luật của item checklist không."""
     from legal_agent.retrieval import SEARCH_MODES, KeywordEncoder
-    from legal_agent.retrieval.evaluation import EvalCase, build_cases, evaluate
+    from legal_agent.retrieval.evaluation import (
+        EvalCase,
+        build_cases,
+        build_contract_cases,
+        evaluate,
+    )
 
+    if source not in ("checklist", "contracts"):
+        console.print("[red]--source phải là checklist hoặc contracts[/red]")
+        raise typer.Exit(1)
     settings = get_settings()
     try:
         items = load_knowledge(settings.knowledge_dir).checklist.items
-    except KnowledgeFileError as exc:
+        docs = load_contracts(settings.contracts_dir) if source == "contracts" else []
+    except (KnowledgeFileError, ContractFileError) as exc:
         console.print(f"[red]LỖI[/red] {exc}")
         raise typer.Exit(1) from exc
-    cases = build_cases(items)
+    cases = build_cases(items) if source == "checklist" else build_contract_cases(docs, items)
+    if not cases:
+        console.print("[red]Không có câu hỏi nào để đánh giá.[/red]")
+        raise typer.Exit(1)
     index = _ensure_built(_connect_index(settings))
     embedder = _embedder(settings)
     with console.status(f"Nhúng {len(cases)} câu hỏi..."):
@@ -356,7 +458,7 @@ def index_eval(
     ks = [k for k in (1, 3, 5, 10) if k <= limit]
     n_refs = sum(len(c.refs) for c in cases)
     table = Table(
-        title=f"Đánh giá tìm kiếm — {len(cases)} câu hỏi checklist, {n_refs} căn cứ"
+        title=f"Đánh giá tìm kiếm — {len(cases)} câu hỏi ({source}), {n_refs} căn cứ"
         + (" (lọc theo loại hợp đồng)" if filter_by_contract else "")
     )
     table.add_column("Cách tìm")
@@ -387,13 +489,15 @@ def index_eval(
             )
             console.print(f"  - {result.case.item_id}: {ranks}")
 
-    output = settings.processed_dir / "legal" / "retrieval_eval.json"
+    suffix = "" if source == "checklist" else f"_{source}"
+    output = settings.processed_dir / "legal" / f"retrieval_eval{suffix}.json"
     output.write_text(
         json.dumps(
             {
                 "evaluated_at": datetime.now(UTC).isoformat(timespec="seconds"),
                 "model": embedder.fingerprint,
                 "collection": index.collection,
+                "source": source,
                 "filter_by_contract": filter_by_contract,
                 "limit": limit,
                 "metrics": {

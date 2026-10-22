@@ -1,0 +1,165 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# X Logistics tự soạn HĐLĐ ngắn hạn 21 ngày (lao động thời vụ) cho đợt cao điểm thương mại điện tử.
+id: HD-LD-07
+kind: test
+contract_type: lao_dong
+scenario: noi_bo_soan
+summary: "X Logistics tự soạn HĐLĐ 21 ngày cho lao động thời vụ đợt cao điểm: vẫn áp dụng thử việc dù hợp đồng dưới 01 tháng, làm thêm giờ không cần đồng ý, phạt tiền, giữ tiền công khi nghỉ ngang; thiếu công việc, địa điểm, nâng lương và đào tạo."
+x_party: A
+x_role: nsdld
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG LAO ĐỘNG"
+number: "Số: 0904/2026/HĐLĐ-XL-TV"
+preamble:
+  - "Căn cứ Bộ luật Lao động số 45/2019/QH14;"
+  - "Căn cứ kế hoạch nhân lực đợt cao điểm thương mại điện tử tháng 9 năm 2026 của Công ty TNHH X Logistics."
+intro: "Hôm nay, ngày 04 tháng 9 năm 2026, tại Công ty TNHH X Logistics, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (Bên A):"
+    name: "CÔNG TY TNHH X LOGISTICS"
+    details:
+      - ["Mã số doanh nghiệp", "0100000002"]
+      - ["Địa chỉ trụ sở", "Tầng 12, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0201"]
+      - ["Người giao kết", "Ông Hoàng Văn Cường – Chức danh: Giám đốc Kho vận (theo Giấy ủy quyền số 05/2026/UQ-XL ngày 05/01/2026 của Giám đốc Công ty)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Hoàng Văn Cường"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (Bên B):"
+    name: "Bà Nguyễn Thị Thu"
+    details:
+      - ["Ngày sinh", "12/3/2003"]
+      - ["Giới tính", "Nữ"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Thôn Hạ, xã Tân Yên, tỉnh Bắc Ninh"]
+      - ["Số định danh cá nhân", "024303009876, cấp ngày 05/7/2021 tại Cục Cảnh sát quản lý hành chính về trật tự xã hội"]
+      - ["Điện thoại", "0387 654 321"]
+      - ["Trình độ", "Tốt nghiệp trung học phổ thông"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Nguyễn Thị Thu"
+lead_in: "Hai Bên thỏa thuận ký kết hợp đồng lao động (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Loại hợp đồng và thời hạn"
+    clause_types: [ld_loai_thoi_han]
+    paragraphs:
+      - "Loại hợp đồng: hợp đồng lao động xác định thời hạn 21 ngày, từ ngày 07/9/2026 đến hết ngày 27/9/2026."
+
+  - number: "2"
+    title: "Thử việc"
+    clause_types: [ld_thu_viec]
+    paragraphs:
+      - "Bên B thử việc 03 ngày đầu tiên của Hợp đồng (từ ngày 07/9/2026 đến ngày 09/9/2026), được hưởng 85% tiền công trong thời gian thử việc."
+
+  - number: "3"
+    title: "Thời giờ làm việc, thời giờ nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "3.1. Thời giờ làm việc bình thường: 08 giờ/ngày, 40 giờ/tuần, từ thứ Hai đến thứ Sáu, ca làm việc từ 07 giờ 30 đến 16 giờ 30, nghỉ giữa ca 60 phút không tính vào giờ làm việc."
+      - "3.2. Trong thời gian cao điểm, Bên B làm thêm giờ theo phân công của Bên A, tối đa 04 giờ/ngày vào các ngày làm việc; việc làm thêm giờ không cần sự đồng ý của Bên B. Tiền làm thêm giờ trả theo Điều 98 Bộ luật Lao động."
+      - "3.3. Bên B được nghỉ hằng năm hưởng nguyên lương theo tỷ lệ tương ứng với số tháng làm việc, trên cơ sở 12 ngày làm việc cho 12 tháng làm việc; số ngày chưa nghỉ được thanh toán bằng tiền khi kết thúc Hợp đồng. Bên B được nghỉ lễ, Tết theo Bộ luật Lao động."
+
+  - number: "4"
+    title: "Tiền công và hình thức trả công"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "4.1. Mức tiền công: 350.000 đồng/ngày công (08 giờ làm việc)."
+      - "4.2. Phụ cấp ăn ca: 30.000 đồng/ngày công."
+      - "4.3. Tiền công được trả bằng chuyển khoản vào tài khoản ngân hàng của Bên B, hằng tuần vào thứ Bảy của tuần làm việc."
+
+  - number: "5"
+    title: "Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp"
+    clause_types: [ld_bao_hiem]
+    paragraphs:
+      - "Do Hợp đồng có thời hạn dưới 01 tháng, Bên B không thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp theo Hợp đồng này. Bên A chi trả thêm cho Bên B, cùng kỳ trả tiền công, một khoản tiền tương đương mức Bên A phải đóng bảo hiểm xã hội bắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp theo quy định của pháp luật (khoản 3 Điều 168 Bộ luật Lao động)."
+
+  - number: "6"
+    title: "Trang bị bảo hộ lao động"
+    clause_types: [ld_bao_ho_lao_dong]
+    paragraphs:
+      - "Bên A cấp phát cho Bên B găng tay, giày bảo hộ, áo phản quang phù hợp với công việc được giao và bảo đảm điều kiện an toàn, vệ sinh lao động tại nơi làm việc."
+
+  - number: "7"
+    title: "Quyền và nghĩa vụ của người lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên B được hưởng tiền công, phụ cấp và các quyền lợi theo Hợp đồng."
+      - "7.2. Bên B có nghĩa vụ chấp hành sự phân công và nội quy lao động của Bên A; bảo quản hàng hóa, dụng cụ được giao."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của người sử dụng lao động"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên A có quyền phân công, điều hành và kiểm tra việc thực hiện công việc của Bên B; xử lý kỷ luật lao động theo Nội quy lao động."
+      - "8.2. Bên A có nghĩa vụ trả tiền công đầy đủ, đúng hạn; không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B và không yêu cầu Bên B đặt cọc, ký quỹ."
+
+  - number: "9"
+    title: "Kỷ luật lao động và bồi thường"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "9.1. Bên B vi phạm nội quy kho (hút thuốc, sử dụng điện thoại trong khu vực làm việc, tự ý rời vị trí) bị phạt 200.000 đồng/lần, trừ trực tiếp vào tiền công."
+      - "9.2. Bên B làm hư hỏng hàng hóa, dụng cụ của Bên A thì bồi thường theo Điều 129 Bộ luật Lao động; việc khấu trừ tiền công để bồi thường không quá 30% tiền công thực trả theo khoản 3 Điều 102 Bộ luật Lao động."
+
+  - number: "10"
+    title: "Bảo vệ dữ liệu cá nhân"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "10.1. Bên A xử lý họ tên, ngày sinh, số định danh cá nhân, nơi cư trú, số điện thoại, số tài khoản của Bên B nhằm thực hiện Hợp đồng, trả tiền công và thực hiện nghĩa vụ thuế."
+      - "10.2. Căn cứ xử lý là việc thực hiện Hợp đồng với Bên B và nghĩa vụ của Bên A theo quy định của pháp luật; Bên A không sử dụng dữ liệu cho mục đích khác khi chưa có sự đồng ý riêng của Bên B."
+      - "10.3. Dữ liệu được lưu trong thời gian thực hiện Hợp đồng và thời hạn lưu trữ hồ sơ theo quy định của pháp luật; hết thời hạn này, Bên A xóa, hủy dữ liệu. Bên B có quyền được biết, truy cập và yêu cầu chỉnh sửa dữ liệu cá nhân của mình."
+
+  - number: "11"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "11.1. Hợp đồng chấm dứt khi hết thời hạn hoặc trong các trường hợp khác tại Điều 34 Bộ luật Lao động."
+      - "11.2. Bên B muốn nghỉ việc trước khi kết thúc Hợp đồng phải báo trước cho Bên A 15 ngày; trường hợp không báo trước đủ 15 ngày, Bên B không được thanh toán tiền công của những ngày đã làm việc trong tuần cuối cùng."
+      - "11.3. Bên A chỉ đơn phương chấm dứt Hợp đồng trong các trường hợp tại Điều 36 Bộ luật Lao động, báo trước cho Bên B ít nhất 03 ngày làm việc (trừ trường hợp không phải báo trước theo khoản 3 Điều 36), và không thực hiện trong các trường hợp tại Điều 37 Bộ luật Lao động."
+      - "11.4. Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, Bên A thanh toán đầy đủ tiền công, tiền lương những ngày nghỉ hằng năm chưa nghỉ và các khoản khác cho Bên B."
+
+  - number: "12"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp phát sinh được hai Bên thương lượng giải quyết; không thương lượng được thì mỗi Bên có quyền yêu cầu hòa giải viên lao động hoặc Tòa án giải quyết theo quy định của Bộ luật Lao động."
+
+  - number: "13"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "13.1. Những vấn đề không ghi trong Hợp đồng thực hiện theo Nội quy lao động của Bên A và pháp luật lao động."
+      - "13.2. Hợp đồng có hiệu lực từ ngày 07/9/2026, được lập thành 02 bản, mỗi Bên giữ 01 bản."
+
+expected:
+  - item: LD-02
+    note: "Hợp đồng không có điều khoản về công việc phải làm, chức danh và địa điểm làm việc (điểm c khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-05
+    note: "Hợp đồng không có nội dung về chế độ nâng bậc, nâng lương (điểm e khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-09
+    note: "Hợp đồng không có nội dung về đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề (điểm k khoản 1 Điều 21 BLLĐ 2019)."
+  - item: LD-15
+    article: "2"
+    quote: "Bên B thử việc 03 ngày đầu tiên của Hợp đồng"
+    note: "HĐLĐ có thời hạn 21 ngày (dưới 01 tháng) — không được áp dụng thử việc (khoản 3 Điều 24 BLLĐ)."
+  - item: LD-19
+    article: "9"
+    quote: "bị phạt 200.000 đồng/lần, trừ trực tiếp vào tiền công"
+    note: "Phạt 200.000 đồng/lần trừ vào tiền công là phạt tiền thay cho xử lý kỷ luật lao động — bị cấm theo khoản 2 Điều 127 BLLĐ."
+  - item: LD-23
+    article: "3"
+    quote: "tối đa 04 giờ/ngày vào các ngày làm việc; việc làm thêm giờ không cần sự đồng ý của Bên B"
+    note: "Làm thêm giờ phải được NLĐ đồng ý (điểm a khoản 2 Điều 107 BLLĐ); 04 giờ/ngày trong khoảng 15 ngày làm việc của Hợp đồng có thể lên tới khoảng 60 giờ, vượt 40 giờ/tháng (điểm b khoản 2 Điều 107)."
+  - item: LD-27
+    article: "11"
+    quote: "Bên B muốn nghỉ việc trước khi kết thúc Hợp đồng phải báo trước cho Bên A 15 ngày; trường hợp không báo trước đủ 15 ngày, Bên B không được thanh toán tiền công của những ngày đã làm việc trong tuần cuối cùng"
+    note: "HĐLĐ dưới 12 tháng, NLĐ chỉ phải báo trước 03 ngày làm việc (điểm c khoản 1 Điều 35 BLLĐ); bắt báo trước 15 ngày và giữ tiền công những ngày đã làm hạn chế trái luật quyền đơn phương chấm dứt của NLĐ (nghĩa vụ khi nghỉ trái luật chỉ theo Điều 40)."
+
+not_expected:
+  - item: LD-25
+    article: "5"
+    reason: "HĐLĐ 21 ngày (dưới 01 tháng) không thuộc diện BHXH bắt buộc (điểm a khoản 1 Điều 2 Luật BHXH 2024); trả thêm khoản tương đương mức NSDLĐ đóng cùng kỳ trả công là đúng khoản 3 Điều 168 BLLĐ."
+  - item: LD-32
+    reason: "Lao động thời vụ làm việc tay chân trong 21 ngày, không tiếp cận bí mật kinh doanh, bí mật công nghệ; không có thỏa thuận bảo mật không phải rủi ro (khoản 2 Điều 21 BLLĐ chỉ cho phép, không bắt buộc)."

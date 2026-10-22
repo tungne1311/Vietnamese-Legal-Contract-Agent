@@ -1,10 +1,9 @@
 """Đánh giá truy hồi: tìm kiếm có trả về đúng căn cứ luật không?
 
-Bộ đề lấy từ checklist — mỗi item có căn cứ luật là một câu hỏi:
-    câu hỏi = `question` của item;  đáp án = các chunk chứa căn cứ trong `legal_basis`.
-
-Đây là phép đo GẦN ĐÚNG: khi chạy thật, Agent tìm bằng nội dung điều khoản hợp đồng chứ không
-phải câu hỏi checklist. Khi có hợp đồng mẫu gắn nhãn sẽ bổ sung bộ đề sát thực tế hơn.
+Hai bộ đề, cùng đáp án = các chunk chứa căn cứ trong `legal_basis` của item checklist:
+- checklist (`build_cases`): câu hỏi = `question` của item — phép đo gần đúng.
+- contracts (`build_contract_cases`): câu hỏi = nội dung Điều của hợp đồng thử có cài rủi ro —
+  sát thực tế hơn, vì khi chạy thật Agent tìm bằng chính điều khoản hợp đồng.
 
 Chỉ số (k = số kết quả đầu được xem):
 - recall@k — theo CĂN CỨ: bao nhiêu % căn cứ có chunk chứa nó nằm trong k kết quả đầu.
@@ -15,6 +14,7 @@ Chỉ số (k = số kết quả đầu được xem):
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from legal_agent.contracts.models import ContractDoc
 from legal_agent.knowledge.models import ChecklistItem
 from legal_agent.legal_corpus.chunking import chunk_covers
 from legal_agent.legal_corpus.citations import CitationError, LegalRef
@@ -69,6 +69,36 @@ def build_cases(items: Sequence[ChecklistItem]) -> list[EvalCase]:
         refs = tuple(r for r in item.legal_basis if _is_valid(r))
         if refs:
             cases.append(EvalCase(item.id, item.question, refs, tuple(item.contract_types)))
+    return cases
+
+
+def build_contract_cases(
+    docs: Sequence[ContractDoc], items: Sequence[ChecklistItem]
+) -> list[EvalCase]:
+    """Một câu hỏi cho mỗi rủi ro cài sẵn nằm trong một Điều và có căn cứ luật.
+
+    Câu hỏi = tên + nội dung Điều đó; id dạng "HD-MB-03:CH-13". Rủi ro "thiếu điều khoản" không
+    có Điều để tìm nên không nằm trong bộ đề này.
+    """
+    by_id = {i.id: i for i in items}
+    cases = []
+    for doc in docs:
+        if doc.kind != "test":
+            continue
+        for finding in doc.expected:
+            item = by_id.get(finding.item)
+            article = doc.article(finding.article) if finding.article else None
+            refs = tuple(r for r in item.legal_basis if _is_valid(r)) if item else ()
+            if article is None or not refs:
+                continue
+            cases.append(
+                EvalCase(
+                    f"{doc.id}:{finding.item}",
+                    f"{article.title}\n{article.text}",
+                    refs,
+                    (doc.contract_type,),
+                )
+            )
     return cases
 
 

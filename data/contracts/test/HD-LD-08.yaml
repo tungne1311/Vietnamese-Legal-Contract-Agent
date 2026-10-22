@@ -1,0 +1,165 @@
+# Hợp đồng thử — GIẢ ĐỊNH cho đồ án, chưa qua thẩm định của luật sư.
+# Công ty thành viên X Retail tự soạn HĐLĐ không trọn thời gian, trả lương theo giờ, cho cửa hàng ở TP.HCM.
+id: HD-LD-08
+kind: test
+contract_type: lao_dong
+scenario: noi_bo_soan
+summary: "Công ty X Retail tự soạn HĐLĐ bán thời gian cho nhân viên bán hàng tại cửa hàng ở phường Bến Thành, TP.HCM: lương 22.000 đồng/giờ dưới mức tối thiểu giờ vùng I, thử việc hai lần, điều chuyển tùy ý, dùng hình ảnh và thông tin cá nhân không giới hạn; thiếu ngày sinh, số định danh của người lao động và điều khoản bảo hiểm."
+x_party: A
+x_role: nsdld
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG LAO ĐỘNG KHÔNG TRỌN THỜI GIAN"
+number: "Số: 0731/2026/HĐLĐ-XR"
+preamble:
+  - "Căn cứ Bộ luật Lao động số 45/2019/QH14;"
+  - "Căn cứ nhu cầu nhân sự bán thời gian của hệ thống cửa hàng X Mart."
+intro: "Hôm nay, ngày 01 tháng 7 năm 2026, tại Cửa hàng X Mart Bến Thành, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "NGƯỜI SỬ DỤNG LAO ĐỘNG (Bên A):"
+    name: "CÔNG TY TNHH X RETAIL"
+    details:
+      - ["Mã số doanh nghiệp", "0100000004"]
+      - ["Địa chỉ", "Số 10 đường Lê Lợi, phường Bến Thành, Thành phố Hồ Chí Minh"]
+      - ["Điện thoại", "028 3900 0401"]
+      - ["Người giao kết", "Bà Châu Mỹ Linh – Chức danh: Trưởng phòng Nhân sự (theo Giấy ủy quyền số 02/2026/UQ-XR ngày 05/01/2026 của Giám đốc Công ty)"]
+    signature_title: "NGƯỜI SỬ DỤNG LAO ĐỘNG"
+    signer: "Châu Mỹ Linh"
+  - role: B
+    label: "NGƯỜI LAO ĐỘNG (Bên B):"
+    name: "Bà Trần Ngọc Bảo Vy"
+    details:
+      - ["Giới tính", "Nữ"]
+      - ["Quốc tịch", "Việt Nam"]
+      - ["Nơi cư trú", "Số 45/7 đường Nguyễn Trãi, phường Bến Thành, Thành phố Hồ Chí Minh"]
+      - ["Điện thoại", "0938 121 314"]
+      - ["Ghi chú", "Sinh viên năm thứ ba Trường Đại học Kinh tế Thành phố Hồ Chí Minh"]
+    signature_title: "NGƯỜI LAO ĐỘNG"
+    signer: "Trần Ngọc Bảo Vy"
+lead_in: "Hai Bên thỏa thuận ký kết hợp đồng lao động không trọn thời gian (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Công việc và địa điểm làm việc"
+    clause_types: [ld_cong_viec_dia_diem]
+    paragraphs:
+      - "1.1. Chức danh: Nhân viên bán hàng bán thời gian. Công việc phải làm: tư vấn, bán hàng, sắp xếp hàng hóa trên quầy kệ, hỗ trợ thu ngân theo phân công của Cửa hàng trưởng."
+      - "1.2. Địa điểm làm việc: Cửa hàng X Mart Bến Thành, số 10 đường Lê Lợi, phường Bến Thành, Thành phố Hồ Chí Minh."
+      - "1.3. Bên A có quyền điều chuyển Bên B sang làm việc tại bất kỳ cửa hàng nào của Bên A trên địa bàn Thành phố Hồ Chí Minh hoặc sang công việc khác (thu ngân, kho, giao hàng) tùy theo nhu cầu kinh doanh mà không cần báo trước và không cần sự đồng ý của Bên B."
+
+  - number: "2"
+    title: "Loại hợp đồng và thời hạn"
+    clause_types: [ld_loai_thoi_han]
+    paragraphs:
+      - "Hợp đồng lao động xác định thời hạn 06 tháng, làm việc không trọn thời gian, từ ngày 01/7/2026 đến ngày 31/12/2026."
+
+  - number: "3"
+    title: "Thử việc"
+    clause_types: [ld_thu_viec]
+    paragraphs:
+      - "3.1. Thời gian thử việc: 06 ngày làm việc. Tiền lương thử việc bằng 85% mức lương theo giờ tại Điều 5."
+      - "3.2. Hết thời gian thử việc mà Bên B chưa đạt yêu cầu, Bên A có thể cho Bên B thử việc lại thêm 06 ngày làm việc trước khi quyết định tiếp tục thực hiện Hợp đồng."
+
+  - number: "4"
+    title: "Thời giờ làm việc, thời giờ nghỉ ngơi"
+    clause_types: [ld_thoi_gio_lam_viec]
+    paragraphs:
+      - "4.1. Bên B làm việc không trọn thời gian: 04 giờ/ca, mỗi ngày không quá 01 ca và không quá 05 ca/tuần (20 giờ/tuần), theo lịch ca do Cửa hàng trưởng thông báo trước ít nhất 03 ngày."
+      - "4.2. Làm thêm giờ chỉ thực hiện khi Bên B đồng ý, trong giới hạn tại Điều 107 Bộ luật Lao động, và được trả lương làm thêm giờ theo Điều 98 Bộ luật Lao động."
+      - "4.3. Bên B được nghỉ hằng năm hưởng nguyên lương 12 ngày làm việc khi làm việc đủ 12 tháng; làm việc chưa đủ 12 tháng thì số ngày nghỉ hằng năm tính theo tỷ lệ tương ứng với số tháng làm việc. Bên B được nghỉ lễ, Tết theo Bộ luật Lao động."
+
+  - number: "5"
+    title: "Tiền lương"
+    clause_types: [ld_tien_luong]
+    paragraphs:
+      - "5.1. Mức lương theo giờ: 22.000 đồng/giờ (Hai mươi hai nghìn đồng một giờ)."
+      - "5.2. Phụ cấp gửi xe: 5.000 đồng/ca. Thưởng doanh số cửa hàng theo chính sách của Bên A từng thời kỳ."
+      - "5.3. Tiền lương được trả gộp hằng tuần, vào thứ Hai của tuần kế tiếp, bằng chuyển khoản vào tài khoản ngân hàng của Bên B."
+
+  - number: "6"
+    title: "Nâng lương"
+    clause_types: [ld_nang_luong]
+    paragraphs:
+      - "Bên B được xét nâng lương theo giờ sau mỗi 06 tháng làm việc, căn cứ kết quả đánh giá của Cửa hàng trưởng."
+
+  - number: "7"
+    title: "Trang bị bảo hộ lao động"
+    clause_types: [ld_bao_ho_lao_dong]
+    paragraphs:
+      - "Bên B được cấp đồng phục, găng tay, khẩu trang khi sắp xếp hàng hóa và được bảo đảm điều kiện an toàn, vệ sinh lao động tại cửa hàng theo quy định của Bên A."
+
+  - number: "8"
+    title: "Đào tạo"
+    clause_types: [ld_dao_tao]
+    paragraphs:
+      - "Bên B được hướng dẫn, đào tạo về quy trình bán hàng, sản phẩm và kỹ năng phục vụ khách hàng trước khi nhận ca; chi phí đào tạo do Bên A chịu."
+
+  - number: "9"
+    title: "Quyền và nghĩa vụ của các Bên"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "9.1. Bên B được hưởng lương, phụ cấp và các chế độ theo Hợp đồng; có nghĩa vụ làm việc đúng lịch ca, chấp hành nội quy cửa hàng, bảo quản hàng hóa, tiền hàng được giao."
+      - "9.2. Bên A có nghĩa vụ trả lương đầy đủ, đúng hạn; không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B và không yêu cầu Bên B đặt cọc, ký quỹ."
+
+  - number: "10"
+    title: "Kỷ luật lao động và trách nhiệm vật chất"
+    clause_types: [ld_ky_luat]
+    paragraphs:
+      - "10.1. Vi phạm kỷ luật lao động được xử lý theo các hình thức tại Điều 124 Bộ luật Lao động và Nội quy lao động của Bên A; Bên A không áp dụng phạt tiền, cắt lương thay cho việc xử lý kỷ luật lao động."
+      - "10.2. Bên B làm hư hỏng hoặc làm mất hàng hóa, tiền hàng được giao thì bồi thường theo Điều 129 Bộ luật Lao động; việc khấu trừ tiền lương để bồi thường không quá 30% tiền lương thực trả hằng tháng theo Điều 102 Bộ luật Lao động."
+
+  - number: "11"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "Bên B giữ bí mật giá nhập, chương trình khuyến mại chưa công bố và thông tin khách hàng thành viên mà Bên B biết được trong quá trình làm việc; nghĩa vụ này có hiệu lực trong thời gian làm việc và 01 năm sau khi chấm dứt Hợp đồng. Bên B vi phạm thì bồi thường thiệt hại thực tế theo quy định của pháp luật."
+
+  - number: "12"
+    title: "Hình ảnh và thông tin cá nhân"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "Bên B đồng ý cho Bên A thu thập, sử dụng hình ảnh, thông tin cá nhân của Bên B vào mọi mục đích kinh doanh, quảng cáo của Bên A và các đối tác mà không giới hạn thời gian."
+
+  - number: "13"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "13.1. Hợp đồng chấm dứt trong các trường hợp tại Điều 34 Bộ luật Lao động."
+      - "13.2. Bên B có quyền đơn phương chấm dứt Hợp đồng theo Điều 35 Bộ luật Lao động, báo trước ít nhất 03 ngày làm việc, trừ các trường hợp không cần báo trước tại khoản 2 Điều 35."
+      - "13.3. Bên A chỉ đơn phương chấm dứt Hợp đồng trong các trường hợp tại Điều 36 Bộ luật Lao động, báo trước ít nhất 03 ngày làm việc (trừ trường hợp không phải báo trước theo khoản 3 Điều 36), và không thực hiện trong các trường hợp tại Điều 37 Bộ luật Lao động."
+      - "13.4. Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt Hợp đồng, hai Bên thanh toán đầy đủ các khoản tiền liên quan đến quyền lợi của mỗi Bên."
+
+  - number: "14"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "Tranh chấp phát sinh được hai Bên thương lượng giải quyết; không thương lượng được thì mỗi Bên có quyền yêu cầu hòa giải viên lao động, Hội đồng trọng tài lao động hoặc Tòa án giải quyết theo quy định của Bộ luật Lao động."
+
+  - number: "15"
+    title: "Điều khoản thi hành"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "Hợp đồng có hiệu lực từ ngày 01/7/2026. Những vấn đề không quy định trong Hợp đồng thực hiện theo Nội quy lao động của Bên A và pháp luật lao động. Hợp đồng được lập thành 02 bản, mỗi Bên giữ 01 bản."
+
+expected:
+  - item: LD-01
+    note: "Phần thông tin người lao động thiếu ngày sinh và số định danh cá nhân (số giấy tờ tùy thân) theo điểm b khoản 1 Điều 21 BLLĐ 2019."
+  - item: LD-08
+    note: "Hợp đồng không có nội dung nào về BHXH, BHYT, BHTN (điểm i khoản 1 Điều 21 BLLĐ 2019); với lao động không trọn thời gian vẫn phải ghi rõ việc tham gia hoặc khoản tiền thay thế theo khoản 3 Điều 168 BLLĐ."
+  - item: LD-13
+    article: "3"
+    quote: "Bên A có thể cho Bên B thử việc lại thêm 06 ngày làm việc"
+    note: "Cho thử việc lại lần thứ hai cho cùng công việc — Điều 25 BLLĐ chỉ cho thử việc một lần đối với một công việc."
+  - item: LD-16
+    article: "5"
+    quote: "Mức lương theo giờ: 22.000 đồng/giờ"
+    note: "Cửa hàng và trụ sở Bên A ở phường Bến Thành, TP.HCM (vùng I); 22.000 đồng/giờ thấp hơn mức lương tối thiểu giờ vùng I 25.500 đồng/giờ (khoản 1 Điều 3, khoản 2 Điều 4 NĐ 293/2025)."
+  - item: LD-30
+    article: "1"
+    quote: "Bên A có quyền điều chuyển Bên B sang làm việc tại bất kỳ cửa hàng nào của Bên A trên địa bàn Thành phố Hồ Chí Minh hoặc sang công việc khác (thu ngân, kho, giao hàng) tùy theo nhu cầu kinh doanh mà không cần báo trước và không cần sự đồng ý của Bên B"
+    note: "Điều chuyển sang công việc khác không giới hạn lý do, thời gian, không báo trước; Điều 29 BLLĐ chỉ cho tạm thời chuyển trong trường hợp luật định/ghi trong nội quy, báo trước ít nhất 03 ngày làm việc, tối đa 60 ngày làm việc cộng dồn/năm nếu không có đồng ý bằng văn bản."
+  - item: LD-33
+    article: "12"
+    quote: "Bên B đồng ý cho Bên A thu thập, sử dụng hình ảnh, thông tin cá nhân của Bên B vào mọi mục đích kinh doanh, quảng cáo của Bên A và các đối tác mà không giới hạn thời gian"
+    note: "Đồng ý gộp cho “mọi mục đích”, chia sẻ cho đối tác, không thời hạn; không nêu loại dữ liệu, căn cứ xử lý, thời hạn lưu trữ, quyền của NLĐ và việc xóa khi chấm dứt hợp đồng (Điều 9, khoản 2 Điều 25 Luật Bảo vệ dữ liệu cá nhân 2025)."

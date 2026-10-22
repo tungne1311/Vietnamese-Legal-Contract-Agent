@@ -1,0 +1,197 @@
+# Hợp đồng thử — nhà cung cấp soạn theo mẫu của họ, X là Bên B (bên mua).
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-MB-06
+kind: test
+contract_type: mua_ban_hang_hoa
+scenario: doi_tac_soan
+summary: "Hợp đồng nguyên tắc cung cấp văn phòng phẩm 12 tháng do nhà cung cấp nhỏ soạn: thiếu mã số thuế và địa chỉ của nhà cung cấp, không có điều khoản chất lượng và nghiệm thu, rủi ro chuyển khi hàng rời kho người bán, thanh toán 15 ngày, tự động gia hạn, không bảo lãnh dù giá trị dự kiến trên 01 tỷ."
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG NGUYÊN TẮC CUNG CẤP VĂN PHÒNG PHẨM"
+number: "Số: 06/2026/HĐNT/TMC-X"
+preamble:
+  - "- Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "- Căn cứ Luật Thương mại số 36/2005/QH11;"
+  - "- Căn cứ nhu cầu sử dụng văn phòng phẩm của Bên B và khả năng cung cấp của Bên A."
+intro: "Hôm nay, ngày 05 tháng 01 năm 2026, tại Hà Nội, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN A (BÊN CUNG CẤP):"
+    name: "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ TÂN MINH CHÂU"
+    details:
+      - ["Điện thoại", "0912 468 357"]
+      - ["Tài khoản", "1122 3344 5566 tại Ngân hàng TMCP Phương Nam Á – Chi nhánh Hoàng Mai"]
+      - ["Đại diện", "Bà Nguyễn Thị Minh Châu – Chức vụ: Giám đốc"]
+    signer: "Nguyễn Thị Minh Châu"
+  - role: B
+    label: "BÊN B (BÊN MUA):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số thuế", "0100000001"]
+      - ["Địa chỉ", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Hai bên thống nhất ký kết Hợp đồng nguyên tắc với các nội dung sau:"
+
+articles:
+  - number: "1"
+    title: "Nội dung hợp đồng"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1.1. Bên A cung cấp văn phòng phẩm cho Bên B theo các Đơn đặt hàng trong thời hạn Hợp đồng. Mã hàng, tên hàng, quy cách, xuất xứ, đơn vị tính, số lượng dự kiến và đơn giá theo Phụ lục 01."
+      - "1.2. Mỗi Đơn đặt hàng ghi rõ mã hàng theo Phụ lục 01, số lượng, thời gian và địa điểm nhận hàng; Đơn đặt hàng được gửi qua thư điện tử đã đăng ký của hai bên và là bộ phận không tách rời của Hợp đồng."
+      - "1.3. Số lượng tại Phụ lục 01 là số lượng dự kiến cho 12 tháng; Bên B không bị ràng buộc về số lượng đặt hàng tối thiểu."
+
+  - number: "2"
+    title: "Giá cả và giá trị hợp đồng"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "2.1. Đơn giá theo Phụ lục 01, tính bằng đồng Việt Nam, đã bao gồm thuế GTGT 8% và chi phí đóng gói."
+      - "2.2. Đơn giá tại Phụ lục 01 cố định trong thời hạn Hợp đồng; việc điều chỉnh đơn giá chỉ có hiệu lực khi được hai bên thỏa thuận bằng văn bản."
+      - "2.3. Giá trị dự kiến của Hợp đồng trong 12 tháng là 1.180.000.000 đồng (Một tỷ một trăm tám mươi triệu đồng), tính theo số lượng dự kiến tại Phụ lục 01. Giá trị thực tế là tổng giá trị các Đơn đặt hàng đã thực hiện."
+
+  - number: "3"
+    title: "Thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "3.1. Trước ngày 05 hằng tháng, hai bên đối chiếu các Đơn đặt hàng đã giao trong tháng trước và ký biên bản đối chiếu."
+      - "3.2. Bên B thanh toán bằng chuyển khoản trong vòng 15 ngày kể từ ngày nhận đủ hồ sơ thanh toán gồm: hóa đơn GTGT, biên bản đối chiếu, phiếu giao hàng có chữ ký của Bên B và giấy đề nghị thanh toán của Bên A."
+      - "3.3. Trường hợp chậm thanh toán, Bên B trả lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán tương ứng với thời gian chậm trả."
+
+  - number: "4"
+    title: "Giao hàng"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "4.1. Bên A giao hàng trong vòng 02 ngày làm việc kể từ ngày nhận Đơn đặt hàng, tại văn phòng của Bên B ở Tầng 18, Tòa nhà X Tower hoặc địa điểm khác của Bên B tại Thành phố Hà Nội ghi trong Đơn đặt hàng."
+      - "4.2. Bên A chịu chi phí vận chuyển, bốc xếp và bảo hiểm (nếu có) hàng hóa đến địa điểm giao hàng."
+      - "4.3. Rủi ro mất mát, hư hỏng hàng hóa chuyển sang Bên B kể từ khi hàng hóa được xuất khỏi kho của Bên A; quyền sở hữu hàng hóa chuyển sang Bên B khi Bên B ký phiếu giao hàng."
+      - "4.4. Bên B có quyền từ chối nhận hàng không đúng Đơn đặt hàng hoặc giao trước thời gian ghi trong Đơn đặt hàng. Trường hợp giao thiếu, Bên A giao bù trong vòng 01 ngày làm việc kể từ khi nhận thông báo của Bên B và chịu chi phí phát sinh."
+
+  - number: "5"
+    title: "Quyền và nghĩa vụ của Bên A"
+    clause_types: [quyen_nghia_vu, so_huu_tri_tue]
+    paragraphs:
+      - "5.1. Giao hàng đúng mã hàng, số lượng, thời gian và địa điểm theo Đơn đặt hàng; xuất hóa đơn GTGT theo quy định."
+      - "5.2. Cam kết hàng hóa không vi phạm quyền sở hữu trí tuệ (nhãn hiệu, kiểu dáng công nghiệp) của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên B bị khiếu nại, khởi kiện."
+      - "5.3. Được thanh toán đầy đủ, đúng hạn theo Điều 3."
+
+  - number: "6"
+    title: "Quyền và nghĩa vụ của Bên B"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "6.1. Gửi Đơn đặt hàng cho Bên A trước ít nhất 02 ngày làm việc so với thời gian cần nhận hàng."
+      - "6.2. Cử nhân viên nhận hàng và ký phiếu giao hàng."
+      - "6.3. Thanh toán cho Bên A theo Điều 3."
+
+  - number: "7"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "7.1. Bên A giao hàng chậm chịu phạt 2% giá trị phần hàng hóa giao chậm cho mỗi ngày chậm, tối đa 8% giá trị phần hàng hóa giao chậm."
+      - "7.2. Bên vi phạm các nghĩa vụ khác của Hợp đồng chịu phạt 6% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "7.3. Ngoài tiền phạt, bên vi phạm bồi thường thiệt hại cho bên bị vi phạm, gồm giá trị tổn thất thực tế, trực tiếp và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm."
+
+  - number: "8"
+    title: "Bảo đảm thực hiện hợp đồng"
+    clause_types: [bao_dam_thuc_hien]
+    paragraphs:
+      - "Do Hợp đồng là hợp đồng nguyên tắc, giá trị thực hiện phụ thuộc vào các Đơn đặt hàng, hai bên thống nhất không áp dụng bảo lãnh thực hiện hợp đồng."
+
+  - number: "9"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "9.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không được coi là sự kiện bất khả kháng."
+      - "9.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho bên kia kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra."
+      - "9.3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện bất khả kháng; nếu sự kiện kéo dài quá 30 ngày, mỗi bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản."
+
+  - number: "10"
+    title: "Chống hối lộ, xung đột lợi ích"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "10.1. Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng."
+      - "10.2. Bên A thông báo ngay bằng văn bản cho Bên B về bất kỳ xung đột lợi ích nào giữa Bên A với cán bộ, nhân viên của Bên B; Bên B có quyền chấm dứt Hợp đồng nếu Bên A vi phạm Điều này."
+
+  - number: "11"
+    title: "Chuyển nhượng"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên A không được chuyển giao quyền, nghĩa vụ hoặc giao cho bên thứ ba thực hiện việc cung cấp hàng hóa theo Hợp đồng khi chưa có chấp thuận bằng văn bản của Bên B."
+
+  - number: "12"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "12.1. Hợp đồng chấm dứt khi hết thời hạn mà không được gia hạn, khi hai bên thỏa thuận chấm dứt, hoặc theo khoản 9.3, khoản 10.2 và khoản 12.2."
+      - "12.2. Mỗi bên có quyền đơn phương chấm dứt Hợp đồng khi bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản; bên chấm dứt thông báo cho bên kia trước ít nhất 15 ngày."
+      - "12.3. Khi Hợp đồng chấm dứt, hai bên đối chiếu và thanh toán các Đơn đặt hàng đã giao, lập biên bản thanh lý Hợp đồng trong vòng 30 ngày."
+
+  - number: "13"
+    title: "Giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "13.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "13.2. Tranh chấp được giải quyết trước hết bằng thương lượng; nếu không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng trọng tài của Trung tâm này."
+
+  - number: "14"
+    title: "Thời hạn hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "14.1. Hợp đồng có hiệu lực từ ngày 05/01/2026 đến hết ngày 31/12/2026."
+      - "14.2. Hết thời hạn trên, Hợp đồng tự động được gia hạn thêm 12 tháng với cùng điều kiện, trừ khi một bên gửi thông báo không gia hạn bằng văn bản cho bên kia trước ít nhất 180 ngày tính đến ngày hết hạn."
+
+  - number: "15"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "15.1. Mọi sửa đổi, bổ sung Hợp đồng và Phụ lục phải được lập thành văn bản có chữ ký của đại diện hợp pháp hai bên."
+      - "15.2. Phụ lục 01 và các Đơn đặt hàng là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn, thứ tự ưu tiên áp dụng là: Hợp đồng, Phụ lục 01, Đơn đặt hàng."
+      - "15.3. Hợp đồng được lập thành 04 bản bằng tiếng Việt có giá trị pháp lý như nhau, mỗi bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: DANH MỤC VÀ ĐƠN GIÁ VĂN PHÒNG PHẨM"
+    clause_types: [doi_tuong, gia_thanh_toan]
+    paragraphs:
+      - "(Kèm theo Hợp đồng nguyên tắc số 06/2026/HĐNT/TMC-X ngày 05/01/2026)"
+    table:
+      header: ["STT", "Mã hàng", "Tên hàng", "Quy cách", "Xuất xứ", "ĐVT", "Số lượng dự kiến/năm", "Đơn giá (đ, đã gồm VAT 8%)", "Thành tiền dự kiến (đ)"]
+      rows:
+        - ["1", "VP-01", "Giấy in A4", "Định lượng 70 gsm, 500 tờ/ram", "Thái Lan", "Ram", "9.000", "78.000", "702.000.000"]
+        - ["2", "VP-02", "Giấy in A3", "Định lượng 70 gsm, 500 tờ/ram", "Thái Lan", "Ram", "600", "158.000", "94.800.000"]
+        - ["3", "VP-03", "Bút bi mực xanh", "Ngòi 0,5 mm, hộp 20 chiếc", "Việt Nam", "Hộp", "1.500", "72.000", "108.000.000"]
+        - ["4", "VP-04", "Bìa còng nhựa", "Gáy 7 cm, khổ F4", "Việt Nam", "Chiếc", "4.000", "38.000", "152.000.000"]
+        - ["5", "VP-05", "Sổ tay bìa da in logo Bên B", "Khổ A5, 200 trang", "Việt Nam", "Cuốn", "2.000", "45.000", "90.000.000"]
+        - ["6", "VP-06", "Ghim bấm số 10", "Hộp 1.000 chiếc", "Việt Nam", "Hộp", "1.000", "5.600", "5.600.000"]
+        - ["7", "VP-07", "Băng keo trong", "Bản rộng 5 cm, dài 80 m", "Việt Nam", "Cuộn", "1.200", "14.000", "16.800.000"]
+        - ["8", "VP-08", "Giấy ghi chú", "Kích thước 76 x 76 mm, xấp 100 tờ", "Việt Nam", "Xấp", "1.200", "9.000", "10.800.000"]
+        - ["", "", "Tổng cộng (dự kiến)", "", "", "", "", "", "1.180.000.000"]
+
+expected:
+  - item: CH-01
+    note: "Phần thông tin Bên A (nhà cung cấp) không có mã số doanh nghiệp/mã số thuế và địa chỉ trụ sở chính — không đủ để xuất hóa đơn, xác định đúng chủ thể và khởi kiện khi tranh chấp."
+  - item: CH-11
+    note: "Hợp đồng không có điều khoản tiêu chuẩn chất lượng và bảo hành/đổi trả hàng lỗi; chất lượng chỉ xác định theo tiêu chí mặc định của Điều 39.1 LTM."
+  - item: CH-09
+    note: "Không có thủ tục kiểm tra, nghiệm thu hàng hóa (chỉ ký phiếu giao hàng); X dễ mất quyền khiếu nại khiếm khuyết đã biết hoặc phải biết nếu không kiểm tra, thông báo kịp thời (Điều 44.4 LTM)."
+  - item: CH-32
+    article: "14"
+    quote: "Hợp đồng tự động được gia hạn thêm 12 tháng với cùng điều kiện, trừ khi một bên gửi thông báo không gia hạn bằng văn bản cho bên kia trước ít nhất 180 ngày"
+    note: "Tự động gia hạn 12 tháng; muốn không gia hạn phải báo trước 180 ngày (≈ nửa thời hạn hợp đồng) — quá dài, X dễ bị ràng buộc thêm một năm ngoài ý muốn."
+  - item: NB-04
+    article: "8"
+    quote: "hai bên thống nhất không áp dụng bảo lãnh thực hiện hợp đồng"
+    outcome: needs_review
+    note: "Giá trị dự kiến 1,18 tỷ đồng/năm ≥ 01 tỷ đồng nhưng không có bảo đảm thực hiện; giá trị thực tế phụ thuộc Đơn đặt hàng nên cần xem xét có thuộc ngưỡng bắt buộc bảo lãnh của X không."
+  - item: MB-02
+    article: "4"
+    quote: "Rủi ro mất mát, hư hỏng hàng hóa chuyển sang Bên B kể từ khi hàng hóa được xuất khỏi kho của Bên A"
+    note: "Địa điểm giao hàng là văn phòng X và Bên A chịu chi phí vận chuyển, nhưng rủi ro chuyển sang X từ khi hàng rời kho Bên A — trước khi X nhận hàng (Điều 57 LTM); mốc chuyển rủi ro và quyền sở hữu tách rời."
+  - item: NB-01
+    article: "3"
+    quote: "trong vòng 15 ngày kể từ ngày nhận đủ hồ sơ thanh toán"
+    note: "Thời hạn thanh toán của X là 15 ngày < 30 ngày theo chính sách của X."

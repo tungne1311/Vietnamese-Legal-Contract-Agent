@@ -1,0 +1,37 @@
+"""Đọc hợp đồng mẫu (data/contracts/templates/) và hợp đồng thử (data/contracts/test/)."""
+
+from pathlib import Path
+
+import yaml
+from pydantic import ValidationError
+
+from legal_agent.contracts.models import ContractDoc
+
+TEMPLATES_DIR = "templates"
+TEST_DIR = "test"
+
+
+class ContractFileError(Exception):
+    """File hợp đồng không đọc được hoặc sai cấu trúc."""
+
+
+def load_contract(path: Path) -> ContractDoc:
+    try:
+        with path.open(encoding="utf-8") as f:
+            doc = ContractDoc.model_validate(yaml.safe_load(f))
+    except (OSError, yaml.YAMLError) as exc:
+        raise ContractFileError(f"{path.name}: {exc}") from exc
+    except ValidationError as exc:
+        raise ContractFileError(f"{path.name}: sai cấu trúc\n{exc}") from exc
+    if doc.id != path.stem:
+        raise ContractFileError(f"{path.name}: id '{doc.id}' phải trùng tên file")
+    return doc
+
+
+def load_contracts(contracts_dir: Path) -> list[ContractDoc]:
+    """Mọi hợp đồng: mẫu trước, hợp đồng thử sau, mỗi nhóm theo thứ tự tên file."""
+    return [
+        load_contract(path)
+        for sub in (TEMPLATES_DIR, TEST_DIR)
+        for path in sorted((contracts_dir / sub).glob("*.yaml"))
+    ]

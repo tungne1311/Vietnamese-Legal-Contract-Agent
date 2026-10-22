@@ -1,0 +1,198 @@
+# Hợp đồng thử — X là BÊN BÁN (thanh lý thiết bị đã hết khấu hao); bên mua soạn hợp đồng, X là Bên B.
+# Item x_role ben_mua không áp dụng. Dữ liệu GIẢ ĐỊNH; nhãn chưa qua thẩm định của luật sư.
+id: HD-MB-08
+kind: test
+contract_type: mua_ban_hang_hoa
+scenario: doi_tac_soan
+summary: "X thanh lý máy chủ, máy tính, máy photocopy cũ cho một doanh nghiệp tái chế; bên mua soạn hợp đồng song ngữ: giá không rõ đã gồm thuế GTGT, chi phí bốc xếp để thỏa thuận sau, bên mua được hủy tùy ý, X chịu trách nhiệm không giới hạn, bảo mật dữ liệu chỉ 01 năm, không có điều khoản hiệu lực."
+condition: thuong_mai
+x_party: B
+x_role: ben_ban
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG MUA BÁN THIẾT BỊ ĐÃ QUA SỬ DỤNG"
+number: "Số: ECL-PO-2026-0412"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ Luật Thương mại số 36/2005/QH11;"
+  - "Căn cứ Quyết định thanh lý tài sản số 18/2026/QĐ-X ngày 25/3/2026 của Công ty Cổ phần Tập đoàn X."
+intro: "Hôm nay, ngày 14 tháng 4 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN MUA (sau đây gọi là “Bên A”):"
+    name: "CÔNG TY TNHH THU HỒI THIẾT BỊ ĐIỆN TỬ ECOVA LINK VIỆT NAM"
+    details:
+      - ["Mã số doanh nghiệp", "0109852617"]
+      - ["Địa chỉ trụ sở chính", "Lô D6, Khu công nghiệp Phố Nối A, xã Như Quỳnh, tỉnh Hưng Yên"]
+      - ["Điện thoại", "0221 3974 655"]
+      - ["Tài khoản số", "7700 1234 0617 tại Ngân hàng TNHH MTV Hải Đăng Việt Nam – Chi nhánh Hưng Yên"]
+      - ["Người đại diện", "Ông Tan Wei Ming – Chức vụ: Tổng Giám đốc"]
+    signer: "Tan Wei Ming"
+  - role: B
+    label: "BÊN BÁN (sau đây gọi là “Bên B”):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở chính", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản số", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Hai Bên thống nhất ký kết Hợp đồng mua bán thiết bị đã qua sử dụng (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Hàng hóa"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1.1. Bên B bán và Bên A mua các thiết bị công nghệ thông tin và thiết bị văn phòng đã qua sử dụng, đã hết khấu hao của Bên B (sau đây gọi là “hàng hóa”), với tên thiết bị, model, mã tài sản, hãng sản xuất, xuất xứ, năm đưa vào sử dụng, đơn vị tính, số lượng, tình trạng và đơn giá theo Phụ lục 01."
+      - "1.2. Bên A đã khảo sát, kiểm tra hiện trạng hàng hóa tại kho của Bên B trước khi ký Hợp đồng; tình trạng từng loại thiết bị được ghi tại cột “Tình trạng” của Phụ lục 01."
+
+  - number: "2"
+    title: "Giá và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "2.1. Tổng giá trị Hợp đồng là 385.000.000 đồng (Ba trăm tám mươi lăm triệu đồng). Đơn giá từng loại thiết bị theo Phụ lục 01 và không thay đổi trong thời gian thực hiện Hợp đồng."
+      - "2.2. Bên A thanh toán một lần bằng chuyển khoản vào tài khoản của Bên B nêu tại Hợp đồng trong vòng 05 ngày làm việc kể từ ngày ký Hợp đồng và trước khi nhận hàng."
+      - "2.3. Bên B xuất hóa đơn cho Bên A trong vòng 03 ngày làm việc kể từ ngày nhận đủ tiền."
+
+  - number: "3"
+    title: "Giao nhận hàng hóa"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "3.1. Bên A nhận hàng tại kho của Bên B, Tầng hầm B1, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội, trong vòng 07 ngày kể từ ngày Bên B nhận đủ tiền."
+      - "3.2. Bên B hỗ trợ nhân lực đưa hàng ra khu vực tập kết; chi phí bốc xếp lên phương tiện, vận chuyển và bảo hiểm hàng hóa do hai Bên thỏa thuận tại thời điểm nhận hàng."
+      - "3.3. Rủi ro và quyền sở hữu hàng hóa chuyển sang Bên A kể từ thời điểm hai Bên ký Biên bản bàn giao tại kho của Bên B."
+
+  - number: "4"
+    title: "Kiểm tra và bàn giao"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "4.1. Khi nhận hàng, Bên A kiểm tra số lượng, mã tài sản và tình trạng bên ngoài của thiết bị so với Phụ lục 01; hai Bên ký Biên bản bàn giao."
+      - "4.2. Sau khi ký Biên bản bàn giao, Bên A không được khiếu nại về số lượng, chất lượng và tình trạng thiết bị."
+
+  - number: "5"
+    title: "Tình trạng hàng hóa"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "5.1. Hàng hóa là thiết bị đã qua sử dụng, được bán theo hiện trạng tại thời điểm bàn giao như mô tả tại Phụ lục 01."
+      - "5.2. Bên B không bảo hành và không chịu trách nhiệm về khiếm khuyết của hàng hóa sau khi bàn giao, trừ trường hợp hàng hóa không đúng mã tài sản ghi tại Phụ lục 01."
+
+  - number: "6"
+    title: "Xóa dữ liệu và bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "6.1. Trước khi bàn giao, Bên B tự sao lưu và tháo ổ cứng của máy chủ. Đối với máy tính và máy photocopy, Bên A cam kết xóa vĩnh viễn toàn bộ dữ liệu còn lưu trên thiết bị bằng phương pháp ghi đè nhiều lần trước khi tái chế, bán lại, và gửi Bên B biên bản xác nhận xóa dữ liệu trong vòng 30 ngày kể từ ngày nhận hàng."
+      - "6.2. Bên A giữ bí mật mọi thông tin của Bên B mà Bên A tiếp cận được từ thiết bị hoặc trong quá trình thực hiện Hợp đồng. Nghĩa vụ bảo mật có hiệu lực trong 01 năm kể từ ngày Hợp đồng chấm dứt."
+
+  - number: "7"
+    title: "Quyền và nghĩa vụ của các Bên"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên A có nghĩa vụ thanh toán theo Điều 2, nhận hàng đúng thời hạn và thu gom, xử lý thiết bị, linh kiện thải bỏ theo quy định về quản lý chất thải điện tử."
+      - "7.2. Bên B có nghĩa vụ giao hàng đúng danh mục tại Phụ lục 01 và cung cấp cho Bên A bản sao Quyết định thanh lý tài sản."
+
+  - number: "8"
+    title: "Bồi thường thiệt hại và giới hạn trách nhiệm"
+    clause_types: [boi_thuong, gioi_han_trach_nhiem]
+    paragraphs:
+      - "8.1. Bên vi phạm phải bồi thường thiệt hại thực tế, trực tiếp phát sinh cho bên bị vi phạm."
+      - "8.2. Tổng trách nhiệm bồi thường của Bên A theo Hợp đồng không vượt quá 10% giá trị Hợp đồng."
+      - "8.3. Bên B chịu trách nhiệm bồi thường toàn bộ thiệt hại do vi phạm Hợp đồng của Bên B gây ra cho Bên A, kể cả thiệt hại gián tiếp và lợi nhuận bị mất của Bên A, không giới hạn mức tối đa."
+
+  - number: "9"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "9.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép."
+      - "9.2. Bên gặp sự kiện bất khả kháng phải thông báo bằng văn bản cho Bên kia kèm bằng chứng trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra; thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện."
+
+  - number: "10"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "10.1. Bên A có quyền đơn phương chấm dứt Hợp đồng vào bất kỳ thời điểm nào trước khi nhận hàng, không cần nêu lý do, bằng thông báo bằng văn bản gửi Bên B trước 03 ngày; Bên B hoàn trả cho Bên A số tiền đã nhận trong vòng 05 ngày làm việc kể từ ngày nhận thông báo."
+      - "10.2. Bên B chỉ được đơn phương chấm dứt Hợp đồng khi Bên A không thanh toán quá 30 ngày kể từ ngày đến hạn."
+      - "10.3. Khi Hợp đồng chấm dứt, hai Bên thanh toán phần nghĩa vụ đã thực hiện và lập biên bản thanh lý trong vòng 15 ngày."
+
+  - number: "11"
+    title: "Tuân thủ và chống hối lộ"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "Mỗi Bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng và thông báo ngay bằng văn bản cho Bên kia về bất kỳ xung đột lợi ích nào phát sinh."
+
+  - number: "12"
+    title: "Chuyển giao quyền và nghĩa vụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên A không được chuyển giao quyền, nghĩa vụ theo Hợp đồng cho bên thứ ba khi chưa có chấp thuận bằng văn bản của Bên B."
+
+  - number: "13"
+    title: "Luật áp dụng và giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "13.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "13.2. Tranh chấp phát sinh từ hoặc liên quan đến Hợp đồng được giải quyết trước hết bằng thương lượng; nếu không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng trọng tài của Trung tâm này."
+
+  - number: "14"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "14.1. Mọi sửa đổi, bổ sung Hợp đồng phải được lập thành văn bản và có chữ ký của đại diện hợp pháp hai Bên."
+      - "14.2. Phụ lục 01 là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn, Hợp đồng được ưu tiên áp dụng."
+      - "14.3. Hợp đồng được lập thành 04 bản bằng tiếng Việt và 04 bản bằng tiếng Anh; các bản có giá trị pháp lý như nhau, mỗi Bên giữ 02 bản tiếng Việt và 02 bản tiếng Anh."
+
+appendices:
+  - title: "PHỤ LỤC 01: DANH MỤC THIẾT BỊ THANH LÝ"
+    clause_types: [doi_tuong, gia_thanh_toan, chat_luong_bao_hanh]
+    paragraphs:
+      - "(Kèm theo Hợp đồng số ECL-PO-2026-0412 ngày 14/4/2026)"
+    table:
+      header: ["STT", "Tên thiết bị", "Model / Mã tài sản", "Hãng / Xuất xứ", "Năm sử dụng", "ĐVT", "Số lượng", "Tình trạng", "Đơn giá (đồng)", "Thành tiền (đồng)"]
+      rows:
+        - ["1", "Máy chủ rack 2U", "Dell PowerEdge R740 / X-SV-2019-01 đến X-SV-2019-06", "Dell / Trung Quốc", "2019", "Chiếc", "6", "Hoạt động bình thường; đã tháo ổ cứng", "32.000.000", "192.000.000"]
+        - ["2", "Máy tính để bàn kèm màn hình 21,5 inch", "HP ProDesk 400 G6 SFF / X-PC-2019-001 đến X-PC-2019-080", "HP / Trung Quốc", "2019", "Bộ", "80", "Hoạt động bình thường; một số màn hình trầy xước", "1.900.000", "152.000.000"]
+        - ["3", "Máy photocopy đa chức năng", "Ricoh MP 5055 / X-PT-2018-01 đến X-PT-2018-03", "Ricoh / Trung Quốc", "2018", "Chiếc", "3", "Hoạt động; bộ đếm trên 1.200.000 bản; thiếu khay giấy phụ", "8.000.000", "24.000.000"]
+        - ["4", "Bộ lưu điện UPS 10 kVA", "APC SRT10KXLI / X-UPS-2019-01 và X-UPS-2019-02", "APC / Ấn Độ", "2019", "Bộ", "2", "Hoạt động; ắc quy đã chai, cần thay", "8.500.000", "17.000.000"]
+        - ["", "Tổng cộng", "", "", "", "", "", "", "", "385.000.000"]
+
+expected:
+  - item: CH-31
+    note: "Hợp đồng không có điều khoản hiệu lực và thời hạn (không ghi thời điểm có hiệu lực, thời hạn hay điều kiện kết thúc); khi đó hợp đồng có hiệu lực từ thời điểm giao kết (Điều 401.1 BLDS), nhưng trái chính sách ghi rõ của X."
+  - item: CH-23
+    article: "10"
+    quote: "Bên A có quyền đơn phương chấm dứt Hợp đồng vào bất kỳ thời điểm nào trước khi nhận hàng, không cần nêu lý do"
+    note: "Bên mua được hủy tùy ý chỉ với 03 ngày báo trước, không phạt/bồi thường; X (bên bán) chỉ được chấm dứt khi bên mua chậm thanh toán quá 30 ngày — X có thể mất cơ hội bán cho người khác."
+  - item: CH-19
+    article: "8"
+    quote: "kể cả thiệt hại gián tiếp và lợi nhuận bị mất của Bên A, không giới hạn mức tối đa"
+    note: "X chịu trách nhiệm không giới hạn, kể cả thiệt hại gián tiếp, trong khi trách nhiệm của bên mua bị giới hạn 10% giá trị hợp đồng (38,5 triệu đồng) — không tương hỗ."
+  - item: NB-05
+    article: "6"
+    quote: "Nghĩa vụ bảo mật có hiệu lực trong 01 năm kể từ ngày Hợp đồng chấm dứt"
+    note: "Thời hạn bảo mật sau chấm dứt 01 năm < 03 năm theo chính sách của X; đặc biệt rủi ro vì máy tính, máy photocopy thanh lý có thể còn dữ liệu của X."
+  - item: CH-34
+    article: "14"
+    quote: "Hợp đồng được lập thành 04 bản bằng tiếng Việt và 04 bản bằng tiếng Anh; các bản có giá trị pháp lý như nhau"
+    note: "Hợp đồng song ngữ Việt – Anh nhưng không quy định ngôn ngữ ưu tiên khi hai bản hiểu khác nhau."
+  - item: MB-03
+    article: "3"
+    quote: "chi phí bốc xếp lên phương tiện, vận chuyển và bảo hiểm hàng hóa do hai Bên thỏa thuận tại thời điểm nhận hàng"
+    note: "Chưa xác định bên chịu chi phí bốc xếp, vận chuyển, bảo hiểm (để thỏa thuận khi nhận hàng) — dễ phát sinh tranh chấp, X có thể phải gánh chi phí bốc xếp 80 bộ máy tính, 6 máy chủ."
+  - item: CH-05
+    article: "2"
+    quote: "Tổng giá trị Hợp đồng là 385.000.000 đồng (Ba trăm tám mươi lăm triệu đồng)."
+    note: "Không ghi giá đã hay chưa gồm thuế GTGT, Phụ lục 01 cũng không ghi; X là bên bán phải xuất hóa đơn GTGT khi thanh lý tài sản — nếu giá bị hiểu là đã gồm thuế, X chịu thiệt phần thuế."
+
+not_expected:
+  - item: CH-12
+    reason: "Hợp đồng không có phạt vi phạm, nhưng CH-12 chỉ áp dụng khi X là bên mua; X là bên bán đã được thanh toán 100% trước khi giao hàng."
+  - item: MB-05
+    article: "5"
+    reason: "“Bán theo hiện trạng”, không bảo hành là điều khoản có lợi cho X (bên bán); MB-05 chỉ là rủi ro khi X là bên mua."
+  - item: NB-01
+    article: "2"
+    reason: "Thời hạn thanh toán 05 ngày làm việc là thời hạn bên mua trả tiền cho X; NB-01 chỉ áp dụng cho thời hạn X thanh toán khi X là bên mua."
+  - item: MB-04
+    article: "4"
+    reason: "Bên mua không được khiếu nại sau khi ký Biên bản bàn giao — có lợi cho X (bên bán); MB-04 chỉ áp dụng khi X là bên mua."

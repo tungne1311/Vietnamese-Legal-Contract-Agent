@@ -1,0 +1,255 @@
+# Hợp đồng thử — công ty vệ sinh công nghiệp nhận mẫu MAU-DV của X rồi sửa một số điều khoản có lợi cho mình.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-DV-03
+kind: test
+contract_type: dich_vu
+scenario: sua_mau_x
+summary: "Công ty vệ sinh sửa mẫu của X cho dịch vụ vệ sinh, cảnh quan tòa nhà X Tower: bỏ SLA, đẩy trách nhiệm an toàn lao động sang X, chế tài chỉ áp cho X, mở rộng bất khả kháng, tự do chấm dứt, tranh chấp tại tòa nơi Bên B, xóa điều khoản chống hối lộ."
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+heading_style: dieu_dot
+
+title: "HỢP ĐỒNG DỊCH VỤ"
+number: "Số: 41/2026/HĐDV/X-HMKB"
+preamble:
+  - "Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "Căn cứ Luật Thương mại số 36/2005/QH11 và các văn bản sửa đổi, bổ sung;"
+  - "Căn cứ Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15;"
+  - "Căn cứ nhu cầu và khả năng của hai Bên."
+intro: "Hôm nay, ngày 18 tháng 6 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN SỬ DỤNG DỊCH VỤ (sau đây gọi là “Bên A”):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở chính", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản số", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+  - role: B
+    label: "BÊN CUNG ỨNG DỊCH VỤ (sau đây gọi là “Bên B”):"
+    name: "CÔNG TY TNHH DỊCH VỤ VỆ SINH CÔNG NGHIỆP HOÀN MỸ KINH BẮC"
+    details:
+      - ["Mã số doanh nghiệp", "0109452386"]
+      - ["Địa chỉ trụ sở chính", "Lô C2, Khu công nghiệp Quế Võ, phường Phương Liễu, tỉnh Bắc Ninh"]
+      - ["Điện thoại", "0222 3866 456"]
+      - ["Tài khoản số", "2601 0000 3388 tại Ngân hàng TMCP Kỹ Nghệ – Chi nhánh Bắc Ninh"]
+      - ["Người đại diện", "Bà Nguyễn Thị Lan – Chức vụ: Giám đốc"]
+      - ["Văn bản ủy quyền (nếu người ký không phải người đại diện theo pháp luật)", "Không áp dụng – Bà Nguyễn Thị Lan là người đại diện theo pháp luật của Bên B"]
+    signer: "Nguyễn Thị Lan"
+lead_in: "Hai Bên thống nhất ký kết Hợp đồng dịch vụ (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Định nghĩa và giải thích từ ngữ"
+    clause_types: [dinh_nghia]
+    paragraphs:
+      - "1.1. “Dịch vụ” là dịch vụ vệ sinh công nghiệp và chăm sóc cảnh quan tại Tòa nhà X Tower mà Bên B thực hiện cho Bên A theo Điều 2 và Phụ lục 01."
+      - "1.2. “Kết quả bàn giao” là phiếu kiểm tra vệ sinh hằng ngày, biên bản nghiệm thu vệ sinh kính, nhật ký chăm sóc cảnh quan và báo cáo tháng mà Bên B phải bàn giao theo Phụ lục 01."
+      - "1.3. “Tòa nhà” là Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội, gồm 25 tầng nổi, 03 tầng hầm và khuôn viên."
+      - "1.4. “Thông tin mật” có nghĩa như quy định tại khoản 9.1."
+      - "1.5. “Ngày làm việc” là các ngày từ thứ Hai đến thứ Sáu, trừ ngày nghỉ lễ, Tết theo quy định của pháp luật."
+
+  - number: "2"
+    title: "Phạm vi dịch vụ và kết quả bàn giao"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "2.1. Bên B cung ứng cho Bên A dịch vụ vệ sinh khu vực công cộng, vệ sinh kính mặt ngoài và chăm sóc cây xanh, cảnh quan tại Tòa nhà, với danh mục hạng mục, Kết quả bàn giao, tiêu chí chấp nhận và tần suất thực hiện theo Phụ lục 01 (Phạm vi công việc và tiến độ)."
+      - "2.2. Bên B có nghĩa vụ thực hiện Dịch vụ đạt kết quả theo đúng các tiêu chí chấp nhận tại Phụ lục 01."
+
+  - number: "3"
+    title: "Tiến độ và địa điểm thực hiện"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "3.1. Bên B thực hiện từng hạng mục theo tần suất và lịch tại Phụ lục 01. Thời hạn cung ứng Dịch vụ là 24 tháng, từ ngày 01 tháng 7 năm 2026 đến hết ngày 30 tháng 6 năm 2028."
+      - "3.2. Địa điểm thực hiện Dịch vụ: Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội."
+      - "3.3. Bên B thông báo ngay bằng văn bản cho Bên A khi có nguy cơ không bảo đảm lịch thực hiện, nêu rõ nguyên nhân và biện pháp khắc phục."
+
+  - number: "4"
+    title: "Giá dịch vụ và thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "4.1. Tổng giá trị Hợp đồng là 1.644.000.000 VNĐ (bằng chữ: Một tỷ sáu trăm bốn mươi bốn triệu đồng), tương ứng phí dịch vụ 68.500.000 VNĐ/tháng trong 24 tháng, đã bao gồm thuế GTGT 10% và mọi chi phí để Bên B thực hiện Dịch vụ (nhân sự, hóa chất, vật tư, máy móc, dụng cụ của Bên B). Chi tiết theo Phụ lục 01."
+      - "4.2. Giá trị Hợp đồng cố định trong suốt thời hạn Hợp đồng. Mọi điều chỉnh giá chỉ có hiệu lực khi được hai Bên thỏa thuận bằng văn bản, trừ trường hợp sửa đổi Hợp đồng theo quy định của pháp luật (Điều 420, 421 Bộ luật Dân sự)."
+      - "4.3. Hợp đồng không có tạm ứng."
+      - "4.4. Bên A thanh toán bằng chuyển khoản theo từng tháng dịch vụ đã nghiệm thu, trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ gồm: (a) hóa đơn GTGT hợp lệ; (b) biên bản nghiệm thu dịch vụ của tháng; (c) đề nghị thanh toán của Bên B."
+      - "4.5. Trường hợp chậm thanh toán, bên chậm trả phải trả tiền lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán, tương ứng với thời gian chậm trả."
+
+  - number: "5"
+    title: "Nghiệm thu"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "5.1. Trước ngày 05 hằng tháng, Bên B gửi thông báo nghiệm thu dịch vụ của tháng trước kèm các phiếu kiểm tra vệ sinh hằng ngày, nhật ký chăm sóc cảnh quan và biên bản vệ sinh kính (nếu có). Trong vòng 07 ngày làm việc kể từ ngày nhận đủ tài liệu, Bên A kiểm tra theo tiêu chí chấp nhận tại Phụ lục 01 và ký biên bản nghiệm thu hoặc thông báo bằng văn bản các điểm chưa đạt."
+      - "5.2. Bên B khắc phục các điểm chưa đạt bằng chi phí của mình, sau đó hai Bên tiến hành nghiệm thu lại."
+      - "5.3. Thành phần nghiệm thu gồm đại diện có thẩm quyền của hai Bên; kết quả nghiệm thu được lập thành biên bản có chữ ký của hai Bên."
+
+  - number: "6"
+    title: "Chất lượng dịch vụ"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "6.1. Dịch vụ được thực hiện phù hợp với tiêu chuẩn nghề nghiệp, quy chuẩn kỹ thuật áp dụng và các tiêu chí tại Phụ lục 01. Hóa chất sử dụng phải có nguồn gốc rõ ràng, được phép lưu hành tại Việt Nam."
+      - "6.2. Bên B làm lại khu vực chưa đạt theo yêu cầu của Bên A; chi phí làm lại do Bên B chịu."
+      - "6.3. Bên B thực hiện vệ sinh theo tiêu chuẩn thông thường của ngành dịch vụ vệ sinh; hai Bên không áp dụng chỉ tiêu chất lượng dịch vụ hay giảm trừ phí dịch vụ trong thời hạn Hợp đồng."
+
+  - number: "7"
+    title: "Nhân sự thực hiện dịch vụ"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "7.1. Bên B bố trí 14 nhân viên vệ sinh và 02 nhân viên chăm sóc cảnh quan có sức khỏe, kinh nghiệm phù hợp; không thay đổi tổ trưởng vệ sinh khi chưa có chấp thuận bằng văn bản của Bên A."
+      - "7.2. Nhân sự của Bên B làm việc tại Tòa nhà theo ca do Bên B bố trí. Bên B tự tổ chức, điều hành công việc của nhân sự để đạt kết quả theo Hợp đồng."
+      - "7.3. Bên A chịu trách nhiệm bảo đảm an toàn lao động cho nhân sự của Bên B trong thời gian làm việc tại Tòa nhà và chịu mọi chi phí phát sinh khi xảy ra tai nạn lao động tại Tòa nhà."
+
+  - number: "8"
+    title: "Quyền và nghĩa vụ của các Bên"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "8.1. Bên A có quyền: yêu cầu Bên B thực hiện Dịch vụ đúng phạm vi, chất lượng, lịch thực hiện; kiểm tra, giám sát kết quả thực hiện; từ chối nghiệm thu tháng dịch vụ không đạt tiêu chí chấp nhận."
+      - "8.2. Bên A có nghĩa vụ: bố trí kho chứa dụng cụ, điểm cấp nước, điện cho Bên B theo Phụ lục 01; thanh toán theo Điều 4."
+      - "8.3. Bên B có quyền: được thanh toán đầy đủ, đúng hạn theo Điều 4; yêu cầu Bên A cung cấp thông tin, điều kiện cần thiết để thực hiện Dịch vụ."
+      - "8.4. Bên B có nghĩa vụ: thực hiện Dịch vụ đúng Hợp đồng; báo cáo kết quả thực hiện 01 tháng một lần; bảo quản và hoàn trả tài liệu, phương tiện Bên A giao sau khi hoàn thành công việc."
+
+  - number: "9"
+    title: "Bảo mật thông tin"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "9.1. Thông tin mật là mọi thông tin kỹ thuật, kinh doanh, tài chính, dữ liệu, tài liệu của Bên A mà Bên B nhận được hoặc tiếp cận trong quá trình đàm phán, thực hiện Hợp đồng."
+      - "9.2. Bên B không tiết lộ Thông tin mật cho bên thứ ba, không sử dụng ngoài mục đích Hợp đồng; chỉ cung cấp cho nhân sự cần biết để thực hiện Dịch vụ và bảo đảm nhân sự đó tuân thủ nghĩa vụ bảo mật tương đương."
+      - "9.3. Khi Hợp đồng chấm dứt, Bên B hoàn trả hoặc tiêu hủy Thông tin mật theo yêu cầu của Bên A. Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 03 năm sau khi Hợp đồng chấm dứt."
+      - "9.4. Bên B bồi thường toàn bộ thiệt hại cho Bên A nếu vi phạm Điều này."
+
+  - number: "10"
+    title: "Bảo vệ dữ liệu cá nhân"
+    clause_types: [du_lieu_ca_nhan]
+    paragraphs:
+      - "10.1. Trường hợp thực hiện Dịch vụ cần xử lý dữ liệu cá nhân (của nhân viên, khách hàng của Bên A), Bên A là bên kiểm soát dữ liệu cá nhân và Bên B là bên xử lý dữ liệu cá nhân. Mục đích, loại dữ liệu, phạm vi và thời hạn xử lý theo Phụ lục 01."
+      - "10.2. Bên B chỉ xử lý dữ liệu cá nhân theo Hợp đồng và chỉ dẫn bằng văn bản của Bên A; áp dụng đầy đủ các biện pháp bảo vệ dữ liệu cá nhân theo quy định của pháp luật."
+      - "10.3. Khi kết thúc việc xử lý hoặc theo yêu cầu của Bên A, Bên B xóa, hủy dữ liệu cá nhân đã nhận và xác nhận bằng văn bản với Bên A."
+      - "10.4. Bên B thông báo cho Bên A trong vòng 24 giờ kể từ khi phát hiện hành vi vi phạm quy định về bảo vệ dữ liệu cá nhân, để Bên A kịp thông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân."
+
+  - number: "11"
+    title: "Quyền sở hữu trí tuệ"
+    clause_types: [so_huu_tri_tue]
+    paragraphs:
+      - "11.1. Bên B chuyển nhượng cho Bên A quyền sở hữu quyền tác giả (các quyền tại Điều 20 và khoản 3 Điều 19 Luật Sở hữu trí tuệ) đối với Kết quả bàn giao tạo ra theo Hợp đồng kể từ thời điểm Bên A thanh toán cho tháng dịch vụ tương ứng; giá chuyển nhượng đã bao gồm trong giá trị Hợp đồng. Bên B bảo đảm đã có đủ quyền từ tác giả, người lao động của mình và tôn trọng quyền nhân thân của tác giả."
+      - "11.2. Bên B cam kết Dịch vụ và Kết quả bàn giao không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên A bị khiếu nại, khởi kiện, trừ vi phạm phát sinh từ việc Bên B tuân thủ yêu cầu, tài liệu do Bên A cung cấp."
+
+  - number: "12"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "12.1. Trường hợp Bên A chậm thanh toán, Bên A chịu phạt 8% giá trị khoản thanh toán chậm."
+      - "12.2. Bên A vi phạm các nghĩa vụ khác của Hợp đồng chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "12.3. Mức phạt đối với một vi phạm hoặc tổng mức phạt đối với nhiều vi phạm không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "12.4. Ngoài tiền phạt, Bên A phải bồi thường thiệt hại cho Bên B, gồm giá trị tổn thất thực tế, trực tiếp mà Bên B phải chịu và khoản lợi trực tiếp mà Bên B đáng lẽ được hưởng nếu không có hành vi vi phạm."
+
+  - number: "13"
+    title: "Giới hạn trách nhiệm"
+    clause_types: [gioi_han_trach_nhiem]
+    paragraphs:
+      - "13.1. Tổng trách nhiệm bồi thường của mỗi Bên theo Hợp đồng không vượt quá 100% giá trị Hợp đồng. Không Bên nào chịu trách nhiệm đối với thiệt hại gián tiếp của Bên kia (như mất cơ hội kinh doanh, mất uy tín), trừ khoản lợi trực tiếp quy định tại khoản 12.4."
+      - "13.2. Giới hạn tại khoản 13.1 không áp dụng đối với thiệt hại do lỗi cố ý, do vi phạm nghĩa vụ bảo mật, vi phạm quy định về bảo vệ dữ liệu cá nhân hoặc vi phạm quyền sở hữu trí tuệ."
+
+  - number: "14"
+    title: "Bảo đảm thực hiện hợp đồng"
+    clause_types: [bao_dam_thuc_hien]
+    paragraphs:
+      - "14.1. Trong vòng 07 ngày làm việc kể từ ngày ký Hợp đồng, Bên B nộp cho Bên A bảo lãnh thực hiện hợp đồng do ngân hàng hoạt động hợp pháp tại Việt Nam phát hành, có giá trị bằng 5% giá trị Hợp đồng (82.200.000 VNĐ) và có hiệu lực đến khi Bên B hoàn thành nghĩa vụ theo Hợp đồng."
+      - "14.2. Bên B không được nhận lại bảo lãnh nếu từ chối thực hiện Hợp đồng sau khi Hợp đồng có hiệu lực hoặc vi phạm Hợp đồng dẫn đến Hợp đồng bị chấm dứt."
+
+  - number: "15"
+    title: "Chuyển giao và thầu phụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên B không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc theo Hợp đồng cho bên thứ ba thực hiện thay khi chưa có chấp thuận bằng văn bản của Bên A. Bên B vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện."
+
+  - number: "16"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "16.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Sự kiện bất khả kháng bao gồm cả việc thiếu hụt nhân sự do người lao động nghỉ việc đồng loạt, biến động giá hóa chất, vật tư vệ sinh trên 10% và sự cố của nhà cung cấp vật tư của Bên B."
+      - "16.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho Bên kia, kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại."
+      - "16.3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện bất khả kháng. Nếu sự kiện kéo dài quá 60 ngày, mỗi Bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản; hai Bên thanh toán phần nghĩa vụ đã thực hiện."
+
+  - number: "17"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "17.1. Hợp đồng chấm dứt khi: (a) các Bên hoàn thành nghĩa vụ; (b) hai Bên thỏa thuận chấm dứt; (c) một Bên đơn phương chấm dứt theo khoản 17.2, khoản 17.3 hoặc khoản 16.3; (d) các trường hợp khác theo quy định của pháp luật."
+      - "17.2. Mỗi Bên có quyền đơn phương chấm dứt Hợp đồng khi Bên kia vi phạm nghiêm trọng nghĩa vụ Hợp đồng và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản. Bên chấm dứt phải thông báo bằng văn bản cho Bên kia trước ít nhất 15 ngày. Quyền này không làm mất các trường hợp đơn phương chấm dứt theo quy định của pháp luật."
+      - "17.3. Ngoài trường hợp tại khoản 17.2, Bên B có quyền đơn phương chấm dứt Hợp đồng vào bất kỳ thời điểm nào mà không cần nêu lý do, bằng thông báo bằng văn bản cho Bên A trước 15 ngày."
+      - "17.4. Khi Hợp đồng chấm dứt, Bên B bàn giao toàn bộ Kết quả bàn giao, tài liệu đã thực hiện, thẻ ra vào và tài sản Bên A giao; hai Bên đối chiếu và thanh toán phần Dịch vụ đã nghiệm thu; hai Bên lập biên bản thanh lý Hợp đồng trong vòng 30 ngày."
+
+  - number: "18"
+    title: "Luật áp dụng và giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "18.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "18.2. Tranh chấp phát sinh từ hoặc liên quan đến Hợp đồng được giải quyết trước hết bằng thương lượng. Nếu không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính."
+
+  - number: "19"
+    title: "Hiệu lực và thời hạn"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "19.1. Hợp đồng có hiệu lực từ ngày ký đến hết ngày 30 tháng 6 năm 2028."
+      - "19.2. Hợp đồng chỉ được gia hạn khi hai Bên ký phụ lục gia hạn."
+
+  - number: "20"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "20.1. Mọi sửa đổi, bổ sung Hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai Bên."
+      - "20.2. Các phụ lục là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn, thứ tự ưu tiên áp dụng là: Hợp đồng, các phụ lục, các tài liệu dẫn chiếu."
+      - "20.3. Mọi thông báo theo Hợp đồng phải được lập bằng văn bản và gửi đến địa chỉ của mỗi Bên nêu tại Hợp đồng."
+      - "20.4. Hợp đồng được lập thành 04 bản bằng tiếng Việt, có giá trị pháp lý như nhau; mỗi Bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: PHẠM VI CÔNG VIỆC, KẾT QUẢ BÀN GIAO VÀ LỊCH THỰC HIỆN"
+    clause_types: [doi_tuong, giao_nhan_tien_do, nghiem_thu]
+    paragraphs:
+      - "(Kèm theo Hợp đồng số 41/2026/HĐDV/X-HMKB ngày 18/6/2026)"
+    table:
+      header: ["STT", "Hạng mục", "Kết quả bàn giao", "Tiêu chí chấp nhận", "Tần suất, thời gian", "Giá trị (VNĐ/tháng, đã gồm GTGT)"]
+      rows:
+        - ["1", "Vệ sinh khu vực công cộng tầng 1–25 và 03 tầng hầm (sảnh, hành lang, thang máy, cầu thang, nhà vệ sinh)", "Phiếu kiểm tra vệ sinh hằng ngày có xác nhận của Ban Quản lý Tòa nhà", "Sàn, kính trong nhà, thiết bị vệ sinh sạch, không vết bẩn, không mùi; thùng rác được thu gom trước khi đầy", "Hằng ngày, 06h00–22h00, từ 01/7/2026", "52.000.000"]
+        - ["2", "Vệ sinh kính mặt ngoài Tòa nhà", "Biên bản nghiệm thu từng đợt", "100% diện tích kính mặt ngoài sạch, không vệt nước, không vết bẩn", "03 tháng/lần, vào các tháng 9, 12, 3 và 6", "8.500.000"]
+        - ["3", "Chăm sóc cây xanh, thảm cỏ, cảnh quan khuôn viên", "Nhật ký chăm sóc hằng tuần", "Cây xanh, thảm cỏ được tưới, cắt tỉa, bón phân theo lịch; khuôn viên không có rác", "Hằng tuần, thứ Hai và thứ Năm", "8.000.000"]
+        - ["", "Cộng phí dịch vụ hằng tháng", "", "", "", "68.500.000"]
+        - ["", "Tổng giá trị 24 tháng", "", "", "", "1.644.000.000"]
+    notes:
+      - "Dữ liệu cá nhân được xử lý: không phát sinh; nhân sự Bên B không được tiếp cận hệ thống, hồ sơ chứa dữ liệu cá nhân của Bên A."
+      - "Thông tin, tài liệu, điều kiện làm việc Bên A cung cấp: sơ đồ Tòa nhà, kho chứa dụng cụ tại tầng hầm B1, điểm cấp điện, nước, thẻ ra vào cho nhân sự Bên B."
+
+expected:
+  - item: DV-07
+    article: "7"
+    quote: "Bên A chịu trách nhiệm bảo đảm an toàn lao động cho nhân sự của Bên B trong thời gian làm việc tại Tòa nhà và chịu mọi chi phí phát sinh khi xảy ra tai nạn lao động tại Tòa nhà"
+    note: "16 nhân sự Bên B làm việc hằng ngày tại Tòa nhà nhưng Bên B xóa câu “Bên B là người sử dụng lao động… trả lương, đóng BHXH, quản lý kỷ luật” của mẫu X và chuyển toàn bộ trách nhiệm an toàn lao động, chi phí tai nạn lao động sang X (mẫu X: hai Bên phối hợp)."
+  - item: DV-03
+    article: "6"
+    quote: "hai Bên không áp dụng chỉ tiêu chất lượng dịch vụ hay giảm trừ phí dịch vụ trong thời hạn Hợp đồng"
+    note: "Dịch vụ vệ sinh vận hành liên tục 24 tháng nhưng Bên B bỏ Phụ lục 02 (SLA) của mẫu X: không có chỉ tiêu đo được (thời gian xử lý yêu cầu phát sinh, tỷ lệ đạt kiểm tra) và không có giảm trừ phí khi không đạt; khoản 6.2 không ghi thời hạn khắc phục."
+  - item: CH-16
+    article: "12"
+    quote: "Ngoài tiền phạt, Bên A phải bồi thường thiệt hại cho Bên B"
+    note: "Bên B sửa Điều 12: các khoản phạt 8% và nghĩa vụ bồi thường chỉ áp dụng cho Bên A (X); xóa phạt chậm tiến độ và phạt vi phạm khác đối với Bên B của mẫu X — chế tài không tương hỗ."
+  - item: CH-21
+    article: "16"
+    quote: "Sự kiện bất khả kháng bao gồm cả việc thiếu hụt nhân sự do người lao động nghỉ việc đồng loạt, biến động giá hóa chất, vật tư vệ sinh trên 10% và sự cố của nhà cung cấp vật tư của Bên B"
+    note: "Mở rộng bất khả kháng sang rủi ro kinh doanh của Bên B (thiếu nhân sự, giá vật tư tăng > 10%, sự cố nhà cung cấp) — không thỏa điều kiện khách quan, không lường trước, không khắc phục được (Điều 156.1 BLDS)."
+  - item: CH-23
+    article: "17"
+    quote: "Bên B có quyền đơn phương chấm dứt Hợp đồng vào bất kỳ thời điểm nào mà không cần nêu lý do, bằng thông báo bằng văn bản cho Bên A trước 15 ngày"
+    note: "Chỉ Bên B được chấm dứt không cần lý do (báo trước 15 ngày), X chỉ được chấm dứt khi Bên B vi phạm nghiêm trọng — X có thể mất dịch vụ vệ sinh tòa nhà 25 tầng với 15 ngày chuẩn bị (Điều 428 BLDS)."
+  - item: NB-07
+    article: "18"
+    quote: "tranh chấp được giải quyết tại Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính"
+    note: "Bên B đổi VIAC của mẫu X thành Tòa án nơi Bên B đặt trụ sở (tỉnh Bắc Ninh) — không phải Tòa án nơi X đặt trụ sở chính (Hà Nội) hoặc VIAC theo chính sách X."
+  - item: NB-08
+    note: "Bên B xóa Điều “Tuân thủ và chống hối lộ” của mẫu X: hợp đồng không còn cam kết không đưa, nhận hối lộ, nghĩa vụ thông báo xung đột lợi ích và quyền chấm dứt của X khi vi phạm."
+not_expected:
+  - item: DV-06
+    article: "7"
+    reason: "Nhân sự vệ sinh làm việc tại Tòa nhà nhưng do Bên B tự tổ chức, điều hành theo ca (khoản 7.2) để đạt kết quả theo Phụ lục 01 — đây là dịch vụ thuê ngoài, không phải cho thuê lại lao động."

@@ -1,0 +1,221 @@
+# Hợp đồng thử SẠCH — nhà cung cấp soạn theo mẫu của họ (X là Bên B, bên mua) nhưng đạt chuẩn mọi item
+# checklist áp dụng được; chỉ có bẫy (not_expected). Dữ liệu GIẢ ĐỊNH; nhãn chưa qua thẩm định của luật sư.
+id: HD-MB-10
+kind: test
+contract_type: mua_ban_hang_hoa
+scenario: doi_tac_soan
+summary: "Nhà cung cấp thiết bị phòng họp trực tuyến soạn hợp đồng theo mẫu riêng nhưng cân bằng, đạt chuẩn mọi item của X; bẫy: phạt 8% đúng trần, thanh toán 45 ngày."
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+heading_style: dieu_colon_upper
+
+title: "HỢP ĐỒNG MUA BÁN THIẾT BỊ PHÒNG HỌP TRỰC TUYẾN"
+number: "Số: 2608/2026/HĐMB/TA-X"
+preamble:
+  - "- Căn cứ Bộ luật Dân sự số 91/2015/QH13;"
+  - "- Căn cứ Luật Thương mại số 36/2005/QH11 và các văn bản sửa đổi, bổ sung;"
+  - "- Căn cứ Hồ sơ chào hàng số CH-0726/TA ngày 28/7/2026 của Công ty Cổ phần Giải pháp Hội nghị số Thiên An và kết quả đàm phán giữa hai bên."
+intro: "Hôm nay, ngày 26 tháng 8 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:"
+parties:
+  - role: A
+    label: "BÊN BÁN (sau đây gọi là “Bên A”):"
+    name: "CÔNG TY CỔ PHẦN GIẢI PHÁP HỘI NGHỊ SỐ THIÊN AN"
+    details:
+      - ["Mã số doanh nghiệp", "0109906428"]
+      - ["Địa chỉ trụ sở chính", "Tầng 9, Tòa nhà Lạc Hồng, số 85 phố Vũ Trọng Phụng, phường Thanh Xuân, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3568 2608"]
+      - ["Tài khoản số", "1260 9906 4280 tại Ngân hàng TMCP Đông Đô – Chi nhánh Thanh Xuân"]
+      - ["Người đại diện theo pháp luật", "Bà Phan Thị Ngọc Anh – Chức vụ: Tổng Giám đốc"]
+    signer: "Phan Thị Ngọc Anh"
+  - role: B
+    label: "BÊN MUA (sau đây gọi là “Bên B”):"
+    name: "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"
+    details:
+      - ["Mã số doanh nghiệp", "0100000001"]
+      - ["Địa chỉ trụ sở chính", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội"]
+      - ["Điện thoại", "024 3900 0001"]
+      - ["Tài khoản số", "1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội"]
+      - ["Người đại diện theo pháp luật", "Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc"]
+    signer: "Nguyễn Văn An"
+lead_in: "Hai bên thống nhất ký kết Hợp đồng mua bán thiết bị phòng họp trực tuyến (sau đây gọi là “Hợp đồng”) với các điều khoản sau:"
+
+articles:
+  - number: "1"
+    title: "Đối tượng hợp đồng"
+    clause_types: [doi_tuong]
+    paragraphs:
+      - "1. Bên A bán và Bên B mua thiết bị phòng họp trực tuyến cho 12 phòng họp tại Tòa nhà X Tower, với tên hàng, model, thông số kỹ thuật, xuất xứ, đơn vị tính, số lượng và đơn giá theo Phụ lục 01."
+      - "2. Thiết bị mới 100%, chưa qua sử dụng, sản xuất năm 2026, có giấy chứng nhận xuất xứ (C/O) và giấy chứng nhận chất lượng (C/Q) của nhà sản xuất."
+
+  - number: "2"
+    title: "Giá trị hợp đồng"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "1. Tổng giá trị Hợp đồng là 1.260.000.000 đồng (Bằng chữ: Một tỷ hai trăm sáu mươi triệu đồng), đã bao gồm thuế GTGT 10%, chi phí vận chuyển, bốc dỡ, bảo hiểm hàng hóa đến địa điểm giao hàng, chi phí lắp đặt, cấu hình, đào tạo sử dụng và chi phí bảo hành."
+      - "2. Đơn giá tại Phụ lục 01 cố định trong suốt thời gian thực hiện Hợp đồng; mọi điều chỉnh giá chỉ có hiệu lực khi được hai bên thỏa thuận bằng văn bản."
+
+  - number: "3"
+    title: "Thanh toán"
+    clause_types: [gia_thanh_toan]
+    paragraphs:
+      - "1. Đồng tiền thanh toán: đồng Việt Nam. Hình thức thanh toán: chuyển khoản vào tài khoản của Bên A nêu tại Hợp đồng."
+      - "2. Bên B thanh toán 100% giá trị Hợp đồng trong vòng 45 ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ, gồm:"
+      - "a) Hóa đơn GTGT hợp lệ;"
+      - "b) Biên bản giao nhận và biên bản nghiệm thu;"
+      - "c) C/O, C/Q của thiết bị;"
+      - "d) Bảo lãnh thực hiện hợp đồng còn hiệu lực theo Điều 9;"
+      - "đ) Đề nghị thanh toán của Bên A."
+      - "3. Trường hợp chậm thanh toán, bên chậm trả phải trả lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán, tương ứng với thời gian chậm trả."
+
+  - number: "4"
+    title: "Giao hàng và lắp đặt"
+    clause_types: [giao_nhan_tien_do]
+    paragraphs:
+      - "1. Thời hạn giao hàng và hoàn thành lắp đặt: chậm nhất 30 ngày kể từ ngày Hợp đồng có hiệu lực."
+      - "2. Địa điểm giao hàng: các phòng họp từ Tầng 5 đến Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội. Bên A chịu chi phí vận chuyển, bốc dỡ và bảo hiểm hàng hóa đến địa điểm giao hàng."
+      - "3. Bên A thông báo bằng văn bản lịch giao hàng trước ít nhất 03 ngày làm việc. Bên B có quyền từ chối nhận hàng giao trước thời hạn hoặc không phù hợp với Hợp đồng."
+      - "4. Trường hợp giao thiếu, Bên A phải giao bù trong vòng 07 ngày kể từ ngày nhận thông báo của Bên B và chịu mọi chi phí phát sinh."
+      - "5. Rủi ro mất mát, hư hỏng và quyền sở hữu hàng hóa chuyển sang Bên B kể từ thời điểm hai bên ký biên bản giao nhận tại địa điểm giao hàng."
+
+  - number: "5"
+    title: "Nghiệm thu và khiếu nại"
+    clause_types: [nghiem_thu]
+    paragraphs:
+      - "1. Khi giao hàng, hai bên kiểm đếm và ký biên bản giao nhận. Biên bản giao nhận chỉ xác nhận số lượng kiện hàng, không phải nghiệm thu chất lượng."
+      - "2. Sau khi lắp đặt, trong vòng 07 ngày làm việc, Bên B kiểm tra, chạy thử thiết bị theo tiêu chí tại Phụ lục 01 với sự tham gia của Bên A; kết quả được lập thành biên bản nghiệm thu."
+      - "3. Thiết bị không đạt yêu cầu được Bên A khắc phục hoặc thay thế trong vòng 10 ngày kể từ ngày nhận thông báo của Bên B, bằng chi phí của Bên A."
+      - "4. Thời hạn khiếu nại về số lượng là 03 tháng kể từ ngày giao hàng; thời hạn khiếu nại về chất lượng là 03 tháng kể từ ngày hết thời hạn bảo hành."
+
+  - number: "6"
+    title: "Chất lượng và bảo hành"
+    clause_types: [chat_luong_bao_hanh]
+    paragraphs:
+      - "1. Thiết bị phù hợp với thông số kỹ thuật tại Phụ lục 01 và tiêu chuẩn của nhà sản xuất."
+      - "2. Thời hạn bảo hành là 24 tháng kể từ ngày ký biên bản nghiệm thu. Trong thời hạn bảo hành, Bên A phản hồi trong vòng 04 giờ làm việc, có mặt trong vòng 24 giờ và khắc phục trong vòng 03 ngày làm việc; nếu quá thời hạn khắc phục, Bên A cung cấp thiết bị thay thế tạm thời. Mọi chi phí bảo hành do Bên A chịu."
+      - "3. Bên A chịu trách nhiệm về khiếm khuyết của thiết bị có trước thời điểm chuyển rủi ro, kể cả khi phát hiện sau thời điểm đó, và khiếm khuyết phát sinh trong thời hạn bảo hành, trừ khiếm khuyết mà Bên B đã biết hoặc phải biết khi giao kết Hợp đồng."
+
+  - number: "7"
+    title: "Trách nhiệm của Bên A"
+    clause_types: [quyen_nghia_vu, so_huu_tri_tue]
+    paragraphs:
+      - "1. Giao, lắp đặt, cấu hình thiết bị và tích hợp với hệ thống mạng của Bên B; đào tạo sử dụng cho tối thiểu 20 nhân viên của Bên B."
+      - "2. Cung cấp giấy phép phần mềm, firmware đi kèm thiết bị đứng tên Bên B."
+      - "3. Cam kết thiết bị và phần mềm đi kèm không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên B bị khiếu nại, khởi kiện, trừ vi phạm phát sinh từ yêu cầu kỹ thuật do Bên B cung cấp."
+
+  - number: "8"
+    title: "Trách nhiệm của Bên B"
+    clause_types: [quyen_nghia_vu]
+    paragraphs:
+      - "1. Bố trí mặt bằng, nguồn điện, đường truyền mạng và nhân sự phối hợp tiếp nhận thiết bị."
+      - "2. Kiểm tra, ký các biên bản theo đúng thời hạn tại Điều 5."
+      - "3. Thanh toán cho Bên A theo Điều 3."
+
+  - number: "9"
+    title: "Bảo lãnh thực hiện hợp đồng"
+    clause_types: [bao_dam_thuc_hien]
+    paragraphs:
+      - "1. Trong vòng 07 ngày làm việc kể từ ngày ký Hợp đồng, Bên A nộp cho Bên B bảo lãnh thực hiện hợp đồng do ngân hàng hoạt động hợp pháp tại Việt Nam phát hành, giá trị bằng 5% giá trị Hợp đồng (63.000.000 đồng), có hiệu lực đến khi Bên A hoàn thành nghĩa vụ bảo hành."
+      - "2. Bên A không được nhận lại bảo lãnh nếu từ chối thực hiện Hợp đồng sau khi Hợp đồng có hiệu lực hoặc vi phạm Hợp đồng dẫn đến Hợp đồng bị chấm dứt."
+
+  - number: "10"
+    title: "Phạt vi phạm và bồi thường thiệt hại"
+    clause_types: [phat_vi_pham, boi_thuong]
+    paragraphs:
+      - "1. Bên A giao hàng chậm chịu phạt 0,3% giá trị phần hàng hóa chậm giao cho mỗi ngày chậm."
+      - "2. Bên vi phạm các nghĩa vụ khác của Hợp đồng chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "3. Mức phạt đối với một vi phạm hoặc tổng mức phạt đối với nhiều vi phạm không vượt quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+      - "4. Ngoài tiền phạt, bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm, gồm giá trị tổn thất thực tế, trực tiếp mà bên bị vi phạm phải chịu và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm."
+      - "5. Bên B được khấu trừ tiền phạt, tiền bồi thường mà Bên A phải trả vào các khoản thanh toán cho Bên A."
+
+  - number: "11"
+    title: "Giới hạn trách nhiệm"
+    clause_types: [gioi_han_trach_nhiem]
+    paragraphs:
+      - "1. Tổng trách nhiệm bồi thường của mỗi bên theo Hợp đồng không vượt quá 100% giá trị Hợp đồng. Không bên nào chịu trách nhiệm đối với thiệt hại gián tiếp của bên kia (như mất cơ hội kinh doanh, mất uy tín), trừ khoản lợi trực tiếp quy định tại khoản 4 Điều 10."
+      - "2. Giới hạn tại khoản 1 Điều này không áp dụng đối với thiệt hại do lỗi cố ý, do vi phạm nghĩa vụ bảo mật hoặc vi phạm quyền sở hữu trí tuệ."
+
+  - number: "12"
+    title: "Bất khả kháng"
+    clause_types: [bat_kha_khang]
+    paragraphs:
+      - "1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không tự động được coi là sự kiện bất khả kháng; sự cố của nhà sản xuất, nhà thầu phụ chỉ được viện dẫn khi chính sự cố đó thỏa mãn các điều kiện nêu trên."
+      - "2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho bên kia, kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại."
+      - "3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện bất khả kháng. Nếu sự kiện kéo dài quá 60 ngày, mỗi bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản; hai bên thanh toán phần nghĩa vụ đã thực hiện."
+
+  - number: "13"
+    title: "Bảo mật"
+    clause_types: [bao_mat]
+    paragraphs:
+      - "1. Mỗi bên giữ bí mật mọi thông tin của bên kia nhận được trong quá trình đàm phán, thực hiện Hợp đồng, bao gồm sơ đồ mạng, cấu hình hệ thống họp trực tuyến của Bên B; không tiết lộ cho bên thứ ba và không sử dụng ngoài mục đích Hợp đồng, trừ trường hợp pháp luật yêu cầu."
+      - "2. Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 03 năm sau khi Hợp đồng chấm dứt."
+
+  - number: "14"
+    title: "Chuyển giao và nhà thầu phụ"
+    clause_types: [chuyen_nhuong]
+    paragraphs:
+      - "Bên A không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc lắp đặt, bảo hành cho nhà thầu phụ khi chưa có chấp thuận bằng văn bản của Bên B. Bên A vẫn chịu trách nhiệm về phần việc do nhà thầu phụ thực hiện."
+
+  - number: "15"
+    title: "Chống hối lộ và xung đột lợi ích"
+    clause_types: [tuan_thu]
+    paragraphs:
+      - "1. Mỗi bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng."
+      - "2. Bên A thông báo ngay bằng văn bản cho Bên B về bất kỳ xung đột lợi ích nào giữa Bên A với cán bộ, nhân viên của Bên B."
+      - "3. Bên B có quyền đơn phương chấm dứt Hợp đồng nếu Bên A vi phạm Điều này."
+
+  - number: "16"
+    title: "Chấm dứt hợp đồng"
+    clause_types: [cham_dut]
+    paragraphs:
+      - "1. Hợp đồng chấm dứt khi các bên hoàn thành nghĩa vụ, khi hai bên thỏa thuận chấm dứt, khi một bên đơn phương chấm dứt theo khoản 3 Điều 12, khoản 3 Điều 15, khoản 2 Điều này, hoặc trong các trường hợp khác theo quy định của pháp luật."
+      - "2. Mỗi bên có quyền đơn phương chấm dứt Hợp đồng khi bên kia vi phạm nghiêm trọng nghĩa vụ Hợp đồng và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản; bên chấm dứt phải thông báo bằng văn bản cho bên kia trước ít nhất 15 ngày."
+      - "3. Khi Hợp đồng chấm dứt, hai bên đối chiếu và thanh toán phần nghĩa vụ đã thực hiện, hoàn trả tài liệu của nhau và lập biên bản thanh lý Hợp đồng trong vòng 30 ngày."
+
+  - number: "17"
+    title: "Luật áp dụng và giải quyết tranh chấp"
+    clause_types: [luat_ap_dung_tranh_chap]
+    paragraphs:
+      - "1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam."
+      - "2. Tranh chấp phát sinh từ hoặc liên quan đến Hợp đồng được giải quyết trước hết bằng thương lượng. Nếu không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Trung tâm Trọng tài Quốc tế Việt Nam (VIAC) theo Quy tắc tố tụng trọng tài của Trung tâm này."
+
+  - number: "18"
+    title: "Hiệu lực hợp đồng"
+    clause_types: [hieu_luc_gia_han]
+    paragraphs:
+      - "1. Hợp đồng có hiệu lực từ ngày ký và có thời hạn đến khi hai bên hoàn thành mọi nghĩa vụ, bao gồm nghĩa vụ bảo hành."
+      - "2. Hợp đồng chỉ được gia hạn khi hai bên ký phụ lục gia hạn."
+
+  - number: "19"
+    title: "Điều khoản chung"
+    clause_types: [dieu_khoan_cuoi]
+    paragraphs:
+      - "1. Mọi sửa đổi, bổ sung Hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai bên."
+      - "2. Phụ lục 01 là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn, thứ tự ưu tiên áp dụng là: Hợp đồng, Phụ lục 01, Hồ sơ chào hàng."
+      - "3. Mọi thông báo theo Hợp đồng phải được lập bằng văn bản và gửi đến địa chỉ của mỗi bên nêu tại Hợp đồng."
+      - "4. Hợp đồng được lập thành 04 bản bằng tiếng Việt, có giá trị pháp lý như nhau; mỗi bên giữ 02 bản."
+
+appendices:
+  - title: "PHỤ LỤC 01: DANH MỤC, THÔNG SỐ KỸ THUẬT VÀ GIÁ THIẾT BỊ"
+    clause_types: [doi_tuong, gia_thanh_toan, chat_luong_bao_hanh, nghiem_thu]
+    paragraphs:
+      - "(Kèm theo Hợp đồng số 2608/2026/HĐMB/TA-X ngày 26/8/2026)"
+      - "1. Danh mục thiết bị:"
+    table:
+      header: ["STT", "Tên thiết bị", "Model / Thông số kỹ thuật", "Xuất xứ", "ĐVT", "Số lượng", "Đơn giá (đồng, đã gồm VAT 10%)", "Thành tiền (đồng)"]
+      rows:
+        - ["1", "Màn hình tương tác", "Model IFP-86T5; 86 inch, 4K UHD, cảm ứng 20 điểm, hệ điều hành Android 13 tích hợp", "Trung Quốc", "Chiếc", "12", "58.000.000", "696.000.000"]
+        - ["2", "Thanh hội nghị truyền hình (camera, micro, loa tích hợp)", "Model VB-40 Pro; camera 4K, góc nhìn 120°, zoom số 5x, khử tiếng vang", "Trung Quốc", "Bộ", "12", "28.500.000", "342.000.000"]
+        - ["3", "Bộ micro hội thảo không dây", "Model CM-500W; 01 micro chủ tọa, 04 micro đại biểu, tần số UHF", "Trung Quốc", "Bộ", "12", "12.500.000", "150.000.000"]
+        - ["4", "Giá treo di động có bánh xe cho màn hình 86 inch", "Model MS-86M; khung thép sơn tĩnh điện, tải trọng 120 kg", "Việt Nam", "Chiếc", "12", "6.000.000", "72.000.000"]
+        - ["", "Tổng cộng", "", "", "", "", "", "1.260.000.000"]
+    notes:
+      - "2. Tiêu chí nghiệm thu: thiết bị mới 100%, đúng model; màn hình không điểm chết, cảm ứng chính xác; thực hiện cuộc họp thử trên nền tảng họp trực tuyến của Bên B tại từng phòng (hình ảnh 4K, âm thanh không vọng, micro thu rõ trong bán kính 6 m)."
+
+not_expected:
+  - item: CH-13
+    article: "10"
+    reason: "Phạt 8% giá trị phần nghĩa vụ bị vi phạm và tổng mức phạt tối đa 8% — đúng bằng, không vượt trần của Điều 301 LTM."
+  - item: NB-01
+    article: "3"
+    reason: "Thời hạn thanh toán 45 ngày kể từ khi nhận đủ hồ sơ ≥ 30 ngày — có lợi cho X, đạt chính sách của X."
