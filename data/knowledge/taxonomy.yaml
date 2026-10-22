@@ -87,6 +87,9 @@ units:
 #   contract_types : loại hợp đồng có thể chứa điều khoản này
 #   mandatory_for  : loại hợp đồng BẮT BUỘC phải có (theo luật hoặc chính sách X)
 #   aliases        : các tiêu đề hay gặp → giúp Agent nhận diện
+#   keywords       : cụm từ ngắn trong TÊN Điều (vd "phạt", "bảo hành"). Một cụm có thể
+#                    thuộc nhiều loại (vd "hiệu lực") → chọn loại ĐỨNG TRƯỚC trong danh sách
+#                    này mà loại hợp đồng được phép có (vd HĐLĐ → dieu_khoan_cuoi)
 # =============================================================================
 clause_types:
   # ---------------------------- Dùng chung --------------------------------------
@@ -104,6 +107,7 @@ clause_types:
     name: Định nghĩa và giải thích từ ngữ
     description: Các thuật ngữ được định nghĩa dùng trong hợp đồng.
     aliases: ["Định nghĩa", "Giải thích từ ngữ"]
+    keywords: ["định nghĩa", "giải thích từ ngữ"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: []
 
@@ -114,6 +118,7 @@ clause_types:
       kết quả bàn giao.
     aliases: ["Đối tượng hợp đồng", "Nội dung hợp đồng", "Hàng hóa", "Danh mục hàng hóa",
               "Phạm vi công việc", "Phạm vi dịch vụ"]
+    keywords: ["đối tượng", "hàng hóa", "nội dung hợp đồng", "nội dung công việc", "nội dung dịch vụ", "phạm vi công việc", "phạm vi dịch vụ", "kết quả bàn giao", "danh mục", "số lượng", "chủng loại"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -121,6 +126,7 @@ clause_types:
     name: Giá và thanh toán
     description: Giá trị hợp đồng, thuế, tạm ứng, phương thức, thời hạn, hồ sơ thanh toán, lãi chậm trả.
     aliases: ["Giá trị hợp đồng", "Giá cả", "Phương thức thanh toán", "Điều khoản thanh toán", "Tạm ứng"]
+    keywords: ["giá", "giá cả", "giá trị hợp đồng", "thanh toán", "tạm ứng", "thù lao", "phí dịch vụ"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -130,6 +136,7 @@ clause_types:
       Thời hạn, địa điểm, phương thức giao hàng hoặc thực hiện dịch vụ; vận chuyển;
       chuyển rủi ro và chuyển quyền sở hữu.
     aliases: ["Giao hàng", "Thời gian và địa điểm giao hàng", "Tiến độ thực hiện", "Vận chuyển"]
+    keywords: ["giao hàng", "giao nhận", "tiến độ", "vận chuyển", "lắp đặt", "thời gian thực hiện", "địa điểm thực hiện", "thời gian và địa điểm", "địa điểm", "giao nhận hàng hóa", "chuyển rủi ro", "rủi ro và quyền sở hữu", "quyền sở hữu hàng hóa"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -137,6 +144,7 @@ clause_types:
     name: Kiểm tra, nghiệm thu
     description: Thủ tục kiểm tra, nghiệm thu, biên bản, thời hạn khiếu nại.
     aliases: ["Nghiệm thu", "Kiểm tra hàng hóa", "Bàn giao", "Khiếu nại"]
+    keywords: ["nghiệm thu", "kiểm tra", "bàn giao", "khiếu nại"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -145,6 +153,7 @@ clause_types:
     description: Tiêu chuẩn chất lượng, chỉ tiêu dịch vụ (SLA), bảo hành, khắc phục khiếm khuyết.
     aliases: ["Chất lượng hàng hóa", "Bảo hành", "Tiêu chuẩn kỹ thuật",
               "Cam kết chất lượng dịch vụ", "SLA"]
+    keywords: ["chất lượng", "bảo hành", "tiêu chuẩn kỹ thuật", "tình trạng hàng hóa", "sla"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -153,6 +162,7 @@ clause_types:
     description: Quyền, nghĩa vụ, trách nhiệm chung của mỗi bên.
     aliases: ["Quyền và nghĩa vụ của Bên A", "Quyền và nghĩa vụ của Bên B",
               "Trách nhiệm của các bên", "Nghĩa vụ của người lao động"]
+    keywords: ["quyền và nghĩa vụ", "nghĩa vụ và quyền", "quyền", "nghĩa vụ", "trách nhiệm của", "nhân sự thực hiện"]
     contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
     mandatory_for: []
 
@@ -160,6 +170,7 @@ clause_types:
     name: Phạt vi phạm
     description: Khoản tiền phạt khi một bên vi phạm nghĩa vụ hợp đồng.
     aliases: ["Phạt hợp đồng", "Chế tài", "Phạt chậm tiến độ", "Trách nhiệm do vi phạm hợp đồng"]
+    keywords: ["phạt vi phạm", "phạt hợp đồng", "phạt", "chế tài"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: []
 
@@ -167,6 +178,7 @@ clause_types:
     name: Bồi thường thiệt hại
     description: Trách nhiệm và phạm vi bồi thường thiệt hại do vi phạm hợp đồng.
     aliases: ["Bồi thường", "Trách nhiệm bồi thường"]
+    keywords: ["bồi thường"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: []
 
@@ -174,6 +186,7 @@ clause_types:
     name: Giới hạn và miễn trừ trách nhiệm
     description: Trần trách nhiệm, loại trừ thiệt hại gián tiếp, các trường hợp miễn trách.
     aliases: ["Giới hạn trách nhiệm", "Miễn trừ trách nhiệm", "Trách nhiệm tối đa"]
+    keywords: ["giới hạn trách nhiệm", "miễn trừ trách nhiệm", "miễn trách"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: []
 
@@ -181,6 +194,7 @@ clause_types:
     name: Bất khả kháng
     description: Định nghĩa sự kiện bất khả kháng, nghĩa vụ thông báo, hậu quả.
     aliases: ["Sự kiện bất khả kháng", "Trường hợp bất khả kháng", "Force majeure"]
+    keywords: ["bất khả kháng"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -188,6 +202,7 @@ clause_types:
     name: Tạm ngừng, chấm dứt, đơn phương chấm dứt
     description: Căn cứ chấm dứt, thời hạn báo trước, thanh lý, xử lý hậu quả.
     aliases: ["Chấm dứt hợp đồng", "Đơn phương chấm dứt", "Thanh lý hợp đồng", "Hủy bỏ hợp đồng"]
+    keywords: ["chấm dứt", "thanh lý", "đơn phương", "tạm ngừng", "hủy bỏ"]
     contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -195,6 +210,7 @@ clause_types:
     name: Bảo mật thông tin
     description: Phạm vi thông tin mật, nghĩa vụ không tiết lộ, thời hạn bảo mật, bí mật kinh doanh.
     aliases: ["Bảo mật", "Thông tin mật", "Bí mật kinh doanh"]
+    keywords: ["bảo mật", "thông tin mật", "bí mật"]
     contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
     mandatory_for: [dich_vu]
 
@@ -202,6 +218,7 @@ clause_types:
     name: Bảo vệ dữ liệu cá nhân
     description: Mục đích, phạm vi xử lý, biện pháp bảo vệ, xóa/hoàn trả dữ liệu cá nhân.
     aliases: ["Dữ liệu cá nhân", "Xử lý dữ liệu cá nhân", "Thông tin cá nhân"]
+    keywords: ["dữ liệu cá nhân", "thông tin cá nhân"]
     contract_types: [dich_vu, lao_dong]
     mandatory_for: []
 
@@ -209,6 +226,7 @@ clause_types:
     name: Quyền sở hữu trí tuệ
     description: Quyền sở hữu kết quả công việc, cam kết không vi phạm quyền của bên thứ ba.
     aliases: ["Sở hữu trí tuệ", "Quyền tác giả", "Quyền sở hữu sản phẩm"]
+    keywords: ["sở hữu trí tuệ", "quyền tác giả", "quyền sở hữu", "bản quyền"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: []
 
@@ -216,6 +234,7 @@ clause_types:
     name: Bảo đảm thực hiện hợp đồng
     description: Bảo lãnh thực hiện hợp đồng, bảo lãnh tạm ứng, đặt cọc, ký quỹ.
     aliases: ["Bảo lãnh thực hiện hợp đồng", "Bảo lãnh tạm ứng", "Đặt cọc", "Ký quỹ"]
+    keywords: ["bảo lãnh", "bảo đảm thực hiện", "đặt cọc", "ký quỹ"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: []
 
@@ -223,6 +242,7 @@ clause_types:
     name: Chuyển nhượng, thầu phụ
     description: Chuyển giao quyền và nghĩa vụ, giao lại công việc cho bên thứ ba.
     aliases: ["Chuyển giao quyền và nghĩa vụ", "Chuyển nhượng hợp đồng", "Nhà thầu phụ"]
+    keywords: ["chuyển giao", "chuyển giao nghĩa vụ", "chuyển giao quyền", "chuyển nhượng", "thầu phụ"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: []
 
@@ -230,6 +250,7 @@ clause_types:
     name: Luật áp dụng và giải quyết tranh chấp
     description: Luật điều chỉnh, thương lượng, trọng tài hoặc tòa án có thẩm quyền.
     aliases: ["Giải quyết tranh chấp", "Luật điều chỉnh", "Trọng tài"]
+    keywords: ["tranh chấp", "luật áp dụng", "luật điều chỉnh", "trọng tài"]
     contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -237,6 +258,7 @@ clause_types:
     name: Hiệu lực, thời hạn và gia hạn
     description: Thời điểm có hiệu lực, thời hạn hợp đồng, gia hạn.
     aliases: ["Hiệu lực hợp đồng", "Thời hạn hợp đồng", "Gia hạn"]
+    keywords: ["hiệu lực", "thời hạn hợp đồng", "gia hạn"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: [mua_ban_hang_hoa, dich_vu]
 
@@ -245,6 +267,7 @@ clause_types:
     description: Sửa đổi bổ sung, phụ lục, thứ tự ưu tiên, ngôn ngữ, số bản, thông báo.
     aliases: ["Điều khoản chung", "Điều khoản thi hành", "Điều khoản cuối cùng",
               "Phụ lục hợp đồng", "Thông báo"]
+    keywords: ["điều khoản chung", "điều khoản thi hành", "điều khoản cuối", "thông báo", "ngôn ngữ", "hiệu lực"]
     contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
     mandatory_for: []
 
@@ -252,6 +275,7 @@ clause_types:
     name: Tuân thủ, chống hối lộ
     description: Cam kết chống hối lộ, xung đột lợi ích, quy tắc ứng xử.
     aliases: ["Chống tham nhũng", "Chống hối lộ", "Xung đột lợi ích", "Quy tắc ứng xử"]
+    keywords: ["hối lộ", "tham nhũng", "tuân thủ", "xung đột lợi ích", "liêm chính"]
     contract_types: [mua_ban_hang_hoa, dich_vu]
     mandatory_for: []
 
@@ -260,6 +284,7 @@ clause_types:
     name: Công việc và địa điểm làm việc
     description: Công việc phải làm, chức danh, địa điểm làm việc (điểm c khoản 1 Điều 21).
     aliases: ["Công việc phải làm", "Chức danh", "Vị trí công việc", "Địa điểm làm việc"]
+    keywords: ["công việc", "chức danh", "địa điểm làm việc", "nơi làm việc", "vị trí công việc"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 
@@ -267,6 +292,7 @@ clause_types:
     name: Loại và thời hạn hợp đồng lao động
     description: Loại HĐLĐ, thời hạn, ngày bắt đầu làm việc (điểm d khoản 1 Điều 21).
     aliases: ["Loại hợp đồng lao động", "Thời hạn hợp đồng", "Ngày bắt đầu làm việc"]
+    keywords: ["loại hợp đồng", "thời hạn hợp đồng", "thời hạn"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 
@@ -274,6 +300,7 @@ clause_types:
     name: Thử việc
     description: Thời gian thử việc, lương thử việc, kết thúc thử việc.
     aliases: ["Thời gian thử việc", "Lương thử việc"]
+    keywords: ["thử việc"]
     contract_types: [lao_dong]
     mandatory_for: []
 
@@ -281,6 +308,7 @@ clause_types:
     name: Tiền lương, phụ cấp, hình thức và kỳ hạn trả lương
     description: Mức lương, phụ cấp, các khoản bổ sung, hình thức và thời hạn trả lương (điểm đ khoản 1 Điều 21).
     aliases: ["Mức lương", "Tiền lương", "Phụ cấp", "Thưởng", "Hình thức trả lương"]
+    keywords: ["tiền lương", "lương", "tiền công", "phụ cấp", "trả lương"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 
@@ -288,6 +316,7 @@ clause_types:
     name: Chế độ nâng bậc, nâng lương
     description: Điều kiện, thời gian xét nâng bậc, nâng lương (điểm e khoản 1 Điều 21).
     aliases: ["Nâng lương", "Nâng bậc", "Xét tăng lương"]
+    keywords: ["nâng lương", "nâng bậc"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 
@@ -295,6 +324,7 @@ clause_types:
     name: Thời giờ làm việc, thời giờ nghỉ ngơi
     description: Giờ làm việc, làm thêm giờ, nghỉ hằng năm (điểm g khoản 1 Điều 21).
     aliases: ["Thời giờ làm việc", "Thời giờ nghỉ ngơi", "Làm thêm giờ", "Nghỉ phép năm"]
+    keywords: ["thời giờ làm việc", "thời giờ nghỉ ngơi", "làm thêm giờ", "nghỉ phép", "thời gian làm việc"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 
@@ -302,6 +332,7 @@ clause_types:
     name: Trang bị bảo hộ lao động
     description: Trang bị bảo hộ lao động cho người lao động (điểm h khoản 1 Điều 21).
     aliases: ["Bảo hộ lao động", "An toàn vệ sinh lao động", "Phương tiện bảo vệ cá nhân"]
+    keywords: ["bảo hộ lao động", "an toàn, vệ sinh lao động", "an toàn lao động"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 
@@ -309,6 +340,7 @@ clause_types:
     name: Bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp
     description: Tham gia BHXH, BHYT, BHTN (điểm i khoản 1 Điều 21).
     aliases: ["Bảo hiểm xã hội", "Bảo hiểm y tế", "Bảo hiểm thất nghiệp"]
+    keywords: ["bảo hiểm"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 
@@ -316,6 +348,7 @@ clause_types:
     name: Đào tạo, bồi dưỡng, nâng cao trình độ
     description: Đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề (điểm k khoản 1 Điều 21).
     aliases: ["Đào tạo", "Bồi dưỡng", "Chi phí đào tạo"]
+    keywords: ["đào tạo", "bồi dưỡng"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 
@@ -323,6 +356,7 @@ clause_types:
     name: Kỷ luật lao động và trách nhiệm vật chất
     description: Xử lý vi phạm kỷ luật, bồi thường thiệt hại, khấu trừ lương.
     aliases: ["Kỷ luật lao động", "Xử lý vi phạm", "Trách nhiệm vật chất", "Khấu trừ lương"]
+    keywords: ["kỷ luật", "trách nhiệm vật chất", "khấu trừ lương"]
     contract_types: [lao_dong]
     mandatory_for: []
 
@@ -330,5 +364,6 @@ clause_types:
     name: Thỏa thuận không cạnh tranh
     description: Hạn chế người lao động làm việc cho đối thủ sau khi nghỉ việc.
     aliases: ["Không cạnh tranh", "Cam kết không làm việc cho đối thủ"]
+    keywords: ["không cạnh tranh"]
     contract_types: [lao_dong]
     mandatory_for: []

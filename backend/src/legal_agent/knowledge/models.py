@@ -28,6 +28,8 @@ class ClauseType(_Strict):
     name: str
     description: str
     aliases: list[str]
+    # Cụm từ ngắn hay gặp trong TÊN Điều → nhận diện loại điều khoản (review/classify.py)
+    keywords: list[str] = []
     contract_types: list[str]
     mandatory_for: list[str]
 

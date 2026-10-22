@@ -21,7 +21,7 @@ class ReadingScore:
     paragraphs_ok: int = 0  # … và tách đúng số đoạn
     title_ok: bool = False
     number_ok: bool = False
-    parties_ok: bool = False  # đúng tên của Bên A và Bên B
+    parties_ok: bool = False  # đúng tên và đủ các mục thông tin của Bên A, Bên B
     x_party_ok: bool = False  # nhận đúng X là Bên nào
     appendices_ok: bool = False
     problems: list[str] = field(default_factory=list)
@@ -63,7 +63,10 @@ def score_reading(parsed: ParsedContract, truth: ContractDoc) -> ReadingScore:
     score.number_ok = _same(parsed.number or "", truth.number or "")
     by_role = {p.role: p for p in parsed.parties}
     score.parties_ok = len(parsed.parties) == 2 and all(
-        p.role in by_role and _same(by_role[p.role].name, p.name, casefold=True)
+        p.role in by_role
+        and _same(by_role[p.role].name, p.name, casefold=True)
+        and [_norm(k).casefold() for k, _ in by_role[p.role].details]
+        == [_norm(k).casefold() for k, _ in p.details]  # đủ và đúng từng mục thông tin
         for p in truth.parties
     )
     score.x_party_ok = parsed.x_party == truth.x_party

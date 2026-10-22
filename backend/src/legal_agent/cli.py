@@ -3,6 +3,7 @@
 import json
 import logging
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -63,6 +64,11 @@ app.add_typer(knowledge_app, name="knowledge")
 app.add_typer(corpus_app, name="corpus")
 app.add_typer(index_app, name="index")
 app.add_typer(contracts_app, name="contracts")
+review_app = typer.Typer(
+    help="Rà soát hợp đồng — phần không cần LLM (Plan, loại điều khoản, rủi ro thiếu).",
+    no_args_is_help=True,
+)
+app.add_typer(review_app, name="review")
 
 console = Console()
 
@@ -411,10 +417,7 @@ def contracts_eval_read(
 
     scores, missing = [], []
     for doc in docs:
-        if source_format == "docx":
-            path = base / ("templates" if doc.kind == "template" else "test") / f"{doc.id}.docx"
-        else:
-            path = base / source_format / f"{doc.id}.pdf"
+        path = _test_file(base, doc.id, doc.kind, source_format)
         if not path.exists():
             missing.append(doc.id)
             continue
@@ -460,6 +463,161 @@ def contracts_eval_read(
             console.print(
                 f"  [yellow]{score.doc_id}[/yellow]: {'; '.join(score.problems[:3])}{more}"
             )
+
+
+@review_app.command("run")
+def review_run(
+    path: Annotated[Path, typer.Argument(help="File hợp đồng .docx, .pdf hoặc ảnh scan.")],
+    embeddings: Annotated[
+        bool,
+        typer.Option(
+            "--embeddings/--no-embeddings",
+            help="Đọc nội dung (tầng 2) khi tên Điều không nói lên loại điều khoản.",
+        ),
+    ] = True,
+) -> None:
+    """Rà soát một hợp đồng: Plan, loại điều khoản của từng Điều, rủi ro kiểu “thiếu”."""
+    from legal_agent.contract_reader import ContractReadError, read_contract
+    from legal_agent.contract_reader.ocr import OcrError
+    from legal_agent.review import review_contract
+
+    settings = get_settings()
+    try:
+        kb = load_knowledge(settings.knowledge_dir)
+        docs = load_contracts(settings.contracts_dir)
+        contract = read_contract(
+            path,
+            ocr=_ocr(settings),
+            x_tax_codes=settings.x_tax_codes,
+            x_name_pattern=settings.x_name_pattern,
+        )
+    except (KnowledgeFileError, ContractFileError, ContractReadError, OcrError, OSError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    classifier = _clause_classifier(settings, kb, docs, embeddings)
+    result = review_contract(contract, kb.taxonomy, kb.checklist.items, classifier)
+
+    profile = result.profile
+    console.print(f"[bold]{contract.title}[/bold] ({contract.source})")
+    console.print(
+        f"Loại hợp đồng: {profile.contract_type} · X là: {profile.x_role} · "
+        f"Điều kiện: {profile.condition or '—'}"
+    )
+    for reason in profile.reasons:
+        console.print(f"  [dim]- {reason}[/dim]")
+    names = {c.code: c.name for c in kb.taxonomy.clause_types}
+    method_names = {"title": "tên Điều", "content": "nội dung", "none": "[yellow]không rõ[/yellow]"}
+    table = Table(title="Loại điều khoản của từng Điều")
+    for column in ("Điều", "Tên", "Loại điều khoản", "Nhận ra nhờ"):
+        table.add_column(column)
+    for article in result.articles:
+        table.add_row(
+            article.article,
+            article.title,
+            "\n".join(names[t] for t in article.clause_types) or "—",
+            method_names[article.method],
+        )
+    console.print(table)
+    if not result.findings:
+        console.print("[green]Không thiếu điều khoản / thông tin bắt buộc nào.[/green]")
+    items = {i.id: i for i in kb.checklist.items}
+    for finding in result.findings:
+        severity = items[finding.item].severity
+        console.print(f"[red]{finding.item}[/red] ({severity}): {finding.explanation}")
+
+
+@review_app.command("eval")
+def review_eval(
+    source_format: Annotated[
+        str, typer.Option("--format", help="docx | pdf | scan (scan cần Document AI).")
+    ] = "docx",
+    embeddings: Annotated[
+        bool,
+        typer.Option("--embeddings/--no-embeddings", help="Bật tầng 2 (đọc nội dung)."),
+    ] = True,
+) -> None:
+    """Chấm Plan, loại điều khoản và rủi ro “thiếu” trên 35 hợp đồng có đáp án.
+
+    Tầng 2 chấm theo kiểu “để riêng từng hợp đồng”: khi xếp loại cho một hợp đồng, máy không
+    được nhìn nhãn của chính hợp đồng đó.
+    """
+    from legal_agent.contract_reader import ContractReadError, read_contract
+    from legal_agent.contract_reader.ocr import OcrError
+    from legal_agent.review import review_contract
+    from legal_agent.review.evaluation import score_review, summarize
+
+    if source_format not in ("docx", "pdf", "scan"):
+        console.print("[red]--format phải là docx, pdf hoặc scan[/red]")
+        raise typer.Exit(1)
+    settings = get_settings()
+    try:
+        kb = load_knowledge(settings.knowledge_dir)
+        docs = load_contracts(settings.contracts_dir)
+    except (KnowledgeFileError, ContractFileError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    base = settings.processed_dir / "contracts"
+    ocr = _ocr(settings, cache_dir=base / "ocr_cache") if source_format == "scan" else None
+    classifier = _clause_classifier(settings, kb, docs, embeddings)
+
+    scores = []
+    for doc in docs:
+        path = _test_file(base, doc.id, doc.kind, source_format)
+        try:
+            contract = read_contract(
+                path,
+                ocr=ocr,
+                x_tax_codes=settings.x_tax_codes,
+                x_name_pattern=settings.x_name_pattern,
+            )
+        except (ContractReadError, OcrError, OSError) as exc:
+            console.print(f"[red]{doc.id}: {exc}[/red]")
+            continue
+        result = review_contract(
+            contract, kb.taxonomy, kb.checklist.items, classifier, exclude_source=doc.id
+        )
+        scores.append(score_review(result, doc, kb.checklist.items))
+    if not scores:
+        raise typer.Exit(1)
+
+    s = summarize(scores)
+    table = Table(title=f"Rà soát {len(scores)} hợp đồng ({source_format})")
+    for column in ("Phần", "Chỉ số", "Kết quả"):
+        table.add_column(column, justify="right" if column == "Kết quả" else "left")
+    rows = [
+        ("Plan", "Loại hợp đồng đúng", f"{s['contract_type']:.1%}"),
+        ("Plan", "Vai trò của X đúng", f"{s['x_role']:.1%}"),
+        ("Plan", "Thương mại / dân sự đúng", f"{s['condition']:.1%}"),
+        (
+            "Loại điều khoản",
+            f"Điều gán đúng hoàn toàn ({int(s['articles'])} Điều)",
+            f"{s['exact']:.1%}",
+        ),
+        ("Loại điều khoản", "Precision (gán ra thì đúng)", f"{s['precision']:.1%}"),
+        ("Loại điều khoản", "Recall (đúng thì tìm ra)", f"{s['recall']:.1%}"),
+        (
+            "Rủi ro “thiếu”",
+            f"Báo đúng / {int(s['missing_expected'])} rủi ro cài sẵn",
+            f"{int(s['missing_found'])} ({s['missing_recall']:.1%})",
+        ),
+        ("Rủi ro “thiếu”", "Báo nhầm", f"{int(s['missing_false'])}"),
+        ("Rủi ro “thiếu”", "Precision", f"{s['missing_precision']:.1%}"),
+    ]
+    for row in rows:
+        table.add_row(*row)
+    console.print(table)
+    methods = sum((sc.methods for sc in scores), Counter())
+    console.print(
+        "Nhận ra loại điều khoản nhờ: " + ", ".join(f"{k}: {v}" for k, v in methods.most_common())
+    )
+    for sc in scores:
+        notes = sc.wrong_articles[:2]
+        if sc.missing_false:
+            notes.append(f"báo nhầm {', '.join(sc.missing_false)}")
+        if sc.missing_skipped:
+            notes.append(f"bỏ sót {', '.join(sc.missing_skipped)}")
+        if notes:
+            console.print(f"  [yellow]{sc.doc_id}[/yellow]: {'; '.join(notes)}")
 
 
 @index_app.command("embed")
@@ -753,6 +911,35 @@ def _ocr(settings: Settings, cache_dir: Path | None = None) -> "OcrEngine | None
         credentials_file=settings.docai_credentials_file,
         cache_dir=cache_dir,
     )
+
+
+def _test_file(base: Path, doc_id: str, kind: str, source_format: str) -> Path:
+    """File .docx / .pdf / scan sinh từ một hợp đồng mẫu/thử."""
+    if source_format == "docx":
+        return base / ("templates" if kind == "template" else "test") / f"{doc_id}.docx"
+    return base / source_format / f"{doc_id}.pdf"
+
+
+def _clause_classifier(settings: Settings, kb, docs, use_embeddings: bool):
+    """Bộ nhận diện loại điều khoản; tầng 2 học từ các Điều đã gắn nhãn trong data/contracts/."""
+    from legal_agent.retrieval import EmbeddingCache, embed_with_cache
+    from legal_agent.review import ClauseClassifier, LabelledExample
+
+    if not use_embeddings:
+        return ClauseClassifier(kb.taxonomy)
+    examples = [
+        LabelledExample(d.id, d.contract_type, f"{a.title}\n{a.text}", tuple(a.clause_types))
+        for d in docs
+        for a in d.articles
+    ]
+    embedder = _embedder(settings)
+    name = settings.embedding_model.replace("/", "__")
+    cache = EmbeddingCache(
+        settings.processed_dir / "contracts" / "embeddings" / f"{name}.npz", embedder.fingerprint
+    )
+    with console.status(f"Nhúng {len(examples)} Điều mẫu (lần đầu mất vài phút)..."):
+        vectors = embed_with_cache([e.text for e in examples], embedder, cache)
+    return ClauseClassifier(kb.taxonomy, examples, embedder, vectors)
 
 
 def _ensure_built(index: "LegalIndex") -> "LegalIndex":

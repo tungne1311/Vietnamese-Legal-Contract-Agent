@@ -18,6 +18,7 @@ data/
     ├── contracts/          templates/, test/: .docx sinh từ data/contracts/ (contracts render);
     │                       pdf/, scan/: bộ thử đọc PDF và OCR (backend/scripts/);
     │                       ocr_cache/: kết quả OCR của bộ thử (chấm lại không tốn tiền)
+    │                       embeddings/: vector các Điều đã gắn nhãn (tầng 2 của review)
     └── legal/
         ├── <MÃ>.json       văn bản đã tách Chương/Mục/Điều/Khoản/Điểm
         ├── chunks.jsonl    các chunk để nhúng vector (mỗi dòng một chunk)

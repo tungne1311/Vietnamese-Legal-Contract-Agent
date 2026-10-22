@@ -294,3 +294,24 @@ def test_ocr_lookalike_letters_are_fixed_only_in_vietnamese_text():
         "ΔΕΛΤΑ, sai lệch ∆E 3",  # từ có Δ, Λ là chữ Hy Lạp thật → giữ nguyên
     ]
     assert clean_ocr_lines(["ΚΑΛΗΜΕΡΑ ΣΑΣ"]) == ["ΚΑΛΗΜΕΡΑ ΣΑΣ"]  # văn bản tiếng Hy Lạp
+
+
+def test_reflow_keeps_party_details_and_lead_in_on_their_own_lines():
+    width = "Địa chỉ: Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Hà Nội"
+    lines = [
+        width,
+        "Văn phòng giao dịch: số 5 Láng Hạ",  # tên mục lạ vẫn là dòng mới (phần đầu hợp đồng)
+        "Người đại diện: Bà Phạm Thu Hà – Chức vụ: Giám đốc Khối Dịch vụ khách hàng toàn quốc và",
+        "Hai Bên thống nhất ký kết Hợp đồng với các điều khoản sau:",
+        "Điều 1. Thanh toán",
+        "Bên A thanh toán cho Bên B toàn bộ giá trị hợp đồng trong thời hạn đã thỏa thuận và theo",
+        "Hóa đơn: bản gốc do Bên B phát hành.",  # sau Điều 1: dòng bị ngắt vẫn được nối
+    ]
+    assert reflow(lines) == [
+        width,
+        "Văn phòng giao dịch: số 5 Láng Hạ",
+        "Người đại diện: Bà Phạm Thu Hà – Chức vụ: Giám đốc Khối Dịch vụ khách hàng toàn quốc và",
+        "Hai Bên thống nhất ký kết Hợp đồng với các điều khoản sau:",
+        "Điều 1. Thanh toán",
+        lines[5] + " " + lines[6],
+    ]

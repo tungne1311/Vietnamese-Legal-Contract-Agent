@@ -62,10 +62,13 @@ khá dài (từ 75%) và không kết thúc bằng dấu câu.
 | Điều: đúng cách chia đoạn | 100% | 99,7% | 96,5% | 99,2% |
 | Tên hợp đồng | 100% | 100% | 100% | 100% |
 | Số hợp đồng | 100% | 100% | 91,4% | 100% |
-| Tên hai bên | 100% | 100% | 97,1% | 100% |
+| Hai bên: đúng tên **và đủ từng mục thông tin** | 100% | 97,1% | 94,3% | 96,9% |
 | Nhận ra X là Bên nào | 100% | 100% | 100% | 100% |
 | Phụ lục | 100% | 100% | 94,3% | 100% |
-| Hợp đồng không sai chỗ nào | 100% | 94,3% | 80,0% | 87,5% |
+| Hợp đồng không sai chỗ nào | 100% | 91,4% | 77,1% | 84,4% |
+
+Chỉ số "hai bên" được chấm chặt hơn từ 22/10: phải đọc ra đủ và đúng từng mục ("Mã số doanh nghiệp",
+"Địa chỉ", "Người đại diện"…), vì phần rà soát cần các mục này để phát hiện thiếu thông tin (CH-01, LD-01).
 
 - **PDF** còn 2/578 Điều lệch 1 đoạn: một đoạn bị tách đôi, một đoạn bị gộp nhầm. Nội dung vẫn đủ.
 - **Scan** (Google Document AI, 208 trang, ảnh 150 DPI xoay lệch tới 0,8°, mất 4 phút 15 giây): trên 32
@@ -81,7 +84,12 @@ khá dài (từ 75%) và không kết thúc bằng dấu câu.
    "X**Ð**N". Mắt người không thấy khác biệt, nhưng tìm kiếm và so khớp sẽ trượt. Khi cả văn bản chủ yếu
    là chữ Latin, những từ chỉ gồm các chữ "trông giống" được đổi về chữ Latin; từ có chữ Hy Lạp thật
    (Δ, Λ…) được giữ nguyên.
-3. **Lưu đệm kết quả OCR khi chấm điểm** (`data/processed/contracts/ocr_cache/`), nên chỉnh code rồi
+3. **Dòng thông tin các bên bị dính vào nhau** khi gộp dòng PDF/OCR, ví dụ "…Thành phố Hà Nội
+   **Người đại diện:** …" hay "…khách hàng **Hai Bên thống nhất ký kết**…". Lỗi này chỉ lộ ra khi
+   chạy phần rà soát (báo nhầm "thiếu người đại diện" 28 lần). Cách sửa: ở phần đầu hợp đồng (trước
+   Điều 1), dòng dạng "Tên mục: giá trị" và câu dẫn "Hai bên…" luôn là dòng mới. Từ Điều 1 trở đi,
+   quy tắc này không áp dụng, để không cắt nhầm câu.
+4. **Lưu đệm kết quả OCR khi chấm điểm** (`data/processed/contracts/ocr_cache/`), nên chỉnh code rồi
    chấm lại không phải trả tiền lại. Khi đọc hợp đồng thật thì **không** lưu đệm, để nội dung hợp đồng
    không bị giữ trên ổ đĩa.
 

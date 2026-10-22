@@ -40,12 +40,24 @@ _ROLE_RE = re.compile(r"\bBên\s*[“\"]?\s*([AB])(?!\w)", re.IGNORECASE)
 _LEAD_IN_RE = re.compile(
     r"(thỏa thuận|thoả thuận|thống nhất|đồng ý)\b.*\b(ký kết|giao kết|điều khoản)", re.IGNORECASE
 )
+# Câu dẫn thường mở đầu như thế này — PDF/OCR không được nối nó vào dòng thông tin phía trên
+_LEAD_IN_START_RE = re.compile(
+    r"^(Hai|Các) bên\b|^Sau khi (bàn bạc|thỏa thuận|thoả thuận)", re.IGNORECASE
+)
 _ARTICLE_RE = re.compile(r"^(?:Điều|ĐIỀU)\s+(\d+[a-z]?)\s*(?:[.:\-–—]\s*(.*))?$")
 _APPENDIX_RE = re.compile(r"^PHỤ LỤC\b")
 _SIGNATURE_RE = re.compile(r"^(ĐẠI DIỆN\b|\(Ký\b)")
 # Dòng chữ ký khi bảng chữ ký bị PDF/OCR biến thành dòng chữ: viết HOA toàn bộ
 _SIGNATURE_LINE_RE = re.compile(r"^(ĐẠI DIỆN|NGƯỜI SỬ DỤNG LAO ĐỘNG|NGƯỜI LAO ĐỘNG|BÊN [AB]\b)")
 _BULLET_RE = re.compile(r"^[-–•+]\s+")
+# Dòng thông tin các bên ("Địa chỉ: …", "Người đại diện: …") — PDF/OCR không được nối vào dòng trước
+_DETAIL_START_RE = re.compile(
+    r"^(Mã số|MST|Địa chỉ|Trụ sở|Điện thoại|Fax|E-?mail|Website|Số tài khoản|Tài khoản"
+    r"|Người đại diện|Đại diện|Chức vụ|Chức danh|Người giao kết|Giấy ủy quyền|Văn bản ủy quyền"
+    r"|Ngày sinh|Giới tính|Quốc tịch|Nơi cư trú|Địa chỉ thường trú|Hộ khẩu|Số định danh|Số CCCD"
+    r"|CCCD|CMND|Căn cước|Trình độ)\b[^:]{0,60}:",
+    re.IGNORECASE,
+)
 # Khoản: "9.2." / "9.2" / "2." / "2)" / "(2)" — số khoản là số cuối
 _CLAUSE_RE = re.compile(r"^(?:(\d{1,2})\.(\d{1,2})\.?|(\d{1,2})[.)]|\((\d{1,2})\))\s+")
 _POINT_RE = re.compile(r"^([a-zđ])[).]\s+")
@@ -58,6 +70,7 @@ def starts_block(text: str) -> bool:
     return (
         is_article_heading(text)
         or is_signature_line(text)
+        or (text[:1].isupper() and bool(_LEAD_IN_START_RE.match(text)))
         or any(
             pattern.match(text)
             for pattern in (
@@ -157,7 +170,10 @@ class _Parser:
 
     def _parties(self, text: str) -> None:
         parties = self.contract.parties
-        if _LEAD_IN_RE.search(text) and not self.awaiting_name:
+        is_detail = _DETAIL_START_RE.match(
+            text
+        )  # "Người đại diện: … thống nhất …" vẫn là thông tin
+        if _LEAD_IN_RE.search(text) and not self.awaiting_name and not is_detail:
             self.contract.lead_in = text
             return
         if _PARTY_RE.match(text):

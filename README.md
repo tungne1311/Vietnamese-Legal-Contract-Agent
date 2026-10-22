@@ -5,8 +5,8 @@ Agent đọc hợp đồng, đối chiếu với checklist nội bộ và văn b
 sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được chuyên viên pháp chế bấm Accept.
 
 > Trạng thái: đã có dữ liệu nền (taxonomy, checklist, kho văn bản luật), phần tìm căn cứ luật
-> (embedding + Qdrant), bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn, và phần đọc hợp đồng upload.
-> Backend API, Agent (LangGraph) và frontend (Next.js) sẽ thêm ở các bước sau.
+> (embedding + Qdrant), bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn, phần đọc hợp đồng upload và
+> phần rà soát không cần LLM. Agent có LLM (LangGraph), API và frontend (Next.js) sẽ thêm sau.
 
 ## Cấu trúc thư mục
 
@@ -46,13 +46,18 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │   │   ├── chunking.py      #   chia kho luật thành chunk (theo Điều → nhóm khoản → nhóm điểm)
 │   │   │   ├── models.py        #   kiểu dữ liệu đầu ra (Article, LegalDocument…)
 │   │   │   └── text.py          #   tiện ích chữ tiếng Việt
+│   │   ├── review/              # rà soát không cần LLM — xem docs/review.md
+│   │   │   ├── profile.py       #   Plan: loại hợp đồng, vai trò của X, thương mại/dân sự
+│   │   │   ├── classify.py      #   loại điều khoản của từng Điều (tên Điều → nội dung)
+│   │   │   ├── checks.py        #   rủi ro "thiếu": thiếu điều khoản, thiếu thông tin các bên
+│   │   │   └── evaluation.py    #   chấm bằng hợp đồng thử
 │   │   └── retrieval/           # tìm căn cứ luật (RAG) — xem docs/retrieval.md
 │   │       ├── keywords.py      #   BM25: tìm khớp chính xác "8%", "Điều 301"
 │   │       ├── embedding.py     #   mô hình nhúng vector chạy trên máy + bộ nhớ đệm vector
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
 │   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
-│   └── tests/                   # 129 test, không cần mạng, Docker, mô hình hay tài khoản Google
+│   └── tests/                   # 139 test, không cần mạng, Docker, mô hình hay tài khoản Google
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
 │   ├── contracts/               # hợp đồng mẫu của X + hợp đồng thử có nhãn đáp án (YAML)
@@ -64,6 +69,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── retrieval.md             # tìm căn cứ luật: mô hình, Qdrant, cách đánh giá, kết quả
 │   ├── contracts.md             # hợp đồng mẫu + hợp đồng thử: định dạng, quy ước chấm điểm
 │   ├── contract-reader.md       # đọc hợp đồng upload, kết quả đo, cài Google Document AI
+│   ├── review.md                # rà soát không cần LLM: Plan, loại điều khoản, rủi ro "thiếu"
 │   └── checklist-review.md      # biên bản rà soát checklist & văn bản luật (20/10/2026)
 └── docker-compose.yml           # Qdrant cho môi trường phát triển
 ```
@@ -122,6 +128,10 @@ legal-agent contracts render                   # sinh .docx → data/processed/c
 # Đọc hợp đồng upload (docs/contract-reader.md)
 legal-agent contracts read hop-dong.docx       # các bên (ai là X), Điều → khoản → điểm
 legal-agent contracts eval-read --format pdf   # chấm trên 35 hợp đồng thử: docx | pdf | scan
+
+# Rà soát không cần LLM (docs/review.md)
+legal-agent review run hop-dong.docx           # Plan + loại điều khoản + rủi ro "thiếu"
+legal-agent review eval                        # chấm trên 35 hợp đồng thử
 
 # Kiểm thử và kiểm tra code
 pytest

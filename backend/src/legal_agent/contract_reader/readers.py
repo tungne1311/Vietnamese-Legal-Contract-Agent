@@ -20,13 +20,19 @@ from docx.table import Table
 from docx.text.paragraph import Paragraph
 
 from legal_agent.contract_reader.models import Block, Line, ParsedContract, TableBlock
-from legal_agent.contract_reader.structure import parse_contract, starts_block
+from legal_agent.contract_reader.structure import (
+    is_article_heading,
+    parse_contract,
+    starts_block,
+)
 from legal_agent.legal_corpus.text import normalize_line
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 # PDF có trung bình ít hơn ngần này ký tự/trang coi như bản scan (cần OCR)
 MIN_CHARS_PER_PAGE = 200
 _SENTENCE_END = (".", ";", ":", "!", "?")
+# Dòng thông tin ở phần các bên: tên mục ngắn rồi dấu hai chấm ("Văn phòng giao dịch: …")
+_HEADER_DETAIL_RE = re.compile(r"^[^:]{2,40}:\s")
 # Chữ Hy Lạp / Kirin trông giống hệt chữ Latin — OCR hay đọc nhầm chữ in hoa ("MINH" → "ΜΙΝΗ")
 _LOOKALIKE_FROM = "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧοАВЕКМНОРСТХаеорсху"
 _LOOKALIKES = str.maketrans(_LOOKALIKE_FROM, "ABEZHIKMNOPTYXoABEKMHOPCTXaeopcxy")
@@ -155,19 +161,24 @@ def reflow(lines: list[str]) -> list[str]:
     Một dòng KHÔNG mở đầu khối mới (Điều, khoản, điểm, phụ lục…) được nối vào đoạn trước khi:
     - bắt đầu bằng chữ thường ("…thời gian thực hiện Hợp đồng;" / "mọi thay đổi…"), hoặc
     - dòng trước gần đầy khổ (bị ngắt chứ không phải hết đoạn) và không kết thúc bằng dấu câu.
+    Riêng phần đầu hợp đồng (trước Điều đầu tiên), dòng dạng "Tên mục: giá trị" luôn là dòng
+    mới — "…Thành phố Hà Nội" / "Người đại diện: …" không được dính vào nhau.
     """
     if not lines:
         return []
     full = statistics.quantiles([len(t) for t in lines], n=10)[-1] if len(lines) > 1 else 0
     paragraphs: list[str] = []
     previous = ""  # dòng vật lý trước đó
+    in_header = True
     for line in lines:
+        in_header = in_header and not is_article_heading(line)
         wrapped = (
             line[:1].islower()
             or len(previous) >= FULL_LINE * full
             or (len(previous) >= WRAPPED_LINE * full and not previous.endswith(_SENTENCE_END))
         )
-        if paragraphs and wrapped and not starts_block(line):
+        header_detail = in_header and line[:1].isupper() and _HEADER_DETAIL_RE.match(line)
+        if paragraphs and wrapped and not starts_block(line) and not header_detail:
             paragraphs[-1] = f"{paragraphs[-1]} {line}"
         else:
             paragraphs.append(line)
