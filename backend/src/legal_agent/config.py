@@ -35,6 +35,18 @@ class Settings(BaseSettings):
     qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "legal_chunks"
 
+    # Nhận ra bên nào là X trong hợp đồng upload: mã số thuế của các pháp nhân thuộc X,
+    # hoặc tên có chữ "X" đứng riêng (vd "CÔNG TY TNHH X LOGISTICS") — dữ liệu giả định
+    x_tax_codes: list[str] = ["0100000001", "0100000002", "0100000003", "0100000004"]
+    x_name_pattern: str = r"(?<!\w)X(?!\w)"
+
+    # Google Document AI — CHỈ dùng OCR cho PDF scan / ảnh (nội dung gửi lên Google Cloud).
+    # Bỏ trống project/processor = tắt OCR. Hướng dẫn: docs/contract-reader.md
+    docai_project_id: str | None = None
+    docai_location: str = "us"
+    docai_processor_id: str | None = None
+    docai_credentials_file: Path | None = None  # file khóa service account; trống = ADC
+
     @property
     def models_dir(self) -> Path:
         """Nơi lưu trọng số mô hình tải về (~2,3 GB) — không đưa lên git."""

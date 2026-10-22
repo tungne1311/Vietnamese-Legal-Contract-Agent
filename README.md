@@ -5,8 +5,8 @@ Agent đọc hợp đồng, đối chiếu với checklist nội bộ và văn b
 sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được chuyên viên pháp chế bấm Accept.
 
 > Trạng thái: đã có dữ liệu nền (taxonomy, checklist, kho văn bản luật), phần tìm căn cứ luật
-> (embedding + Qdrant) và bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn. Backend API, Agent (LangGraph)
-> và frontend (Next.js) sẽ thêm ở các bước sau.
+> (embedding + Qdrant), bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn, và phần đọc hợp đồng upload.
+> Backend API, Agent (LangGraph) và frontend (Next.js) sẽ thêm ở các bước sau.
 
 ## Cấu trúc thư mục
 
@@ -18,6 +18,11 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── src/legal_agent/
 │   │   ├── cli.py               # lệnh `legal-agent`
 │   │   ├── config.py            # cấu hình qua biến môi trường LCA_*
+│   │   ├── contract_reader/     # đọc hợp đồng upload → các bên, Điều, khoản, điểm — docs/contract-reader.md
+│   │   │   ├── readers.py       #   .docx / .pdf có chữ đọc trên máy; bản scan → OCR
+│   │   │   ├── ocr.py           #   Google Document AI (chỉ cho bản scan)
+│   │   │   ├── structure.py     #   tách cấu trúc từ dòng chữ + bảng
+│   │   │   └── evaluation.py    #   chấm bằng hợp đồng thử (đã biết đáp án)
 │   │   ├── contracts/           # hợp đồng mẫu + hợp đồng thử có nhãn — xem docs/contracts.md
 │   │   │   ├── models.py        #   cấu trúc YAML: các bên, các Điều, phụ lục, nhãn đáp án
 │   │   │   ├── validation.py    #   kiểm tra nhãn khớp nội dung + độ phủ checklist
@@ -46,7 +51,8 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │       ├── embedding.py     #   mô hình nhúng vector chạy trên máy + bộ nhớ đệm vector
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
-│   └── tests/                   # 114 test, không cần mạng, Docker hay mô hình thật
+│   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
+│   └── tests/                   # 129 test, không cần mạng, Docker, mô hình hay tài khoản Google
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
 │   ├── contracts/               # hợp đồng mẫu của X + hợp đồng thử có nhãn đáp án (YAML)
@@ -57,6 +63,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── data-sources.md          # nguồn dữ liệu, quyết định kỹ thuật, giới hạn
 │   ├── retrieval.md             # tìm căn cứ luật: mô hình, Qdrant, cách đánh giá, kết quả
 │   ├── contracts.md             # hợp đồng mẫu + hợp đồng thử: định dạng, quy ước chấm điểm
+│   ├── contract-reader.md       # đọc hợp đồng upload, kết quả đo, cài Google Document AI
 │   └── checklist-review.md      # biên bản rà soát checklist & văn bản luật (20/10/2026)
 └── docker-compose.yml           # Qdrant cho môi trường phát triển
 ```
@@ -111,6 +118,10 @@ legal-agent index eval --source contracts      # … bằng điều khoản tron
 # Hợp đồng mẫu + hợp đồng thử có nhãn (data/contracts/)
 legal-agent contracts validate                 # nhãn khớp nội dung? độ phủ checklist?
 legal-agent contracts render                   # sinh .docx → data/processed/contracts/
+
+# Đọc hợp đồng upload (docs/contract-reader.md)
+legal-agent contracts read hop-dong.docx       # các bên (ai là X), Điều → khoản → điểm
+legal-agent contracts eval-read --format pdf   # chấm trên 35 hợp đồng thử: docx | pdf | scan
 
 # Kiểm thử và kiểm tra code
 pytest

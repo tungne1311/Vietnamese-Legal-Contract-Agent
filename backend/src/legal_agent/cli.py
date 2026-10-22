@@ -39,6 +39,7 @@ from legal_agent.legal_corpus.models import LegalChunk
 if TYPE_CHECKING:
     import numpy as np
 
+    from legal_agent.contract_reader import OcrEngine
     from legal_agent.retrieval import Embedder, LegalIndex
 
 # Console Windows (hoặc output bị pipe) có thể dùng cp1252 → không in được tiếng Việt.
@@ -315,14 +316,150 @@ def contracts_render() -> None:
         console.print(f"[red]LỖI[/red] {exc}")
         raise typer.Exit(1) from exc
     output = settings.processed_dir / "contracts"
+    locked = []
     for doc in docs:
-        render_docx(
-            doc, output / ("templates" if doc.kind == "template" else "test") / f"{doc.id}.docx"
-        )
+        path = output / ("templates" if doc.kind == "template" else "test") / f"{doc.id}.docx"
+        try:
+            render_docx(doc, path)
+        except PermissionError:  # file đang mở trong Word
+            locked.append(path.name)
     console.print(
-        f"[green]OK[/green] — {len(docs)} file .docx trong "
+        f"[green]OK[/green] — {len(docs) - len(locked)} file .docx trong "
         f"{output.relative_to(settings.data_dir).as_posix()}/"
     )
+    if locked:
+        console.print(f"[yellow]Không ghi được (đang mở trong Word?):[/yellow] {', '.join(locked)}")
+        raise typer.Exit(1)
+
+
+@contracts_app.command("read")
+def contracts_read(
+    path: Annotated[Path, typer.Argument(help="File hợp đồng .docx, .pdf hoặc ảnh scan.")],
+    as_json: Annotated[bool, typer.Option("--json", help="In toàn bộ kết quả dạng JSON.")] = False,
+) -> None:
+    """Đọc một hợp đồng: các bên (ai là X), Điều → khoản → điểm, phụ lục."""
+    from legal_agent.contract_reader import ContractReadError, read_contract
+    from legal_agent.contract_reader.ocr import OcrError
+
+    settings = get_settings()
+    try:
+        contract = read_contract(
+            path,
+            ocr=_ocr(settings),
+            x_tax_codes=settings.x_tax_codes,
+            x_name_pattern=settings.x_name_pattern,
+        )
+    except (ContractReadError, OcrError, OSError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    if as_json:
+        console.print_json(contract.model_dump_json())
+        return
+
+    console.print(
+        f"[bold]{contract.title or '(không thấy tên hợp đồng)'}[/bold] — {contract.number or ''}"
+    )
+    console.print(f"Đọc từ: {contract.source} ({contract.source_format})")
+    for party in contract.parties:
+        mark = " [green]← X[/green]" if party.is_x else ""
+        console.print(f"  Bên {party.role}: {party.name}{mark}")
+    table = Table(title=f"{len(contract.articles)} Điều")
+    for column in ("Điều", "Tên", "Khoản", "Điểm"):
+        table.add_column(column, justify="right" if column in ("Khoản", "Điểm") else "left")
+    for article in contract.articles:
+        numbered = [c for c in article.clauses if c.label]
+        table.add_row(
+            article.number,
+            article.title,
+            str(len(numbered)),
+            str(sum(len(c.points) for c in article.clauses)),
+        )
+    console.print(table)
+    for appendix in contract.appendices:
+        console.print(f"Phụ lục: {appendix.title} ({len(appendix.tables)} bảng)")
+    for warning in contract.warnings:
+        console.print(f"[yellow]Cảnh báo:[/yellow] {warning}")
+
+
+@contracts_app.command("eval-read")
+def contracts_eval_read(
+    source_format: Annotated[
+        str, typer.Option("--format", help="docx | pdf | scan (scan cần Document AI).")
+    ] = "docx",
+) -> None:
+    """Chấm phần đọc hợp đồng: đọc file sinh từ hợp đồng mẫu/thử rồi so với YAML gốc."""
+    from legal_agent.contract_reader import ContractReadError, read_contract
+    from legal_agent.contract_reader.evaluation import score_reading, summarize
+    from legal_agent.contract_reader.ocr import OcrError
+
+    if source_format not in ("docx", "pdf", "scan"):
+        console.print("[red]--format phải là docx, pdf hoặc scan[/red]")
+        raise typer.Exit(1)
+    settings = get_settings()
+    base = settings.processed_dir / "contracts"
+    ocr = _ocr(settings, cache_dir=base / "ocr_cache") if source_format == "scan" else None
+    if source_format == "scan" and ocr is None:
+        console.print(
+            "[red]Chưa cấu hình Document AI[/red] (LCA_DOCAI_*) — xem docs/contract-reader.md"
+        )
+        raise typer.Exit(1)
+    try:
+        docs = load_contracts(settings.contracts_dir)
+    except ContractFileError as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+
+    scores, missing = [], []
+    for doc in docs:
+        if source_format == "docx":
+            path = base / ("templates" if doc.kind == "template" else "test") / f"{doc.id}.docx"
+        else:
+            path = base / source_format / f"{doc.id}.pdf"
+        if not path.exists():
+            missing.append(doc.id)
+            continue
+        try:
+            parsed = read_contract(
+                path,
+                ocr=ocr,
+                x_tax_codes=settings.x_tax_codes,
+                x_name_pattern=settings.x_name_pattern,
+            )
+        except (ContractReadError, OcrError) as exc:
+            console.print(f"[red]{doc.id}: {exc}[/red]")
+            continue
+        scores.append(score_reading(parsed, doc))
+    if missing:
+        console.print(
+            f"[yellow]Chưa có file {source_format} cho {len(missing)} hợp đồng[/yellow] "
+            "(docx: chạy `contracts render`; pdf/scan: xem docs/contract-reader.md)"
+        )
+    if not scores:
+        raise typer.Exit(1)
+
+    s = summarize(scores)
+    table = Table(title=f"Đọc {len(scores)} hợp đồng ({source_format}), {int(s['articles'])} Điều")
+    table.add_column("Chỉ số")
+    table.add_column("Đúng", justify="right")
+    for label, key in (
+        ("Điều: đúng số và tên", "headings"),
+        ("Điều: đúng nguyên văn", "texts"),
+        ("Điều: đúng cách chia đoạn", "paragraphs"),
+        ("Tên hợp đồng", "titles"),
+        ("Số hợp đồng", "numbers"),
+        ("Tên hai bên", "parties"),
+        ("Nhận ra X là Bên nào", "x_party"),
+        ("Phụ lục", "appendices"),
+        ("Hợp đồng đọc không sai chỗ nào", "perfect"),
+    ):
+        table.add_row(label, f"{s[key]:.1%}")
+    console.print(table)
+    for score in scores:
+        if not score.perfect:
+            more = f" (+{len(score.problems) - 3})" if len(score.problems) > 3 else ""
+            console.print(
+                f"  [yellow]{score.doc_id}[/yellow]: {'; '.join(score.problems[:3])}{more}"
+            )
 
 
 @index_app.command("embed")
@@ -598,6 +735,24 @@ def _connect_index(settings: Settings) -> "LegalIndex":
         )
         raise typer.Exit(1) from exc
     return LegalIndex(client, settings.qdrant_collection)
+
+
+def _ocr(settings: Settings, cache_dir: Path | None = None) -> "OcrEngine | None":
+    """Document AI nếu đã cấu hình; None = tắt OCR (bản scan sẽ báo lỗi rõ ràng).
+
+    cache_dir: chỉ truyền khi chấm bộ hợp đồng thử — hợp đồng thật không lưu kết quả OCR ra đĩa.
+    """
+    if not (settings.docai_project_id and settings.docai_processor_id):
+        return None
+    from legal_agent.contract_reader.ocr import DocumentAiOcr
+
+    return DocumentAiOcr(
+        settings.docai_project_id,
+        settings.docai_location,
+        settings.docai_processor_id,
+        credentials_file=settings.docai_credentials_file,
+        cache_dir=cache_dir,
+    )
 
 
 def _ensure_built(index: "LegalIndex") -> "LegalIndex":

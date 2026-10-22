@@ -1,0 +1,87 @@
+"""Kết quả đọc một hợp đồng upload: các bên → Điều → khoản → điểm, phụ lục."""
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+# --- Đầu vào của bộ tách cấu trúc: dòng chữ và bảng, theo đúng thứ tự trong file ---------
+
+
+@dataclass(frozen=True)
+class Line:
+    text: str
+
+
+@dataclass(frozen=True)
+class TableBlock:
+    rows: list[list[str]] = field(default_factory=list)
+
+
+Block = Line | TableBlock
+
+
+# --- Kết quả --------------------------------------------------------------------------
+
+
+class ParsedPoint(BaseModel):
+    label: str  # "a", "b", "đ"
+    text: str
+
+
+class ParsedClause(BaseModel):
+    """Một khoản. Đoạn không đánh số (vd câu dẫn trước các điểm) là khoản có label None."""
+
+    label: str | None  # số khoản: "2" cho cả "2." lẫn "9.2."
+    marker: str | None = None  # đánh số như in trên hợp đồng: "9.2.", "2.", "(2)"
+    text: str
+    points: list[ParsedPoint] = Field(default_factory=list)
+
+
+class ParsedArticle(BaseModel):
+    number: str
+    title: str
+    lines: list[str]  # nguyên văn mọi đoạn của Điều (không gồm dòng tiêu đề), đúng thứ tự
+    clauses: list[ParsedClause] = Field(default_factory=list)
+    tables: list[list[list[str]]] = Field(default_factory=list)
+
+    @property
+    def text(self) -> str:
+        return "\n".join(self.lines)
+
+
+class ParsedParty(BaseModel):
+    role: Literal["A", "B"]
+    label: str
+    name: str
+    details: list[tuple[str, str]] = Field(default_factory=list)
+    is_x: bool = False  # bên này là X (theo mã số thuế hoặc tên)
+
+
+class ParsedAppendix(BaseModel):
+    title: str
+    lines: list[str] = Field(default_factory=list)
+    tables: list[list[list[str]]] = Field(default_factory=list)
+
+
+class ParsedContract(BaseModel):
+    source: str  # tên file
+    source_format: Literal["docx", "pdf", "ocr"]
+    title: str | None = None
+    number: str | None = None
+    preamble: list[str] = Field(default_factory=list)
+    intro: str | None = None
+    parties: list[ParsedParty] = Field(default_factory=list)
+    lead_in: str | None = None
+    articles: list[ParsedArticle] = Field(default_factory=list)
+    appendices: list[ParsedAppendix] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+    @property
+    def x_party(self) -> str | None:
+        """X là Bên A hay Bên B (None nếu không nhận ra)."""
+        roles = [p.role for p in self.parties if p.is_x]
+        return roles[0] if len(roles) == 1 else None
+
+    def article(self, number: str) -> ParsedArticle | None:
+        return next((a for a in self.articles if a.number == number), None)

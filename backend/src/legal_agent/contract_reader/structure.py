@@ -1,0 +1,274 @@
+"""Tách cấu trúc hợp đồng từ các dòng chữ + bảng (đã đọc từ .docx, .pdf hoặc OCR).
+
+Đi lần lượt qua 5 phần của một hợp đồng Việt Nam:
+
+    đầu      quốc hiệu, tên hợp đồng, "Số: …", các dòng "Căn cứ …", "Hôm nay … chúng tôi gồm:"
+    các bên  nhãn bên ("BÊN MUA (Bên A):", "NGƯỜI LAO ĐỘNG:"), tên, các dòng "Khóa: giá trị"
+    thân     "Điều 5. Tên" / "ĐIỀU 5: TÊN" → khoản ("5.1.", "1.", "(1)") → điểm ("a)")
+    chữ ký   "ĐẠI DIỆN BÊN A …" (thường là một bảng) — bỏ qua
+    phụ lục  "PHỤ LỤC …": các đoạn + bảng
+
+Không dựa vào định dạng (in đậm, cỡ chữ) vì bản PDF/OCR không còn giữ được.
+"""
+
+import re
+from collections.abc import Iterable, Sequence
+
+from legal_agent.contract_reader.models import (
+    Block,
+    ParsedAppendix,
+    ParsedArticle,
+    ParsedClause,
+    ParsedContract,
+    ParsedParty,
+    ParsedPoint,
+    TableBlock,
+)
+
+_HEADER_NOISE_RE = re.compile(
+    r"^(CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM|Độc lập\s*[-–—]\s*Tự do\s*[-–—]\s*Hạnh phúc"
+    r"|[-–—_=*.~o0O\s]+)$",
+    re.IGNORECASE,
+)
+_TITLE_RE = re.compile(r"^HỢP ĐỒNG\b")
+_NUMBER_RE = re.compile(r"^Số\s*[:：]")
+_BASIS_RE = re.compile(r"^Căn cứ\b")
+_INTRO_RE = re.compile(r"chúng tôi gồm|^Hôm nay\b", re.IGNORECASE)
+# Nhãn một bên: viết HOA ở đầu dòng
+_PARTY_RE = re.compile(r"^(BÊN\b|NGƯỜI SỬ DỤNG LAO ĐỘNG|NGƯỜI LAO ĐỘNG)")
+_ROLE_RE = re.compile(r"\bBên\s*[“\"]?\s*([AB])(?!\w)", re.IGNORECASE)
+_LEAD_IN_RE = re.compile(
+    r"(thỏa thuận|thoả thuận|thống nhất|đồng ý)\b.*\b(ký kết|giao kết|điều khoản)", re.IGNORECASE
+)
+_ARTICLE_RE = re.compile(r"^(?:Điều|ĐIỀU)\s+(\d+[a-z]?)\s*(?:[.:\-–—]\s*(.*))?$")
+_APPENDIX_RE = re.compile(r"^PHỤ LỤC\b")
+_SIGNATURE_RE = re.compile(r"^(ĐẠI DIỆN\b|\(Ký\b)")
+# Dòng chữ ký khi bảng chữ ký bị PDF/OCR biến thành dòng chữ: viết HOA toàn bộ
+_SIGNATURE_LINE_RE = re.compile(r"^(ĐẠI DIỆN|NGƯỜI SỬ DỤNG LAO ĐỘNG|NGƯỜI LAO ĐỘNG|BÊN [AB]\b)")
+_BULLET_RE = re.compile(r"^[-–•+]\s+")
+# Khoản: "9.2." / "9.2" / "2." / "2)" / "(2)" — số khoản là số cuối
+_CLAUSE_RE = re.compile(r"^(?:(\d{1,2})\.(\d{1,2})\.?|(\d{1,2})[.)]|\((\d{1,2})\))\s+")
+_POINT_RE = re.compile(r"^([a-zđ])[).]\s+")
+_DETAIL_RE = re.compile(r"^([^:]{2,80}?)\s*:\s*(.+)$")
+_NAME_KEY_RE = re.compile(r"^(Tên|Họ (và )?tên)\b", re.IGNORECASE)
+
+
+def starts_block(text: str) -> bool:
+    """Dòng mở đầu một khối mới — không được nối vào dòng trước khi gộp dòng PDF."""
+    return (
+        is_article_heading(text)
+        or is_signature_line(text)
+        or any(
+            pattern.match(text)
+            for pattern in (
+                _CLAUSE_RE,
+                _POINT_RE,
+                _BULLET_RE,
+                _APPENDIX_RE,
+                _PARTY_RE,
+                _SIGNATURE_RE,
+                _BASIS_RE,
+                _NUMBER_RE,
+                _TITLE_RE,
+            )
+        )
+    )
+
+
+def is_article_heading(text: str) -> bool:
+    """“Điều 5. Tên” hoặc “ĐIỀU 5” (tên ở dòng sau) — không phải “…theo Điều 5.” bị ngắt dòng."""
+    m = _ARTICLE_RE.match(text)
+    return bool(m and (m.group(2) or text.isupper()))
+
+
+def is_signature_line(text: str) -> bool:
+    return bool(_SIGNATURE_RE.match(text) or (_SIGNATURE_LINE_RE.match(text) and text.isupper()))
+
+
+def parse_contract(
+    blocks: Iterable[Block],
+    *,
+    source: str,
+    source_format: str,
+    x_tax_codes: Sequence[str] = (),
+    x_name_pattern: str | None = None,
+) -> ParsedContract:
+    parser = _Parser(ParsedContract(source=source, source_format=source_format))
+    for block in blocks:
+        if isinstance(block, TableBlock):
+            parser.table(block.rows)
+        elif text := " ".join(block.text.split()):
+            parser.line(text)
+    contract = parser.contract
+    mark_x(contract.parties, x_tax_codes, x_name_pattern)
+    if not contract.articles:
+        contract.warnings.append("Không nhận ra Điều nào (tiêu đề dạng “Điều 1. …”)")
+    if len(contract.parties) != 2:
+        contract.warnings.append(f"Nhận ra {len(contract.parties)} bên, cần đúng 2")
+    return contract
+
+
+def mark_x(parties: list[ParsedParty], tax_codes: Sequence[str], name_pattern: str | None) -> None:
+    """Đánh dấu bên là X: có mã số thuế của X, hoặc tên khớp mẫu tên của X."""
+    name_re = re.compile(name_pattern) if name_pattern else None
+    for party in parties:
+        values = " ".join(v for _, v in party.details)
+        by_code = any(code in values for code in tax_codes)
+        party.is_x = by_code or bool(name_re and name_re.search(party.name))
+
+
+class _Parser:
+    def __init__(self, contract: ParsedContract) -> None:
+        self.contract = contract
+        self.phase = "header"  # header → parties → body → signature → appendix
+        self.awaiting_name = False
+        self.awaiting_title = False
+
+    # --- dòng chữ --------------------------------------------------------------------
+
+    def line(self, text: str) -> None:
+        if self.phase in ("header", "parties", "body", "signature") and self._is_next_article(text):
+            m = _ARTICLE_RE.match(text)
+            self._start_article(m.group(1), m.group(2) or "")
+            return
+        if _APPENDIX_RE.match(text) and self.phase != "header":
+            self.contract.appendices.append(ParsedAppendix(title=text))
+            self.phase = "appendix"
+            return
+        getattr(self, f"_{self.phase}")(text)
+
+    def _header(self, text: str) -> None:
+        c = self.contract
+        if _HEADER_NOISE_RE.match(text):
+            return
+        if _PARTY_RE.match(text):
+            self.phase = "parties"
+            self._parties(text)
+        elif c.title is None and _TITLE_RE.match(text):
+            c.title = text
+        elif c.title and not (c.number or c.preamble or c.intro) and text.isupper():
+            c.title = f"{c.title} {text}"  # tên hợp đồng xuống 2 dòng
+        elif c.number is None and _NUMBER_RE.match(text):
+            c.number = text
+        elif _BASIS_RE.match(text):
+            c.preamble.append(text)
+        elif _INTRO_RE.search(text):
+            c.intro = text
+
+    def _parties(self, text: str) -> None:
+        parties = self.contract.parties
+        if _LEAD_IN_RE.search(text) and not self.awaiting_name:
+            self.contract.lead_in = text
+            return
+        if _PARTY_RE.match(text):
+            label, _, rest = text.partition(":")
+            role = m.group(1).upper() if (m := _ROLE_RE.search(label)) else "AB"[len(parties) % 2]
+            parties.append(
+                ParsedParty(role=role, label=text if not rest else label, name=rest.strip())
+            )
+            self.awaiting_name = not rest.strip()
+            return
+        if not parties:
+            return
+        party = parties[-1]
+        detail = _DETAIL_RE.match(text)
+        if self.awaiting_name:
+            party.name = detail.group(2) if detail and _NAME_KEY_RE.match(detail.group(1)) else text
+            self.awaiting_name = False
+        elif not detail and not party.details and text.isupper():
+            party.name = f"{party.name} {text}"  # tên dài xuống dòng
+        elif detail:
+            party.details.append((detail.group(1).strip(), detail.group(2).strip()))
+        else:  # dòng rời: nối vào giá trị trước đó
+            key, value = party.details[-1] if party.details else ("", "")
+            party.details[-1:] = [(key, f"{value} {text}".strip())]
+
+    def _body(self, text: str) -> None:
+        if is_signature_line(text):
+            self.phase = "signature"
+            return
+        if not self.contract.articles:  # dòng rời giữa phần các bên và Điều 1
+            self.contract.lead_in = self.contract.lead_in or text
+            return
+        article = self.contract.articles[-1]
+        if self.awaiting_title:
+            self.awaiting_title = False
+            if not starts_block(text) and text.upper() == text:
+                article.title = text
+                return
+        _add_line(article, text)
+
+    def _signature(self, text: str) -> None:
+        """Bỏ qua khối chữ ký (họ tên, chức vụ) cho tới phụ lục."""
+
+    def _appendix(self, text: str) -> None:
+        appendix = self.contract.appendices[-1]
+        if (
+            not (appendix.lines or appendix.tables)
+            and text.isupper()
+            and not text.startswith("STT")
+        ):
+            appendix.title = f"{appendix.title} {text}"  # tên phụ lục xuống dòng
+        else:
+            appendix.lines.append(text)
+
+    def _is_next_article(self, text: str) -> bool:
+        """Tiêu đề Điều và đúng số thứ tự tiếp theo (Điều 12 → 13), không phải trích dẫn."""
+        if not is_article_heading(text):
+            return False
+        number = _ARTICLE_RE.match(text).group(1)
+        if not self.contract.articles:
+            return True
+        previous = re.match(r"\d+", self.contract.articles[-1].number)
+        current = re.match(r"\d+", number)
+        return int(current.group()) == int(previous.group()) + 1 or (
+            current.group() == previous.group() and number != self.contract.articles[-1].number
+        )  # "Điều 7a" sau "Điều 7"
+
+    def _start_article(self, number: str, title: str) -> None:
+        if self.phase == "header" and not self.contract.parties:
+            self.contract.warnings.append("Không thấy phần thông tin các bên trước Điều 1")
+        self.contract.articles.append(ParsedArticle(number=number, title=title.strip(), lines=[]))
+        self.awaiting_title = not title.strip()
+        self.phase = "body"
+
+    # --- bảng ------------------------------------------------------------------------
+
+    def table(self, rows: list[list[str]]) -> None:
+        cells = [" ".join(cell.split()) for row in rows for cell in row]
+        if any(_SIGNATURE_RE.match(c) or c.startswith("NGƯỜI SỬ DỤNG LAO ĐỘNG") for c in cells):
+            self.phase = "signature" if self.phase != "appendix" else self.phase
+            return
+        clean = [[" ".join(cell.split()) for cell in row] for row in rows]
+        if self.phase == "appendix":
+            self.contract.appendices[-1].tables.append(clean)
+        elif self.phase == "body" and self.contract.articles:
+            self.contract.articles[-1].tables.append(clean)
+        else:
+            self.contract.warnings.append(f"Bỏ qua bảng ở phần {self.phase} ({len(rows)} hàng)")
+
+
+def _add_line(article: ParsedArticle, text: str) -> None:
+    """Thêm một đoạn vào Điều và xếp nó vào khoản / điểm."""
+    article.lines.append(text)
+    clauses = article.clauses
+    if m := _CLAUSE_RE.match(text):
+        label = m.group(2) or m.group(3) or m.group(4)
+        clauses.append(ParsedClause(label=label, marker=m.group(0).strip(), text=text[m.end() :]))
+        return
+    if p := _POINT_RE.match(text):
+        if not clauses:
+            clauses.append(ParsedClause(label=None, text=""))
+        clauses[-1].points.append(ParsedPoint(label=p.group(1), text=text[p.end() :]))
+        return
+    last = clauses[-1] if clauses else None
+    if last is None or last.label is None and not last.points:
+        clauses.append(ParsedClause(label=None, text=text))  # đoạn không đánh số
+    elif last.points:
+        point = last.points[-1]
+        if point.text.rstrip().endswith(".") and text[:1].isupper():
+            clauses.append(ParsedClause(label=None, text=text))  # đoạn sau danh sách điểm
+        else:
+            point.text += f"\n{text}"
+    else:
+        last.text += f"\n{text}"  # khoản có nhiều đoạn

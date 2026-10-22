@@ -8,6 +8,8 @@ __pycache__/
 
 # Biến môi trường (chứa khóa API sau này) — chỉ commit .env.example
 .env
+# File khóa service account Google Cloud (Document AI) — TUYỆT ĐỐI không commit
+backend/secrets/
 
 # Dữ liệu tải về / sinh ra: tái tạo được bằng `legal-agent corpus crawl`
 data/raw/*

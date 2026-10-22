@@ -15,7 +15,9 @@ data/
 │       ├── vbpl_sitemaps/  sitemap vbpl.vn (cache 7 ngày)
 │       └── <MÃ>/           congbao.html, vbpl.html, files/*.pdf|docx
 └── processed/          # Kết quả xử lý, tái tạo được — KHÔNG đưa lên git
-    ├── contracts/          .docx sinh từ data/contracts/ (legal-agent contracts render)
+    ├── contracts/          templates/, test/: .docx sinh từ data/contracts/ (contracts render);
+    │                       pdf/, scan/: bộ thử đọc PDF và OCR (backend/scripts/);
+    │                       ocr_cache/: kết quả OCR của bộ thử (chấm lại không tốn tiền)
     └── legal/
         ├── <MÃ>.json       văn bản đã tách Chương/Mục/Điều/Khoản/Điểm
         ├── chunks.jsonl    các chunk để nhúng vector (mỗi dòng một chunk)
