@@ -1,0 +1,24 @@
+# Chia hợp đồng thử thành 2 phần — CHỐT TRƯỚC khi viết prompt cho Agent có LLM (14/11/2026).
+#
+#   tune     dùng để chỉnh prompt: được xem từng lỗi, sửa rồi chấm lại bao nhiêu lần cũng được.
+#   holdout  chỉ chạy để lấy số liệu báo cáo. KHÔNG xem lỗi chi tiết để sửa prompt; nếu lỡ
+#            sửa theo holdout thì số liệu holdout không còn khách quan — ghi lại trong báo cáo.
+#
+# Cách chia (không chọn tay): nhóm theo (loại hợp đồng, kịch bản), sắp thứ tự theo SHA-256 của id,
+# lấy round(37,5%) đầu mỗi nhóm vào holdout (10 hợp đồng). Thêm 1 hợp đồng dân sự đầu tiên theo
+# cùng thứ tự (HD-MB-09) vì cách chia trên để holdout không có hợp đồng dân sự nào — đây là tình
+# huống bẫy quan trọng (phạt 12% hợp lệ với hợp đồng dân sự).
+# 3 hợp đồng mẫu (MAU-*) luôn nằm trong tune: chạy qua checklist phải ra 0 rủi ro.
+
+holdout:
+  - HD-DV-01
+  - HD-DV-06
+  - HD-DV-07
+  - HD-LD-01
+  - HD-LD-05
+  - HD-LD-09
+  - HD-LD-11
+  - HD-MB-01
+  - HD-MB-06
+  - HD-MB-07
+  - HD-MB-09

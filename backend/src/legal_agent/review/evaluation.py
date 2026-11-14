@@ -11,10 +11,14 @@
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from legal_agent.contracts.models import ContractDoc
+
+if TYPE_CHECKING:
+    from legal_agent.contracts.real import RealContractLabels
 from legal_agent.knowledge.models import ChecklistItem
-from legal_agent.review.models import ReviewResult
+from legal_agent.review.models import Finding, ReviewResult
 
 
 @dataclass
@@ -75,6 +79,102 @@ def score_review(
             score.missing_skipped.append(finding.item)
     score.missing_false = sorted(reported - matched)
     return score
+
+
+@dataclass
+class FindingScore:
+    """Chấm danh sách đề xuất (mọi check_method) của một hợp đồng so với nhãn.
+
+    Đơn vị chấm là ITEM trong một hợp đồng: một item báo ở nhiều Điều vẫn tính là một lần báo.
+    Số Điều và kết luận ("rủi ro" hay "cần xem xét") được chấm riêng, chỉ trên item báo đúng.
+    """
+
+    doc_id: str
+    found: list[str] = field(default_factory=list)  # item đáp án được báo
+    skipped: list[str] = field(default_factory=list)  # item đáp án bị bỏ sót
+    false: list[str] = field(default_factory=list)  # báo mà đáp án không có (thế giới đóng)
+    traps: list[str] = field(default_factory=list)  # dính bẫy (not_expected)
+    trap_total: int = 0
+    article_ok: int = 0
+    article_checked: int = 0
+    outcome_ok: int = 0
+    expected_by: Counter[str] = field(default_factory=Counter)  # "method:x", "severity:x"
+    found_by: Counter[str] = field(default_factory=Counter)
+
+
+def score_findings(
+    findings: Sequence[Finding],
+    truth: "ContractDoc | RealContractLabels",
+    items: Sequence[ChecklistItem],
+    methods: Sequence[str] = ("missing", "rule", "llm"),
+) -> FindingScore:
+    by_id = {i.id: i for i in items}
+    reported: dict[str, list[Finding]] = {}
+    for f in findings:
+        if f.method in methods:
+            reported.setdefault(f.item, []).append(f)
+    score = FindingScore(truth.id)
+    used: set[str] = set()
+    for expected in truth.expected:
+        item = by_id[expected.item]
+        if item.check_method not in methods:
+            continue
+        keys = (f"method:{item.check_method}", f"severity:{item.severity}")
+        score.expected_by.update(keys)
+        hits = ({expected.item, *expected.accept_also} & reported.keys()) - used
+        if not hits:
+            score.skipped.append(expected.item)
+            continue
+        hit = expected.item if expected.item in hits else sorted(hits)[0]
+        used.add(hit)
+        score.found.append(expected.item)
+        score.found_by.update(keys)
+        got = reported[hit]
+        if expected.article is not None:
+            score.article_checked += 1
+            score.article_ok += any(f.article == expected.article for f in got)
+        score.outcome_ok += any(f.outcome == expected.outcome for f in got)
+    # Hợp đồng thật: item "báo hay không đều chấp nhận" (ô trống, tài liệu dẫn chiếu…) không
+    # tính là báo nhầm. Hợp đồng thử không có trường này.
+    tolerated = {a.item for a in getattr(truth, "acceptable", [])}
+    score.false = sorted(reported.keys() - used - tolerated)
+    for trap in truth.not_expected:
+        if by_id[trap.item].check_method not in methods:
+            continue
+        score.trap_total += 1
+        got = reported.get(trap.item, [])
+        if any(trap.article is None or f.article == trap.article for f in got):
+            score.traps.append(trap.item)
+    return score
+
+
+def summarize_findings(scores: Sequence[FindingScore]) -> dict[str, float]:
+    def ratio(part: float, whole: float) -> float:
+        return part / whole if whole else 0.0
+
+    found = sum(len(s.found) for s in scores)
+    false = sum(len(s.false) for s in scores)
+    expected = found + sum(len(s.skipped) for s in scores)
+    expected_by = sum((s.expected_by for s in scores), Counter())
+    found_by = sum((s.found_by for s in scores), Counter())
+    result: dict[str, float] = {
+        "contracts": len(scores),
+        "expected": expected,
+        "found": found,
+        "false": false,
+        "precision": ratio(found, found + false),
+        "recall": ratio(found, expected),
+        "traps": sum(len(s.traps) for s in scores),
+        "trap_total": sum(s.trap_total for s in scores),
+        "article_accuracy": ratio(
+            sum(s.article_ok for s in scores), sum(s.article_checked for s in scores)
+        ),
+        "outcome_agreement": ratio(sum(s.outcome_ok for s in scores), found),
+    }
+    for key in sorted(expected_by):
+        result[f"recall[{key}]"] = ratio(found_by[key], expected_by[key])
+        result[f"expected[{key}]"] = expected_by[key]
+    return result
 
 
 def summarize(scores: Sequence[ReviewScore]) -> dict[str, float]:

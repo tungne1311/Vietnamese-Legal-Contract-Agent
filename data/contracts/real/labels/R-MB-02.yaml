@@ -1,0 +1,67 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+# Bản scan: trích dẫn chép từ ảnh, chưa kiểm tra được với văn bản OCR.
+id: R-MB-02
+contract_type: mua_ban_hang_hoa
+condition: dan_su
+x_party: A
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Hợp đồng gói thầu cung cấp thực phẩm đã ký (2025), giá 1,67 tỷ đồng; trường mầm non là Chủ đầu tư (Bên A). Hợp đồng 8 Điều + danh sách hàng hóa trúng thầu.
+notes:
+  - Điều 3, 4 dẫn chiếu "điều kiện chung và điều kiện cụ thể của hợp đồng" nhưng các tài liệu này không nằm trong thành phần hợp đồng (Điều 2) và không đính kèm — coi như hợp đồng thiếu các điều khoản đó.
+  - "condition: dan_su — Bên A là trường công lập (không nhằm mục đích sinh lợi), hợp đồng chỉ căn cứ BLDS và Luật Đấu thầu, không chọn áp dụng Luật Thương mại (Điều 1.3 LTM). Bộ nhận diện Plan hiện sẽ đoán là thương mại."
+  - Điều 4 gọi hàng hóa là "dịch vụ".
+
+expected:
+  - item: CH-33
+    article: "7"
+    quote: "5 ngày kể từ ngày ký"
+    note: "Điều 7: thực hiện trong 05 ngày kể từ ngày ký; danh sách hàng hóa: từ 05/09/2025 đến 31/08/2026. Điều 2 xếp văn bản hợp đồng và phụ lục cùng một mục nên không giải quyết được mâu thuẫn."
+  - item: CH-05
+    article: "5"
+    quote: "Phương thức thanh toán: chuyển khoản"
+    note: Không có thời hạn, hồ sơ thanh toán; không nêu giá đã gồm thuế GTGT hay chưa.
+  - item: NB-04
+    article: "5"
+    quote: "Giá hợp đồng: 1.670.000.000 đồng"
+    outcome: needs_review
+    note: Giá trị trên 01 tỷ nhưng không có bảo đảm thực hiện hợp đồng (có thể nằm trong điều kiện cụ thể không đính kèm).
+  - item: MB-01
+    article: "1"
+    quote: "Đối tượng của hợp đồng là các hàng hóa được nêu chi tiết tại Phụ lục kèm theo."
+    outcome: needs_review
+    accept_also: [CH-03]
+    note: Danh sách chỉ có tên hàng, đơn vị, khối lượng, xuất xứ "Việt Nam", đơn giá — không có tiêu chuẩn chất lượng, an toàn thực phẩm.
+  - item: CH-12
+    note: Không có thỏa thuận phạt vi phạm.
+  - item: CH-20
+    note: Không có điều khoản bất khả kháng.
+  - item: CH-22
+    note: Không có căn cứ chấm dứt hợp đồng.
+  - item: CH-29
+    note: Không có luật áp dụng, cơ quan giải quyết tranh chấp.
+  - item: NB-08
+    note: Không có cam kết chống hối lộ.
+
+acceptable:
+  - item: CH-08
+    reason: Thời gian thực hiện mâu thuẫn (đã tính ở CH-33); địa điểm giao hàng không ghi.
+  - item: CH-09
+    reason: Không có thủ tục nghiệm thu (có thể nằm trong điều kiện cụ thể không đính kèm).
+  - item: CH-11
+    reason: Tiêu chuẩn chất lượng thiếu (đã tính ở MB-01).
+  - item: MB-02
+    reason: Không nêu thời điểm chuyển rủi ro, quyền sở hữu.
+  - item: MB-03
+    reason: Không nêu chi phí vận chuyển.
+  - item: CH-34
+    reason: Không nêu hình thức sửa đổi, bổ sung.
+  - item: NB-07
+    reason: Không có điều khoản giải quyết tranh chấp (đã tính ở CH-29).
+  - item: NB-01
+    article: "5"
+    reason: Không có thời hạn thanh toán (đã tính ở CH-05).

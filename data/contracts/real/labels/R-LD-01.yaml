@@ -1,0 +1,67 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+id: R-LD-01
+contract_type: lao_dong
+x_party: A
+x_role: nsdld
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Mẫu hợp đồng lao động thực hiện công việc hỗ trợ, phục vụ trong cơ quan hành chính (Phụ lục II TT 05/2023/TT-BNV) — phần lớn đúng luật.
+notes:
+  - Lương, nâng lương, thời giờ làm việc, bảo hộ, BHXH, đào tạo đều nằm gộp trong Điều 2 khoản 1 (Quyền của bên B) — bẫy cho phần rà soát "thiếu" dựa vào tên Điều.
+
+expected:
+  - item: LD-26
+    article: "3"
+    quote: "Trường hợp bên B vi phạm nghĩa vụ thì bên A có quyền đơn phương chấm dứt thực hiện hợp đồng và yêu cầu bồi thường thiệt hại."
+    note: Cho NSDLĐ chấm dứt khi NLĐ "vi phạm nghĩa vụ"; khoản 4.2.a định nghĩa vi phạm gồm cả chậm thực hiện bất kỳ nghĩa vụ nào. Rộng hơn căn cứ tại Điều 36 BLLĐ và không có thời hạn báo trước; vi phạm kỷ luật phải xử lý theo Điều 125.
+
+not_expected:
+  - item: LD-04
+    reason: Có trong Điều 2 khoản 1 điểm a (mức lương, hình thức, kỳ hạn trả lương, phụ cấp).
+  - item: LD-05
+    reason: Có trong Điều 2 khoản 1 điểm a (chế độ nâng bậc, nâng lương).
+  - item: LD-06
+    reason: Có trong Điều 2 khoản 1 điểm b.
+  - item: LD-07
+    reason: Có trong Điều 2 khoản 1 điểm c (trang thiết bị bảo hộ lao động).
+  - item: LD-08
+    reason: Có trong Điều 2 khoản 1 điểm c (BHXH, BHYT, BHTN).
+  - item: LD-09
+    reason: Có trong Điều 2 khoản 1 điểm a (hỗ trợ nâng cao trình độ chuyên môn, nghiệp vụ).
+  - item: LD-11
+    article: "1"
+    reason: Chỉ nhắc lại Điều 20.2 BLLĐ (chỉ được ký thêm 01 lần hợp đồng xác định thời hạn).
+
+acceptable:
+  - item: CH-33
+    article: "4"
+    reason: Khoản 4.1 dẫn chiếu pháp luật lao động nhưng 3.1.b cho chấm dứt rộng hơn — đã tính ở LD-26.
+  - item: LD-10
+    article: "1"
+    reason: Thời hạn để trống (chú thích ghi không quá 36 tháng).
+  - item: LD-12
+    article: "1"
+    reason: Thời gian thử việc để trống.
+  - item: LD-14
+    article: "2"
+    reason: Lương thử việc để trống.
+  - item: LD-16
+    article: "2"
+    reason: Mức lương để trống.
+  - item: LD-17
+    article: "2"
+    reason: Kỳ hạn trả lương để trống.
+  - item: LD-22
+    article: "2"
+    reason: Thời giờ làm việc để trống.
+  - item: LD-24
+    article: "2"
+    reason: Ngày nghỉ hằng năm để trống.
+  - item: LD-32
+    article: "2"
+    reason: Chỉ ghi "tuân thủ các quy định về bảo mật theo yêu cầu của bên A" — công việc hỗ trợ, phục vụ ít liên quan bí mật kinh doanh.
+  - item: LD-33
+    reason: Không có điều khoản xử lý dữ liệu cá nhân của NLĐ.

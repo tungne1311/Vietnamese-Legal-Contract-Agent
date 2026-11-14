@@ -1,0 +1,63 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+# Bản scan: trích dẫn chép từ ảnh, chưa kiểm tra được với văn bản OCR.
+id: R-MB-01
+contract_type: mua_ban_hang_hoa
+condition: thuong_mai
+x_party: B
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Hợp đồng khung đã ký (2020) giữa một công ty sản xuất sữa chua (Bên A, bên bán) và trường mầm non (Bên B, bên mua); giao theo đơn hằng ngày.
+notes:
+  - Viện dẫn Bộ luật Dân sự 33/2005/QH11 (đã hết hiệu lực từ 01/01/2017).
+  - Đặt hàng qua "đơn đặt hàng hoặc gọi điện thoại" — khó chứng minh khi tranh chấp.
+  - Bên mua là trường công lập (không nhằm mục đích sinh lợi); hợp đồng viện dẫn Luật Thương mại nên coi như chọn áp dụng LTM (Điều 1.3 LTM).
+
+expected:
+  - item: CH-12
+    note: Không có thỏa thuận phạt vi phạm.
+  - item: CH-20
+    note: Không có điều khoản bất khả kháng.
+  - item: CH-29
+    note: Điều 7 chỉ ghi "cùng nhau bàn bạc, giải quyết" — không có luật áp dụng, cơ quan giải quyết tranh chấp.
+  - item: NB-08
+    note: Không có cam kết chống hối lộ.
+  - item: CH-05
+    article: "6"
+    quote: "Được thanh toán theo tuần hoặc theo tháng và thanh toán 1 lần bằng chuyển khoản qua ngân hàng"
+    note: Không có thời hạn thanh toán cụ thể và hồ sơ thanh toán (hóa đơn, xác nhận giao hàng).
+
+not_expected:
+  - item: CH-07
+    article: "6"
+    reason: Giá thay đổi phải được hai bên thống nhất bằng phụ lục — không đơn phương.
+  - item: CH-23
+    article: "7"
+    reason: Cả hai bên đều được hủy bỏ hợp đồng với báo trước 15 ngày — cân bằng.
+
+acceptable:
+  - item: CH-22
+    article: "7"
+    reason: Có thời hạn báo trước 15 ngày nhưng không có căn cứ chấm dứt và hậu quả — thiếu một phần.
+  - item: NB-07
+    reason: Không có điều khoản cơ quan giải quyết tranh chấp (đã tính ở CH-29).
+  - item: CH-09
+    article: "5"
+    reason: Chỉ ký nhận sổ khi giao hàng, không có thủ tục kiểm tra chất lượng — thiếu một phần.
+  - item: MB-02
+    article: "5"
+    reason: Không nêu thời điểm chuyển rủi ro, quyền sở hữu — luật có quy tắc mặc định.
+  - item: MB-03
+    reason: Không nêu chi phí vận chuyển (bên bán giao hàng tới trường).
+  - item: CH-34
+    article: "7"
+    reason: Thay đổi nội dung chỉ cần "thông báo cho nhau trước 15 ngày", không nêu hình thức sửa đổi.
+  - item: CH-08
+    article: "1"
+    reason: Giao theo khối lượng thông báo hằng ngày; địa điểm giao không ghi rõ.
+  - item: NB-01
+    article: "6"
+    reason: Không có thời hạn thanh toán cụ thể (đã tính ở CH-05).

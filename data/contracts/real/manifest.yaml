@@ -1,0 +1,183 @@
+# =============================================================================
+# HỢP ĐỒNG THẬT — không do dự án soạn. Bộ chấm BÊN NGOÀI cho Sprint 7 (việc 7.1).
+#
+# File KHÔNG nằm trong git. Tải về data/private/real/<id>/ bằng (trong backend/, đã kích hoạt .venv):
+#     python scripts/fetch_real_contracts.py
+#   → source.pdf   file gốc như đã tải
+#   → contract.pdf chỉ các trang của hợp đồng (khi file gốc chứa nhiều mẫu hoặc văn bản khác)
+#
+# Quy tắc dùng bộ này:
+# 1. CHỈ CHẤM, không chỉnh prompt hay từ khóa theo lỗi ở đây (giống holdout).
+# 2. Hợp đồng đã ký (kind: signed) do trường học tự công khai nhưng vẫn có thông tin cá nhân (họ
+#    tên, số điện thoại người đại diện…): không chép vào báo cáo, slide hay file commit; khi trích
+#    dẫn trong báo cáo thì che đi.
+# 3. Bản quyền của mẫu (MCAC, VNPT) thuộc đơn vị soạn: chỉ dùng nội bộ để đánh giá, không phát
+#    hành lại.
+# 4. Hợp đồng thật không có "Tập đoàn X": `x_party` ghi bên đóng vai X (bên đang rà soát), dùng
+#    `--x-party` khi chạy `contracts read` / `review run`.
+#
+# Trường:
+#   kind     signed: hợp đồng đã ký thật | template: mẫu do bên thứ ba soạn, đang được dùng/ban hành
+#   format   text: PDF có lớp chữ | scan: chỉ có ảnh | scan_bad_text: ảnh + lớp chữ OCR hỏng
+#   pages    [đầu, cuối] trong file gốc (đánh số từ 1); bỏ trống = cả file
+#   labels   none | draft | reviewed — trạng thái gắn nhãn rủi ro theo checklist
+#   manual   true: robots.txt của trang KHÔNG cho bot tải file → mở page_url bằng trình duyệt, bấm
+#            tải file, lưu thành data/private/real/<id>/source.pdf rồi chạy lại script
+# =============================================================================
+
+accessed: 2026-11-14
+
+contracts:
+  # --- Mua bán hàng hóa -------------------------------------------------------------------
+  - id: R-MB-01
+    contract_type: mua_ban_hang_hoa
+    kind: signed
+    format: scan
+    title: Hợp đồng cung cấp và mua bán thực phẩm (sữa chua, đường, dầu ăn) cho trường mầm non (2020)
+    publisher: Trường Mầm non Họa Mi, TP.HCM — mục Công khai
+    page_url: https://mnhoamitanbinh.hcm.edu.vn/3-cong-khai/truong-mam-non-hoa-mi-ky-hop-dong-cung-cap-va-mua-ban-thuc-pham-cua-cong-ty-tnh/vbctmb/87619/493263
+    file_url: https://mnhoamitanbinh.hcm.edu.vn/tai/yoCeyVpUPkagBrQK4SckoptPoY64atwTC1w_8gD88IBYhpugBK9c-N_vBLmm_IO3uMjEZVElgLGP0ja0MWhbF0Ye-iJ39YrNI2hKzxv9uk5ycuZ4hDUO5A_Y14tPysFyO2z708wUy7ca4bwcBWRPezDA00FMpt6PcK0IgI0rpRHXkJLK9nZM1CZLSHLL87b0tVtlsoD-/NhWIoSSwSKSvJPW_/hop-dong-thuc-pham.pdf
+    manual: true  # robots.txt chặn bot ở /tai/ → tải bằng trình duyệt
+    pages: [1, 3]
+    x_party: B  # nhà cung cấp là Bên A, trường (bên mua) là Bên B
+    x_role: ben_mua
+    labels: draft
+    note: >-
+      File gốc chứa HAI hợp đồng khác nhau: trang 1–3 (hợp đồng này) và trang 4–5 (R-MB-05, một
+      nhà cung cấp khác, trường là Bên A). Ca khó có thật cho bộ đọc: một file — hai hợp đồng.
+
+  - id: R-MB-05
+    contract_type: mua_ban_hang_hoa
+    kind: signed
+    format: scan
+    title: Hợp đồng mua bán bánh, sữa chua cho trường mầm non (2020) — trang 4–5 của file R-MB-01
+    publisher: Trường Mầm non Họa Mi, TP.HCM — cùng file với R-MB-01
+    page_url: https://mnhoamitanbinh.hcm.edu.vn/3-cong-khai/truong-mam-non-hoa-mi-ky-hop-dong-cung-cap-va-mua-ban-thuc-pham-cua-cong-ty-tnh/vbctmb/87619/493263
+    local: private/real/R-MB-01/source.pdf
+    pages: [4, 5]
+    x_party: A
+    x_role: ben_mua
+    labels: draft
+
+  - id: R-MB-02
+    contract_type: mua_ban_hang_hoa
+    kind: signed
+    format: scan
+    title: Hợp đồng cung cấp thực phẩm rau củ quả, hàng khô cho học sinh, năm học 2025–2026
+    publisher: Trường Mẫu giáo Họa Mi 2, Quận 5, TP.HCM — mục Năm học 2025–2026
+    page_url: https://mghoami2q5.hcm.edu.vn/nam-hoc-2025-2026/hop-dong-cung-cap-thuc-pham-rau-cu-qua-hang-kho-co-dong-goi-bao-bi-nau-an-cho-h/ctmb/106374/778101
+    file_url: https://mghoami2q5.hcm.edu.vn/tai/rbZJS8KceFYHx5p2Xj4pwLlnsaVQRvisKxkcH2dTVJ7FKvZFjucqVy_JCjcWRXSoSklH9cyhM2Bv0pwJYudDwCgNbxp3fZjrUwlKgfXZ8RCAQ8HCtcAsesIwhtFFHRGsfMnAyjU5hBwCYnJt2K9RcEJq9crSHwpBEQP6snOmmu4yBF7hKs9cCVoqV6qs0As/1rau-cu-qua.pdf
+    manual: true  # robots.txt chặn bot ở /tai/ → tải bằng trình duyệt
+    x_party: A  # trường là Chủ đầu tư (Bên A)
+    x_role: ben_mua
+    labels: draft
+    note: Trang 1–2 là hợp đồng, trang 3–5 là danh sách hàng hóa trúng thầu (bảng xoay ngang).
+
+  - id: R-MB-03
+    contract_type: mua_ban_hang_hoa
+    kind: signed
+    format: scan_bad_text
+    title: Hợp đồng kinh tế — cung cấp nguyên liệu, thực phẩm cho trẻ ăn bán trú (4–9/2026)
+    publisher: Trường Mầm non Vinh Quang, Hải Phòng — mục Công khai trong trường học
+    page_url: https://mnvinhquang.haiphong.edu.vn/cong-khai-trong-truong-hoc/hop-dong-kinh-te-goi-thau-cung-cap-nguyen-lieu-thuc-pham-san-pham-dinh-duong-ph/ctfull/16199/615847
+    file_url: https://mnvinhquang.haiphong.edu.vn/tai/1am2QxCa43OqqaWUBDNX-YrbKqI0uoJ-xgFcbc84nrFrNVIXw_JQD0Up4PLYEdg9upvUrDoucEqlZ8VhKh9fAu7ISuSM1QMmWgw9_6ULeeja92oKcXB4MPNP9czV5UCIRY8grBnBsvBHwO0juMvZqHkeFMj5u4dvHruSf_QMU15xXbQQPSf5FEkGyBMPDlHWYsQSKney/NWlKOwSIThWjFkq4cHTkr1XjSmXfbQpiCK6HTylVCUFHSkEdnl2mZP_ApkRehRMOdzQXfM67_7Ib/hop-dong-ga-thuc-pham202603270001.pdf
+    manual: true  # robots.txt chặn bot ở /tai/ → tải bằng trình duyệt
+    x_party: A  # trường là Chủ đầu tư (Bên A)
+    x_role: ben_mua
+    labels: draft
+    note: >-
+      Lớp chữ do máy scan tự OCR không có tiếng Việt ("HOP DONG KINIT Tf"). Bộ đọc từng coi là
+      PDF có chữ và đọc ra chữ rác; đã sửa 14/11/2026 (lớp chữ dưới 5% chữ có dấu → OCR lại).
+
+  - id: R-MB-04
+    contract_type: mua_ban_hang_hoa
+    kind: template
+    format: text
+    title: Mẫu 3 — Hợp đồng mua bán hàng hóa
+    publisher: Trung tâm Trọng tài Thương mại Miền Trung (MCAC) — "20 mẫu hợp đồng thông dụng trong kinh doanh, thương mại"
+    file_url: https://mcac.vn/uploads/files/1_%2020%20MAU%20HOP%20DONG%20MCAC%20B%E1%BA%A2N%20VN(1).pdf
+    pages: [13, 20]
+    x_party: A
+    x_role: ben_mua
+    labels: draft
+
+  # --- Dịch vụ --------------------------------------------------------------------------
+  - id: R-DV-01
+    contract_type: dich_vu
+    kind: template
+    format: text
+    title: Mẫu 89 — Hợp đồng cung cấp và sử dụng dịch vụ, giải pháp công nghệ thông tin (VNPT)
+    publisher: VNPT — mẫu hợp đồng của nhà cung cấp (kịch bản "đối tác soạn")
+    file_url: https://smartca.vnpt.vn/cms_img/upload/20230523164836Hop%20dong%20cung%20cap%20va%20su%20dung%20dv%20gp%20CNTT.pdf
+    x_party: A
+    x_role: ben_mua
+    labels: draft
+
+  - id: R-DV-02
+    contract_type: dich_vu
+    kind: template
+    format: text
+    title: Mẫu 4 — Hợp đồng dịch vụ
+    publisher: MCAC (như R-MB-04)
+    file_url: https://mcac.vn/uploads/files/1_%2020%20MAU%20HOP%20DONG%20MCAC%20B%E1%BA%A2N%20VN(1).pdf
+    pages: [21, 28]
+    x_party: A
+    x_role: ben_mua
+    labels: draft
+
+  - id: R-DV-03
+    contract_type: dich_vu
+    kind: template
+    format: text
+    title: Mẫu 11 — Hợp đồng vận chuyển hàng hóa
+    publisher: MCAC (như R-MB-04)
+    file_url: https://mcac.vn/uploads/files/1_%2020%20MAU%20HOP%20DONG%20MCAC%20B%E1%BA%A2N%20VN(1).pdf
+    pages: [79, 86]
+    x_party: A
+    x_role: ben_mua
+    labels: draft
+
+  - id: R-DV-04
+    contract_type: dich_vu
+    kind: template
+    format: text
+    title: Phụ lục I Thông tư 05/2023/TT-BNV — Mẫu hợp đồng dịch vụ trong cơ quan hành chính, đơn vị sự nghiệp công lập
+    publisher: Bộ Nội vụ
+    file_url: https://moha.gov.vn/Upload/KND/vb/vbqp/Lists/VBQP/Attachments/346/VanBanGoc_PL%201-TT%205-2023-TT-BNV.pdf
+    x_party: A
+    x_role: ben_mua
+    labels: draft
+    note: Bản "văn bản gốc" trên moha.gov.vn; số và ngày Thông tư để trống trong phần đầu.
+
+  # --- Lao động -------------------------------------------------------------------------
+  - id: R-LD-01
+    contract_type: lao_dong
+    kind: template
+    format: text
+    title: Phụ lục II Thông tư 05/2023/TT-BNV — Mẫu hợp đồng lao động thực hiện công việc hỗ trợ, phục vụ
+    publisher: Bộ Nội vụ
+    file_url: https://moha.gov.vn/KND/vb/vbqp/Lists/VBQP/Attachments/346/VanBanGoc_Phu%20l%E1%BB%A5c%20II%20TT%205-2023-TT-BNV%20v%E1%BB%81%20HD%20LAO%20DONG%20HO%20TRO%20PHUC%20VU.pdf
+    x_party: A
+    x_role: nsdld
+    labels: draft
+    note: Gộp 2 phương án (xác định / không xác định thời hạn) trong cùng một mẫu.
+
+  - id: R-LD-02
+    contract_type: lao_dong
+    kind: template
+    format: text
+    title: Mẫu số 01/PLV Nghị định 145/2020/NĐ-CP — Hợp đồng lao động giúp việc gia đình
+    publisher: Chính phủ — Công báo số 1205+1206 ngày 28/12/2020
+    # Đã có trong kho luật: `legal-agent corpus crawl --only ND145_2020`
+    local: raw/legal/ND145_2020/files/2020_1205_+_1206_145-2020-NĐ-CP.pdf
+    pages: [40, 43]
+    x_party: A
+    x_role: nsdld
+    labels: draft
+    note: >-
+      Người sử dụng lao động là hộ gia đình (cá nhân), không phải doanh nghiệp — khác giả định của
+      checklist. Mỗi trang có đầu trang Công báo ("CÔNG BÁO/Số 1205 + 1206/…").
+
+# Chưa tải được (14/11/2026: máy chủ trả 503) — thử lại sau:
+#   Bộ Tư pháp, chương trình hỗ trợ pháp lý cho doanh nghiệp — "Mẫu Hợp đồng lao động"
+#   https://htpldn.moj.gov.vn/Pages/chi-tiet-tin.aspx?ItemID=18&l=Phobienphapluatkinh  (trang HTML)

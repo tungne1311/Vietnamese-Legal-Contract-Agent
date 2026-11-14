@@ -7,6 +7,7 @@ luận kèm lý do; không nhận ra thì để None để người duyệt ch�
 import re
 
 from legal_agent.contract_reader.models import ParsedContract, ParsedParty
+from legal_agent.contract_reader.structure import split_details
 from legal_agent.knowledge.models import Taxonomy
 from legal_agent.review.models import ContractProfile
 
@@ -53,7 +54,8 @@ def detect_profile(contract: ParsedContract, taxonomy: Taxonomy) -> ContractProf
 
 
 def is_individual(party: ParsedParty) -> bool:
-    keys = " ".join(k.lower() for k, _ in party.details)
+    # mục dính nhau ("Ông/bà: …… Số thẻ Căn cước công dân: ……") được tách ra trước
+    keys = " ".join(k.lower() for key, value in party.details for k, _ in split_details(key, value))
     return bool(_PERSON_NAME_RE.match(party.name)) or any(k in keys for k in _PERSON_KEYS)
 
 

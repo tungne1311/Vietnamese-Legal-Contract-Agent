@@ -124,6 +124,101 @@ Phần thông tin các bên luôn được tính là loại điều khoản `chu
 | `doi_tac_soan` | Đối tác soạn theo mẫu của họ: thứ tự Điều, tên Điều, cách đánh số, câu chữ khác hẳn; X có thể là Bên B | Mua bán, dịch vụ |
 | `noi_bo_soan` | Một đơn vị của X tự soạn, ví dụ chi nhánh dùng mẫu hợp đồng lao động cũ | Lao động |
 
+## Hợp đồng thật (bộ chấm bên ngoài)
+
+[data/contracts/real/manifest.yaml](../data/contracts/real/manifest.yaml) liệt kê hợp đồng **không do
+dự án soạn**, để kiểm tra lần cuối (Sprint 7, việc 7.1) xem số đo trên bộ thử có đúng với hợp đồng
+thật không. File **không có trong git**: tải về `data/private/real/<id>/` bằng
+`python scripts/fetch_real_contracts.py` (trong `backend/`).
+
+| ID | Loại | Nguồn | Dạng |
+|---|---|---|---|
+| R-MB-01, 02, 03, 05 | Mua bán | Hợp đồng thực phẩm **đã ký** do 3 trường mầm non tự công khai (file của R-MB-01 chứa 2 hợp đồng: trang 1–3 và trang 4–5 = R-MB-05) | Scan (03: scan kèm lớp chữ OCR hỏng) |
+| R-MB-04 | Mua bán | Mẫu 3, Trung tâm Trọng tài Thương mại Miền Trung (MCAC) | PDF có chữ |
+| R-DV-01 | Dịch vụ | Mẫu hợp đồng dịch vụ CNTT của VNPT (nhà cung cấp soạn) | PDF có chữ |
+| R-DV-02, 03 | Dịch vụ | Mẫu 4 (dịch vụ), Mẫu 11 (vận chuyển hàng hóa) của MCAC | PDF có chữ |
+| R-DV-04 | Dịch vụ | Phụ lục I Thông tư 05/2023/TT-BNV | PDF có chữ |
+| R-LD-01 | Lao động | Phụ lục II Thông tư 05/2023/TT-BNV | PDF có chữ |
+| R-LD-02 | Lao động | Mẫu 01/PLV Nghị định 145/2020 (giúp việc gia đình) | PDF có chữ |
+
+Quy tắc: **chỉ chấm, không chỉnh** prompt hay từ khóa theo bộ này. Ba hợp đồng trường học có
+robots.txt chặn bot ở đường dẫn tải file (`Disallow: /tai/`), nên phải **tải tay bằng trình duyệt**;
+script in hướng dẫn. Hợp đồng đã ký có họ tên, số điện thoại người đại diện, dù đã được công khai,
+nên không chép vào báo cáo hay file commit. Hợp đồng thật không có "Tập đoàn X": dùng
+`--x-party A|B` để chỉ bên đang rà soát.
+
+### Đọc hợp đồng thật (14/11/2026)
+
+| | Trước khi sửa | Sau khi sửa |
+|---|---|---|
+| Số Điều đúng | 10/11 (R-MB-03: 0 Điều) | **11/11** |
+| Nhận đủ 2 bên | 6/11 (bản scan: 0/4) | **11/11** |
+| Báo "thiếu thông tin các bên" (CH-01, LD-01) khớp nhãn | — | **11/11** (chỉ R-LD-02 báo, đúng nhãn) |
+
+Hai lỗi bộ đọc đã sửa, đều phát hiện nhờ bộ này:
+
+1. **Lớp chữ OCR hỏng (R-MB-03):** máy scan tự nhận dạng không có tiếng Việt ("HOP DONG KINIT Tf").
+   Lớp chữ có dưới 5% chữ cái mang dấu tiếng Việt thì coi là hỏng, chuyển sang OCR (tiếng Việt thật:
+   28–31%).
+2. **Nhãn các bên:** trước chỉ nhận dòng VIẾT HOA bắt đầu bằng "BÊN" / "NGƯỜI (SỬ DỤNG) LAO ĐỘNG".
+   Nay nhận thêm: chữ thường ("Bên A : …"), có số đứng trước ("1.BÊN MUA (BÊN A) :"), vai trò khác
+   kèm "(… Bên A)" ("Chủ đầu tư (sau đây gọi là Bên A)", "NHÀ THẦU (BÊN B): …"), nhãn hai dòng
+   ("BÊN A" / "BÊN SỬ DỤNG DỊCH VỤ"), tên ở dòng "Ông/bà:", "Cơ quan, đơn vị:", bỏ qua tiêu đề phương án
+   "1.1. Đối với …:". Phần rà soát tách các mục dính nhau ("Nơi mở tài khoản: … Đại diện: …"), nhận
+   "Sinh ngày", "Do Ông (Bà) … làm đại diện", và NSDLĐ là hộ gia đình chỉ cần tên, địa chỉ.
+
+Bộ thử không đổi (docx 100%, PDF 97,1%, scan 94,3% tên và thông tin hai bên; rủi ro "thiếu" 48/48).
+Vì sửa dựa trên lỗi thấy ở bộ này, **kết quả ĐỌC trên bộ này không còn là số đo độc lập**; kết quả
+rà soát rủi ro thì vẫn độc lập (không chỉnh prompt theo bộ này).
+
+Những điểm hợp đồng thật khác bộ thử, **chưa xử lý**:
+
+- **Plan:** "HỢP ĐỒNG" / "HỢP ĐỒNG KINH TẾ" giữa "Chủ đầu tư" và "Nhà thầu" (R-MB-02, 03) không nhận
+  ra loại hợp đồng; mẫu có ô dự phòng "trường hợp một bên là cá nhân" (MCAC, VNPT) bị đoán là dân sự;
+  "VẬN CHUYỂN HÀNG HÓA" (R-DV-03) bị đoán là mua bán. Cần đọc nội dung (Điều 1) hoặc hỏi LLM.
+- **Một file hai hợp đồng** (R-MB-01 + R-MB-05): đang tách tay bằng `pages` trong manifest.
+- **Nội dung nằm ngoài hợp đồng:** R-DV-01 chỉ có 2 Điều; quyền nghĩa vụ, giá, phạt… nằm trong
+  "Điều khoản sử dụng dịch vụ" được dẫn chiếu. Checklist chưa có item cho rủi ro này.
+- Mẫu để trống nhiều chỗ (`[ ]`, `……`): như hợp đồng mẫu của X, chỉ được dẫn tới "cần xem xét".
+
+### Nhãn rủi ro (14/11/2026, AI gắn, người duyệt dần)
+
+Nhãn ở `data/contracts/real/labels/<id>.yaml`. **Người gắn là AI (Claude Opus 5.5) đóng vai luật
+sư**; nhãn chưa có người duyệt để `status: draft`, duyệt xong đổi thành `reviewed` (cách duyệt:
+[human-review.md](human-review.md); `legal-agent contracts validate-real` in trạng thái từng hợp
+đồng). Agent rà soát cũng là Claude, nên số đo trên nhãn `draft` có thể lạc quan; chỉ đưa vào báo
+cáo số đo trên nhãn đã duyệt. Nhãn được gắn **trước khi** Agent chạy trên bộ này.
+
+Định dạng giống `expected` / `not_expected` của hợp đồng thử, thêm hồ sơ hợp đồng (`contract_type`,
+`condition`, `x_party`, `x_role`) và một nhóm mới:
+
+- **`acceptable`**: báo hay không báo đều chấp nhận, không tính điểm. Dùng cho ô để trống trong mẫu,
+  nội dung nằm ở tài liệu dẫn chiếu không đính kèm, hoặc nhận định còn tranh cãi.
+
+| | Rủi ro (`expected`) | Bẫy | Chấp nhận |
+|---|---|---|---|
+| 11 hợp đồng | 61 | 28 | 104 |
+
+Một số điểm đáng chú ý khi gắn nhãn:
+
+- Bốn hợp đồng đã ký đều **thiếu phạt vi phạm, bất khả kháng, chống hối lộ**; ba hợp đồng viện dẫn
+  luật cũ hoặc sai tên luật; R-MB-02 mâu thuẫn thời gian thực hiện (05 ngày ở Điều 7, 12 tháng ở phụ
+  lục); R-MB-03 ghi sai cơ quan giải quyết tranh chấp ("Tòa án kinh tế tại UBND thành phố").
+- **Plan khó hơn bộ thử:** trường công lập (không nhằm mục đích sinh lợi) mua hàng chỉ là hợp đồng
+  thương mại khi chọn áp dụng Luật Thương mại (Điều 1.3 LTM) — R-MB-02 chỉ căn cứ BLDS và Luật Đấu
+  thầu nên là hợp đồng **dân sự**.
+- **Bẫy cho phần "thiếu":** mẫu lao động của nhà nước gộp lương, BHXH, bảo hộ… vào Điều "Quyền của
+  bên B"; mẫu MCAC gọi điều khoản chống hối lộ là "Chống trục lợi"; với lao động giúp việc gia đình,
+  trả tiền BHXH vào lương là **đúng luật** (Điều 163.2 BLLĐ).
+- Nên bổ sung checklist một item mới: **tài liệu dẫn chiếu là một phần hợp đồng nhưng không đính
+  kèm** (R-DV-01, R-MB-02, R-MB-03, R-MB-05 đều gặp).
+
+```powershell
+legal-agent contracts validate-real   # item, Plan, trích dẫn (PDF có chữ đọc trên máy; scan cần OCR)
+```
+
+Hướng dẫn duyệt nhãn và danh sách các chỗ AI không chắc: [human-review.md](human-review.md).
+
 ## Dữ liệu giả định dùng chung
 
 - **X** = CÔNG TY CỔ PHẦN TẬP ĐOÀN X, MST 0100000001, Tầng 18, Tòa nhà X Tower, số 99 đường Trần

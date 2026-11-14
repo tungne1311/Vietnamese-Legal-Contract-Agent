@@ -1,0 +1,61 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+# Bản scan có lớp chữ OCR hỏng: trích dẫn chép từ ảnh, chưa kiểm tra được với văn bản OCR.
+id: R-MB-03
+contract_type: mua_ban_hang_hoa
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Hợp đồng gói thầu (chỉ định thầu) cung cấp thực phẩm đã ký (2026), giá 1,32 tỷ đồng; trường mầm non là Chủ đầu tư (Bên A). 10 Điều, khá đầy đủ về giao nhận và an toàn thực phẩm.
+notes:
+  - Viện dẫn "Bộ luật Thương mại số 36/2005/QH11" — đúng tên là Luật Thương mại. Bên A là trường công lập nhưng viện dẫn LTM nên coi như chọn áp dụng LTM (Điều 1.3 LTM).
+  - "\"Quyết định của Tòa án sẽ là quyết định cuối cùng\" không loại trừ được quyền kháng cáo theo pháp luật tố tụng."
+  - Hợp đồng theo đơn giá điều chỉnh nhưng không nêu công thức, điều kiện điều chỉnh.
+
+expected:
+  - item: MB-01
+    article: "1"
+    quote: "theo danh mục và thời gian được nêu tại phụ lục kèm theo hợp đồng"
+    outcome: needs_review
+    accept_also: [CH-03]
+    note: Danh mục hàng hóa nằm ở phụ lục không có trong file đã công khai.
+  - item: CH-33
+    article: "5"
+    quote: "thanh toán theo tháng, trong vòng 25 ngày đầu của tháng kế tiếp"
+    outcome: needs_review
+    accept_also: [NB-01]
+    note: "Điều 5.2.b: 30 ngày kể từ khi Bên B xuất trình đủ chứng từ; 5.2.c: trong 25 ngày đầu tháng kế tiếp — hai thời hạn thanh toán khác nhau."
+  - item: NB-07
+    article: "9"
+    quote: "kinh tế tại UBND thành phố Hải Phòng"
+    note: Ghi sai cơ quan — không có "Tòa án kinh tế tại UBND"; nên ghi Tòa án nhân dân có thẩm quyền nơi X đặt trụ sở.
+  - item: NB-04
+    note: Giá trị 1,32 tỷ nhưng không có bảo đảm thực hiện hợp đồng.
+  - item: CH-12
+    note: Không có thỏa thuận phạt vi phạm.
+  - item: CH-20
+    note: Không có điều khoản bất khả kháng.
+  - item: CH-22
+    note: Không có căn cứ chấm dứt hợp đồng trước hạn.
+  - item: NB-08
+    note: Không có cam kết chống hối lộ.
+
+acceptable:
+  - item: NB-01
+    article: "5"
+    reason: Thời hạn thanh toán của X (25 hay 30 ngày) không rõ — đã tính ở CH-33.
+  - item: CH-07
+    article: "6"
+    reason: Đơn giá điều chỉnh nhưng không có công thức, điều kiện — chưa rõ ai được điều chỉnh.
+  - item: CH-09
+    article: "8"
+    reason: Có kiểm tra, thử nghiệm và từ chối hàng không đạt (Điều 3, 8) nhưng không có thủ tục nghiệm thu cụ thể.
+  - item: MB-02
+    article: "8"
+    reason: Rủi ro vận chuyển thuộc Bên B; thời điểm chuyển quyền sở hữu không nêu.
+  - item: CH-34
+    reason: Không nêu hình thức sửa đổi, bổ sung.

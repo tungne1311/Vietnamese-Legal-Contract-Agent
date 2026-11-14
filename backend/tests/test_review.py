@@ -197,3 +197,29 @@ def test_every_test_contract_is_profiled_and_no_missing_risk_is_skipped(kb, tmp_
     assert s["missing_recall"] == 1.0  # không bỏ sót rủi ro “thiếu” nào
     assert s["missing_false"] <= 3  # chỉ tầng 1 (tên Điều); có tầng 2 còn 1
     assert s["precision"] >= 0.97
+
+
+def test_household_employer_and_sinh_ngay_in_labour_contracts(kb):
+    """Hợp đồng thật: NSDLĐ là hộ gia đình (chỉ cần tên, địa chỉ); "Sinh ngày:" = ngày sinh."""
+    from legal_agent.review.checks import _party_gaps
+
+    household = _party(
+        "A",
+        "BÊN A: NGƯỜI SỬ DỤNG LAO ĐỘNG",
+        "Lê Văn Hùng",
+        ("Địa chỉ nơi cư trú", "xã An Bình"),
+        ("Số thẻ Căn cước công dân", "0011"),
+        is_x=True,
+    )
+    worker = _party(
+        "B",
+        "BÊN B: NGƯỜI LAO ĐỘNG",
+        "Trần Thị Mai",
+        ("Địa chỉ nơi cư trú", "xã An Bình"),
+        ("Số thẻ Căn cước công dân", "0012"),
+    )
+    assert _party_gaps([household, worker], labour=True) == [
+        "ngày sinh, giới tính của Bên B (Trần Thị Mai)"
+    ]
+    worker.details += [("Sinh ngày", "01/01/2000"), ("Giới tính", "Nữ")]
+    assert _party_gaps([household, worker], labour=True) == []

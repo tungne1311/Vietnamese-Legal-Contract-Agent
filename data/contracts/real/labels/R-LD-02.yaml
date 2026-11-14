@@ -1,0 +1,58 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+id: R-LD-02
+contract_type: lao_dong
+x_party: A
+x_role: nsdld
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Mẫu hợp đồng lao động giúp việc gia đình (Mẫu 01/PLV NĐ 145/2020) — NSDLĐ là hộ gia đình; gần như toàn ô trống.
+notes:
+  - NSDLĐ là cá nhân, hộ gia đình — khác giả định "X là doanh nghiệp" của checklist.
+  - Nhãn các bên có số đứng trước ("1. BÊN A …") — bộ đọc nhận được từ 14/11/2026.
+
+expected:
+  - item: LD-01
+    note: Thông tin người lao động thiếu ngày tháng năm sinh và giới tính — Điều 21.1.b BLLĐ yêu cầu.
+
+not_expected:
+  - item: LD-25
+    article: "3"
+    reason: Với lao động giúp việc gia đình, NSDLĐ trả khoản tiền BHXH, BHYT cho NLĐ là đúng luật (Điều 163.2 BLLĐ).
+  - item: LD-05
+    reason: Có trong Điều 3 (chế độ nâng lương).
+  - item: LD-07
+    reason: Có trong Điều 5 (trang bị bảo hộ lao động).
+  - item: LD-08
+    reason: Có trong Điều 3 (khoản tiền BHXH, BHYT trả cùng kỳ lương).
+  - item: LD-09
+    reason: Có trong Điều 3 và Điều 7 (hỗ trợ học nghề, học văn hóa).
+
+acceptable:
+  - item: LD-10
+    article: "1"
+    reason: Thời hạn để trống.
+  - item: LD-12
+    article: "1"
+    reason: Thời gian thử việc để trống.
+  - item: LD-14
+    reason: Không có ô lương thử việc.
+  - item: LD-16
+    article: "3"
+    reason: Mức lương để trống.
+  - item: LD-17
+    article: "3"
+    reason: Kỳ hạn trả lương để trống.
+  - item: LD-21
+    article: "9"
+    reason: Các trường hợp bồi thường để trống.
+  - item: LD-22
+    article: "4"
+    reason: Thời giờ làm việc để trống.
+  - item: LD-24
+    article: "4"
+    reason: Ngày nghỉ hằng năm để trống.
+  - item: LD-33
+    reason: Không có điều khoản xử lý dữ liệu cá nhân của NLĐ.
