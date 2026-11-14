@@ -11,7 +11,12 @@ from legal_agent.contract_reader import ScannedDocumentError, parse_contract, re
 from legal_agent.contract_reader.evaluation import score_reading
 from legal_agent.contract_reader.models import Line, TableBlock
 from legal_agent.contract_reader.ocr import DocumentAiOcr, OcrError, document_lines, split_pdf
-from legal_agent.contract_reader.readers import ContractReadError, clean_ocr_lines, reflow
+from legal_agent.contract_reader.readers import (
+    ContractReadError,
+    clean_ocr_lines,
+    reflow,
+    text_layer_problem,
+)
 from legal_agent.contracts import load_contracts, render_docx
 
 X_CODES = ["0100000001"]
@@ -314,4 +319,137 @@ def test_reflow_keeps_party_details_and_lead_in_on_their_own_lines():
         "Hai Bên thống nhất ký kết Hợp đồng với các điều khoản sau:",
         "Điều 1. Thanh toán",
         lines[5] + " " + lines[6],
+    ]
+
+
+def test_garbled_scanner_text_layer_is_sent_to_ocr():
+    """Bản scan có lớp chữ do máy scan tự nhận dạng mà không có tiếng Việt (gặp ở hợp đồng thật)."""
+    vietnamese = ["Điều 5. Bên A thanh toán cho Bên B trong vòng 30 ngày kể từ ngày nhận hóa đơn."]
+    garbled = ["HOP DONG KINIT Tf Gói thiu: Cung ciip nguy6n liQu, thuc phim, sin ph6m dinh du6ng"]
+    assert text_layer_problem(vietnamese * 40, pages=1) is None
+    assert "nhận dạng hỏng" in text_layer_problem(garbled * 40, pages=1)
+    assert "không có lớp chữ" in text_layer_problem(["12"], pages=3)
+    # quá ít chữ để thống kê (vd trang chỉ có bảng số) → không kết luận theo ngôn ngữ
+    assert text_layer_problem(["A1 B2 C3 " * 30], pages=1) is None
+
+
+# --- Nhãn các bên kiểu hợp đồng thật (data/contracts/real/) — tên đã thay bằng tên giả --------
+
+
+def _parties(*party_lines):
+    contract = _parse(
+        "HỢP ĐỒNG MUA BÁN",
+        "Chúng tôi gồm các bên dưới đây:",
+        *party_lines,
+        "Hai bên thống nhất ký kết hợp đồng với các điều khoản sau:",
+        "Điều 1. Đối tượng hợp đồng",
+        "Bên A: thanh toán đúng hạn.",  # trong thân hợp đồng — không phải nhãn một bên
+    )
+    return [(p.role, p.name) for p in contract.parties], contract
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        (  # chữ thường "Bên A :"
+            [
+                "Bên A : CÔNG TY TNHH SẢN XUẤT AN PHÚ",
+                "MST: 0109000111",
+                "Bên B: TRƯỜNG MẦM NON SEN",
+            ],
+            [("A", "CÔNG TY TNHH SẢN XUẤT AN PHÚ"), ("B", "TRƯỜNG MẦM NON SEN")],
+        ),
+        (  # có số đứng trước, không cách
+            ["1.BÊN MUA (BÊN A) : TRƯỜNG MẦM NON SEN", "2.BÊN BÁN (BÊN B) : CÔNG TY TNHH BÌNH AN"],
+            [("A", "TRƯỜNG MẦM NON SEN"), ("B", "CÔNG TY TNHH BÌNH AN")],
+        ),
+        (  # vai trò không bắt đầu bằng "Bên", tên ở dòng "Tên …:"
+            [
+                "Chủ đầu tư (sau đây gọi là Bên A)",
+                "Tên Chủ đầu tư: Trường Mầm Non Sen",
+                "Nhà thầu (sau đây gọi là Bên B)",
+                "Tên nhà thầu: Công Ty Cổ Phần Bình An",
+            ],
+            [("A", "Trường Mầm Non Sen"), ("B", "Công Ty Cổ Phần Bình An")],
+        ),
+        (  # VIẾT HOA, tên công ty xuống dòng
+            [
+                "CHỦ ĐẦU TƯ (BÊN A): TRƯỜNG MẦM NON SEN",
+                "Địa chỉ: xã An Bình",
+                "NHÀ THẦU (BÊN B): CÔNG TY TNHH PHÁT TRIỂN VÀ THƯƠNG",
+                "MẠI BÌNH AN",
+            ],
+            [("A", "TRƯỜNG MẦM NON SEN"), ("B", "CÔNG TY TNHH PHÁT TRIỂN VÀ THƯƠNG MẠI BÌNH AN")],
+        ),
+        (  # nhãn ở chỗ tên; tên thật ở "Ông/bà:", "Cơ quan, đơn vị:"
+            [
+                "1. BÊN A: NGƯỜI SỬ DỤNG LAO ĐỘNG",
+                "Ông/bà: Lê Văn Hùng",
+                "2. BÊN B: NGƯỜI LAO ĐỘNG LÀ NGƯỜI GIÚP VIỆC GIA ĐÌNH",
+                "Ông/bà: Trần Thị Mai",
+            ],
+            [("A", "Lê Văn Hùng"), ("B", "Trần Thị Mai")],
+        ),
+        (
+            [
+                "BÊN A",
+                "BÊN SỬ DỤNG DỊCH VỤ",
+                "Cơ quan, đơn vị: Sở Kế hoạch tỉnh Bình An",
+                "BÊN B: BÊN CUNG ỨNG DỊCH VỤ",
+                "Tên doanh nghiệp: Công ty TNHH Sen",
+            ],
+            [("A", "Sở Kế hoạch tỉnh Bình An"), ("B", "Công ty TNHH Sen")],
+        ),
+        (  # tiêu đề phương án "1.1. Đối với …:" không phải tên
+            [
+                "BÊN SỬ DỤNG DỊCH VỤ (Gọi tắt là Bên A):",
+                "1.1. Đối với Cơ quan/Tổ chức/Hộ kinh doanh:",
+                "Tên Cơ quan/Tổ chức/Hộ kinh doanh: Công ty TNHH Sen",
+                "BÊN CUNG CẤP DỊCH VỤ (Gọi tắt là Bên B):",
+                "Tổ chức cung cấp dịch vụ: Trung tâm Bình An",
+            ],
+            [("A", "Công ty TNHH Sen"), ("B", "Tổ chức cung cấp dịch vụ: Trung tâm Bình An")],
+        ),
+    ],
+)
+def test_party_labels_seen_in_real_contracts(lines, expected):
+    parties, contract = _parties(*lines)
+    assert parties == expected
+    assert [a.number for a in contract.articles] == ["1"]
+
+
+def test_preamble_mentioning_a_party_is_not_a_party_label():
+    parties, _ = _parties(
+        "Căn cứ hồ sơ năng lực của nhà thầu (Bên B);",
+        "BÊN A: CÔNG TY SEN",
+        "BÊN B: CÔNG TY BÌNH AN",
+    )
+    assert parties == [("A", "CÔNG TY SEN"), ("B", "CÔNG TY BÌNH AN")]
+
+
+def test_wrapped_sentence_starting_with_party_name_is_not_a_label():
+    from legal_agent.contract_reader.structure import is_party_label
+
+    assert not is_party_label("Bên B (kể cả ngoài giờ làm việc) và cung cấp cho khách hàng")
+    assert not is_party_label("Chủ đầu tư (Bên A) có trách nhiệm thanh toán")
+    assert is_party_label("Bên A (Bên mua): CÔNG TY SEN")
+    assert is_party_label("NHÀ THẦU (BÊN B): CÔNG TY BÌNH AN")
+
+
+def test_detail_lines_glued_together_are_split():
+    from legal_agent.contract_reader.structure import split_details
+
+    assert split_details(
+        "Nơi mở tài khoản", "...... Đại diện theo pháp luật (hoặc người được uỷ quyền): ...."
+    ) == [
+        ("Nơi mở tài khoản", "......"),
+        ("Đại diện theo pháp luật (hoặc người được uỷ quyền)", "...."),
+    ]
+    assert split_details("Người đại diện", "Ông Lê Văn Hùng Chức vụ: Giám Đốc") == [
+        ("Người đại diện", "Ông Lê Văn Hùng"),
+        ("Chức vụ", "Giám Đốc"),
+    ]
+    # "Địa chỉ" là một phần của tên đường, không có ":" phía sau → không tách
+    assert split_details("Trụ sở", "Số 5 phố Địa chỉ Mới, Hà Nội") == [
+        ("Trụ sở", "Số 5 phố Địa chỉ Mới, Hà Nội")
     ]

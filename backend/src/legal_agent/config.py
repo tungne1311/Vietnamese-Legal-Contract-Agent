@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -46,6 +47,16 @@ class Settings(BaseSettings):
     docai_location: str = "us"
     docai_processor_id: str | None = None
     docai_credentials_file: Path | None = None  # file khóa service account; trống = ADC
+
+    # LLM cho bước Review/Propose — Claude qua Anthropic API. Nội dung hợp đồng ĐƯỢC GỬI RA NGOÀI
+    # (đã ẩn danh hóa tên các bên, mã số, địa chỉ… nếu llm_redact). Xem docs/review.md.
+    anthropic_api_key: SecretStr | None = None
+    llm_model: str = "claude-haiku-5-5"
+    # low | medium | high | xhigh | max — mức suy nghĩ của mô hình; chọn theo số đo trên bộ tune
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    llm_max_tokens: int = 16000
+    llm_workers: int = 4  # số lần gọi LLM chạy song song cho một hợp đồng
+    llm_redact: bool = True
 
     @property
     def models_dir(self) -> Path:

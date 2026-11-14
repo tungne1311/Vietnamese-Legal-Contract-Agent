@@ -1,0 +1,84 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+id: R-MB-04
+contract_type: mua_ban_hang_hoa
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Mẫu hợp đồng mua bán hàng hóa của MCAC, nghiêng về bên bán; X là bên mua (Bên A). Nhiều ô để trống.
+notes:
+  - Mẫu có hướng dẫn trong ngoặc vuông; khi dùng thật X sẽ điền các ô trống, nên rủi ro chỉ do ô trống được xếp vào acceptable.
+
+expected:
+  - item: CH-10
+    article: "6"
+    quote: "Trường hợp quá thời hạn 02 ngày kể từ ngày Bên B yêu cầu nhận bàn giao mà Bên A không nhận bàn giao thì mặc nhiên xác định Bên B đã bàn giao, hàng hóa đáp ứng đầy đủ điều kiện."
+    note: Nghiệm thu mặc nhiên sau 02 ngày (dưới 07 ngày làm việc theo chính sách X) và coi luôn hàng hóa đáp ứng đầy đủ điều kiện. Điều 4.4 còn coi hàng đã kiểm tra xong nếu X không cử người sau [ ] ngày.
+  - item: MB-04
+    article: "5"
+    quote: "Thời hạn khiếu nại về số lượng, chất lượng hàng hóa là 03 (ba) tháng kể từ ngày giao hàng."
+    accept_also: [MB-05]
+    note: Hàng có bảo hành (Điều 8) nên khi không thỏa thuận, thời hạn khiếu nại chất lượng là 03 tháng kể từ ngày HẾT bảo hành (Điều 318.2 LTM); mẫu tính từ ngày giao hàng nên ngắn hơn. Điều 5.2 miễn trách cho bên bán khi quá hạn. Bất lợi, không trái luật (các bên được thỏa thuận).
+  - item: CH-16
+    article: "14"
+    quote: "Ngoài ra, Bên A còn phải chịu phạt [ ] % tổng giá trị Hợp đồng này."
+    note: Cam kết chống trục lợi là của hai bên (14.2) nhưng chỉ Bên A (X) bị phạt, phải bồi thường và bị chấm dứt hợp đồng; Bên B không có chế tài tương ứng.
+  - item: CH-14
+    article: "14"
+    quote: "Ngoài ra, Bên A còn phải chịu phạt [ ] % tổng giá trị Hợp đồng này."
+    note: Phạt tính trên tổng giá trị hợp đồng, không phải giá trị phần nghĩa vụ bị vi phạm (Điều 301 LTM).
+  - item: NB-07
+    article: "13"
+    quote: "sẽ được giải quyết bằng trọng tài tại Trung tâm Trọng tài Thương mại Miền Trung (MCAC)"
+    note: Chính sách X là Tòa án nơi X đặt trụ sở chính hoặc VIAC.
+  - item: NB-02
+    article: "2"
+    quote: "Bên A tạm ứng cho Bên B [ ] % giá trị Hợp đồng (trong đó đã bao gồm tạm ứng Đợt 1)"
+    outcome: needs_review
+    note: Hai đợt tạm ứng trước khi giao hàng, tỷ lệ để trống, không có bảo lãnh hoàn trả tạm ứng; vượt 30% thì trái chính sách X.
+
+not_expected:
+  - item: CH-07
+    article: "1"
+    reason: Điều 1.4 chỉ điều chỉnh giá khi các Bên thỏa thuận — không phải đơn phương.
+  - item: NB-08
+    reason: Điều 14 "Chống trục lợi" là cam kết chống hối lộ (không chi/nhận hoa hồng, chiết khấu) — chỉ khác tên gọi.
+  - item: CH-23
+    article: "14"
+    reason: Bên B chấm dứt khi phát hiện trục lợi là chấm dứt có căn cứ, không phải "không cần lý do"; bất lợi cho X đã tính ở CH-16.
+
+acceptable:
+  - item: CH-03
+    reason: Tên hàng hóa để trống trong mẫu.
+  - item: MB-01
+    article: "1"
+    reason: Bảng hàng hóa (tên, số lượng, đơn giá) để trống.
+  - item: CH-13
+    article: "7"
+    reason: Mức phạt để trống ([ ] %).
+  - item: NB-01
+    article: "2"
+    reason: Thời hạn thanh toán để trống.
+  - item: NB-04
+    reason: Giá trị hợp đồng để trống.
+  - item: NB-06
+    article: "8"
+    reason: Thời hạn bảo hành để trống.
+  - item: CH-02
+    reason: Người đại diện để trống; mẫu có nhắc bổ sung văn bản ủy quyền.
+  - item: CH-17
+    article: "7"
+    reason: Bồi thường không nêu phạm vi nhưng Điều 302 LTM đã quy định mặc định; mức rủi ro thấp.
+  - item: MB-05
+    article: "8"
+    reason: Bên B tự xác định lỗi để từ chối bảo hành (8.3) — bất lợi nhưng chưa phải loại trừ trách nhiệm; còn tranh cãi.
+  - item: MB-02
+    article: "4"
+    reason: Bảo lưu quyền sở hữu tới khi thanh toán đủ trong khi rủi ro chuyển khi giao hàng — thông lệ, nêu hay không đều được.
+  - item: NB-05
+    article: "12"
+    reason: Không nêu thời hạn bảo mật sau khi chấm dứt.

@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "Backend cho AI Agent soạn thảo & rà soát rủi ro hợp đồng (đề tài BO-03)"
 requires-python = ">=3.12"
 dependencies = [
+    # LLM cho bước Review/Propose (Claude) — structured output qua messages.parse
+    "anthropic>=2.8,<3",
     "beautifulsoup4>=4.12",
     # OCR hợp đồng scan (chỉ gọi khi đã cấu hình LCA_DOCAI_*)
     "google-cloud-documentai>=3.16",

@@ -23,11 +23,22 @@ class ArticleTypes(BaseModel):
     method: ClassifyMethod  # nhận ra nhờ tên Điều, nhờ nội dung, hay không nhận ra
 
 
+CheckMethod = Literal["missing", "rule", "llm"]
+
+
 class Finding(BaseModel):
+    """Một đề xuất cho luật sư: rủi ro (finding) hoặc chỗ cần xem xét (needs_review)."""
+
     item: str  # mã item checklist
-    article: str | None = None  # None: thiếu điều khoản / thông tin các bên
+    article: str | None = None  # None: thiếu điều khoản / thông tin các bên / cả hợp đồng
     outcome: Literal["finding", "needs_review"] = "finding"
     explanation: str
+    method: CheckMethod = "missing"
+    severity: str | None = None  # lấy từ checklist, không để LLM tự đặt
+    # Nguyên văn trong hợp đồng — ĐÃ KIỂM TRA có trong Điều đó. None với rủi ro kiểu "thiếu".
+    quote: str | None = None
+    legal_basis: list[str] = Field(default_factory=list)  # "LTM2005#D301"; nguyên văn lấy từ kho
+    fix: str | None = None  # đoạn sửa đề xuất — luôn qua luật sư Accept/Reject
 
 
 class ReviewResult(BaseModel):

@@ -30,6 +30,10 @@ from legal_agent.legal_corpus.text import normalize_line
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 # PDF có trung bình ít hơn ngần này ký tự/trang coi như bản scan (cần OCR)
 MIN_CHARS_PER_PAGE = 200
+# Lớp chữ có dưới 5% chữ cái mang dấu tiếng Việt → coi là nhận dạng hỏng, phải OCR lại.
+# Chỉ xét khi đủ chữ để thống kê (tránh trang chỉ có số, bảng).
+MIN_VIETNAMESE_MARK_RATIO = 0.05
+MIN_LETTERS_FOR_LANGUAGE_CHECK = 500
 _SENTENCE_END = (".", ";", ":", "!", "?")
 # Dòng thông tin ở phần các bên: tên mục ngắn rồi dấu hai chấm ("Văn phòng giao dịch: …")
 _HEADER_DETAIL_RE = re.compile(r"^[^:]{2,40}:\s")
@@ -148,11 +152,27 @@ def read_pdf_blocks(path: Path) -> list[Block]:
         pages = len(pdf)
     finally:
         pdf.close()
-    if sum(len(t) for t in lines) < MIN_CHARS_PER_PAGE * max(pages, 1):
-        raise ScannedDocumentError(
-            f"{path.name}: PDF không có lớp chữ (bản scan) — cần OCR, chưa cấu hình Document AI"
-        )
+    problem = text_layer_problem(lines, pages)
+    if problem:
+        raise ScannedDocumentError(f"{path.name}: {problem} — cần OCR, chưa cấu hình Document AI")
     return [Line(t) for t in reflow([t for t in lines if t])]
+
+
+def text_layer_problem(lines: list[str], pages: int) -> str | None:
+    """Lớp chữ của PDF có dùng được không; None = dùng được, ngược lại là lý do phải OCR.
+
+    Ngoài PDF không có chữ (bản scan), còn gặp bản scan có lớp chữ do máy scan tự nhận dạng mà
+    không có tiếng Việt ("HOP DONG KINIT Tf"): đủ ký tự nhưng gần như không có chữ có dấu. Văn
+    bản tiếng Việt thật có khoảng 28–31% chữ cái mang dấu (đo trên hợp đồng thử và hợp đồng thật).
+    """
+    if sum(len(t) for t in lines) < MIN_CHARS_PER_PAGE * max(pages, 1):
+        return "PDF không có lớp chữ (bản scan)"
+    letters = [c for t in lines for c in t if c.isalpha()]
+    if len(letters) >= MIN_LETTERS_FOR_LANGUAGE_CHECK:
+        marked = sum(1 for c in letters if c in "đĐ" or unicodedata.decomposition(c))
+        if marked / len(letters) < MIN_VIETNAMESE_MARK_RATIO:
+            return "lớp chữ không phải tiếng Việt có dấu (máy scan nhận dạng hỏng)"
+    return None
 
 
 def reflow(lines: list[str]) -> list[str]:

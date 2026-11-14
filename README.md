@@ -5,8 +5,9 @@ Agent đọc hợp đồng, đối chiếu với checklist nội bộ và văn b
 sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được chuyên viên pháp chế bấm Accept.
 
 > Trạng thái: đã có dữ liệu nền (taxonomy, checklist, kho văn bản luật), phần tìm căn cứ luật
-> (embedding + Qdrant), bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn, phần đọc hợp đồng upload và
-> phần rà soát không cần LLM. Agent có LLM (LangGraph), API và frontend (Next.js) sẽ thêm sau.
+> (embedding + Qdrant), bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn, phần đọc hợp đồng upload,
+> phần rà soát không cần LLM, và phần rà soát có LLM (Claude) cho 66 item còn lại — chưa đo
+> chất lượng. LangGraph, API và frontend (Next.js) sẽ thêm sau. Kế hoạch: docs/sprint-plan.md.
 
 ## Cấu trúc thư mục
 
@@ -46,10 +47,13 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │   │   ├── chunking.py      #   chia kho luật thành chunk (theo Điều → nhóm khoản → nhóm điểm)
 │   │   │   ├── models.py        #   kiểu dữ liệu đầu ra (Article, LegalDocument…)
 │   │   │   └── text.py          #   tiện ích chữ tiếng Việt
-│   │   ├── review/              # rà soát không cần LLM — xem docs/review.md
+│   │   ├── llm/                 # gọi Claude có cấu trúc + ẩn danh hóa trước khi gửi đi
+│   │   ├── review/              # rà soát — xem docs/review.md
 │   │   │   ├── profile.py       #   Plan: loại hợp đồng, vai trò của X, thương mại/dân sự
 │   │   │   ├── classify.py      #   loại điều khoản của từng Điều (tên Điều → nội dung)
 │   │   │   ├── checks.py        #   rủi ro "thiếu": thiếu điều khoản, thiếu thông tin các bên
+│   │   │   ├── agent.py         #   có LLM: tóm tắt, hỏi theo từng Điều, kiểm chứng trích dẫn
+│   │   │   ├── rules.py         #   item rule: Python so giá trị LLM trích được với ngưỡng
 │   │   │   └── evaluation.py    #   chấm bằng hợp đồng thử
 │   │   └── retrieval/           # tìm căn cứ luật (RAG) — xem docs/retrieval.md
 │   │       ├── keywords.py      #   BM25: tìm khớp chính xác "8%", "Điều 301"
@@ -57,7 +61,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
 │   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
-│   └── tests/                   # 139 test, không cần mạng, Docker, mô hình hay tài khoản Google
+│   └── tests/                   # 147 test, không cần mạng, Docker, mô hình, khóa API hay tài khoản Google
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
 │   ├── contracts/               # hợp đồng mẫu của X + hợp đồng thử có nhãn đáp án (YAML)
@@ -69,8 +73,9 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── retrieval.md             # tìm căn cứ luật: mô hình, Qdrant, cách đánh giá, kết quả
 │   ├── contracts.md             # hợp đồng mẫu + hợp đồng thử: định dạng, quy ước chấm điểm
 │   ├── contract-reader.md       # đọc hợp đồng upload, kết quả đo, cài Google Document AI
-│   ├── review.md                # rà soát không cần LLM: Plan, loại điều khoản, rủi ro "thiếu"
-│   └── checklist-review.md      # biên bản rà soát checklist & văn bản luật (20/10/2026)
+│   ├── review.md                # rà soát: Plan, loại điều khoản, rủi ro "thiếu", Agent có LLM
+│   ├── sprint-plan.md           # kế hoạch các sprint và tiến độ
+│   └── human-review.md          # việc cần người duyệt: nhãn của 11 hợp đồng thật
 └── docker-compose.yml           # Qdrant cho môi trường phát triển
 ```
 
@@ -129,9 +134,11 @@ legal-agent contracts render                   # sinh .docx → data/processed/c
 legal-agent contracts read hop-dong.docx       # các bên (ai là X), Điều → khoản → điểm
 legal-agent contracts eval-read --format pdf   # chấm trên 35 hợp đồng thử: docx | pdf | scan
 
-# Rà soát không cần LLM (docs/review.md)
-legal-agent review run hop-dong.docx           # Plan + loại điều khoản + rủi ro "thiếu"
+# Rà soát (docs/review.md)
+legal-agent review run hop-dong.docx           # Plan + loại điều khoản + rủi ro "thiếu" (không LLM)
+legal-agent review run hop-dong.docx --llm     # + 66 item cần đọc hiểu (cần LCA_ANTHROPIC_API_KEY)
 legal-agent review eval                        # chấm trên 35 hợp đồng thử
+legal-agent review eval --llm                  # chấm Agent có LLM trên bộ tune (splits.yaml)
 
 # Kiểm thử và kiểm tra code
 pytest

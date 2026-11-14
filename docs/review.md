@@ -83,3 +83,75 @@ legal-agent review run duong\dan\hop-dong.docx        # rà soát một hợp đ
 legal-agent review eval                               # chấm trên 35 hợp đồng (.docx), đủ 2 tầng
 legal-agent review eval --format scan --no-embeddings # trên bản scan, chỉ tầng 1
 ```
+
+# Rà soát có LLM — 66 item còn lại (Sprint 1, từ 14/11/2026)
+
+Code ở [review/agent.py](../backend/src/legal_agent/review/agent.py),
+[review/rules.py](../backend/src/legal_agent/review/rules.py) và
+[llm/](../backend/src/legal_agent/llm/). Chạy **sau** phần không cần LLM ở trên.
+
+```
+hợp đồng đã đọc ─► Plan + loại điều khoản + rủi ro "thiếu"  (phần trên, không LLM)
+                     │
+                     ├─ 1. Ẩn danh hóa: tên các bên, mã số, địa chỉ, CCCD, STK, email, SĐT → [BÊN_A_TÊN], [SỐ_1]…
+                     ├─ 2. Tóm tắt: tóm tắt + dữ kiện chính có nguyên văn, theo nhóm Điều ≤ 24.000 ký tự
+                     ├─ 3. Mỗi Điều có item áp dụng → 1 lần gọi, hỏi gộp các item đó
+                     │      bối cảnh chung (tóm tắt) được cache giữa các lần gọi của cùng hợp đồng
+                     ├─ 4. Item cả hợp đồng (CH-33) → 1 lần gọi trên bản tóm tắt
+                     └─ 5. Kiểm chứng: trích dẫn phải có NGUYÊN VĂN trong Điều, không có → loại
+                           rule: Python so ngưỡng · mức độ, căn cứ, đoạn sửa: lấy từ checklist
+```
+
+| Kiểu item | LLM làm gì | Code làm gì |
+|---|---|---|
+| `llm` (50) | Trả lời `co` / `khong` / `can_xem_xet`, kèm lý do và trích nguyên văn | Kiểm tra trích dẫn có trong Điều; điền mức độ, căn cứ, đoạn sửa từ checklist |
+| `rule` (16) | **Chỉ trích** con số đúng như hợp đồng ghi + đơn vị + nhóm (vùng lương, vị trí…) | Quy đổi đơn vị, so ngưỡng. Không rõ nhóm, đơn vị không quy đổi chắc được (ngày lịch ↔ ngày làm việc), hoặc quy đổi gần đúng mà sát ngưỡng → **cần xem xét** |
+
+Vì sao thiết kế như vậy:
+
+- **Không để LLM so số.** LLM hay sai khi đổi "02 tháng" sang ngày hay so 8% với "8 phần trăm của
+  giá trị hợp đồng"; code thì không sai và kiểm tra lại được.
+- **Không gửi cả hợp đồng.** Mỗi lần gọi chỉ có một Điều + bản tóm tắt, đúng ràng buộc chunking của
+  đề bài. Hợp đồng 20 Điều ≈ 15 lần gọi (Điều không có item nào áp dụng thì không hỏi).
+- **LLM không viết lại luật, không tự đặt mức độ.** Căn cứ lấy nguyên văn từ kho; mức độ và đoạn
+  sửa lấy từ checklist đã duyệt.
+- **"Cần xem xét" là câu trả lời hợp lệ.** Thiếu dữ kiện thì báo cho luật sư, không ép có/không.
+
+Mô hình mặc định `claude-haiku-5-5` (đặt trong `backend/.env`, `LCA_LLM_MODEL`), effort `medium`.
+Chọn mô hình và effort **theo số đo trên bộ `tune`**, không theo cảm tính.
+
+## Chia bộ thử: tune / holdout
+
+[data/contracts/splits.yaml](../data/contracts/splits.yaml), chốt **trước** khi viết prompt:
+11 hợp đồng `holdout` (đủ 3 loại, có 1 hợp đồng dân sự), 21 hợp đồng thử + 3 mẫu là `tune`.
+Chỉnh prompt chỉ dựa trên lỗi ở `tune`; `holdout` chỉ chạy để lấy số liệu báo cáo.
+
+## Cách chấm (`review eval --llm`)
+
+Thế giới đóng như phần "thiếu". Đơn vị chấm là **item trong một hợp đồng** (báo một item ở 2 Điều
+vẫn tính 1 lần). Ngoài precision / recall còn đo: số **bẫy** bị dính, tỷ lệ báo **đúng Điều**, tỷ
+lệ **đúng kết luận** (rủi ro hay cần xem xét), recall theo kiểu item và theo mức độ, chi phí và thời
+gian mỗi hợp đồng. Báo cáo chi tiết từng hợp đồng (kể cả câu trả lời bị loại) lưu ở
+`data/processed/review/llm_eval_<split>.json`.
+
+```powershell
+legal-agent review run hop-dong.docx --llm                       # rà soát đủ 88 item
+legal-agent review eval --llm --no-embeddings --only HD-DV-03    # thử trên 1 hợp đồng trước
+legal-agent review eval --llm                                    # bộ tune (mặc định)
+legal-agent review eval --llm --split holdout                    # chỉ khi lấy số báo cáo
+```
+
+## Kết quả
+
+Chưa đo: cần khóa API (`LCA_ANTHROPIC_API_KEY`). Bảng số sẽ ghi ở đây sau lần chạy đầu trên `tune`.
+
+## Giới hạn đã biết
+
+- **Ẩn danh hóa chỉ giảm rủi ro.** Nội dung điều khoản vẫn được gửi tới Anthropic; tên riêng nằm
+  ngoài phần thông tin các bên (tên dự án, địa danh) không được thay.
+- **Rủi ro nằm lẫn ở Điều khác loại** sẽ không được hỏi, vì item chỉ được hỏi ở Điều có đúng loại
+  điều khoản. Sửa ở việc 5.6 (xếp loại tới từng khoản).
+- **Câu hỏi cần so hai bên** (CH-16, CH-23: "chỉ X bị phạt mà đối tác thì không") chỉ nhìn được Điều
+  đang xét + bản tóm tắt; nếu quyền của hai bên nằm ở hai Điều khác nhau có thể bị sót.
+- Đoạn sửa đề xuất hiện lấy nguyên `fix` của checklist, chưa viết riêng theo câu chữ của hợp đồng.
+- Chưa ghép thành đồ thị LangGraph (việc 1.10).

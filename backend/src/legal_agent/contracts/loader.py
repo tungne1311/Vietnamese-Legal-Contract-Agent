@@ -35,3 +35,27 @@ def load_contracts(contracts_dir: Path) -> list[ContractDoc]:
         for sub in (TEMPLATES_DIR, TEST_DIR)
         for path in sorted((contracts_dir / sub).glob("*.yaml"))
     ]
+
+
+SPLITS_FILE = "splits.yaml"
+SPLITS = ("tune", "holdout", "all")
+
+
+def select_split(contracts_dir: Path, docs: list[ContractDoc], split: str) -> list[ContractDoc]:
+    """Lọc hợp đồng theo phần đã chốt trong splits.yaml.
+
+    tune: hợp đồng mẫu + hợp đồng thử không thuộc holdout; holdout: chỉ để báo cáo số liệu.
+    """
+    if split not in SPLITS:
+        raise ContractFileError(f"split phải là một trong {', '.join(SPLITS)}")
+    if split == "all":
+        return docs
+    try:
+        with (contracts_dir / SPLITS_FILE).open(encoding="utf-8") as f:
+            holdout = set(yaml.safe_load(f)["holdout"])
+    except (OSError, yaml.YAMLError, KeyError, TypeError) as exc:
+        raise ContractFileError(f"{SPLITS_FILE}: {exc}") from exc
+    known = {d.id for d in docs if d.kind == "test"}
+    if unknown := holdout - known:
+        raise ContractFileError(f"{SPLITS_FILE}: không có hợp đồng thử {sorted(unknown)}")
+    return [d for d in docs if (d.id in holdout) == (split == "holdout")]
