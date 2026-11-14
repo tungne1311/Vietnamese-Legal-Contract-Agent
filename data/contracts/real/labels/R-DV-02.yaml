@@ -1,0 +1,91 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+id: R-DV-02
+contract_type: dich_vu
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Mẫu hợp đồng dịch vụ của MCAC, nghiêng về bên cung ứng (Bên B); X là bên sử dụng dịch vụ (Bên A). Phạm vi dịch vụ để trống.
+
+expected:
+  - item: CH-18
+    article: "9"
+    quote: "Ngoại trừ các trách nhiệm quy định tại Hợp đồng này, Bên B sẽ không chịu bất kỳ trách nhiệm nào khác đối với Bên A."
+    accept_also: [CH-19]
+    note: Bên B loại trừ mọi trách nhiệm ngoài hợp đồng (kể cả trách nhiệm theo luật), không trừ trường hợp cố ý hay vi phạm bảo mật; X không có giới hạn tương ứng.
+  - item: CH-12
+    note: Không có thỏa thuận phạt vi phạm áp dụng cho Bên B; Điều 9 chỉ dẫn chiếu "chế tài theo quy định của Hợp đồng", phạt duy nhất (Điều 14) áp cho Bên A.
+  - item: CH-11
+    note: Không có tiêu chuẩn chất lượng, chỉ tiêu dịch vụ hay bảo hành.
+  - item: NB-01
+    article: "4"
+    quote: "Bên A thanh toán cho Bên B số tiền [ ] VND trong thời hạn 02 (hai) ngày kể từ ngày ký kết Hợp đồng."
+    note: Thời hạn thanh toán 02 ngày — dưới 30 ngày theo chính sách X.
+  - item: CH-05
+    article: "4"
+    quote: "Bên A thanh toán đủ Thù lao Dịch vụ cho Bên B theo tiến độ như sau:"
+    note: Thanh toán theo mốc ngày, không gắn với hóa đơn GTGT hay nghiệm thu.
+  - item: CH-16
+    article: "14"
+    quote: "Ngoài ra, Bên A còn phải chịu phạt [ ] % tổng giá trị Hợp đồng này."
+    note: Cam kết chống trục lợi là của hai bên nhưng chỉ Bên A (X) bị phạt, bồi thường và bị chấm dứt.
+  - item: CH-14
+    article: "14"
+    quote: "Ngoài ra, Bên A còn phải chịu phạt [ ] % tổng giá trị Hợp đồng này."
+    note: Phạt tính trên tổng giá trị hợp đồng (Điều 301 LTM).
+  - item: NB-07
+    article: "13"
+    quote: "sẽ được giải bằng trọng tài tại Trung tâm Trọng tài Thương mại Miền Trung (MCAC)"
+    note: Chính sách X là Tòa án nơi X đặt trụ sở chính hoặc VIAC.
+  - item: CH-26
+    outcome: needs_review
+    note: Không có điều khoản quyền sở hữu kết quả dịch vụ (văn bản, tài liệu do Bên B soạn — Điều 8.1 có nhắc). Là rủi ro nếu dịch vụ tạo ra sản phẩm X cần dùng.
+
+not_expected:
+  - item: CH-32
+    article: "3"
+    reason: Khoản 4.2 (trong Điều 3) chép Điều 521 BLDS — hợp đồng chỉ tiếp tục khi X biết mà không phản đối; X vẫn có quyền phản đối, không phải tự động gia hạn.
+  - item: CH-23
+    article: "14"
+    reason: Bên B chấm dứt khi phát hiện trục lợi là chấm dứt có căn cứ; bất lợi cho X đã tính ở CH-16.
+  - item: NB-08
+    reason: Điều 14 "Chống trục lợi" là cam kết chống hối lộ.
+  - item: CH-17
+    article: "9"
+    reason: Bồi thường "theo đúng quy định của pháp luật" — phạm vi đã xác định theo luật.
+
+acceptable:
+  - item: CH-19
+    article: "9"
+    reason: Cùng vấn đề với CH-18.
+  - item: NB-02
+    article: "4"
+    reason: Đợt 1 trả trong 02 ngày sau khi ký (trước khi có dịch vụ), số tiền để trống.
+  - item: DV-01
+    article: "2"
+    reason: Phạm vi dịch vụ để trống.
+  - item: DV-04
+    article: "2"
+    reason: Thời hạn hoàn thành để trống.
+  - item: CH-03
+    article: "2"
+    reason: Dịch vụ để trống.
+  - item: CH-09
+    article: "2"
+    reason: Nghiệm thu để trống ("nếu có").
+  - item: CH-08
+    reason: Địa điểm, tiến độ không có (để trong khoản 2.1).
+  - item: NB-05
+    article: "8"
+    reason: Không nêu thời hạn bảo mật sau khi chấm dứt.
+  - item: CH-27
+    reason: Không có cam kết không vi phạm quyền sở hữu trí tuệ — với dịch vụ chỉ có khi thỏa thuận.
+  - item: CH-33
+    article: "3"
+    reason: Điều 3 đánh số khoản 4.1, 4.2 trùng với Điều 4 nên dẫn chiếu "Điều 4.1" không rõ — lỗi soạn thảo.
+  - item: CH-02
+    reason: Người đại diện để trống.

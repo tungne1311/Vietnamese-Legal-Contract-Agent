@@ -8,7 +8,10 @@ data/
 │   └── legal_sources.yaml  11 văn bản luật được trích dẫn + nguồn lấy toàn văn
 ├── contracts/          # Hợp đồng mẫu của X + hợp đồng thử có nhãn (YAML) — CÓ trong git
 │   ├── templates/          MAU-MB, MAU-DV, MAU-LD: mẫu chuẩn của X
-│   └── test/               HD-MB-xx, HD-DV-xx, HD-LD-xx: hợp đồng thử + nhãn đáp án
+│   ├── test/               HD-MB-xx, HD-DV-xx, HD-LD-xx: hợp đồng thử + nhãn đáp án
+│   ├── splits.yaml         chia hợp đồng thử: tune (chỉnh prompt) / holdout (chỉ để báo cáo)
+│   └── real/manifest.yaml  hợp đồng THẬT: nguồn, trang, bên đóng vai X (file ở private/)
+├── private/            # Hợp đồng thật tải về (scripts/fetch_real_contracts.py) — KHÔNG đưa lên git
 ├── models/             # Trọng số mô hình embedding tải từ Hugging Face — KHÔNG đưa lên git
 ├── raw/                # Bản tải về (cache) — KHÔNG đưa lên git
 │   └── legal/
@@ -40,7 +43,8 @@ data/
   Hiện 15 chính sách được nhóm dự án duyệt ở dạng **chính sách giả định cho đồ án**.
   Tất cả **chưa qua thẩm định của luật sư**.
 - Mỗi rule ghi rõ **đơn vị** (`unit`): ngày theo lịch khác ngày làm việc, tháng, %/năm…
-- Biên bản rà soát gần nhất: [docs/checklist-review.md](../docs/checklist-review.md).
+- Biên bản rà soát checklist ngày 20/10/2026 nằm trong lịch sử git:
+  `git show 61ac81f:docs/checklist-review.md`.
 
 Sau mỗi lần sửa, chạy `legal-agent knowledge validate` (xem README ở thư mục gốc).
 

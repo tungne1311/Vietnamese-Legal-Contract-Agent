@@ -1,0 +1,63 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+id: R-DV-03
+contract_type: dich_vu
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Mẫu hợp đồng vận chuyển hàng hóa của MCAC, tương đối cân bằng; X là bên thuê vận chuyển (Bên A). Nhiều ô để trống.
+
+expected:
+  - item: CH-21
+    article: "10"
+    quote: "Thay đổi chính sách pháp luật của nhà nước."
+    note: Coi mọi thay đổi chính sách pháp luật là bất khả kháng — rộng hơn điều kiện khách quan, không lường trước, không khắc phục được (Điều 156 BLDS); sự kiện "quyết định của cơ quan nhà nước" chỉ loại trừ lỗi của Bên B.
+  - item: DV-04
+    article: "3"
+    quote: "Bên B giao hàng cho bên A tại địa điểm []"
+    note: Có địa điểm nhưng không có thời hạn giao hàng, thời gian vận chuyển; "lịch giao nhận" ở khoản 4.6 không được quy định.
+  - item: NB-07
+    article: "13"
+    quote: "sẽ được giải quyết bằng trọng tài tại Trung tâm Trọng tài Thương mại Miền Trung (MCAC)"
+    note: Chính sách X là Tòa án nơi X đặt trụ sở chính hoặc VIAC.
+  - item: NB-08
+    note: Không có cam kết chống hối lộ (khác Mẫu 3, Mẫu 4 của cùng bộ).
+
+not_expected:
+  - item: CH-07
+    article: "2"
+    reason: Điều chỉnh cước khi giá nhiên liệu biến động do hai bên thương lượng — không đơn phương.
+
+acceptable:
+  - item: CH-14
+    reason: Phạt trên tổng cước (4.5, 8.5) — khi không thực hiện cả hợp đồng thì phần vi phạm có thể là toàn bộ.
+  - item: CH-17
+    article: "8"
+    reason: Hư hỏng không sửa được thì "hai bên thỏa thuận mức bồi thường" — phạm vi chưa xác định.
+  - item: CH-18
+    article: "7"
+    reason: Miễn bồi thường hao hụt dưới tỷ lệ cho phép là thông lệ vận tải; điều kiện "X không cử người áp tải" cần làm rõ.
+  - item: NB-01
+    article: "2"
+    reason: Tiến độ thanh toán để trống.
+  - item: CH-05
+    article: "2"
+    reason: Không nêu đồng tiền, thuế GTGT; tiến độ thanh toán để trống.
+  - item: NB-05
+    article: "12"
+    reason: Không nêu thời hạn bảo mật sau khi chấm dứt.
+  - item: DV-01
+    article: "1"
+    reason: Hàng hóa, số lượng để trống.
+  - item: CH-03
+    article: "1"
+    reason: Hàng hóa vận chuyển để trống.
+  - item: CH-33
+    article: "13"
+    reason: Luật áp dụng ở 13.3 chỉ cho tranh chấp có yếu tố nước ngoài nhưng 14.2 dẫn chiếu như luật chung — lỗi soạn thảo.
+  - item: CH-02
+    reason: Người đại diện để trống.

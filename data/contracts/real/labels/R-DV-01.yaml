@@ -1,0 +1,74 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+id: R-DV-01
+contract_type: dich_vu
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Mẫu hợp đồng dịch vụ CNTT của nhà cung cấp (2 Điều); gần như mọi điều khoản nằm trong "Điều khoản sử dụng dịch vụ" và Phiếu đề nghị được dẫn chiếu.
+notes:
+  - Rủi ro lớn nhất không có item riêng trong checklist — nội dung chính nằm ở tài liệu dẫn chiếu (Điều khoản sử dụng dịch vụ ban hành kèm Quyết định 387/QĐ-VNPT, Phiếu đề nghị); phải đọc các tài liệu đó trước khi ký. Vì vậy các item "thiếu" được xếp vào acceptable.
+  - Bên A có hai phương án (tổ chức / cá nhân) trong cùng mẫu; nhãn giả định X là tổ chức nên là hợp đồng thương mại.
+  - Đề xuất bổ sung checklist — item "tài liệu được dẫn chiếu là một phần hợp đồng nhưng không đính kèm/có thể thay đổi".
+
+expected:
+  - item: DV-01
+    article: "1"
+    quote: "với thời hạn sử dụng cụ thể trong Phiếu đề nghị cung cấp dịch vụ, giải pháp công nghệ thông tin"
+    outcome: needs_review
+    note: Phạm vi, thông số dịch vụ và cam kết chất lượng nằm ở Phiếu đề nghị và Điều khoản sử dụng dịch vụ — hợp đồng không tự xác định được.
+  - item: NB-01
+    article: "2"
+    quote: "Trong thời hạn 07 ngày kể từ ngày kết thúc kỳ thanh toán đầu tiên, Bên A có trách nhiệm thanh toán cước phí duy trì dịch vụ của kỳ thanh toán kế tiếp."
+    note: Thanh toán ngay sau khi ký và 07 ngày cho các kỳ sau — dưới 30 ngày theo chính sách X.
+  - item: NB-02
+    article: "2"
+    quote: "Ngay sau khi ký kết Hợp đồng, Bên A có trách nhiệm thanh toán đầy đủ cho Bên B cước phí dịch vụ tương ứng với các gói dịch vụ đã đăng ký."
+    note: Khoản 2.3 buộc X trả trước 100% cước gói dịch vụ đã đăng ký ngay khi ký, trước khi nhận dịch vụ, không có bảo lãnh hoàn trả — vượt mức tạm ứng 30% theo chính sách X.
+  - item: CH-05
+    article: "2"
+    quote: "Ngay sau khi ký kết Hợp đồng, Bên A có trách nhiệm thanh toán đầy đủ cho Bên B cước phí dịch vụ tương ứng với các gói dịch vụ đã đăng ký."
+    note: Không nêu đồng tiền, thuế GTGT, phương thức và hồ sơ thanh toán (hóa đơn).
+
+not_expected:
+  - item: CH-32
+    article: "1"
+    reason: Chỉ gia hạn khi Bên A yêu cầu (Phiếu đề nghị gia hạn) — không tự động gia hạn.
+  - item: CH-02
+    reason: Người ký phía Bên B ký theo giấy ủy quyền và mẫu có dòng ghi số giấy ủy quyền.
+
+acceptable:
+  - item: CH-03
+    reason: Đối tượng chỉ nêu chung "dịch vụ, giải pháp CNTT", chi tiết ở Phiếu đề nghị.
+  - item: CH-04
+    reason: Giá theo gói dịch vụ đã đăng ký — nằm ở Phiếu đề nghị.
+  - item: CH-08
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-09
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-11
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-12
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-20
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-22
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-24
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-25
+    reason: Dịch vụ CNTT có thể xử lý dữ liệu cá nhân — điều khoản nằm ở tài liệu dẫn chiếu.
+  - item: CH-29
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-31
+    reason: Thời hạn sử dụng ghi trong Phiếu đề nghị.
+  - item: NB-08
+    reason: Nằm ở tài liệu dẫn chiếu.
+  - item: DV-03
+    reason: SLA (nếu có) nằm ở tài liệu dẫn chiếu.
+  - item: DV-04
+    reason: Nằm ở tài liệu dẫn chiếu.

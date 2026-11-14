@@ -1,0 +1,81 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+id: R-DV-04
+contract_type: dich_vu
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Mẫu hợp đồng dịch vụ trong cơ quan hành chính, đơn vị sự nghiệp công lập (Phụ lục I TT 05/2023/TT-BNV, theo NĐ 111/2022) — rất sơ sài; X là bên sử dụng dịch vụ (Bên A).
+notes:
+  - Bên A là cơ quan nhà nước nhưng mẫu viện dẫn Luật Thương mại, Bên B là doanh nghiệp → coi là hợp đồng thương mại.
+  - Mẫu cho các công việc hỗ trợ, phục vụ (lái xe, bảo vệ, tạp vụ…) do người lao động của Bên B làm tại cơ quan X.
+
+expected:
+  - item: DV-06
+    article: "3"
+    quote: "Yêu cầu người lao động phải tuân thủ sự điều hành của bên A."
+    outcome: needs_review
+    note: Người lao động của Bên B làm việc dưới sự điều hành của X và X được yêu cầu thay người (3.2.b) — dấu hiệu cho thuê lại lao động; hợp đồng không nêu giấy phép cho thuê lại lao động. Cần xác minh.
+  - item: DV-07
+    article: "3"
+    quote: "bên B phải bố trí người lao động mới thay thế người lao động mà bên A cho rằng không phù hợp"
+    outcome: needs_review
+    note: Không phân định Bên B chịu lương, BHXH, an toàn lao động, kỷ luật của người lao động làm việc tại cơ quan X.
+  - item: NB-07
+    article: "6"
+    quote: "một trong các bên có quyền khởi kiện tại Toà án có thẩm quyền theo quy định của pháp luật"
+    note: Không chỉ định Tòa án nơi X đặt trụ sở (chính sách X).
+  - item: CH-12
+    note: Không có thỏa thuận phạt vi phạm (3.2.i chỉ nhắc "chế tài theo thoả thuận").
+  - item: CH-20
+    note: Không có điều khoản bất khả kháng.
+  - item: CH-11
+    note: Không có tiêu chuẩn chất lượng, chỉ tiêu dịch vụ.
+  - item: CH-09
+    note: Không có thủ tục kiểm tra, nghiệm thu.
+  - item: NB-08
+    note: Không có cam kết chống hối lộ.
+
+not_expected:
+  - item: CH-24
+    reason: Nghĩa vụ giữ bí mật thông tin của X có ở Điều 2 (1.đ) và Điều 3 (2.g) — chỉ không có Điều riêng.
+  - item: CH-32
+    article: "8"
+    reason: Khoản 8.2 chép Điều 521 BLDS — X vẫn có quyền phản đối, không phải tự động gia hạn.
+  - item: CH-07
+    article: "3"
+    reason: Khoản 3.1.c chép Điều 518.2 BLDS (thay đổi điều kiện dịch vụ vì lợi ích của bên A khi cấp bách) — không phải tăng giá.
+
+acceptable:
+  - item: CH-03
+    article: "1"
+    reason: Nội dung dịch vụ để trống.
+  - item: DV-01
+    article: "1"
+    reason: Nội dung dịch vụ để trống.
+  - item: DV-04
+    article: "1"
+    reason: Thời hạn, địa điểm ghi ở Điều 1 (để trống).
+  - item: CH-08
+    reason: Thời hạn, địa điểm ghi ở Điều 1 (để trống).
+  - item: CH-05
+    article: "4"
+    reason: Phương thức thanh toán để trống, không có thời hạn và hồ sơ thanh toán.
+  - item: NB-01
+    article: "4"
+    reason: Không có thời hạn thanh toán.
+  - item: NB-02
+    reason: Không nêu tạm ứng.
+  - item: NB-04
+    reason: Giá trị để trống.
+  - item: NB-05
+    reason: Không nêu thời hạn bảo mật.
+  - item: CH-34
+    article: "8"
+    reason: Có phụ lục hợp đồng nhưng không nêu hình thức sửa đổi, bổ sung.
+  - item: DV-03
+    reason: Dịch vụ phục vụ liên tục (bảo vệ, tạp vụ) thì cần SLA — loại dịch vụ để trống.

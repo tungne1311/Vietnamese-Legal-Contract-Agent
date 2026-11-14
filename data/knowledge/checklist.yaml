@@ -37,7 +37,8 @@ review:
   method: >-
     Đối chiếu từng căn cứ với nguyên văn Điều/khoản/điểm trong kho văn bản đã crawl
     (bản hợp nhất mới nhất trên Công báo; tình trạng hiệu lực theo vbpl.vn tại ngày rà soát),
-    có tham khảo báo cáo LEGAL_AUDIT_2026-10-20. Chi tiết: docs/checklist-review.md.
+    có tham khảo báo cáo LEGAL_AUDIT_2026-10-20. Biên bản chi tiết trong lịch sử git:
+    `git show 61ac81f:docs/checklist-review.md`.
   pending: >-
     15 item chính sách/thông lệ đã được phê duyệt ở dạng chính sách GIẢ ĐỊNH cho đồ án (xem
     trường approval). Luật sư duyệt cách diễn giải và các đoạn đề xuất sửa trước khi dùng thực tế.

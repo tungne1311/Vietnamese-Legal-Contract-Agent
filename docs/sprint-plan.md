@@ -1,0 +1,265 @@
+# Kế hoạch sprint — Legal Contract Agent
+
+Lập ngày 14/11/2026, dựa trên commit `61ac81f` (22/10/2026). Số liệu "đã đo" lấy từ các file trong
+`docs/`; mọi con số ở phần sprint là **mục tiêu đề xuất**, chỉnh lại sau khi có số đo đầu tiên.
+
+## 1. Tóm tắt
+
+- **Nền dữ liệu và các tầng không cần LLM đã chắc**: kho luật, checklist 88 item, tìm căn cứ luật,
+  đọc hợp đồng (docx/PDF/scan), 32 hợp đồng thử có nhãn, rà soát kiểu "thiếu". 139 test đều pass.
+- **Phần sản phẩm mà đề tài chấm thì chưa có**: chưa có LLM, LangGraph, API, cơ sở dữ liệu, đăng
+  nhập, giao diện, Accept/Reject, deploy. Cả 4 tính năng MVP đều chưa chạy được từ đầu đến cuối.
+- Mới rà soát được 22/88 item checklist. 66 item còn lại (16 kiểu `rule`, 50 kiểu `llm`) là phần
+  khó và rủi ro nhất, nên làm **trước tiên**.
+- Kế hoạch: 7 sprint, mỗi sprint 1 tuần, từ 16/11/2026. **MVP deploy được vào 13/12/2026** (hết
+  Sprint 4); tính năng nâng cao ở Sprint 5–6; Sprint 7 để đánh giá, sửa lỗi, báo cáo, demo.
+- Repo không có commit nào từ 22/10 (23 ngày). Nếu hạn nộp gần hơn 03/01/2027, xem mục 7 để cắt.
+
+## 2. Tiến độ hiện tại
+
+### Đã xong (đã đo)
+
+| Phần | Kết quả | Tài liệu |
+|---|---|---|
+| Tri thức | 33 loại điều khoản; 88 item checklist đã chốt (73 có căn cứ luật đã đối chiếu, 15 chính sách giả định) | `data/README.md`, `data/knowledge/checklist.yaml` |
+| Kho văn bản luật | 10/11 văn bản có toàn văn và tình trạng hiệu lực (thiếu TT10/2020); 2.292 chunk chia theo Điều → khoản → điểm | `docs/data-sources.md` |
+| Tìm căn cứ luật | Qdrant, hybrid (embedding chạy trên máy + BM25, trộn RRF): hit@5 86,3%, MRR 0,750 trên 73 câu hỏi checklist | `docs/retrieval.md` |
+| Bộ hợp đồng | 3 mẫu của X + 32 hợp đồng thử: 197 rủi ro cài sẵn, 37 bẫy, phủ 88/88 item | `docs/contracts.md` |
+| Đọc hợp đồng | docx 100%; PDF 100% Điều đúng nguyên văn; scan (Document AI) 96,9% | `docs/contract-reader.md` |
+| Rà soát không LLM | Plan 100%; loại điều khoản đúng 98,1% số Điều; rủi ro "thiếu" 48/48, báo nhầm 1 | `docs/review.md` |
+
+Các tài liệu trên đã tự ghi giới hạn: bộ thử do chính dự án sinh ra, từ khóa được chỉnh trên đúng bộ
+này, nên con số có phần lạc quan.
+
+### Đối chiếu với yêu cầu đề tài
+
+| Yêu cầu | Trạng thái | Còn thiếu |
+|---|---|---|
+| **MVP** Đăng nhập 2 vai trò | Chưa có | Toàn bộ |
+| **MVP** Upload hợp đồng | Một phần | Bộ đọc đã có (CLI); chưa có API, lưu trữ, giao diện |
+| **MVP** Quét, liệt kê rủi ro, mức độ, phương án sửa | Một phần | 22/88 item; `Finding` chưa có trích dẫn nguyên văn, mức độ, đoạn sửa đề xuất |
+| **MVP** Accept / Reject từng đề xuất | Chưa có | Toàn bộ |
+| **Nâng cao** Tự nhận diện loại hợp đồng, lập kế hoạch | Gần xong | Đã có bằng luật cứng (`review/profile.py`); chưa đặt vào LangGraph |
+| **Nâng cao** Bộ nhớ tổ chức | Chưa có | Toàn bộ |
+| **Nâng cao** Soạn dự thảo từ prompt | Chưa có | Có 3 hợp đồng mẫu làm nền |
+| **Nâng cao** So sánh phiên bản, cảnh báo trái luật | Chưa có | Có sẵn 25 item `trai_luat` và tình trạng hiệu lực của văn bản |
+| **Ràng buộc** HITL | Chưa có | Quy trình duyệt, nhật ký quyết định |
+| **Ràng buộc** Trích dẫn nguyên văn | Một phần | Trích luật theo mã đã có (`citations.py`); chưa kiểm tra trích dẫn từ hợp đồng do LLM đưa ra |
+| **Ràng buộc** Chunking + tóm tắt | Một phần | Luật đã chunk; hợp đồng đã tách Điều/khoản/điểm; chưa có tóm tắt, chưa đo token |
+| **Ràng buộc** Bảo mật | Một phần | Embedding và docx/PDF chạy trên máy; bản scan gửi lên Google; chưa quyết định về LLM; chưa có phân quyền, mã hóa |
+| **Stack** LangGraph, FastAPI, PostgreSQL, Next.js, diff, Vercel/Render | Chưa có | Toàn bộ |
+| **Stack** Qdrant, OCR | Có | Qdrant mới chứa luật, chưa chứa kho mẫu |
+
+## 3. Giả định của kế hoạch
+
+Mình chưa biết ba điều sau, nên đã tự chọn. Sai điều nào thì báo để mình chỉnh lại kế hoạch.
+
+1. **Hạn nộp**: giả định đầu tháng 1/2027. Kế hoạch có đường cắt nếu hạn sớm hơn (mục 7).
+2. **Nhân sự**: giả định 1 người làm toàn thời gian. Nếu có 2 người, xem cách chia ở mục 6.
+3. **Dữ liệu**: toàn bộ hợp đồng thử là giả định, nên gửi cho LLM qua API trong lúc phát triển
+   không làm lộ dữ liệu thật.
+
+## 4. Quyết định cần chốt trong tuần đầu
+
+| # | Vấn đề | Đề xuất | Lý do |
+|---|---|---|---|
+| 1 | LLM và ràng buộc "mật tuyệt đối" | Claude qua API, có lớp **ẩn danh hóa** (tên các bên, mã số thuế, số tài khoản, CCCD, số tiền nếu cần) trước khi gửi và khôi phục khi nhận về; không ghi nội dung hợp đồng vào log; gọi LLM qua một lớp trung gian để đổi nhà cung cấp được | Ẩn danh hóa chỉ **giảm** rủi ro, nội dung điều khoản vẫn rời hệ thống. Báo cáo phải ghi rõ: dùng thật cần thỏa thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy nội bộ |
+| 2 | Mô hình | Đề bài ghi Claude 3.5 "hoặc tương đương"; dùng thế hệ hiện tại: `claude-sonnet-5-5` cho Review/Propose, `claude-haiku-5-5` cho trích giá trị và tóm tắt. So với `claude-opus-5-5` trên bộ thử rồi mới chốt | Chọn theo số đo chất lượng và chi phí, không chọn theo cảm tính |
+| 3 | Cách gọi LLM | LangGraph điều phối; trong mỗi node gọi thẳng SDK `anthropic` với structured output (schema Pydantic) và prompt caching cho phần cố định (hướng dẫn + checklist) | Các mô hình mới từ chối `temperature` và ép `tool_choice`; gọi trực tiếp thì kiểm soát được tham số và cache |
+| 4 | HITL đặt ở đâu | Ở tầng ứng dụng: trạng thái của từng đề xuất lưu trong PostgreSQL, không dùng `interrupt` của LangGraph | Người duyệt quyết định sau nhiều giờ, qua 2 vai trò; cần nhật ký kiểm toán được |
+| 5 | Rà soát chạy thế nào | Job nền + trang theo dõi tiến độ | Một lần rà soát mất hàng chục giây đến vài phút, vượt thời gian chờ của request |
+| 6 | Deploy backend | Thử ngay ở Sprint 2 | Mô hình embedding cần khoảng 2,3 GB RAM, gói miễn phí của Render (512 MB) không đủ. Phải biết sớm để chọn: gói trả phí, bản ONNX lượng tử hóa, hoặc tách thành dịch vụ riêng |
+| 7 | Track-changes | Diff theo từ trên từng khoản, hiển thị đỏ/xanh trên web; xuất `.docx` bản đã áp dụng thay đổi | Tracked-changes thật của Word tốn công, để làm thêm nếu còn thời gian |
+
+## 5. Kiến trúc đích
+
+```
+Next.js (Vercel) ──► FastAPI (Render) ──► PostgreSQL: người dùng, hợp đồng, phiên bản,
+  đăng nhập            xác thực, phân quyền         lần rà soát, đề xuất, quyết định, nhật ký
+  upload               job nền
+  track-changes          │
+  Accept / Reject        ▼
+                    LangGraph
+                    Plan ─► Tóm tắt ─► Review ─► Kiểm chứng ─► Diff ─► Propose
+                    (đã có)  (mới)    thiếu: đã có  trích dẫn    so với   đoạn sửa
+                                      rule, llm: mới  nguyên văn  mẫu của X  đề xuất
+                                         │
+                       Qdrant: luật (đã có) · điều khoản mẫu · bộ nhớ tổ chức
+```
+
+Ba nguyên tắc giữ suốt dự án:
+
+- **LLM không viết lại luật.** Nó chỉ chọn mã căn cứ (`LTM2005#D301`); nguyên văn lấy từ kho bằng
+  `citations.py`.
+- **Trích dẫn từ hợp đồng phải khớp nguyên văn.** Đề xuất nào có đoạn trích không tìm thấy trong
+  Điều tương ứng thì bị loại, không hiển thị.
+- **Không có bản ghi Accept thì không có thay đổi.** Kiểm tra ở phía server và có test riêng.
+
+## 6. Các sprint
+
+Nếu có 2 người: **A** làm AI và backend (Sprint 1, 2, phần backend của 5, 6); **B** bắt đầu frontend
+ngay từ tuần 1 với API giả theo OpenAPI (kéo Sprint 3 lên chạy song song), sau đó nhận Sprint 4.
+Khi đó MVP có thể xong sớm khoảng 1–2 tuần.
+
+### Sprint 1 (16–22/11): Agent rà soát có LLM, chạy trên CLI
+
+**Mục tiêu:** rà soát đủ 88/88 item, có số đo chất lượng và chi phí. Đây là phần rủi ro nhất và là
+lõi của điểm số, nên làm trước mọi thứ về web.
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| 1.1 | Chốt quyết định 1–3 ở mục 4, ghi vào `docs/` | Nửa ngày |
+| 1.2 | **Chia bộ thử trước khi viết prompt**: khoảng 20 hợp đồng để chỉnh, 10–12 hợp đồng để dành, chia đều theo loại và kịch bản | Tránh lặp lại việc chỉnh trên chính bộ chấm |
+| 1.3 | Lớp gọi LLM: structured output, prompt caching, thử lại khi lỗi, ghi token và chi phí từng lần gọi; có LLM giả để test vẫn chạy không cần mạng | |
+| 1.4 | Ẩn danh hóa trước khi gửi, khôi phục khi nhận | Bộ đọc đã tách sẵn thông tin các bên |
+| 1.5 | Tóm tắt hợp đồng: các bên, đối tượng, giá trị, thời hạn, định nghĩa. Đưa vào mọi lần kiểm tra điều khoản | Đây là phần "chunking kết hợp tóm tắt" của đề bài |
+| 1.6 | Item kiểu `rule` (16 item, 19 giá trị cần trích): LLM trích giá trị kèm đơn vị, Python so ngưỡng. Không rõ đơn vị hoặc nhóm thì trả "cần xem xét" | So sánh bằng code, không để LLM tự so |
+| 1.7 | Item kiểu `llm` (50 item): mỗi Điều chỉ hỏi các item thuộc loại điều khoản của nó | Kết quả: trích dẫn nguyên văn, giải thích, mức độ |
+| 1.8 | Kiểm chứng: trích dẫn phải có trong Điều; căn cứ luật lấy nguyên văn từ kho | |
+| 1.9 | Propose: đoạn sửa đề xuất, dựa trên `fix` của checklist và điều khoản cùng loại trong mẫu của X; lời văn mang tính tư vấn | |
+| 1.10 | Ghép thành đồ thị LangGraph | |
+| 1.11 | `legal-agent review eval --agent`: precision, recall theo kiểu item và mức độ; số bẫy bị dính; chi phí và thời gian mỗi hợp đồng | Chạy bằng Batch API để giảm nửa chi phí |
+
+**Tiến độ (14/11/2026):**
+
+| Việc | Trạng thái |
+|---|---|
+| 1.1 Quyết định | Mô hình `claude-haiku-5-5`, effort `medium`, ẩn danh hóa bật. Chỉnh lại theo số đo |
+| 1.2 Chia bộ thử | ✅ `data/contracts/splits.yaml`: 11 holdout / 21 tune + 3 mẫu |
+| 1.3 Lớp gọi LLM | ✅ `llm/client.py`: structured output, cache, đo chi phí, LLM giả cho test |
+| 1.4 Ẩn danh hóa | ✅ `llm/redact.py` |
+| 1.5 Tóm tắt | ✅ theo nhóm Điều ≤ 24.000 ký tự, chỉ giữ dữ kiện có trích dẫn đúng |
+| 1.6 Item `rule` | ✅ `review/rules.py` |
+| 1.7 Item `llm` | ✅ `review/agent.py` |
+| 1.8 Kiểm chứng trích dẫn | ✅ |
+| 1.9 Propose | ⚠️ Mới lấy `fix` của checklist; chưa viết theo câu chữ hợp đồng |
+| 1.10 LangGraph | ❌ Chưa làm |
+| 1.11 Lệnh chấm | ✅ `review eval --llm`; **chưa chạy vì chưa có khóa API** |
+
+**Xong khi:** có bảng số đo trên cả bộ chỉnh và bộ để dành trong `docs/review.md`.
+**Mục tiêu đề xuất (bộ để dành):** tìm ra ≥ 85% rủi ro mức cao; dính ≤ 20% số bẫy; 100% đề xuất có
+trích dẫn khớp nguyên văn; chi phí ≤ 0,30 USD mỗi hợp đồng.
+
+### Sprint 2 (23–29/11): API, cơ sở dữ liệu, đăng nhập, deploy khung
+
+**Mục tiêu:** làm được cả luồng bằng API: đăng nhập → upload → rà soát → xem đề xuất → Accept.
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| 2.1 | Schema PostgreSQL + migration: người dùng, hợp đồng, phiên bản, lần rà soát, đề xuất, quyết định, nhật ký | Thiết kế bảng phiên bản ngay từ đầu để Sprint 5 không phải sửa |
+| 2.2 | Đăng nhập, 2 vai trò (chuyên viên, trưởng phòng), phân quyền theo endpoint | Mật khẩu băm bằng argon2 |
+| 2.3 | Upload: kiểm tra loại file, kích thước; lưu file; đọc thành cấu trúc | Bản scan: hiện cảnh báo "sẽ gửi lên Google" trước khi xử lý |
+| 2.4 | Job nền chạy đồ thị rà soát + endpoint tiến độ | |
+| 2.5 | Endpoint đề xuất và quyết định: Accept, Reject (kèm lý do), sửa rồi Accept | |
+| 2.6 | Nạp điều khoản của 3 hợp đồng mẫu vào Qdrant (`template_clauses`) | Đề bài yêu cầu kho mẫu nằm trong Qdrant |
+| 2.7 | **Thử deploy**: FastAPI lên Render, PostgreSQL, Qdrant Cloud; đo RAM khi nạp mô hình embedding rồi chốt quyết định 6 | Chỉ đưa luật (công khai) và mẫu giả định lên Qdrant Cloud |
+| 2.8 | Sinh kiểu TypeScript từ OpenAPI | |
+
+**Xong khi:** chạy trọn luồng bằng Swagger trên bản đã deploy.
+
+### Sprint 3 (30/11–06/12): Giao diện MVP
+
+**Mục tiêu:** chuyên viên pháp chế làm được việc trên web.
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| 3.1 | Khung Next.js, trang đăng nhập, chặn trang theo vai trò | |
+| 3.2 | Danh sách hợp đồng kèm trạng thái; upload có tiến độ | |
+| 3.3 | Màn hình rà soát: bên trái là hợp đồng theo từng Điều, bên phải là danh sách đề xuất xếp theo mức độ. Bấm vào đề xuất thì cuộn tới và tô đoạn trích | Mỗi đề xuất hiện nguyên văn căn cứ luật và nhãn "tư vấn, không phải ý kiến pháp lý" |
+| 3.4 | Track-changes: chữ bị xóa màu đỏ gạch ngang, chữ thêm màu xanh; nút Accept, Reject, Sửa | Thư viện `diff` hoặc `diff-match-patch` |
+| 3.5 | Rủi ro kiểu "thiếu": hiện như một đề xuất chèn thêm điều khoản | |
+| 3.6 | Kết quả "cần xem xét" hiện riêng, không lẫn với rủi ro đã kết luận | |
+| 3.7 | Test đầu-cuối cho luồng chính (Playwright) | |
+
+**Xong khi:** demo được trên máy với một hợp đồng thử, từ upload đến Accept.
+
+### Sprint 4 (07–13/12): Quy trình duyệt, bảo mật, phát hành MVP
+
+**Mục tiêu:** đủ 4 tính năng MVP và 4 ràng buộc của đề bài, chạy trên Vercel + Render.
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| 4.1 | Trạng thái hợp đồng: đang rà soát → đã trình → đã duyệt / trả lại | |
+| 4.2 | Màn hình trưởng phòng: hàng chờ, xem các quyết định của chuyên viên, duyệt hoặc trả lại kèm nhận xét | |
+| 4.3 | Áp dụng các thay đổi đã Accept thành phiên bản mới; xuất `.docx` | Test: không có Accept thì nội dung không đổi |
+| 4.4 | Nhật ký: ai, lúc nào, quyết định gì; chỉ thêm, không sửa | |
+| 4.5 | Bảo mật: mã hóa file lưu trữ, không ghi nội dung hợp đồng vào log, giới hạn tần suất, CORS, quản lý khóa bí mật, xóa dữ liệu theo yêu cầu | Viết `docs/security.md`: dữ liệu nào rời hệ thống, đi đâu |
+| 4.6 | Thử prompt injection: hợp đồng chứa câu kiểu "bỏ qua các hướng dẫn trước" | Nội dung hợp đồng là dữ liệu, không phải chỉ dẫn |
+| 4.7 | Deploy chính thức, dữ liệu demo, kiểm tra nhanh sau deploy | |
+
+**Mốc MVP (13/12):** hai tài khoản mẫu đăng nhập được trên bản deploy và đi hết quy trình.
+
+### Sprint 5 (14–20/12): So sánh phiên bản và cảnh báo trái luật
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| 5.1 | Upload phiên bản mới của cùng hợp đồng; ghép Điều giữa hai bản (theo số, tên, loại điều khoản, kể cả khi bị đánh số lại); diff từng Điều; tóm tắt thay đổi | |
+| 5.2 | Chỉ rà soát lại các Điều đã đổi; giữ quyết định cũ cho phần không đổi | Tiết kiệm token, có số đo để đưa vào báo cáo |
+| 5.3 | Cảnh báo trái luật thành một mức riêng (25 item `trai_luat`), kèm nguyên văn điều luật | |
+| 5.4 | Kiểm tra phần "Căn cứ" của hợp đồng có viện dẫn văn bản đã hết hiệu lực không | Dùng tình trạng hiệu lực đã lấy từ vbpl.vn |
+| 5.5 | Rủi ro ngoài checklist: LLM viết lại điều khoản thành câu hỏi pháp lý rồi mới tìm luật; luôn trả "cần xem xét" | Hướng đã nêu trong `docs/retrieval.md`; thêm reranker nếu số đo cho thấy cần |
+| 5.6 | Xếp loại điều khoản tới từng khoản | Sửa phần lớn lỗi còn lại ghi trong `docs/review.md` |
+
+**Xong khi:** demo được 2 phiên bản của một hợp đồng, thấy rõ Điều nào đổi và rủi ro mới phát sinh.
+
+### Sprint 6 (21–27/12): Bộ nhớ tổ chức và soạn dự thảo
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| 6.1 | Kho "điều khoản ưa dùng" theo loại điều khoản và loại hợp đồng (PostgreSQL + Qdrant). Nguồn: mẫu của X và các đề xuất được sửa rồi Accept | Điều khoản mới vào kho phải được trưởng phòng duyệt |
+| 6.2 | Học từ quyết định: gom lý do Reject theo từng item thành ghi chú áp dụng, đưa vào prompt | Đo tỷ lệ Accept trước và sau |
+| 6.3 | Quy ước văn phong của X (cách gọi các bên, cách đánh số) lưu thành bộ nhớ | |
+| 6.4 | Soạn dự thảo: prompt → xác định loại hợp đồng, vai trò, thông tin chính (hỏi lại nếu thiếu) → ghép từ mẫu và điều khoản ưa dùng → tự rà soát bằng chính đồ thị ở Sprint 1 → xuất `.docx` | Chỗ chưa có thông tin để `[●]`, không tự bịa |
+| 6.5 | Giao diện quản lý bộ nhớ và soạn dự thảo | |
+
+**Xong khi:** dự thảo sinh ra chạy qua checklist không còn rủi ro nào (cùng tiêu chuẩn với hợp đồng mẫu).
+
+### Sprint 7 (28/12–03/01/2027): Đánh giá cuối, hoàn thiện, báo cáo
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| 7.1 | Chấm lần cuối trên bộ để dành và 5–10 hợp đồng mới chưa từng dùng | Tốt nhất là hợp đồng thật đã che thông tin |
+| 7.2 | Báo cáo chi phí và thời gian; so sánh "gửi cả hợp đồng một lần" với "chia theo Điều + tóm tắt" | Bằng chứng cho ràng buộc chunking |
+| 7.3 | Thử hợp đồng dài trên 30 trang, bản scan mờ; sửa lỗi; trạng thái rỗng và báo lỗi trên giao diện | |
+| 7.4 | Tài liệu kiến trúc, bảo mật, hướng dẫn sử dụng; cập nhật README | |
+| 7.5 | Kịch bản demo, video, slide | |
+| — | Dự phòng 2 ngày | |
+
+## 7. Mốc và đường cắt phạm vi
+
+| Mốc | Ngày | Điều kiện |
+|---|---|---|
+| Agent rà soát đủ 88 item | 22/11 | Có số đo trên bộ để dành |
+| Luồng API đầu-cuối + thử deploy | 29/11 | Biết chắc cách deploy backend |
+| **MVP deploy** | **13/12** | 4 tính năng MVP + 4 ràng buộc |
+| Đủ tính năng nâng cao | 27/12 | |
+| Nộp | 03/01/2027 | |
+
+Nếu thiếu thời gian, cắt theo thứ tự này (cắt từ trên xuống):
+
+1. 5.5, 5.6, 6.3: cải thiện chất lượng, ít lộ ra khi demo.
+2. 6.2: học từ quyết định. Giữ 6.1 ở mức kho điều khoản lấy từ mẫu và từ các lần Accept.
+3. 5.2: rà soát lại từng phần. Thay bằng rà soát lại cả hợp đồng.
+4. 6.4 hoặc 5.1: giữ lại tính năng nào demo tốt hơn.
+
+Sprint 1–4 không cắt được: thiếu một sprint là thiếu yêu cầu MVP.
+
+## 8. Rủi ro
+
+| Rủi ro | Dấu hiệu | Cách xử lý |
+|---|---|---|
+| Rà soát bằng LLM báo nhầm nhiều | Dính nhiều trong 37 bẫy | Bẫy đã có sẵn trong bộ thử; `note` của từng item đưa vào prompt; trường hợp không chắc trả "cần xem xét" |
+| Số đo đẹp nhưng không đúng với hợp đồng thật | Bộ để dành thấp hơn hẳn bộ chỉnh | Chia bộ thử ở 1.2; thêm hợp đồng mới ở 7.1; ghi rõ giới hạn trong báo cáo |
+| Backend không chạy nổi trên Render | Hết RAM khi nạp mô hình | Thử ở 2.7, không đợi tới Sprint 4 |
+| Chi phí token vượt dự tính | Chi phí mỗi hợp đồng tăng theo số Điều | Ghi chi phí từng lần gọi từ 1.3; cache phần cố định; mô hình nhỏ cho việc trích giá trị |
+| Hỏi về bảo mật khi bảo vệ | "Dữ liệu mật mà gửi cho bên thứ ba?" | Quyết định 1 + `docs/security.md` trả lời thẳng: cái gì rời hệ thống, đã giảm rủi ro thế nào, dùng thật cần gì |
+| Làm một mình không kịp | Sprint 1 trượt quá 3 ngày | Cắt theo mục 7 ngay, không dồn việc sang Sprint 4 |
+
+## 9. Ba ngày đầu (16–18/11)
+
+1. Chốt nhà cung cấp LLM và cách ẩn danh hóa; tạo khóa API; thêm `anthropic` và `langgraph` vào
+   `pyproject.toml`.
+2. Chia bộ thử thành hai phần và commit danh sách chia.
+3. Làm lớp gọi LLM (1.3) và chạy thử **một** item `rule` (CH-13, phạt quá 8%) và **một** item `llm`
+   (CH-02, thẩm quyền người ký) trên bộ chỉnh. Hai item này đủ để kiểm tra toàn bộ đường đi: trích
+   giá trị, so ngưỡng, kiểm chứng trích dẫn, chấm điểm, đo chi phí.

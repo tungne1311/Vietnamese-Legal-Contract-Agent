@@ -27,7 +27,7 @@ review:
   method: >-
     Tình trạng hiệu lực từ JSON-LD trên trang vbpl.vn; toàn văn từ Công báo (bản hợp nhất mới
     nhất nếu có); danh sách văn bản sửa đổi lấy từ phần đầu văn bản hợp nhất. Đối chiếu với
-    báo cáo LEGAL_AUDIT_2026-10-20 — xem docs/checklist-review.md.
+    báo cáo LEGAL_AUDIT_2026-10-20 — biên bản: `git show 61ac81f:docs/checklist-review.md`.
   pending: TT10_2020 chưa có toàn văn.
 
 sources:

@@ -1,11 +1,14 @@
-"""Rà soát hợp đồng — phần chạy được KHÔNG cần LLM.
+"""Rà soát hợp đồng.
 
+Không cần LLM:
     profile.py     bước Plan: loại hợp đồng, vai trò của X, thương mại hay dân sự
     classify.py    loại điều khoản (taxonomy) của từng Điều: theo tên, rồi theo nội dung
     checks.py      các item checklist kiểu "thiếu": thiếu điều khoản, thiếu thông tin các bên
+Có LLM:
+    agent.py       item `rule` + `llm`: tóm tắt, hỏi theo từng Điều, kiểm chứng trích dẫn
+    rules.py       item `rule`: so giá trị LLM trích được với ngưỡng (bằng Python)
+Chấm điểm:
     evaluation.py  chấm bằng hợp đồng thử (data/contracts/) — đã biết đáp án
-
-Các item cần hiểu nội dung (rule, llm) thuộc bước Agent sau.
 """
 
 from collections.abc import Sequence

@@ -34,8 +34,22 @@ _TITLE_RE = re.compile(r"^HỢP ĐỒNG\b")
 _NUMBER_RE = re.compile(r"^Số\s*[:：]")
 _BASIS_RE = re.compile(r"^Căn cứ\b")
 _INTRO_RE = re.compile(r"chúng tôi gồm|^Hôm nay\b", re.IGNORECASE)
-# Nhãn một bên: viết HOA ở đầu dòng
+# Nhãn một bên (có thể có số thứ tự đứng trước: "1.BÊN MUA (BÊN A) :", "1. BÊN A: …"):
+#   viết HOA ở đầu dòng            "BÊN MUA (sau đây gọi là “Bên A”):", "NGƯỜI LAO ĐỘNG:"
+#   chữ thường, ngay sau là : / (   "Bên A : CÔNG TY …"
+#   vai trò + "(… Bên A)"           "Chủ đầu tư (sau đây gọi là Bên A)", "NHÀ THẦU (BÊN B): …"
+_PARTY_NUMBERING_RE = re.compile(r"^(?:\d{1,2}|[IVX]{1,4})[.)]\s*(?=\S)")
 _PARTY_RE = re.compile(r"^(BÊN\b|NGƯỜI SỬ DỤNG LAO ĐỘNG|NGƯỜI LAO ĐỘNG)")
+# Ngoặc phải KẾT THÚC nhãn (sau đó là ":" hoặc hết dòng) — để không nhận nhầm câu bị ngắt dòng
+# kiểu "Bên B (kể cả ngoài giờ làm việc) và cung cấp …" trong thân hợp đồng.
+_PARTY_MIXED_CASE_RE = re.compile(r"^Bên\s+[AB]\s*(?::|\([^()]{0,40}\)\s*(?::|$))")
+_PARTY_ROLE_IN_PARENS_RE = re.compile(
+    r"^[^:()]{2,60}\(\s*(?:(?:sau đây\s+)?(?:được\s+)?gọi(?:\s+tắt)?\s+là\s+)?"
+    r"[“\"]?\s*Bên\s*[“\"]?\s*[AB]\s*[”\"]?\s*\)\s*(?::|$)",
+    re.IGNORECASE,
+)
+# Phần sau dấu ":" chỉ là tên vai trò, chưa phải tên bên: "BÊN A: BÊN SỬ DỤNG DỊCH VỤ"
+_ROLE_DESCRIPTION_RE = re.compile(r"^(BÊN|NGƯỜI)\b")
 _ROLE_RE = re.compile(r"\bBên\s*[“\"]?\s*([AB])(?!\w)", re.IGNORECASE)
 _LEAD_IN_RE = re.compile(
     r"(thỏa thuận|thoả thuận|thống nhất|đồng ý)\b.*\b(ký kết|giao kết|điều khoản)", re.IGNORECASE
@@ -62,7 +76,42 @@ _DETAIL_START_RE = re.compile(
 _CLAUSE_RE = re.compile(r"^(?:(\d{1,2})\.(\d{1,2})\.?|(\d{1,2})[.)]|\((\d{1,2})\))\s+")
 _POINT_RE = re.compile(r"^([a-zđ])[).]\s+")
 _DETAIL_RE = re.compile(r"^([^:]{2,80}?)\s*:\s*(.+)$")
-_NAME_KEY_RE = re.compile(r"^(Tên|Họ (và )?tên)\b", re.IGNORECASE)
+# Dòng mang TÊN của bên khi nhãn chưa có tên: "Tên nhà thầu: …", "Ông/bà: …", "Cơ quan, đơn vị: …"
+_NAME_KEY_RE = re.compile(
+    r"^(Tên|Họ (và )?tên|Ông\s*/\s*bà|Ông\s*\(\s*bà\s*\)|Cơ quan\s*[,/]\s*đơn vị)\b",
+    re.IGNORECASE,
+)
+
+
+# Mục thông tin thứ hai nằm lẫn trong giá trị của mục trước (PDF/OCR gộp dòng, hoặc hợp đồng viết
+# chung một dòng): "Nơi mở tài khoản: …… Đại diện theo pháp luật: ……", "Ông A Chức vụ: Giám đốc"
+_EMBEDDED_DETAIL_RE = re.compile(
+    r"(?<=\S)\s+(?=(?:Người đại diện|Đại diện|Chức vụ|Chức danh|Địa chỉ|Điện thoại|Mã số"
+    r"|MST|Số tài khoản|Tài khoản|E-?mail|Fax|Ngày sinh|Giới tính|Quốc tịch|Nơi cư trú"
+    r"|Số CCCD|CCCD|CMND|Căn cước)\b[^:]{0,60}:)"
+)
+
+
+def split_details(key: str, value: str) -> list[tuple[str, str]]:
+    """Tách "Khóa: giá trị Khóa2: giá trị2" thành nhiều mục."""
+    pieces = _EMBEDDED_DETAIL_RE.split(value)
+    details = [(key, pieces[0].strip())]
+    for piece in pieces[1:]:
+        sub_key, _, sub_value = piece.partition(":")
+        details.append((sub_key.strip(), sub_value.strip()))
+    return details
+
+
+def is_party_label(text: str) -> bool:
+    """Dòng mở đầu thông tin một bên. Không nhận dòng "Căn cứ …" có nhắc tới "(Bên B)"."""
+    core = _PARTY_NUMBERING_RE.sub("", text, count=1)
+    if _BASIS_RE.match(core):
+        return False
+    return bool(
+        _PARTY_RE.match(core)
+        or _PARTY_MIXED_CASE_RE.match(core)
+        or _PARTY_ROLE_IN_PARENS_RE.match(core)
+    )
 
 
 def starts_block(text: str) -> bool:
@@ -78,13 +127,13 @@ def starts_block(text: str) -> bool:
                 _POINT_RE,
                 _BULLET_RE,
                 _APPENDIX_RE,
-                _PARTY_RE,
                 _SIGNATURE_RE,
                 _BASIS_RE,
                 _NUMBER_RE,
                 _TITLE_RE,
             )
         )
+        or is_party_label(text)
     )
 
 
@@ -154,7 +203,7 @@ class _Parser:
         c = self.contract
         if _HEADER_NOISE_RE.match(text):
             return
-        if _PARTY_RE.match(text):
+        if is_party_label(text):
             self.phase = "parties"
             self._parties(text)
         elif c.title is None and _TITLE_RE.match(text):
@@ -176,24 +225,47 @@ class _Parser:
         if _LEAD_IN_RE.search(text) and not self.awaiting_name and not is_detail:
             self.contract.lead_in = text
             return
-        if _PARTY_RE.match(text):
-            label, _, rest = text.partition(":")
+        detail = _DETAIL_RE.match(text)
+        if (
+            self.awaiting_name
+            and parties
+            and not detail
+            and text.isupper()
+            and _ROLE_DESCRIPTION_RE.match(text)
+            and not _ROLE_RE.search(text)
+        ):  # nhãn hai dòng: "BÊN A" / "BÊN SỬ DỤNG DỊCH VỤ" — tên còn ở phía sau
+            parties[-1].label = f"{parties[-1].label} {text}"
+            return
+        if is_party_label(text):
+            label_text = _PARTY_NUMBERING_RE.sub("", text, count=1)
+            label, _, rest = label_text.partition(":")
+            rest = rest.strip()
             role = m.group(1).upper() if (m := _ROLE_RE.search(label)) else "AB"[len(parties) % 2]
+            if rest.isupper() and _ROLE_DESCRIPTION_RE.match(rest) and not _ROLE_RE.search(rest):
+                label, rest = f"{label.strip()}: {rest}", ""  # "BÊN A: BÊN SỬ DỤNG DỊCH VỤ"
             parties.append(
-                ParsedParty(role=role, label=text if not rest else label, name=rest.strip())
+                ParsedParty(role=role, label=label_text if not rest else label.strip(), name=rest)
             )
-            self.awaiting_name = not rest.strip()
+            self.awaiting_name = not rest
             return
         if not parties:
             return
         party = parties[-1]
-        detail = _DETAIL_RE.match(text)
         if self.awaiting_name:
-            party.name = detail.group(2) if detail and _NAME_KEY_RE.match(detail.group(1)) else text
+            if not detail and text.endswith(":"):
+                return  # tiêu đề phương án "1.1. Đối với Cơ quan/Tổ chức…:" — tên ở dòng sau
+            if detail and _NAME_KEY_RE.match(detail.group(1)):
+                # "Cơ quan, đơn vị: …… Địa chỉ: ……" — mục dính phía sau là thông tin riêng
+                (_, name), *rest = split_details(detail.group(1), detail.group(2).strip())
+                party.name = name
+                party.details.extend(rest)
+            else:
+                party.name = text
             self.awaiting_name = False
         elif not detail and not party.details and text.isupper():
             party.name = f"{party.name} {text}"  # tên dài xuống dòng
         elif detail:
+            # giữ nguyên văn từng dòng; mục dính nhau được tách khi rà soát (split_details)
             party.details.append((detail.group(1).strip(), detail.group(2).strip()))
         else:  # dòng rời: nối vào giá trị trước đó
             key, value = party.details[-1] if party.details else ("", "")

@@ -18,6 +18,8 @@ data/processed/*
 !data/processed/.gitkeep
 # Trọng số mô hình tải từ Hugging Face (~2,3 GB)
 data/models/
+# Hợp đồng THẬT (data/contracts/real/manifest.yaml) — không bao giờ đưa lên git
+data/private/
 
 # Hệ điều hành
 .DS_Store

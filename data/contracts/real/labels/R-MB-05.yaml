@@ -1,0 +1,60 @@
+# Nhãn rủi ro — xem quy ước ở docs/contracts.md, mục "Hợp đồng thật".
+# Bản scan: trích dẫn chép từ ảnh, chưa kiểm tra được với văn bản OCR.
+id: R-MB-05
+contract_type: mua_ban_hang_hoa
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
+labeled_at: 2026-11-14
+status: reviewed
+reviewed_by: Đỗ Thanh Tùng
+reviewed_at: 2026-11-14
+summary: Hợp đồng nguyên tắc đã ký (2020) giữa trường mầm non (Bên A, bên mua) và một công ty bánh, sữa chua (Bên B); chỉ 3 Điều. Trang 4–5 của file R-MB-01.
+notes:
+  - Viện dẫn "Luật Dân sự … thông qua ngày 14/06/2005" (BLDS 2005, đã hết hiệu lực).
+
+expected:
+  - item: MB-01
+    article: "1"
+    quote: "Chi tiết sản phẩm cụ thể căn cứ vào bảng báo giá ngày 01/09/2019"
+    outcome: needs_review
+    accept_also: [CH-03]
+    note: Chủng loại, quy cách, đơn giá nằm trong bảng báo giá "đính kèm" nhưng không có trong file; báo giá ghi ngày 01/09/2019, sớm hơn hợp đồng một năm.
+  - item: NB-01
+    article: "1"
+    quote: "trong thời gian chậm nhất 05 ngày"
+    note: X thanh toán chậm nhất ngày 05 hằng tháng — dưới 30 ngày theo chính sách X.
+  - item: NB-07
+    article: "3"
+    quote: "thì sẽ nhờ đến Toà án giải quyết"
+    note: Không xác định Tòa án nào (chính sách X là Tòa án nơi X đặt trụ sở hoặc VIAC).
+  - item: CH-12
+    note: Không có thỏa thuận phạt vi phạm (Điều 3 chỉ có bồi thường thiệt hại).
+  - item: CH-20
+    note: Không có điều khoản bất khả kháng.
+  - item: CH-22
+    note: Chỉ có thanh lý khi hết hạn; không có căn cứ chấm dứt trước hạn.
+  - item: NB-08
+    note: Không có cam kết chống hối lộ.
+
+not_expected:
+  - item: MB-05
+    article: "2"
+    reason: Bên B không chịu trách nhiệm khi hàng hư hỏng do lỗi bảo quản của Bên A — hợp lý, không phải loại trừ trách nhiệm với hàng khiếm khuyết.
+
+acceptable:
+  - item: CH-11
+    article: "2"
+    reason: Cam kết chất lượng, an toàn thực phẩm nằm trong Điều 2 (trách nhiệm Bên B), không có tiêu chuẩn cụ thể.
+  - item: CH-09
+    article: "2"
+    reason: Bên A cử người kiểm tra và ký xác nhận — có nhưng sơ sài.
+  - item: CH-17
+    article: "3"
+    reason: "Bồi thường thiệt hại không nêu phạm vi — luật có quy định mặc định."
+  - item: MB-02
+    reason: Không nêu thời điểm chuyển rủi ro, quyền sở hữu.
+  - item: CH-08
+    article: "1"
+    reason: Giao theo thời gian, địa điểm Bên A yêu cầu theo đơn đặt hàng.

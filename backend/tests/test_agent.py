@@ -1,0 +1,297 @@
+"""Rà soát có LLM: ẩn danh hóa, kiểm chứng trích dẫn, so ngưỡng rule, cả luồng với LLM giả.
+
+Không gọi API thật: FakeLlm trả lời theo kịch bản và ghi lại mọi nội dung được gửi đi.
+"""
+
+import re
+
+import pytest
+
+from legal_agent.config import REPO_ROOT
+from legal_agent.contract_reader import read_contract
+from legal_agent.contract_reader.models import ParsedParty
+from legal_agent.contracts import load_contracts, render_docx, select_split
+from legal_agent.knowledge import load_knowledge
+from legal_agent.llm import Redactor, Usage
+from legal_agent.review import ClauseClassifier, review_contract
+from legal_agent.review.agent import (
+    ContractAgent,
+    Digest,
+    ItemAnswer,
+    PartAnswers,
+    WholeAnswer,
+    WholeAnswers,
+    quote_in,
+)
+from legal_agent.review.evaluation import score_findings, summarize_findings
+from legal_agent.review.rules import ExtractedValue, evaluate_item
+
+X_TAX_CODES = ["0100000001", "0100000002", "0100000003", "0100000004"]
+
+
+@pytest.fixture(scope="module")
+def kb():
+    return load_knowledge(REPO_ROOT / "data" / "knowledge")
+
+
+@pytest.fixture(scope="module")
+def items(kb):
+    return {i.id: i for i in kb.checklist.items}
+
+
+@pytest.fixture(scope="module")
+def units(kb):
+    return dict(kb.taxonomy.units)
+
+
+# --- Ẩn danh hóa --------------------------------------------------------------------
+
+
+def test_redactor_hides_identities_and_restores_them():
+    parties = [
+        ParsedParty(
+            role="A",
+            label="BÊN MUA (Bên A):",
+            name="CÔNG TY CỔ PHẦN TẬP ĐOÀN X",
+            details=[
+                ("Mã số doanh nghiệp", "0100000001"),
+                ("Địa chỉ", "Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, Hà Nội"),
+                ("Người đại diện", "Ông Nguyễn Văn An"),
+                ("Chức vụ", "Tổng Giám đốc"),
+            ],
+            is_x=True,
+        ),
+        ParsedParty(
+            role="B",
+            label="NGƯỜI LAO ĐỘNG (Bên B):",
+            name="Bà Phan Thị Hồng Nhung",
+            details=[("Giới tính", "Nữ"), ("Số CCCD", "001190012345")],
+        ),
+    ]
+    redactor = Redactor(parties)
+    text = (
+        "Công ty Cổ phần Tập đoàn X (MST 0100000001) do ông Nguyễn Văn An – Tổng Giám đốc đại "
+        "diện, trả lương cho Bà Phan Thị Hồng Nhung qua tài khoản 19034567890123, email "
+        "nhung.pt@example.com, điện thoại 0912 345 678. Mức lương 12.500.000 đồng/tháng, "
+        "phạt 8% giá trị phần nghĩa vụ bị vi phạm."
+    )
+    hidden = redactor.redact(text)
+    for secret in (
+        "Tập đoàn X",
+        "0100000001",
+        "Nguyễn Văn An",
+        "Phan Thị Hồng Nhung",
+        "19034567890123",
+        "nhung.pt@example.com",
+        "0912 345 678",
+    ):
+        assert secret.lower() not in hidden.lower()
+    # số tiền, tỷ lệ, chức vụ được giữ vì checklist cần
+    assert "12.500.000 đồng/tháng" in hidden and "8%" in hidden and "Tổng Giám đốc" in hidden
+    assert "[BÊN_A_TÊN]" in hidden
+    assert redactor.restore(hidden).lower() == text.lower()
+
+
+def test_redactor_skips_short_values_that_would_break_text():
+    party = ParsedParty(role="B", label="NLĐ", name="Ông Lê Văn Tư", details=[("Dân tộc", "Kinh")])
+    hidden = Redactor([party]).redact("Kinh doanh, Kinh tế")
+    assert hidden == "Kinh doanh, Kinh tế"
+
+
+# --- Kiểm chứng trích dẫn ------------------------------------------------------------
+
+
+def test_quote_must_be_verbatim():
+    text = (
+        "17.2. Bên B có quyền đơn phương chấm dứt Hợp đồng\n"
+        "vào bất kỳ thời điểm nào, bằng “thông báo”."
+    )
+    assert quote_in("Bên B có quyền đơn phương chấm dứt Hợp đồng vào bất kỳ thời điểm nào", text)
+    assert quote_in('bằng "thông báo".', text)  # ngoặc kép thẳng/cong như nhau
+    assert quote_in("Bên B có quyền … vào bất kỳ thời điểm nào", text)  # các đoạn con đúng thứ tự
+    assert not quote_in("vào bất kỳ thời điểm nào … Bên B có quyền", text)
+    assert not quote_in("Bên A có quyền đơn phương chấm dứt Hợp đồng", text)  # sửa một chữ
+    assert not quote_in("Bên B", text)  # quá ngắn
+    assert not quote_in("", text)
+
+
+# --- Rule: Python so ngưỡng ---------------------------------------------------------------
+
+
+def _value(item, extract, value, unit, group=None, found=True):
+    return ExtractedValue(
+        item=item,
+        extract=extract,
+        quote="đoạn trích",
+        found=found,
+        value=value,
+        unit=unit,
+        group=group,
+        note="",
+    )
+
+
+def test_rule_penalty_cap(items, units):
+    extract = "muc_phat_tren_gia_tri_phan_nghia_vu_vi_pham"
+    assert (
+        evaluate_item(items["CH-13"], [_value("CH-13", extract, 12, "phan_tram")], units).outcome
+        == "finding"
+    )
+    assert (
+        evaluate_item(items["CH-13"], [_value("CH-13", extract, 8, "phan_tram")], units).outcome
+        == "ok"
+    )
+    # không nói tới → không có rủi ro; nói tới mà không ra số → cần xem xét
+    assert (
+        evaluate_item(
+            items["CH-13"], [_value("CH-13", extract, None, None, found=False)], units
+        ).outcome
+        == "ok"
+    )
+    assert (
+        evaluate_item(items["CH-13"], [_value("CH-13", extract, None, "phan_tram")], units).outcome
+        == "needs_review"
+    )
+
+
+def test_rule_unit_conversion(items, units):
+    extract = "thoi_han_bao_mat_sau_cham_dut"  # NB-05: < 3 năm
+    assert (
+        evaluate_item(items["NB-05"], [_value("NB-05", extract, 24, "thang")], units).outcome
+        == "finding"
+    )
+    assert (
+        evaluate_item(items["NB-05"], [_value("NB-05", extract, 36, "thang")], units).outcome
+        == "ok"
+    )
+    # LD-28: > 14 ngày làm việc; hợp đồng ghi ngày theo lịch → không quy đổi chắc chắn được
+    ld28 = [_value("LD-28", "thoi_han_thanh_toan_khi_cham_dut_hdld", 30, "ngay")]
+    assert evaluate_item(items["LD-28"], ld28, units).outcome == "needs_review"
+
+
+def test_rule_threshold_by_group(items, units):
+    extract = "thoi_gian_thu_viec"  # LD-12: ngưỡng theo vị trí
+
+    def run(value, unit, group):
+        return evaluate_item(
+            items["LD-12"], [_value("LD-12", extract, value, unit, group)], units
+        ).outcome
+
+    assert run(90, "ngay", "cao_dang_tro_len") == "finding"  # > 60 ngày
+    assert run(3, "thang", "cao_dang_tro_len") == "finding"  # ≈ 90 ngày, xa ngưỡng
+    assert run(2, "thang", "cao_dang_tro_len") == "needs_review"  # ≈ 60 ngày, sát ngưỡng
+    assert run(45, "ngay", "cao_dang_tro_len") == "ok"
+    assert run(10, "ngay_lam_viec", "cong_viec_khac") == "finding"  # > 6 ngày làm việc
+    assert run(90, "ngay", None) == "needs_review"  # không biết vị trí → không tự kết luận
+    assert run(90, "ngay", "giam_doc") == "needs_review"  # nhóm lạ
+
+
+# --- Cả luồng với LLM giả --------------------------------------------------------------
+
+
+class FakeLlm:
+    """Trả lời theo kịch bản; ghi lại mọi khối nội dung được gửi đi."""
+
+    model = "fake"
+
+    def __init__(self, answers: dict[tuple[str, str], ItemAnswer]):
+        self.usage = Usage()
+        self.sent: list[str] = []
+        self.calls: list[tuple[str, int]] = []
+        self._answers = answers  # (nhãn phần, item) → câu trả lời
+
+    def parse(self, *, system, blocks, schema, cached_blocks=0):
+        self.sent += [system, *blocks]
+        self.calls.append((schema.__name__, cached_blocks))
+        self.usage.add("claude-haiku-5-5", 1000, 200, 0, 0)
+        body = blocks[-1]
+        if schema is Digest:
+            return Digest(summary="Hợp đồng dịch vụ vệ sinh tòa nhà.", facts=[])
+        asked = re.findall(r"^## ([A-Z]{2}-\d+) · (ĐÁNH GIÁ|TRÍCH)", body, re.M)
+        if schema is WholeAnswers:
+            return WholeAnswers(
+                answers=[
+                    WholeAnswer(item=i, reasoning="", article=None, quote="", answer="khong")
+                    for i, _ in asked
+                ]
+            )
+        part = re.search(r"# PHẦN CẦN RÀ SOÁT: (?:Điều (\S+?)\.|(.+))", body)
+        label = part.group(1) or part.group(2)
+        answers, values = [], []
+        for item, kind in asked:
+            if kind == "TRÍCH":
+                for extract in re.findall(rf"(?s)## {item} .*?extract `(\w+)`", body)[:1]:
+                    values.append(_value(item, extract, None, None, found=False))
+                continue
+            answers.append(
+                self._answers.get(
+                    (label, item), ItemAnswer(item=item, reasoning="", quote="", answer="khong")
+                )
+            )
+        return PartAnswers(answers=answers, values=values)
+
+
+class FakeLegal:
+    def cite(self, ref_text):
+        return f"Nội dung giả của {ref_text}"
+
+
+def test_agent_end_to_end_with_fake_llm(kb, items, tmp_path):
+    doc = next(d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.id == "HD-DV-03")
+    render_docx(doc, path := tmp_path / "HD-DV-03.docx")
+    contract = read_contract(path, x_tax_codes=X_TAX_CODES, x_name_pattern=r"(?<!\w)X(?!\w)")
+    base = review_contract(contract, kb.taxonomy, kb.checklist.items, ClauseClassifier(kb.taxonomy))
+
+    ch23 = next(e for e in doc.expected if e.item == "CH-23")
+    llm = FakeLlm(
+        {
+            (ch23.article, "CH-23"): ItemAnswer(
+                item="CH-23", reasoning="Chỉ Bên B được chấm dứt.", quote=ch23.quote, answer="co"
+            ),
+            # trích dẫn bịa → phải bị loại, không đến tay luật sư
+            ("12", "CH-16"): ItemAnswer(
+                item="CH-16", reasoning="…", quote="Bên A chịu phạt 50% giá trị", answer="co"
+            ),
+        }
+    )
+    agent = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal(), workers=2)
+    review = agent.review(contract, base)
+
+    found = {f.item: f for f in review.findings}
+    assert found["CH-23"].article == ch23.article
+    assert found["CH-23"].quote == ch23.quote
+    assert found["CH-23"].severity == items["CH-23"].severity  # mức độ lấy từ checklist
+    assert found["CH-23"].fix == items["CH-23"].fix
+    assert found["CH-23"].method == "llm"
+    assert "NB-08" in found  # rủi ro "thiếu" vẫn còn
+    assert "CH-16" not in found
+    assert [(r.item, r.article) for r in review.rejected] == [("CH-16", "12")]
+    assert not review.errors
+
+    # bối cảnh chung được cache; không gửi tên, mã số của các bên ra ngoài
+    assert ("PartAnswers", 1) in llm.calls
+    sent = "\n".join(llm.sent).lower()
+    for party in contract.parties:
+        assert party.name.lower() not in sent
+        for key, value in party.details:
+            if "mã số" in key.lower():
+                assert value.lower() not in sent
+    assert review.usage["calls"] == len(llm.calls)
+
+    score = score_findings(review.findings, doc, kb.checklist.items)
+    assert {"CH-23", "NB-08"} <= set(score.found)
+    assert score.article_ok >= 1
+    s = summarize_findings([score])
+    assert s["found"] == len(score.found) and s["false"] == len(score.false)
+
+
+def test_split_is_fixed_and_disjoint():
+    contracts_dir = REPO_ROOT / "data" / "contracts"
+    docs = load_contracts(contracts_dir)
+    tune = select_split(contracts_dir, docs, "tune")
+    holdout = select_split(contracts_dir, docs, "holdout")
+    assert not {d.id for d in tune} & {d.id for d in holdout}
+    assert len(tune) + len(holdout) == len(docs)
+    assert all(d.kind == "test" for d in holdout)
+    assert {d.contract_type for d in holdout} == {"mua_ban_hang_hoa", "dich_vu", "lao_dong"}
+    assert any(d.condition == "dan_su" for d in holdout)
