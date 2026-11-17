@@ -2,7 +2,8 @@
 
 Không cần LLM:
     profile.py     bước Plan: loại hợp đồng, vai trò của X, thương mại hay dân sự
-    classify.py    loại điều khoản (taxonomy) của từng Điều: theo tên, rồi theo nội dung
+    classify.py    loại điều khoản (taxonomy) của từng Điều: theo tên, theo nội dung, rồi theo
+                   từng đoạn (chủ đề phụ nằm trong Điều)
     checks.py      các item checklist kiểu "thiếu": thiếu điều khoản, thiếu thông tin các bên
 Có LLM:
     agent.py       item `rule` + `llm`: tóm tắt, hỏi theo từng Điều, kiểm chứng trích dẫn
@@ -20,6 +21,10 @@ from legal_agent.review.classify import ClauseClassifier, LabelledExample
 from legal_agent.review.models import ArticleTypes, ContractProfile, Finding, ReviewResult
 from legal_agent.review.profile import detect_profile
 
+# Điều "chứa đủ thứ": tên không nói lên nội dung, nên chủ đề chỉ "có nhắc tới" ở từng đoạn cũng
+# được đem ra hỏi (vd khoản thanh toán nằm trong "Điều khoản thi hành")
+_CATCH_ALL = {"quyen_nghia_vu", "dieu_khoan_cuoi"}
+
 
 def review_contract(
     contract: ParsedContract,
@@ -36,9 +41,19 @@ def review_contract(
         types, method = classifier.classify(
             article.title, article.text, profile.contract_type, exclude_source=exclude_source
         )
+        confident, mentioned = classifier.paragraph_topics(
+            article.lines, profile.contract_type, exclude_source=exclude_source
+        )
+        catch_all = method != "title" or set(types) <= _CATCH_ALL
+        also = [t for t in (*confident, *(mentioned if catch_all else ())) if t not in types]
         articles.append(
             ArticleTypes(
-                article=article.number, title=article.title, clause_types=types, method=method
+                article=article.number,
+                title=article.title,
+                clause_types=types,
+                method=method,
+                also=also,
+                mentioned=[t for t in mentioned if t not in types and t not in also],
             )
         )
     for i, appendix in enumerate(contract.appendices, 1):
@@ -49,7 +64,8 @@ def review_contract(
         articles.append(
             ArticleTypes(article=f"PL{i}", title=appendix.title, clause_types=types, method=method)
         )
-    present = {t for a in articles for t in a.clause_types}
+    # "thiếu điều khoản" chỉ báo khi không Điều nào, không đoạn nào nói tới loại đó
+    present = {t for a in articles for t in (*a.clause_types, *a.also, *a.mentioned)}
     findings = missing_checks(profile, present, contract.parties, items, taxonomy)
     return ReviewResult(
         profile=profile, articles=articles, present_types=sorted(present), findings=findings

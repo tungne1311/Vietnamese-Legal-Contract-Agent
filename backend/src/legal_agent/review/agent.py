@@ -222,11 +222,17 @@ def quote_in(quote: str, text: str) -> bool:
 # --- Chia hợp đồng thành các phần --------------------------------------------------------
 
 
+SIGNATURE_HEADING = "PHẦN KÝ TÊN Ở CUỐI HỢP ĐỒNG (con dấu và chữ ký tay không đọc được):"
+
+
 def contract_parts(contract: ParsedContract) -> list[Part]:
     """Thông tin các bên, các Điều, phụ lục ("PL1"…) — cùng cách đánh số với review_contract."""
     party_lines = []
     for p in contract.parties:
         party_lines += [p.label, p.name, *(f"{k}: {v}" if k else v for k, v in p.details)]
+    if contract.signature:
+        # chức danh người ký thường chỉ ghi ở đây — cần cho câu hỏi về thẩm quyền ký
+        party_lines += ["", SIGNATURE_HEADING, *contract.signature]
     parts = [Part(None, "Thông tin các bên", "\n".join(party_lines))]
     parts += [Part(a.number, f"Điều {a.number}. {a.title}", a.text) for a in contract.articles]
     for i, appendix in enumerate(contract.appendices, 1):
@@ -279,7 +285,9 @@ class ContractAgent:
 
     def review(self, contract: ParsedContract, base: ReviewResult) -> AgentReview:
         before = self._llm.usage.to_dict()
-        redactor: _Redaction = Redactor(contract.parties) if self._redact else NoRedaction()
+        redactor: _Redaction = (
+            Redactor(contract.parties, contract.signature) if self._redact else NoRedaction()
+        )
         parts = contract_parts(contract)
         errors: list[str] = []
         rejected: list[Rejected] = []
@@ -409,7 +417,7 @@ class ContractAgent:
         candidates = [
             i for i in self._items if i.check_method in ("rule", "llm") and applies(i, profile)
         ]
-        types = {a.article: set(a.clause_types) for a in base.articles}
+        types = {a.article: set(a.asked_types) for a in base.articles}
         tasks = []
         for part in parts:
             if part.label is None:

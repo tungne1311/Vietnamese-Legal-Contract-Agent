@@ -347,8 +347,8 @@ clause_types:
   - code: ld_dao_tao
     name: Đào tạo, bồi dưỡng, nâng cao trình độ
     description: Đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề (điểm k khoản 1 Điều 21).
-    aliases: ["Đào tạo", "Bồi dưỡng", "Chi phí đào tạo"]
-    keywords: ["đào tạo", "bồi dưỡng"]
+    aliases: ["Đào tạo", "Bồi dưỡng", "Chi phí đào tạo", "Học nghề"]
+    keywords: ["đào tạo", "bồi dưỡng", "học nghề"]
     contract_types: [lao_dong]
     mandatory_for: [lao_dong]
 

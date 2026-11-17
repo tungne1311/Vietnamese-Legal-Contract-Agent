@@ -9,6 +9,7 @@ from legal_agent.contract_reader.models import ParsedArticle, ParsedContract, Pa
 from legal_agent.contracts import load_contracts, render_docx
 from legal_agent.knowledge import load_knowledge
 from legal_agent.review import ClauseClassifier, LabelledExample, detect_profile, review_contract
+from legal_agent.review.classify import paragraph_label
 from legal_agent.review.evaluation import score_review, summarize
 
 
@@ -124,6 +125,92 @@ def test_content_tier_learns_from_labelled_articles_of_other_contracts(kb):
     ]
 
 
+# --- chủ đề theo từng đoạn ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("line", "label"),
+    [
+        (
+            "- Chế độ nâng lương (ghi rõ thời gian, điều kiện nếu có):..........",
+            "Chế độ nâng lương",
+        ),
+        ("2.2 Tiến độ thanh toán :", "Tiến độ thanh toán"),
+        ("- Hỗ trợ học nghề, học văn hóa (nếu có)...............", "Hỗ trợ học nghề, học văn hóa"),
+        ("15.1 Hợp đồng này có hiệu lực kể từ ngày ký.", None),  # câu văn, không phải nhãn
+        ("1.3. “Biên bản bàn giao”: là biên bản do hai Bên ký.", None),  # định nghĩa
+    ],
+)
+def test_paragraph_label(line, label):
+    assert paragraph_label(line) == label
+
+
+def test_topics_labelled_inside_an_article_are_found_without_embeddings(kb):
+    classifier = ClauseClassifier(kb.taxonomy)
+    lines = [
+        "- Mức lương:........................... đồng/tháng",
+        "- Khoản tiền bằng mức đóng bảo hiểm y tế, bảo hiểm xã hội thuộc trách nhiệm của người "
+        "sử dụng lao động trả cho người lao động cùng kỳ trả lương:.............. đồng.",
+        "- Chế độ nâng lương (ghi rõ thời gian, điều kiện nếu có):....................",
+        "- Hỗ trợ học nghề, học văn hóa (nếu có)......................................",
+    ]
+    confident, mentioned = classifier.paragraph_topics(lines, "lao_dong")
+    assert confident == ["ld_tien_luong", "ld_nang_luong", "ld_bao_hiem", "ld_dao_tao"]
+    assert mentioned == []
+
+
+# khá giống Điều mẫu về thanh toán (0,72 với FakeEmbedder) nhưng chưa tới mức "chắc chắn"
+PAYMENT_SENTENCE = (
+    "Ngay sau khi ký, Bên A thanh toán đầy đủ phí dịch vụ hằng tháng cho Bên B theo gói đã đăng ký"
+)
+
+
+def _payment_classifier(kb):
+    examples = [
+        LabelledExample(
+            "HD-1", "dich_vu", "Bên A thanh toán phí dịch vụ hằng tháng", ("gia_thanh_toan",)
+        ),
+        LabelledExample("HD-2", "dich_vu", "Không tiết lộ thông tin mật", ("bao_mat",)),
+    ]
+    return ClauseClassifier(kb.taxonomy, examples, FakeEmbedder())
+
+
+def test_topic_mentioned_in_a_paragraph_needs_both_a_phrase_and_a_similar_example(kb):
+    classifier = _payment_classifier(kb)
+
+    def topics(line):
+        return classifier.paragraph_topics([line], "dich_vu")
+
+    # gần như trùng một Điều mẫu → chắc chắn
+    assert topics("Bên A thanh toán phí dịch vụ hằng tháng") == (["gia_thanh_toan"], [])
+    # có cụm "thanh toán" và khá giống Điều mẫu về thanh toán → có nhắc tới
+    assert topics(PAYMENT_SENTENCE) == (
+        [],
+        ["gia_thanh_toan"],
+    )
+    # có cụm "thanh toán" nhưng đoạn nói chuyện khác → không tính
+    assert topics("Tranh chấp về thanh toán do Tòa án có thẩm quyền giải quyết") == ([], [])
+
+
+def test_sub_topics_stop_false_missing_clauses_and_add_questions(kb):
+    payment = f"2.3. {PAYMENT_SENTENCE}"
+    contract = _contract(
+        "HỢP ĐỒNG DỊCH VỤ",
+        _party("A", "BÊN A (Bên sử dụng dịch vụ):", "CÔNG TY X", *COMPANY, is_x=True),
+        _party("B", "BÊN B (Bên cung cấp dịch vụ):", "CÔNG TY Y", *COMPANY),
+        [
+            ParsedArticle(number="1", title="Bảo mật", lines=[payment]),
+            ParsedArticle(number="2", title="Điều khoản thi hành", lines=[payment]),
+        ],
+    )
+    result = review_contract(contract, kb.taxonomy, kb.checklist.items, _payment_classifier(kb))
+    by_number = {a.article: a for a in result.articles}
+    # Điều có tên rõ chủ đề: chỉ ghi nhận "có nhắc tới"; Điều "chứa đủ thứ": đem ra hỏi luôn
+    assert (by_number["1"].also, by_number["1"].mentioned) == ([], ["gia_thanh_toan"])
+    assert by_number["2"].asked_types == ["dieu_khoan_cuoi", "gia_thanh_toan"]
+    assert "CH-04" not in {f.item for f in result.findings}  # không báo thiếu "Giá và thanh toán"
+
+
 # --- rủi ro “thiếu” -------------------------------------------------------------------
 
 
@@ -223,3 +310,21 @@ def test_household_employer_and_sinh_ngay_in_labour_contracts(kb):
     ]
     worker.details += [("Sinh ngày", "01/01/2000"), ("Giới tính", "Nữ")]
     assert _party_gaps([household, worker], labour=True) == []
+
+
+def test_blank_individual_fields_of_a_template_do_not_make_the_contract_civil(kb):
+    blank_person = [("Ngày sinh", "[ ]"), ("CCCD / CMND", "……… Ngày cấp:…/…/…… Nơi cấp:………")]
+    template = _contract(
+        "HỢP ĐỒNG MUA BÁN HÀNG HÓA",
+        _party("A", "BÊN A (BÊN MUA):", "CÔNG TY [ ]", ("Mã số thuế", "[ ]"), is_x=True),
+        _party("B", "BÊN B (BÊN BÁN):", "CÔNG TY [ ]", ("Mã số thuế", "[ ]"), *blank_person),
+    )
+    assert detect_profile(template, kb.taxonomy).condition == "thuong_mai"
+    # ô cá nhân đã điền thật → bên đó là cá nhân
+    filled = template.model_copy(deep=True)
+    filled.parties[1].details[-1] = ("CCCD / CMND", "001190012345 Ngày cấp: 01/02/2021")
+    assert detect_profile(filled, kb.taxonomy).condition == "dan_su"
+    # chỉ có ô cá nhân (kể cả còn trống) → vẫn là cá nhân
+    person = template.model_copy(deep=True)
+    person.parties[1] = _party("B", "BÊN B (BÊN BÁN):", "………", *blank_person)
+    assert detect_profile(person, kb.taxonomy).condition == "dan_su"

@@ -75,6 +75,9 @@ class ParsedContract(BaseModel):
     lead_in: str | None = None
     articles: list[ParsedArticle] = Field(default_factory=list)
     appendices: list[ParsedAppendix] = Field(default_factory=list)
+    # Khối ký tên cuối hợp đồng ("ĐẠI DIỆN BÊN A", chức danh, họ tên) — nơi hợp đồng thật hay
+    # ghi chức danh người ký. Con dấu và chữ ký tay không đọc được.
+    signature: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 
     @property

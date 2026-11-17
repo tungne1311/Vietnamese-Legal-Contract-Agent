@@ -644,10 +644,13 @@ def review_run(
     for column in ("Điều", "Tên", "Loại điều khoản", "Nhận ra nhờ"):
         table.add_column(column)
     for article in result.articles:
+        topics = [names[t] for t in article.clause_types]
+        topics += [f"[cyan]+ {names[t]}[/cyan]" for t in article.also]  # chủ đề phụ, hỏi thêm
+        topics += [f"[dim]· {names[t]}[/dim]" for t in article.mentioned]  # chỉ nhắc tới
         table.add_row(
             article.article,
             article.title,
-            "\n".join(names[t] for t in article.clause_types) or "—",
+            "\n".join(topics) or "—",
             method_names[article.method],
         )
     console.print(table)
@@ -731,7 +734,25 @@ def review_eval(
     classifier = _clause_classifier(settings, kb, all_docs, embeddings)
 
     if agent is not None:
-        _eval_agent(settings, kb, docs, agent, classifier, ocr, source_format, split)
+
+        def reader(doc):
+            return lambda: read_contract(
+                _test_file(base, doc.id, doc.kind, source_format),
+                ocr=ocr,
+                x_tax_codes=settings.x_tax_codes,
+                x_name_pattern=settings.x_name_pattern,
+            )
+
+        _eval_agent(
+            settings,
+            kb,
+            [(doc, reader(doc)) for doc in docs],
+            agent,
+            classifier,
+            title=f"{split} ({source_format})",
+            out=settings.processed_dir / "review" / f"llm_eval_{split}.json",
+            meta={"split": split, "format": source_format},
+        )
         return
 
     scores = []
@@ -770,6 +791,12 @@ def review_eval(
         ("Loại điều khoản", "Precision (gán ra thì đúng)", f"{s['precision']:.1%}"),
         ("Loại điều khoản", "Recall (đúng thì tìm ra)", f"{s['recall']:.1%}"),
         (
+            "Chủ đề phụ theo đoạn",
+            "Số chủ đề hỏi thêm (có trong nhãn)",
+            f"{int(s['extra_types'])} ({int(s['extra_true'])})",
+        ),
+        ("Chủ đề phụ theo đoạn", "Recall khi tính cả chủ đề phụ", f"{s['recall_with_extra']:.1%}"),
+        (
             "Rủi ro “thiếu”",
             f"Báo đúng / {int(s['missing_expected'])} rủi ro cài sẵn",
             f"{int(s['missing_found'])} ({s['missing_recall']:.1%})",
@@ -792,6 +819,77 @@ def review_eval(
             notes.append(f"bỏ sót {', '.join(sc.missing_skipped)}")
         if notes:
             console.print(f"  [yellow]{sc.doc_id}[/yellow]: {'; '.join(notes)}")
+
+
+@review_app.command("eval-real")
+def review_eval_real(
+    use_ocr: Annotated[
+        bool,
+        typer.Option(
+            "--ocr/--no-ocr",
+            help="OCR bản scan bằng Document AI (GỬI LÊN GOOGLE, không lưu kết quả). Không có thì "
+            "bỏ qua bản scan.",
+        ),
+    ] = False,
+    embeddings: Annotated[
+        bool,
+        typer.Option("--embeddings/--no-embeddings", help="Bật tầng 2 (đọc nội dung)."),
+    ] = True,
+    only: Annotated[
+        list[str] | None, typer.Option("--only", help="Chỉ chấm hợp đồng này (lặp lại được).")
+    ] = None,
+) -> None:
+    """Chấm Agent có LLM trên hợp đồng thật (data/contracts/real/) — bộ chấm bên ngoài.
+
+    Văn bản hợp đồng được gửi lên Anthropic (các bên được ẩn danh khi LCA_LLM_REDACT bật). Báo
+    cáo chi tiết có trích dẫn hợp đồng thật nên lưu ở data/private/review/ (không có trong git).
+    Chỉ dùng để đo: không sửa prompt theo lỗi ở bộ này.
+    """
+    from legal_agent.contract_reader import ContractReadError, read_contract
+    from legal_agent.contracts.real import load_manifest, load_real_labels
+
+    settings = get_settings()
+    try:
+        kb = load_knowledge(settings.knowledge_dir)
+        all_docs = load_contracts(settings.contracts_dir)
+        manifest = load_manifest(settings.contracts_dir)
+        labels = load_real_labels(settings.contracts_dir)
+    except (KnowledgeFileError, ContractFileError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    if only:
+        labels = [lb for lb in labels if lb.id in set(only)]
+        if not labels:
+            console.print("[red]Không có hợp đồng thật nào khớp --only[/red]")
+            raise typer.Exit(1)
+    if drafts := [lb.id for lb in labels if lb.status != "reviewed"]:
+        console.print(f"[yellow]Nhãn chưa duyệt (chưa dùng số đo để báo cáo):[/yellow] {drafts}")
+    agent = _contract_agent(settings)
+    ocr = _ocr(settings) if use_ocr else None  # không truyền cache_dir: không lưu OCR ra đĩa
+    classifier = _clause_classifier(settings, kb, all_docs, embeddings)
+    formats = {m["id"]: m.get("format") for m in manifest}
+
+    def reader(label):
+        path = settings.data_dir / "private" / "real" / label.id / "contract.pdf"
+
+        def read():
+            if formats.get(label.id) != "text" and ocr is None:
+                raise ContractReadError("bản scan — cần --ocr (và cấu hình Document AI)")
+            contract = read_contract(path, ocr=ocr, x_tax_codes=[], x_name_pattern="$^")
+            return _with_x_party(contract, label.x_party)
+
+        return read
+
+    _eval_agent(
+        settings,
+        kb,
+        [(label, reader(label)) for label in labels],
+        agent,
+        classifier,
+        title="hợp đồng thật",
+        out=settings.data_dir / "private" / "review" / "llm_eval_real.json",
+        meta={"split": "real"},
+    )
 
 
 @index_app.command("embed")
@@ -1183,49 +1281,72 @@ def _print_agent_review(review: "AgentReview") -> None:
     )
 
 
-def _eval_agent(settings, kb, docs, agent, classifier, ocr, source_format: str, split: str) -> None:
-    """Chấm Agent có LLM trên một phần bộ thử; lưu báo cáo JSON để xem lỗi."""
+def _eval_agent(
+    settings, kb, cases, agent, classifier, *, title: str, out: Path, meta: dict
+) -> None:
+    """Chấm Agent có LLM; lưu báo cáo JSON để xem lỗi.
+
+    cases: (đáp án, hàm đọc hợp đồng) — đáp án là hợp đồng thử (ContractDoc) hoặc nhãn hợp đồng
+    thật (RealContractLabels); cả hai có hồ sơ hợp đồng để so với Plan của máy.
+    """
     import time
 
-    from legal_agent.contract_reader import ContractReadError, read_contract
+    from legal_agent.contract_reader import ContractReadError
     from legal_agent.contract_reader.ocr import OcrError
     from legal_agent.review import review_contract
     from legal_agent.review.evaluation import score_findings, summarize_findings
 
-    base = settings.processed_dir / "contracts"
     scores, details = [], []
+    plans_ok = 0
     total_cost = 0.0
     started = time.monotonic()
-    for n, doc in enumerate(docs, 1):
-        path = _test_file(base, doc.id, doc.kind, source_format)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    def save(summary: dict, *, complete: bool) -> None:
+        report = {
+            "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            **meta,
+            "complete": complete,
+            "model": settings.llm_model,
+            "effort": settings.llm_effort,
+            "redact": settings.llm_redact,
+            "summary": summary,
+            "cost_usd": round(total_cost, 6),
+            "contracts": details,
+        }
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    for n, (truth, read) in enumerate(cases, 1):
         try:
-            contract = read_contract(
-                path,
-                ocr=ocr,
-                x_tax_codes=settings.x_tax_codes,
-                x_name_pattern=settings.x_name_pattern,
-            )
+            contract = read()
         except (ContractReadError, OcrError, OSError) as exc:
-            console.print(f"[red]{doc.id}: {exc}[/red]")
+            console.print(f"[red]{truth.id}: {exc}[/red]")
             continue
         t0 = time.monotonic()
         result = review_contract(
-            contract, kb.taxonomy, kb.checklist.items, classifier, exclude_source=doc.id
+            contract, kb.taxonomy, kb.checklist.items, classifier, exclude_source=truth.id
         )
+        profile = result.profile
+        plan = (profile.contract_type, profile.x_role, profile.condition)
+        plan_ok = plan == (truth.contract_type, truth.x_role, truth.condition)
+        plans_ok += plan_ok
         review = agent.review(contract, result)
-        score = score_findings(review.findings, doc, kb.checklist.items)
+        score = score_findings(review.findings, truth, kb.checklist.items)
         scores.append(score)
         total_cost += review.usage["cost_usd"]
         console.print(
-            f"[{n}/{len(docs)}] {doc.id}: đúng {len(score.found)}/"
+            f"[{n}/{len(cases)}] {truth.id}: đúng {len(score.found)}/"
             f"{len(score.found) + len(score.skipped)}, báo nhầm {len(score.false)}, "
             f"dính bẫy {len(score.traps)}/{score.trap_total}, loại {len(review.rejected)}, "
             f"lỗi {len(review.errors)} · {time.monotonic() - t0:.0f}s · "
             f"{review.usage['cost_usd']:.4f} USD"
+            + ("" if plan_ok else f" · [yellow]Plan sai: {'/'.join(map(str, plan))}[/yellow]")
         )
         details.append(
             {
-                "id": doc.id,
+                "id": truth.id,
+                "plan": list(plan),
+                "plan_ok": plan_ok,
                 "found": score.found,
                 "skipped": score.skipped,
                 "false": score.false,
@@ -1237,14 +1358,17 @@ def _eval_agent(settings, kb, docs, agent, classifier, ocr, source_format: str, 
                 "seconds": round(time.monotonic() - t0, 1),
             }
         )
+        # ghi sau mỗi hợp đồng: dừng giữa chừng vẫn giữ được chi tiết các hợp đồng đã chấm
+        save(summarize_findings(scores), complete=n == len(cases))
     if not scores:
         raise typer.Exit(1)
 
     s = summarize_findings(scores)
-    table = Table(title=f"Agent rà soát — {split}, {len(scores)} hợp đồng ({source_format})")
+    table = Table(title=f"Agent rà soát — {title}, {len(scores)} hợp đồng")
     table.add_column("Chỉ số")
     table.add_column("Kết quả", justify="right")
     rows = [
+        ("Plan đúng (loại HĐ, vai trò X, điều kiện)", f"{plans_ok}/{len(scores)}"),
         ("Rủi ro tìm đúng (recall)", f"{int(s['found'])}/{int(s['expected'])} ({s['recall']:.1%})"),
         ("Báo nhầm", f"{int(s['false'])}"),
         ("Precision", f"{s['precision']:.1%}"),
@@ -1263,22 +1387,6 @@ def _eval_agent(settings, kb, docs, agent, classifier, ocr, source_format: str, 
     for row in rows:
         table.add_row(*row)
     console.print(table)
-
-    out_dir = settings.processed_dir / "review"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / f"llm_eval_{split}.json"
-    report = {
-        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "split": split,
-        "format": source_format,
-        "model": settings.llm_model,
-        "effort": settings.llm_effort,
-        "redact": settings.llm_redact,
-        "summary": s,
-        "cost_usd": round(total_cost, 6),
-        "contracts": details,
-    }
-    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     console.print(f"Báo cáo chi tiết: {out}")
 
 

@@ -121,25 +121,33 @@ def test_cited_article_inside_text_is_not_a_new_article():
     assert c.articles[0].lines[1:] == ["Điều 35.", "Điều 5. Cam kết"]
 
 
-def test_signature_is_skipped_and_appendix_keeps_title_and_table():
+def test_signature_is_kept_apart_and_appendix_keeps_title_and_table():
     c = _parse(
         "Điều 1. Điều khoản chung",
         "Hợp đồng lập thành 02 bản.",
-        [["ĐẠI DIỆN BÊN A", "ĐẠI DIỆN BÊN B"], ["(Ký, ghi rõ họ tên)", "(Ký, ghi rõ họ tên)"]],
+        [["ĐẠI DIỆN BÊN A\nGIÁM ĐỐC\n\nNguyễn Văn An", "ĐẠI DIỆN BÊN B"]],
         "PHỤ LỤC 01: DANH MỤC HÀNG HÓA",
         "VÀ TIẾN ĐỘ GIAO HÀNG",
         "(Kèm theo Hợp đồng số 12/2026)",
         [["STT", "Tên hàng"], ["1", "Máy in"]],
     )
     assert c.articles[0].lines == ["Hợp đồng lập thành 02 bản."]
+    # khối ký tên: từng dòng trong ô (chức danh, họ tên) — để rà soát thẩm quyền người ký
+    assert c.signature == ["ĐẠI DIỆN BÊN A", "GIÁM ĐỐC", "Nguyễn Văn An", "ĐẠI DIỆN BÊN B"]
     (appendix,) = c.appendices
     assert appendix.title == "PHỤ LỤC 01: DANH MỤC HÀNG HÓA VÀ TIẾN ĐỘ GIAO HÀNG"
     assert appendix.tables == [[["STT", "Tên hàng"], ["1", "Máy in"]]]
 
 
 def test_signature_lines_from_pdf_do_not_leak_into_the_last_article():
-    c = _parse("Điều 1. Hiệu lực", "Mỗi bên giữ 01 bản.", "NGƯỜI SỬ DỤNG LAO ĐỘNG NGƯỜI LAO ĐỘNG")
+    c = _parse(
+        "Điều 1. Hiệu lực",
+        "Mỗi bên giữ 01 bản.",
+        "NGƯỜI SỬ DỤNG LAO ĐỘNG NGƯỜI LAO ĐỘNG",
+        "GIÁM ĐỐC",
+    )
     assert c.articles[0].lines == ["Mỗi bên giữ 01 bản."]
+    assert c.signature == ["NGƯỜI SỬ DỤNG LAO ĐỘNG NGƯỜI LAO ĐỘNG", "GIÁM ĐỐC"]
 
 
 def test_reflow_joins_wrapped_lines_but_never_across_new_blocks():

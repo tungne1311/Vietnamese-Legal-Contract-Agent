@@ -20,6 +20,16 @@ _BUYER = ("MUA", "SỬ DỤNG", "ĐẶT HÀNG", "THUÊ", "KHÁCH HÀNG")
 _SELLER = ("BÁN", "CUNG CẤP", "CUNG ỨNG", "TƯ VẤN", "CỘNG TÁC VIÊN")
 _PERSON_NAME_RE = re.compile(r"^(ÔNG|BÀ|ANH|CHỊ)\b", re.IGNORECASE)
 _PERSON_KEYS = ("ngày sinh", "định danh", "cccd", "cmnd", "căn cước")
+# Dấu hiệu bên là tổ chức — để nhận ra mẫu hợp đồng có sẵn cả ô "trường hợp là cá nhân"
+_ORGANISATION_NAME_RE = re.compile(
+    r"^(CÔNG TY|TỔNG CÔNG TY|TẬP ĐOÀN|CHI NHÁNH|DOANH NGHIỆP|HỢP TÁC XÃ|NGÂN HÀNG|TRƯỜNG|"
+    r"TRUNG TÂM|VIỆN|BỆNH VIỆN|ỦY BAN|UBND|SỞ|PHÒNG|BAN QUẢN LÝ|TỔ CHỨC|CƠ QUAN|ĐƠN VỊ)\b",
+    re.IGNORECASE,
+)
+_ORGANISATION_KEYS = ("mã số thuế", "mst", "mã số doanh nghiệp", "trụ sở")
+# Ô để trống trong mẫu: "………", "____", "[ ]", "…/…/……"; nhãn con dính phía sau ("Ngày cấp:")
+_BLANK_RE = re.compile(r"[.…_]{2,}|\[[^\]]*\]|<[^>]*>")
+_SUB_LABEL_RE = re.compile(r"[^\W\d_][^:\d]{0,40}:")
 
 
 def detect_profile(contract: ParsedContract, taxonomy: Taxonomy) -> ContractProfile:
@@ -54,9 +64,24 @@ def detect_profile(contract: ParsedContract, taxonomy: Taxonomy) -> ContractProf
 
 
 def is_individual(party: ParsedParty) -> bool:
+    if _PERSON_NAME_RE.match(party.name):
+        return True
     # mục dính nhau ("Ông/bà: …… Số thẻ Căn cước công dân: ……") được tách ra trước
-    keys = " ".join(k.lower() for key, value in party.details for k, _ in split_details(key, value))
-    return bool(_PERSON_NAME_RE.match(party.name)) or any(k in keys for k in _PERSON_KEYS)
+    pairs = [(k.lower(), v) for key, value in party.details for k, v in split_details(key, value)]
+    personal = [v for k, v in pairs if any(word in k for word in _PERSON_KEYS)]
+    if not personal:
+        return False
+    organisation = bool(_ORGANISATION_NAME_RE.match(party.name)) or any(
+        word in k for k, _ in pairs for word in _ORGANISATION_KEYS
+    )
+    # Mẫu có cả ô cho tổ chức lẫn ô "trường hợp là cá nhân": ô cá nhân còn TRỐNG thì không tính
+    return not organisation or any(is_filled(v) for v in personal)
+
+
+def is_filled(value: str) -> bool:
+    """Giá trị đã điền thật (không phải ô để trống của mẫu)."""
+    rest = _SUB_LABEL_RE.sub(" ", _BLANK_RE.sub(" ", value))
+    return any(ch.isalnum() for ch in rest)
 
 
 def _x_role(
