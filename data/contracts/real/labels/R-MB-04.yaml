@@ -8,7 +8,7 @@ labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
 labeled_at: 2026-11-14
 status: reviewed
 reviewed_by: Đỗ Thanh Tùng
-reviewed_at: 2026-11-14
+reviewed_at: 2026-11-16
 summary: Mẫu hợp đồng mua bán hàng hóa của MCAC, nghiêng về bên bán; X là bên mua (Bên A). Nhiều ô để trống.
 notes:
   - Mẫu có hướng dẫn trong ngoặc vuông; khi dùng thật X sẽ điền các ô trống, nên rủi ro chỉ do ô trống được xếp vào acceptable.
@@ -40,6 +40,10 @@ expected:
     quote: "Bên A tạm ứng cho Bên B [ ] % giá trị Hợp đồng (trong đó đã bao gồm tạm ứng Đợt 1)"
     outcome: needs_review
     note: Hai đợt tạm ứng trước khi giao hàng, tỷ lệ để trống, không có bảo lãnh hoàn trả tạm ứng; vượt 30% thì trái chính sách X.
+  - item: MB-06
+    article: "6"
+    quote: "Nếu hàng hóa không phù hợp với Hợp đồng, Bên A có quyền trả hàng và Bên B phải hoàn lại toàn bộ tiền tạm ứng cho Bên A (nếu có)."
+    note: Hàng thiếu hoặc không phù hợp thì X chỉ được trả hàng và nhận lại tiền tạm ứng (6.2); khoản 4.3 chỉ lập biên bản. Không có nghĩa vụ Bên B giao bù, thay thế hay khắc phục trong thời hạn nhất định. (Khoản 4.4 không làm mất quyền từ chối khi nhận hàng — 4.3 và 6.2 vẫn giữ quyền này.)
 
 not_expected:
   - item: CH-07
@@ -63,6 +67,9 @@ acceptable:
   - item: NB-01
     article: "2"
     reason: Thời hạn thanh toán để trống.
+  - item: CH-05
+    article: "2"
+    reason: Chỉ thiếu thời hạn thanh toán, là ô để trống ([ ] ngày); đồng tiền, phương thức, hóa đơn đã có.
   - item: NB-04
     reason: Giá trị hợp đồng để trống.
   - item: NB-06

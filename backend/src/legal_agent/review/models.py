@@ -19,8 +19,16 @@ class ContractProfile(BaseModel):
 class ArticleTypes(BaseModel):
     article: str  # số Điều; phụ lục: "PL1", "PL2"…
     title: str
-    clause_types: list[str]
+    clause_types: list[str]  # chủ đề chính của Điều
     method: ClassifyMethod  # nhận ra nhờ tên Điều, nhờ nội dung, hay không nhận ra
+    # Chủ đề phụ tìm thấy ở từng đoạn (hợp đồng thật hay gộp nhiều chủ đề vào một Điều):
+    also: list[str] = Field(default_factory=list)  # đủ chắc để hỏi checklist của loại đó
+    mentioned: list[str] = Field(default_factory=list)  # chỉ đủ để không báo "thiếu điều khoản"
+
+    @property
+    def asked_types(self) -> list[str]:
+        """Loại điều khoản dùng để chọn câu hỏi checklist cho Điều này."""
+        return [*self.clause_types, *self.also]
 
 
 CheckMethod = Literal["missing", "rule", "llm"]

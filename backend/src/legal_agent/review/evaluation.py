@@ -30,6 +30,8 @@ class ReviewScore:
     true_types: int = 0  # cặp (Điều, loại) đúng
     predicted_types: int = 0
     expected_types: int = 0
+    extra_types: int = 0  # chủ đề phụ theo đoạn (`also`) — đem ra hỏi thêm
+    extra_true: int = 0  # … trong đó có trong nhãn
     methods: Counter[str] = field(default_factory=Counter)
     missing_found: list[str] = field(default_factory=list)  # báo đúng
     missing_false: list[str] = field(default_factory=list)  # báo nhầm
@@ -59,6 +61,9 @@ def score_review(
         score.true_types += len(types & expected)
         score.predicted_types += len(types)
         score.expected_types += len(expected)
+        also = set(got.also) if got else set()
+        score.extra_types += len(also)
+        score.extra_true += len(also & expected)
         score.methods[got.method if got else "none"] += 1
         if types != expected:
             title = got.title if got else article.title
@@ -195,6 +200,12 @@ def summarize(scores: Sequence[ReviewScore]) -> dict[str, float]:
             sum(s.true_types for s in scores), sum(s.predicted_types for s in scores)
         ),
         "recall": ratio(sum(s.true_types for s in scores), sum(s.expected_types for s in scores)),
+        "extra_types": sum(s.extra_types for s in scores),
+        "extra_true": sum(s.extra_true for s in scores),
+        "recall_with_extra": ratio(
+            sum(s.true_types + s.extra_true for s in scores),
+            sum(s.expected_types for s in scores),
+        ),
         "missing_expected": found + skipped,
         "missing_found": found,
         "missing_false": false,

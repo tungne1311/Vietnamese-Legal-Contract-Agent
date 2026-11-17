@@ -295,3 +295,59 @@ def test_split_is_fixed_and_disjoint():
     assert all(d.kind == "test" for d in holdout)
     assert {d.contract_type for d in holdout} == {"mua_ban_hang_hoa", "dich_vu", "lao_dong"}
     assert any(d.condition == "dan_su" for d in holdout)
+
+
+def test_signature_block_reaches_the_llm_with_signer_names_hidden():
+    from legal_agent.contract_reader.models import ParsedContract, ParsedParty
+    from legal_agent.llm.redact import signature_names
+    from legal_agent.review.agent import SIGNATURE_HEADING, contract_parts
+
+    signature = [
+        "ĐẠI DIỆN BÊN A ĐẠI DIỆN BÊN B",
+        "GIÁM ĐỐC HIỆU TRƯỞNG",
+        "TRẦN VĂN BÌNH Lê Thị Hoa",
+    ]
+    assert signature_names(signature) == ["TRẦN VĂN BÌNH", "Lê Thị Hoa"]  # chức danh không phải tên
+    # tên trùng với một họ không bị cắt mất
+    assert signature_names(["Nguyễn Thị Mai", "Trần Thu Hà"]) == ["Nguyễn Thị Mai", "Trần Thu Hà"]
+
+    contract = ParsedContract(
+        source="t.pdf",
+        source_format="pdf",
+        parties=[ParsedParty(role="A", label="BÊN A:", name="CÔNG TY SỮA MỘT HAI BA")],
+        signature=signature,
+    )
+    parties_part = contract_parts(contract)[0]
+    assert parties_part.label is None and SIGNATURE_HEADING in parties_part.text
+
+    redactor = Redactor(contract.parties, contract.signature)
+    sent = redactor.redact(parties_part.text)
+    assert "GIÁM ĐỐC HIỆU TRƯỞNG" in sent  # chức danh giữ nguyên để xét thẩm quyền ký
+    assert "TRẦN VĂN BÌNH" not in sent and "Lê Thị Hoa" not in sent
+    assert "[NGƯỜI_KÝ_1] [NGƯỜI_KÝ_2]" in sent
+    assert redactor.restore(sent) == parties_part.text
+
+
+def test_redactor_keeps_the_title_and_one_mark_per_person():
+    party = ParsedParty(
+        role="B",
+        label="BÊN B:",
+        name="CÔNG TY TNHH HOÀN MỸ",
+        details=[
+            ("Người đại diện", "Bà Nguyễn Thị Lan – Chức vụ: Giám đốc"),
+            (
+                "Văn bản ủy quyền (nếu người ký không phải người đại diện theo pháp luật)",
+                "Không áp dụng – Bà Nguyễn Thị Lan là người đại diện theo pháp luật của Bên B",
+            ),
+            ("Địa chỉ", "Ông Lê Văn Tám, số 12 phố Hàng Bài, Hà Nội"),
+        ],
+    )
+    redactor = Redactor([party], ["ĐẠI DIỆN BÊN B", "Nguyễn Thị Lan"])
+    lines = [f"{k}: {v}" for k, v in party.details] + ["ĐẠI DIỆN BÊN B", "Nguyễn Thị Lan"]
+    representative, authority, address, _, signer = redactor.redact("\n".join(lines)).split("\n")
+    # chức vụ và thông tin ủy quyền tới được LLM; họ tên thì không
+    assert representative == "Người đại diện: Bà [BÊN_B_1] – Chức vụ: Giám đốc"
+    assert authority.endswith("Bà [BÊN_B_1] là người đại diện theo pháp luật của Bên B")
+    assert signer == "[BÊN_B_1]"  # cùng người → cùng ký hiệu với dòng người đại diện
+    # phần còn lại của giá trị (địa chỉ) vẫn được thay
+    assert "Hàng Bài" not in address and "Lê Văn Tám" not in address

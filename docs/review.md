@@ -21,7 +21,7 @@ hợp đồng đã đọc (contract_reader)
 |---|---|---|
 | Loại hợp đồng | Tên hợp đồng và nhãn các bên: "LAO ĐỘNG" → lao động; "DỊCH VỤ", "TƯ VẤN", "CỘNG TÁC VIÊN" → dịch vụ; "MUA BÁN", "BÊN MUA/BÁN", "CUNG CẤP thiết bị/vật tư" → mua bán | "HỢP ĐỒNG CUNG CẤP **DỊCH VỤ** CÔNG NGHỆ THÔNG TIN" → dịch vụ |
 | Vai trò của X | Nhãn của bên X: "MUA/SỬ DỤNG/ĐẶT HÀNG/THUÊ" → bên mua; "BÁN/CUNG CẤP/CUNG ỨNG" → bên bán | "BÊN B (Bên **sử dụng** dịch vụ tư vấn)" → bên mua |
-| Thương mại hay dân sự | Có bên là cá nhân ("Ông/Bà…", có số định danh) → dân sự | Mua tranh của "ÔNG ĐINH VĂN KHẢI" → dân sự (không áp trần phạt 8%) |
+| Thương mại hay dân sự | Có bên là cá nhân ("Ông/Bà…", có số định danh) → dân sự. Mẫu hợp đồng có sẵn cả ô "trường hợp là cá nhân" bên cạnh ô của tổ chức: ô cá nhân còn **để trống** thì không tính | Mua tranh của "ÔNG ĐINH VĂN KHẢI" → dân sự (không áp trần phạt 8%) |
 
 Mọi kết luận đều kèm **lý do** để người duyệt kiểm tra. Không nhận ra thì để trống cho người chọn, không đoán.
 
@@ -38,11 +38,25 @@ Mọi kết luận đều kèm **lý do** để người duyệt kiểm tra. Kh�
 khách hàng"). Dùng Vietnamese_Embedding để tìm Điều có nội dung giống nhất trong các hợp đồng đã gắn nhãn,
 rồi lấy loại của Điều đó.
 
+**Tầng 3, đọc từng đoạn của Điều (17/11/2026).** Hợp đồng thật hay gộp nhiều chủ đề vào một Điều:
+BHXH và nâng lương nằm trong Điều "Tiền lương", khoản thanh toán nằm trong "Điều khoản thi hành".
+Mỗi Điều giữ chủ đề chính (tầng 1, 2) và có thêm chủ đề phụ, ở hai mức tin cậy:
+
+| Mức | Khi nào | Dùng để |
+|---|---|---|
+| Chắc chắn | Đoạn mở đầu bằng **nhãn** ("Chế độ nâng lương (…): ……"), hoặc giống một Điều mẫu từ 0,75 trở lên | Hỏi thêm checklist của chủ đề đó ở Điều này |
+| Có nhắc tới | Đoạn chứa **cụm từ** của chủ đề **và** giống các Điều mẫu của chính chủ đề đó từ 0,55 trở lên | Không báo "thiếu điều khoản"; chỉ đem ra hỏi ở Điều "chứa đủ thứ" (Quyền và nghĩa vụ, Điều khoản chung, hoặc Điều mà tên không nói lên gì) |
+
+Hai ngưỡng chọn trên bộ hợp đồng thử: 0,75 là mức không gán thừa lần nào; 0,55 là mức thấp nhất mà
+chỉ mất 1/48 rủi ro "thiếu" cài sẵn (0,50 mất 6). Chỉ cần cụm từ mà không cần giống Điều mẫu thì mất
+17/48, vì "hiệu lực", "thời hạn", "chấm dứt" có ở hầu hết hợp đồng.
+
 ## 3. Rủi ro kiểu "thiếu"
 
 22 item checklist có `check_method: missing`. Mỗi item chỉ được xét khi áp dụng cho hợp đồng (theo
 Plan). Ví dụ, "không có phạt vi phạm" (CH-12) chỉ là rủi ro khi X là **bên mua**.
-- **Thiếu điều khoản:** loại điều khoản của item không có ở Điều hay phụ lục nào.
+- **Thiếu điều khoản:** loại điều khoản của item không có ở Điều hay phụ lục nào, và không đoạn nào
+  nhắc tới (tầng 3).
 - **Thiếu thông tin các bên** (CH-01, LD-01): tổ chức cần mã số, địa chỉ, người đại diện; cá nhân cần
   số định danh, nơi cư trú; người lao động cần thêm ngày sinh, giới tính; người giao kết cần chức danh.
 
@@ -66,13 +80,33 @@ kiểu **"để riêng từng hợp đồng"**: khi xếp loại cho một hợp
 sửa lỗi dính dòng thông tin các bên ở phần đọc hợp đồng (xem
 [contract-reader.md](contract-reader.md)).
 
+### Sau khi thêm tầng 3 (17/11/2026)
+
+| | Trước | Sau |
+|---|---|---|
+| Bộ thử: Điều gán đúng chủ đề chính / precision / recall | 98,1% / 99,7% / 98,2% | không đổi |
+| Bộ thử: chủ đề phụ đem ra hỏi thêm | — | 52, trong đó 6 có trong nhãn (recall tính cả chủ đề phụ: 99,2%) |
+| Bộ thử: rủi ro "thiếu" báo đúng / báo nhầm | 48/48 / 1 | **47/48** / 1 |
+| 7 hợp đồng thật có chữ: Plan đúng | 3/7 | **6/7** |
+| 7 hợp đồng thật có chữ: báo "thiếu điều khoản" trúng bẫy / báo nhầm / báo đúng | 10 / 5 / 7 | **1 / 1 / 6** |
+
+- Lần mất ở bộ thử: HD-DV-07 có một đoạn nói về hiệu lực của phụ lục, nên máy không còn báo thiếu
+  điều khoản hiệu lực (CH-31).
+- Lần mất ở hợp đồng thật: R-DV-04 có câu "chịu các chế tài theo thoả thuận" trong Điều quyền và
+  nghĩa vụ, nên máy không còn báo thiếu phạt vi phạm (CH-12).
+- 46 chủ đề phụ không có trong nhãn làm LLM phải trả lời thêm câu hỏi (tốn thêm phí), không tự sinh
+  ra cảnh báo.
+- **Tầng 3 và quy tắc ô trống được viết sau khi xem lỗi trên chính các hợp đồng thật này**, nên kết
+  quả trên 7 hợp đồng đó không còn là số đo độc lập. Từ khóa "học nghề" (đào tạo) cũng được thêm sau
+  khi thấy mẫu hợp đồng giúp việc gia đình dùng từ này.
+
 ### Giới hạn (đọc trước khi trích dẫn các con số)
 
 - **Từ khóa tầng 1 được viết và chỉnh sau khi đã xem tên Điều của chính bộ thử này**, nên con số tầng 1
   có phần lạc quan. Tầng 2 được chấm công bằng ("để riêng từng hợp đồng"). Cần thử thêm bằng hợp đồng mới.
-- **Loại thứ hai nằm lẫn trong nội dung** chưa được nhận ra. Ví dụ: Điều "Quyền và nghĩa vụ của Bên A"
-  có thêm một câu cam kết sở hữu trí tuệ; hay Điều "Bảo mật thông tin" có nói về dữ liệu cá nhân. Đây là
-  phần lớn lỗi còn lại (recall 98,2%). Cách sửa: xếp loại tới **từng khoản**, làm cùng bước Agent.
+- **Loại thứ hai nằm lẫn trong nội dung** (Điều "Quyền và nghĩa vụ của Bên A" có thêm một câu cam kết
+  sở hữu trí tuệ; Điều "Bảo mật thông tin" có nói về dữ liệu cá nhân) từ 17/11/2026 được tìm ở tầng 3,
+  nhưng chỉ khi đoạn đó có nhãn hoặc đủ giống Điều mẫu.
 - Lần báo nhầm còn lại: Điều "Công việc cộng tác" (đối tượng hợp đồng) bị tầng 2 xếp nhầm, nên máy báo
   "thiếu đối tượng hợp đồng" (CH-03).
 - Mới làm được 22/88 item checklist (các item kiểu "thiếu"). 66 item còn lại cần đọc hiểu nội dung (mức
@@ -143,14 +177,50 @@ legal-agent review eval --llm --split holdout                    # chỉ khi l�
 
 ## Kết quả
 
-Chưa đo: cần khóa API (`LCA_ANTHROPIC_API_KEY`). Bảng số sẽ ghi ở đây sau lần chạy đầu trên `tune`.
+Lần đo đầu (16–18/11/2026), effort `medium`, ẩn danh hóa bật. **Mẫu nhỏ**: 11 hợp đồng thử (7 dịch
+vụ, 2 lao động, 2 mua bán; lẫn cả `tune` và `holdout`) và 4 hợp đồng thật (R-DV-01, R-LD-02, R-MB-01,
+R-MB-04), chọn để tiết kiệm chi phí.
+
+| | Sonnet 5.5, trước khi sửa | Haiku 5.5, sau khi sửa |
+|---|---|---|
+| **11 hợp đồng thử:** rủi ro tìm đúng | 61/64 (95%) | 63/64 (98%) |
+| báo nhầm (tỷ lệ lần báo là đúng) | 5 (92%) | 17 (79%) |
+| dính bẫy | 0/20 | 0/20 |
+| chi phí / thời gian mỗi hợp đồng | ~0,20 USD / ~40 giây | ~0,017 USD / ~71 giây |
+| **4 hợp đồng thật:** Plan đúng | 2/4 | 4/4 |
+| rủi ro tìm đúng | 13/19 (68%) | 15/19 (79%) |
+| báo nhầm (tỷ lệ lần báo là đúng) | 6 (68%) | 6 (71%) |
+| dính bẫy | 3/12 | 2/12 |
+| chi phí mỗi hợp đồng | ~0,12 USD | ~0,013 USD |
+
+"Sửa" gồm: chủ đề theo từng đoạn (tầng 3), quy tắc ô trống khi xét dân sự/thương mại, gửi phần ký tên
+cho LLM, và bộ ẩn danh giữ lại chức vụ. Kết quả Sonnet trên hợp đồng thật được chấm lại theo nhãn
+sau khi người duyệt bổ sung.
+
+**Chốt dùng Haiku 5.5 (18/11/2026)** vì rẻ hơn khoảng 10 lần; việc tiếp theo là giảm báo động giả.
+
+Cách đọc bảng:
+
+- **Hai cột khác nhau ở cả mô hình lẫn code**, nên chưa tách được phần nào do đâu. Cần chạy Sonnet
+  trên code đã sửa để so cho sạch.
+- Trên hợp đồng thật, các lỗi do code đã hết: không còn báo nhầm "thiếu điều khoản", tìm được rủi ro
+  thanh toán nằm trong "Điều khoản thi hành", Plan đúng 4/4. Lỗi còn lại là của mô hình.
+- Haiku báo nhầm nhiều hơn Sonnet trên hợp đồng thử: hay trả "cần xem xét" dù hợp đồng đã quy định,
+  và suy diễn rộng hơn câu hỏi (an toàn lao động, giới hạn trách nhiệm). Haiku cũng viết ra gấp
+  khoảng 3 lần số token của Sonnet, có 15 câu trả lời bị loại vì trích dẫn không khớp nguyên văn và
+  1 lần bỏ sót không trả lời một câu hỏi.
+- Chi tiết từng hợp đồng: `data/processed/review/llm_eval_*.json` (hợp đồng thử) và
+  `data/private/review/` (hợp đồng thật, không có trong git).
 
 ## Giới hạn đã biết
 
 - **Ẩn danh hóa chỉ giảm rủi ro.** Nội dung điều khoản vẫn được gửi tới Anthropic; tên riêng nằm
   ngoài phần thông tin các bên (tên dự án, địa danh) không được thay.
-- **Rủi ro nằm lẫn ở Điều khác loại** sẽ không được hỏi, vì item chỉ được hỏi ở Điều có đúng loại
-  điều khoản. Sửa ở việc 5.6 (xếp loại tới từng khoản).
+- **Rủi ro nằm lẫn ở Điều khác loại** chỉ được hỏi khi tầng 3 nhận ra chủ đề phụ ở Điều đó (xem
+  mục 2); đoạn không có nhãn, không đủ giống Điều mẫu thì vẫn bị bỏ qua.
+- **Phần ký tên cuối hợp đồng** (chức danh, họ tên người ký) từ 17/11/2026 được gửi kèm phần thông tin
+  các bên để xét thẩm quyền ký (CH-02). Họ tên được ẩn theo danh sách họ phổ biến của người Việt; tên
+  không bắt đầu bằng họ trong danh sách có thể lọt. Con dấu và chữ ký tay không đọc được.
 - **Câu hỏi cần so hai bên** (CH-16, CH-23: "chỉ X bị phạt mà đối tác thì không") chỉ nhìn được Điều
   đang xét + bản tóm tắt; nếu quyền của hai bên nằm ở hai Điều khác nhau có thể bị sót.
 - Đoạn sửa đề xuất hiện lấy nguyên `fix` của checklist, chưa viết riêng theo câu chữ của hợp đồng.

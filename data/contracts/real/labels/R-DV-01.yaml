@@ -8,7 +8,7 @@ labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
 labeled_at: 2026-11-14
 status: reviewed
 reviewed_by: Đỗ Thanh Tùng
-reviewed_at: 2026-11-14
+reviewed_at: 2026-11-16
 summary: Mẫu hợp đồng dịch vụ CNTT của nhà cung cấp (2 Điều); gần như mọi điều khoản nằm trong "Điều khoản sử dụng dịch vụ" và Phiếu đề nghị được dẫn chiếu.
 notes:
   - Rủi ro lớn nhất không có item riêng trong checklist — nội dung chính nằm ở tài liệu dẫn chiếu (Điều khoản sử dụng dịch vụ ban hành kèm Quyết định 387/QĐ-VNPT, Phiếu đề nghị); phải đọc các tài liệu đó trước khi ký. Vì vậy các item "thiếu" được xếp vào acceptable.
@@ -68,6 +68,8 @@ acceptable:
     reason: Thời hạn sử dụng ghi trong Phiếu đề nghị.
   - item: NB-08
     reason: Nằm ở tài liệu dẫn chiếu.
+  - item: CH-34
+    reason: Hợp đồng chỉ có 2 Điều, không quy định hình thức sửa đổi, bổ sung; nội dung này (nếu có) nằm ở tài liệu dẫn chiếu.
   - item: DV-03
     reason: SLA (nếu có) nằm ở tài liệu dẫn chiếu.
   - item: DV-04

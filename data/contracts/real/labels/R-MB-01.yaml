@@ -9,7 +9,7 @@ labeled_by: AI (Claude Opus 5.5, đóng vai luật sư rà soát)
 labeled_at: 2026-11-14
 status: reviewed
 reviewed_by: Đỗ Thanh Tùng
-reviewed_at: 2026-11-14
+reviewed_at: 2026-11-16
 summary: Hợp đồng khung đã ký (2020) giữa một công ty sản xuất sữa chua (Bên A, bên bán) và trường mầm non (Bên B, bên mua); giao theo đơn hằng ngày.
 notes:
   - Viện dẫn Bộ luật Dân sự 33/2005/QH11 (đã hết hiệu lực từ 01/01/2017).
@@ -29,6 +29,14 @@ expected:
     article: "6"
     quote: "Được thanh toán theo tuần hoặc theo tháng và thanh toán 1 lần bằng chuyển khoản qua ngân hàng"
     note: Không có thời hạn thanh toán cụ thể và hồ sơ thanh toán (hóa đơn, xác nhận giao hàng).
+  - item: CH-33
+    article: "1"
+    quote: "Bên B nhận đặt hàng Yaourt, Dầu ăn & đường RE của bên A theo khối lượng hàng ngày thông báo từ bên A (theo đơn đặt hàng hoặc gọi điện thoại)"
+    note: Điều 1 ghi khối lượng hằng ngày do Bên A (bên bán) thông báo, còn Điều 2 ghi hàng cung cấp theo đơn đặt hàng của Bên B (bên mua) — không rõ bên nào quyết định khối lượng; hợp đồng không có thứ tự ưu tiên khi điều khoản mâu thuẫn.
+  - item: MB-01
+    article: "1"
+    quote: "Bên B nhận đặt hàng Yaourt, Dầu ăn & đường RE của bên A"
+    note: Dầu ăn và đường RE chỉ có tên hàng, không có quy cách, tiêu chuẩn chất lượng (an toàn thực phẩm); quy cách ở Điều 2 (hũ 50 gram) chỉ áp cho sữa chua. Thực phẩm cho trẻ mầm non nên đây là thiếu sót đáng kể.
 
 not_expected:
   - item: CH-07

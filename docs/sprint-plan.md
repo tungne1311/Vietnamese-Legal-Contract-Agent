@@ -124,7 +124,7 @@ lõi của điểm số, nên làm trước mọi thứ về web.
 
 | Việc | Trạng thái |
 |---|---|
-| 1.1 Quyết định | Mô hình `claude-haiku-5-5`, effort `medium`, ẩn danh hóa bật. Chỉnh lại theo số đo |
+| 1.1 Quyết định | ✅ Chốt `claude-haiku-5-5` (18/11/2026), effort `medium`, ẩn danh hóa bật |
 | 1.2 Chia bộ thử | ✅ `data/contracts/splits.yaml`: 11 holdout / 21 tune + 3 mẫu |
 | 1.3 Lớp gọi LLM | ✅ `llm/client.py`: structured output, cache, đo chi phí, LLM giả cho test |
 | 1.4 Ẩn danh hóa | ✅ `llm/redact.py` |
@@ -134,7 +134,7 @@ lõi của điểm số, nên làm trước mọi thứ về web.
 | 1.8 Kiểm chứng trích dẫn | ✅ |
 | 1.9 Propose | ⚠️ Mới lấy `fix` của checklist; chưa viết theo câu chữ hợp đồng |
 | 1.10 LangGraph | ❌ Chưa làm |
-| 1.11 Lệnh chấm | ✅ `review eval --llm`; **chưa chạy vì chưa có khóa API** |
+| 1.11 Lệnh chấm | ✅ `review eval --llm`, `review eval-real`; đã đo lần đầu trên 11 hợp đồng thử và 4 hợp đồng thật (`docs/review.md`) |
 
 **Xong khi:** có bảng số đo trên cả bộ chỉnh và bộ để dành trong `docs/review.md`.
 **Mục tiêu đề xuất (bộ để dành):** tìm ra ≥ 85% rủi ro mức cao; dính ≤ 20% số bẫy; 100% đề xuất có

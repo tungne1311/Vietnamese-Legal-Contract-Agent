@@ -5,7 +5,7 @@
     đầu      quốc hiệu, tên hợp đồng, "Số: …", các dòng "Căn cứ …", "Hôm nay … chúng tôi gồm:"
     các bên  nhãn bên ("BÊN MUA (Bên A):", "NGƯỜI LAO ĐỘNG:"), tên, các dòng "Khóa: giá trị"
     thân     "Điều 5. Tên" / "ĐIỀU 5: TÊN" → khoản ("5.1.", "1.", "(1)") → điểm ("a)")
-    chữ ký   "ĐẠI DIỆN BÊN A …" (thường là một bảng) — bỏ qua
+    chữ ký   "ĐẠI DIỆN BÊN A …" (thường là một bảng) — giữ lại trong `signature`
     phụ lục  "PHỤ LỤC …": các đoạn + bảng
 
 Không dựa vào định dạng (in đậm, cỡ chữ) vì bản PDF/OCR không còn giữ được.
@@ -60,6 +60,7 @@ _LEAD_IN_START_RE = re.compile(
 )
 _ARTICLE_RE = re.compile(r"^(?:Điều|ĐIỀU)\s+(\d+[a-z]?)\s*(?:[.:\-–—]\s*(.*))?$")
 _APPENDIX_RE = re.compile(r"^PHỤ LỤC\b")
+MAX_SIGNATURE_LINES = 30  # bản scan có thể kéo theo chữ rác sau khối ký tên
 _SIGNATURE_RE = re.compile(r"^(ĐẠI DIỆN\b|\(Ký\b)")
 # Dòng chữ ký khi bảng chữ ký bị PDF/OCR biến thành dòng chữ: viết HOA toàn bộ
 _SIGNATURE_LINE_RE = re.compile(r"^(ĐẠI DIỆN|NGƯỜI SỬ DỤNG LAO ĐỘNG|NGƯỜI LAO ĐỘNG|BÊN [AB]\b)")
@@ -274,6 +275,7 @@ class _Parser:
     def _body(self, text: str) -> None:
         if is_signature_line(text):
             self.phase = "signature"
+            self._signature(text)
             return
         if not self.contract.articles:  # dòng rời giữa phần các bên và Điều 1
             self.contract.lead_in = self.contract.lead_in or text
@@ -287,7 +289,9 @@ class _Parser:
         _add_line(article, text)
 
     def _signature(self, text: str) -> None:
-        """Bỏ qua khối chữ ký (họ tên, chức vụ) cho tới phụ lục."""
+        """Khối chữ ký (chức danh, họ tên) cho tới phụ lục — giữ để rà soát thẩm quyền ký."""
+        if len(self.contract.signature) < MAX_SIGNATURE_LINES:
+            self.contract.signature.append(text)
 
     def _appendix(self, text: str) -> None:
         appendix = self.contract.appendices[-1]
@@ -325,7 +329,13 @@ class _Parser:
     def table(self, rows: list[list[str]]) -> None:
         cells = [" ".join(cell.split()) for row in rows for cell in row]
         if any(_SIGNATURE_RE.match(c) or c.startswith("NGƯỜI SỬ DỤNG LAO ĐỘNG") for c in cells):
-            self.phase = "signature" if self.phase != "appendix" else self.phase
+            if self.phase != "appendix":  # bảng chữ ký của phụ lục thì bỏ qua
+                self.phase = "signature"
+                for row in rows:  # mỗi ô là một bên: giữ từng dòng trong ô (chức danh, họ tên)
+                    for cell in row:
+                        for line in cell.splitlines():
+                            if line.strip():
+                                self._signature(" ".join(line.split()))
             return
         clean = [[" ".join(cell.split()) for cell in row] for row in rows]
         if self.phase == "appendix":
