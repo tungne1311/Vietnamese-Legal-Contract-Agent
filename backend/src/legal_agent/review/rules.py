@@ -44,9 +44,20 @@ _OPS: dict[str, Callable[[float, float], bool]] = {
     "==": operator.eq,
 }
 # (đơn vị hợp đồng, đơn vị ngưỡng) → hệ số. Quy đổi chính xác:
-_EXACT = {("nam", "thang"): 12.0, ("thang", "nam"): 1 / 12}
+_EXACT = {
+    ("nam", "thang"): 12.0,
+    ("thang", "nam"): 1 / 12,
+    ("tuan", "ngay"): 7.0,
+    ("ngay", "tuan"): 1 / 7,
+}
 # Quy đổi gần đúng (1 tháng ≈ 30 ngày): sát ngưỡng trong khoảng ±_TOLERANCE → needs_review
-_APPROX = {("thang", "ngay"): 30.0, ("nam", "ngay"): 365.0, ("ngay", "thang"): 1 / 30}
+_APPROX = {
+    ("thang", "ngay"): 30.0,
+    ("nam", "ngay"): 365.0,
+    ("ngay", "thang"): 1 / 30,
+    ("tuan", "thang"): 7 / 30,  # "trả lương hằng tuần" → ≈ 0,23 tháng
+    ("thang", "tuan"): 30 / 7,
+}
 _TOLERANCE = 0.05
 # Chỉ biết một chiều: số ngày làm việc ≤ số ngày theo lịch. Hợp đồng ghi N ngày theo lịch thì số
 # ngày làm việc TỐI ĐA là N ("upper"); ghi N ngày làm việc thì số ngày theo lịch TỐI THIỂU là N.

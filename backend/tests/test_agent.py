@@ -164,6 +164,20 @@ def test_rule_unit_conversion(items, units):
         evaluate_item(items["NB-05"], [_value("NB-05", extract, 36, "thang")], units).outcome
         == "ok"
     )
+
+    # LD-17: kỳ trả lương > 1 tháng/lần
+    def pay_period(value, unit):
+        values = [_value("LD-17", "ky_tra_luong_thang", value, unit)]
+        return evaluate_item(items["LD-17"], values, units).outcome
+
+    assert pay_period(1, "tuan") == "ok"  # hằng tuần ≈ 0,23 tháng
+    assert pay_period(0.5, "thang") == "ok"  # nửa tháng/lần
+    assert pay_period(5, "tuan") == "finding"  # ≈ 1,17 tháng
+    assert pay_period(2, "thang") == "finding"
+    assert pay_period(4, "tuan") == "ok"  # 28 ngày, chưa tới 1 tháng
+    # tuần → ngày là quy đổi chính xác (LD-28 tính bằng ngày làm việc nên vẫn cần xem xét)
+    ld28_weeks = [_value("LD-28", "thoi_han_thanh_toan_khi_cham_dut_hdld", 1, "tuan")]
+    assert evaluate_item(items["LD-28"], ld28_weeks, units).outcome == "needs_review"
     # LD-28: > 14 ngày làm việc; hợp đồng ghi ngày theo lịch → không quy đổi chắc chắn được
     ld28 = [_value("LD-28", "thoi_han_thanh_toan_khi_cham_dut_hdld", 30, "ngay")]
     assert evaluate_item(items["LD-28"], ld28, units).outcome == "needs_review"

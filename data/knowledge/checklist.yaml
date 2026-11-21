@@ -1044,7 +1044,10 @@ items:
       value: 1
     legal_basis: ["BLLD2019#D97.2"]
     fix: "Tiền lương được trả 01 tháng/lần (hoặc nửa tháng/lần) vào ngày … hằng tháng."
-    note: Kỳ trả lương trong hợp đồng khác với việc chậm trả do bất khả kháng (tối đa 30 ngày — Điều 97.4).
+    note: >-
+      Kỳ trả lương trong hợp đồng khác với việc chậm trả do bất khả kháng (tối đa 30 ngày —
+      Điều 97.4). Ghi kỳ trả đúng như hợp đồng: "hằng tuần" là 1 tuần, "nửa tháng/lần" là
+      0,5 tháng, "02 tháng/lần" là 2 tháng.
     verified: true
 
   # --- Hành vi bị cấm, kỷ luật, bồi thường ------------------------------------------

@@ -76,6 +76,7 @@ units:
   phan_tram_nam: "%/năm"
   ngay: ngày theo lịch
   ngay_lam_viec: ngày làm việc
+  tuan: tuần
   thang: tháng
   nam: năm
   gio: giờ
