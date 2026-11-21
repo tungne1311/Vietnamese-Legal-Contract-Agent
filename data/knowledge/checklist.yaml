@@ -123,7 +123,10 @@ items:
     fix: "Giá trị hợp đồng là … VNĐ (bằng chữ: …), đã bao gồm thuế GTGT …%. Bên A thanh toán bằng chuyển khoản trong vòng … ngày kể từ ngày nhận đủ hóa đơn GTGT hợp lệ và biên bản nghiệm thu."
     note: >-
       Thời hạn thanh toán mặc định của Điều 55 LTM chỉ áp dụng cho mua bán hàng hóa (thanh
-      toán khi giao hàng/chứng từ). Thuế và hồ sơ thanh toán là nội dung thương lượng.
+      toán khi giao hàng/chứng từ). Thuế và hồ sơ thanh toán là nội dung thương lượng. Các nội
+      dung này hay nằm rải rác (giá ở một Điều, thanh toán ở Điều khác): chỉ trả "co" khi nội dung
+      đó không có ở đâu trong hợp đồng (xem dữ kiện chính). Hồ sơ thanh toán đã nêu (vd biên bản
+      nghiệm thu, giấy đề nghị thanh toán) thì không tính là thiếu chỉ vì không liệt kê hóa đơn.
     verified: true
 
   - id: CH-06
@@ -327,7 +330,10 @@ items:
     note: >-
       Điều 294.1.a công nhận trường hợp miễn trách theo thỏa thuận, nên điều khoản loại trừ
       có thể được áp dụng — cần kiểm soát. Điều này không có nghĩa mọi điều khoản giới hạn
-      đều có hiệu lực; bên vi phạm phải chứng minh trường hợp miễn trách (khoản 2).
+      đều có hiệu lực; bên vi phạm phải chứng minh trường hợp miễn trách (khoản 2). Hợp đồng đã
+      có câu loại trừ (giới hạn không áp dụng khi cố ý, vi phạm bảo mật, vi phạm sở hữu trí tuệ)
+      thì trả "khong", kể cả khi câu không bồi thường thiệt hại gián tiếp không nhắc lại các
+      trường hợp này.
     verified: true
 
   - id: CH-19
@@ -588,7 +594,13 @@ items:
     question: "Hàng hóa thiếu một trong các thông tin: tên, chủng loại, quy cách/model, số lượng, xuất xứ, tiêu chuẩn chất lượng, đơn vị tính?"
     legal_basis: ["BLDS2015#D398.2.a", "BLDS2015#D398.2.b", "LTM2005#D39.1"]
     fix: "Lập Phụ lục danh mục hàng hóa: tên, model/quy cách, xuất xứ, đơn vị tính, số lượng, đơn giá, tiêu chuẩn chất lượng."
-    note: Không quy định cụ thể thì sự phù hợp của hàng hóa xác định theo tiêu chí mặc định của Điều 39.1 LTM.
+    note: >-
+      Không quy định cụ thể thì sự phù hợp của hàng hóa xác định theo tiêu chí mặc định của
+      Điều 39.1 LTM. Hàng đã xác định được bằng tên, model hoặc thông số kỹ thuật, xuất xứ, đơn vị
+      tính và số lượng thì không trả "co" chỉ vì thiếu số hiệu tiêu chuẩn (TCVN, ISO). Danh mục
+      hàng nằm ở phụ lục là bình thường — xét ở phụ lục đó. Thông tin để ngỏ tới lúc giao hàng
+      ("xuất xứ theo cấu hình nhà sản xuất", "model tương đương", "hãng phù hợp") là CHƯA xác
+      định: vẫn là rủi ro.
     verified: true
 
   - id: MB-02
@@ -779,7 +791,10 @@ items:
     fix: "Bổ sung: 'Bên B là người sử dụng lao động đối với nhân sự thực hiện dịch vụ, chịu trách nhiệm trả lương, đóng BHXH và quản lý kỷ luật đối với nhân sự này; hai Bên phối hợp bảo đảm an toàn, vệ sinh lao động tại địa điểm làm việc của Bên A.'"
     note: >-
       Thông lệ/chính sách của X. Không chuyển hết trách nhiệm an toàn lao
-      động tại cơ sở của X sang nhà cung ứng chỉ bằng hợp đồng.
+      động tại cơ sở của X sang nhà cung ứng chỉ bằng hợp đồng. Hợp đồng đã ghi bên cung ứng trả
+      lương, đóng BHXH và quản lý kỷ luật nhân sự thì không phải rủi ro, kể cả khi an toàn lao
+      động tại cơ sở của X ghi là "hai bên phối hợp" (đây chính là cách viết X đề xuất). Chỉ trả
+      "co" khi thiếu hẳn một trong các trách nhiệm đó, hoặc trách nhiệm bị giao cho X.
     verified: false
     approval:
       by: Nhóm dự án (đóng vai Phòng pháp chế Tập đoàn X) — chính sách giả định cho đồ án
@@ -922,7 +937,8 @@ items:
       giám đốc doanh nghiệp có vốn nhà nước, người cao tuổi (Điều 149.1), người nước ngoài
       (Điều 151.2), cán bộ công đoàn (Điều 177.4). Ngoài ra, hết hạn mà quá 30 ngày không ký
       hợp đồng mới thì HĐLĐ đã giao kết trở thành không xác định thời hạn (Điều 20.2.b).
-      Cần lịch sử hợp đồng của NLĐ — kết hợp tính năng quản lý phiên bản/hồ sơ.
+      Cần lịch sử hợp đồng của NLĐ — kết hợp tính năng quản lý phiên bản/hồ sơ. Hợp đồng không
+      ghi đây là lần ký thứ mấy, cũng không nhắc tới các HĐLĐ trước đó với NLĐ này thì trả "khong".
     verified: true
 
   # --- Thử việc --------------------------------------------------------------------
@@ -1231,7 +1247,9 @@ items:
     note: >-
       Được kéo dài nhưng không quá 30 ngày khi: NSDLĐ chấm dứt hoạt động, thay đổi cơ cấu/công
       nghệ/lý do kinh tế, chia tách/sáp nhập…, thiên tai/dịch bệnh (Điều 48.1.a–d). Quy định
-      quá 30 ngày thì chắc chắn trái luật; 14–30 ngày cần xét có thuộc ngoại lệ không.
+      quá 30 ngày thì chắc chắn trái luật; 14–30 ngày cần xét có thuộc ngoại lệ không. Trích
+      thời hạn áp dụng THÔNG THƯỜNG; mức kéo dài chỉ dành cho các trường hợp của Điều 48.1 (vd
+      "14 ngày làm việc, kéo dài không quá 30 ngày khi…") thì ghi 14 ngày làm việc.
     verified: true
 
   # --- Đào tạo, điều chuyển, bảo mật, không cạnh tranh, dữ liệu cá nhân ---------------
@@ -1281,7 +1299,11 @@ items:
     question: "NLĐ làm việc liên quan trực tiếp đến bí mật kinh doanh/công nghệ nhưng không có thỏa thuận bảo mật bằng văn bản (trong HĐLĐ hoặc văn bản riêng) về nội dung, thời hạn và bồi thường khi vi phạm?"
     legal_basis: ["BLLD2019#D21.2"]
     fix: "Bổ sung thỏa thuận bảo mật bằng văn bản: nội dung thông tin, thời hạn bảo vệ, quyền lợi và bồi thường khi vi phạm (khoản 2 Điều 21 BLLĐ 2019)."
-    note: Luật cho NSDLĐ quyền thỏa thuận, không bắt buộc ghi trong HĐLĐ — có thể là văn bản riêng.
+    note: >-
+      Luật cho NSDLĐ quyền thỏa thuận, không bắt buộc ghi trong HĐLĐ — có thể là văn bản riêng.
+      Hợp đồng đã có điều khoản bảo mật (ở Điều này hay Điều khác), hoặc dẫn chiếu một thỏa thuận
+      bảo mật riêng, thì trả "khong". Công việc không tiếp cận bí mật kinh doanh, bí mật công nghệ
+      (vd lao động thời vụ làm việc tay chân) thì cũng trả "khong".
     verified: true
 
   - id: LD-33

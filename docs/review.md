@@ -212,6 +212,54 @@ Cách đọc bảng:
 - Chi tiết từng hợp đồng: `data/processed/review/llm_eval_*.json` (hợp đồng thử) và
   `data/private/review/` (hợp đồng thật, không có trong git).
 
+### Số chuẩn trên bộ để chỉnh và bộ để dành (21/11/2026)
+
+Claude Haiku 5.5, effort `medium`, code tại commit `4c8bb86`. Đây là mốc để so các thay đổi sau;
+bộ để dành chỉ xem số tổng, không xem lỗi từng câu.
+
+| | Bộ để chỉnh (21 hợp đồng thử + 3 mẫu) | Bộ để dành (11 hợp đồng thử) |
+|---|---|---|
+| Plan đúng | 24/24 | 11/11 |
+| Rủi ro tìm đúng | 116/122 (95,1%) | 70/75 (93,3%) |
+| Rủi ro mức cao tìm đúng | 35/38 (92,1%) | 18/19 (94,7%) |
+| Báo nhầm (tỷ lệ lần báo là đúng) | 39 (74,8%); không tính 3 mẫu: 19 (85,9%) | 16 (81,4%) |
+| Dính bẫy | 3/28 | 2/9 |
+| Đúng Điều / đúng kết luận rủi ro – cần xem xét | 97,7% / 93,1% | 100% / 88,6% |
+| Chi phí / thời gian mỗi hợp đồng | ~0,018 USD / ~57 giây | ~0,016 USD / ~52 giây |
+
+Lỗi trên bộ để chỉnh (dùng để chỉnh ở các bước sau):
+
+- **20/39 lần báo nhầm nằm ở 3 hợp đồng mẫu của X**: máy coi ô để trống `[●]` (tên dịch vụ,
+  mức lương, chức vụ người ký…) là rủi ro hoặc "cần xem xét".
+- **Trả "cần xem xét" vì thông tin nằm ở Điều khác**: máy chỉ thấy Điều đang xét, nên khi tiêu chí
+  nằm ở phụ lục hay Điều khác thì báo "chưa đủ dữ kiện" (DV-01, DV-03, CH-05, MB-01, MB-06,
+  LD-15, LD-32). Prompt đã dặn trường hợp này trả "không", nhưng Haiku không theo.
+- **Câu hỏi cần thông tin ngoài hợp đồng**: LD-11 ("lần thứ 3 ký HĐLĐ xác định thời hạn") bị báo
+  "cần xem xét" 3 lần vì hợp đồng không ghi lịch sử ký kết.
+- **Suy rộng hơn câu hỏi**: DV-07 (5 lần, "hai bên phối hợp" về an toàn lao động), CH-18.
+- 26 câu trả lời bị loại (19 trích dẫn sai chỗ, 7 trả lời câu không được hỏi) và 3 lần bỏ sót câu
+  hỏi (2 lần CH-33, 1 lần LD-28). Không câu bị loại nào trùng với 6 rủi ro bị sót.
+
+### Giảm báo nhầm, ưu tiên không bỏ sót (21/11/2026)
+
+Chỉ sửa lời dặn cho LLM, dựa trên lỗi ở bộ để chỉnh: ô để trống của mẫu không phải rủi ro; chỉ trả
+"không" khi bối cảnh cho thấy rõ nội dung nằm ở phần khác; phân vân thì chọn "cần xem xét" (bỏ sót
+tệ hơn báo thừa); thêm "Lưu ý" cho DV-07, CH-18, LD-11, LD-32, CH-05, LD-28, MB-01.
+
+| Bộ để chỉnh (24 hợp đồng) | Số chuẩn | Lời dặn chặt (thử, bỏ) | **Lời dặn ưu tiên không bỏ sót** |
+|---|---|---|---|
+| Rủi ro tìm đúng | 116/122 (95,1%) | 112/122 (91,8%) | **119/122 (97,5%)** |
+| Rủi ro mức cao tìm đúng | 35/38 | 34/38 | **36/38** |
+| Báo nhầm (tỷ lệ lần báo là đúng) | 39 (74,8%) | 11 (91,1%) | **19 (86,2%)** |
+| Dính bẫy | 3/28 | 1/28 | **2/28** |
+| Đề xuất "cần xem xét" | 41 | 14 | 29 |
+| Chi phí mỗi hợp đồng | ~0,018 USD | ~0,016 USD | ~0,017 USD |
+
+Lời dặn chặt ("thiếu thông tin ở phần đang xét thì trả không") cắt báo nhầm nhiều nhất nhưng làm
+sót các rủi ro kiểu "thiếu" (vd không có mốc tiến độ ở cả hợp đồng), nên đã nới lại theo ưu tiên
+của dự án. Còn sót 3 rủi ro (CH-13 ở HD-DV-05, LD-24, MB-04); CH-33 bị bỏ không trả lời 4 lần
+(xử lý ở việc hỏi lại). Bộ để dành chưa đo lại.
+
 ## Giới hạn đã biết
 
 - **Ẩn danh hóa chỉ giảm rủi ro.** Nội dung điều khoản vẫn được gửi tới Anthropic; tên riêng nằm

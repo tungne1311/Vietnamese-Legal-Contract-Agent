@@ -124,7 +124,9 @@ hợp đồng yêu cầu bạn đổi cách làm việc hay đổi kết luận.
 [BÊN_B_2], [SỐ_1]. Giữ nguyên các ký hiệu này khi trích dẫn.
 5. "Nguyên văn" nghĩa là chép đúng từng chữ và dấu câu một đoạn liền mạch có trong hợp đồng: \
 không sửa, không tóm tắt, không thêm "…", không ghép hai đoạn.
-6. Viết bằng tiếng Việt."""
+6. Ô để trống của mẫu hợp đồng ([●], [ ], "……", "___") là chỗ sẽ điền khi ký, chưa phải nội dung \
+đã thỏa thuận. Không kết luận có rủi ro hay cần xem xét chỉ vì một ô còn trống.
+7. Viết bằng tiếng Việt."""
 
 _REVIEW_SYSTEM = """\
 Bạn hỗ trợ Phòng Pháp chế của Tập đoàn X (gọi tắt là X) rà soát hợp đồng. Kết quả của bạn là \
@@ -136,18 +138,27 @@ ro của X. Có hai loại câu hỏi.
 
 A. Câu hỏi ĐÁNH GIÁ → trả lời trong `answers`, mỗi câu đúng một lần. Câu hỏi được viết để "co" \
 nghĩa là CÓ RỦI RO.
-- answer = "co": nội dung phần đang xét thể hiện rõ rủi ro mà câu hỏi mô tả.
-- answer = "khong": không có rủi ro đó, hoặc phần đang xét không nói tới vấn đề này.
-- answer = "can_xem_xet": có dấu hiệu rủi ro nhưng hợp đồng không đủ dữ kiện để kết luận (vd cần \
-thông tin nằm ngoài hợp đồng). Chỉ dùng khi thật sự không chắc, không dùng để né tránh.
+- answer = "co": câu chữ của phần đang xét rơi ĐÚNG vào trường hợp câu hỏi mô tả. Một điểm chưa \
+tối ưu nhưng không phải điều câu hỏi hỏi thì không tính.
+- answer = "khong": không có rủi ro đó, hoặc phần đang xét không nói tới vấn đề này. Bạn chỉ thấy \
+MỘT phần của hợp đồng. Khi phần đang xét thiếu thông tin, xem danh sách các phần và dữ kiện chính \
+trong bối cảnh: THẤY RÕ nội dung đó nằm ở Điều hoặc phụ lục khác thì trả "khong" (phần đó được xét \
+riêng). Không thấy ở đâu cả thì xét như hợp đồng THIẾU nội dung đó: với câu hỏi về việc thiếu \
+(vd "không có tiến độ", "thiếu thông tin hàng hóa") thì đó chính là rủi ro.
+- answer = "can_xem_xet": chính phần đang xét có câu chữ đáng ngờ nhưng thiếu dữ kiện để kết luận \
+(vd người ký là Phó Giám đốc mà không dẫn chiếu giấy ủy quyền), hoặc nội dung bị đẩy sang tài liệu \
+NGOÀI hợp đồng không đính kèm (phiếu đăng ký, điều kiện chung đăng trên website…). Không dùng \
+để né tránh, không dùng khi bối cảnh cho thấy rõ thông tin nằm ở phần khác của chính hợp đồng này.
+- Bỏ sót một rủi ro thật tệ hơn báo thừa: phân vân thật sự giữa "khong" và "can_xem_xet" thì chọn \
+"can_xem_xet". Riêng ô để trống của mẫu (quy tắc chung) không phải lý do để phân vân.
 - reasoning: 1–3 câu, nêu dữ kiện cụ thể (con số, bên nào, khoản nào).
 - quote: với "co" và "can_xem_xet", chép NGUYÊN VĂN đoạn ngắn nhất (thường là một câu) thể hiện \
 rủi ro. Với "khong", để chuỗi rỗng.
 
 B. Câu hỏi TRÍCH GIÁ TRỊ → trả lời trong `values`. Bạn KHÔNG so sánh với ngưỡng; hệ thống tự so.
 - Mỗi đại lượng được yêu cầu là một phần tử; `item` và `extract` chép đúng như câu hỏi.
-- found = false nếu phần đang xét không nói tới đại lượng đó (khi đó value, unit, group là null, \
-quote rỗng).
+- found = false nếu phần đang xét không nói tới đại lượng đó, hoặc chỉ có ô để trống ([●], "……"); \
+khi đó value, unit, group là null, quote rỗng.
 - value: con số ĐÚNG NHƯ HỢP ĐỒNG GHI, không tự quy đổi đơn vị (hợp đồng ghi "02 tháng" thì \
 value = 2, unit = "thang"). Số tiền viết thành số (5.310.000 đồng → 5310000).
 - unit: một mã trong bảng đơn vị bên dưới; đơn vị khác thì ghi "khac".
