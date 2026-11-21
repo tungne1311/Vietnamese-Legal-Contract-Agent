@@ -139,7 +139,7 @@ hợp đồng đã đọc ─► Plan + loại điều khoản + rủi ro "thi�
 | Kiểu item | LLM làm gì | Code làm gì |
 |---|---|---|
 | `llm` (50) | Trả lời `co` / `khong` / `can_xem_xet`, kèm lý do và trích nguyên văn | Kiểm tra trích dẫn có trong Điều; điền mức độ, căn cứ, đoạn sửa từ checklist |
-| `rule` (16) | **Chỉ trích** con số đúng như hợp đồng ghi + đơn vị + nhóm (vùng lương, vị trí…) | Quy đổi đơn vị, so ngưỡng. Không rõ nhóm, đơn vị không quy đổi chắc được (ngày lịch ↔ ngày làm việc), hoặc quy đổi gần đúng mà sát ngưỡng → **cần xem xét** |
+| `rule` (16) | **Chỉ trích** con số đúng như hợp đồng ghi + đơn vị + nhóm (vùng lương, vị trí…) | Quy đổi đơn vị, so ngưỡng. **Cần xem xét** khi: không rõ nhóm **và** kết luận khác nhau tùy nhóm (lương 7,2 triệu đạt ở mọi vùng thì kết luận luôn; 4,5 triệu thì tùy vùng); đơn vị không quy đổi chắc được (ngày theo lịch chỉ là cận trên của ngày làm việc: 3 ngày theo lịch chắc chắn dưới 6 ngày làm việc, 10 ngày thì chưa chắc); hoặc quy đổi gần đúng mà sát ngưỡng. Riêng thời hạn khiếu nại chất lượng (MB-04) luôn cần biết nhóm, vì hai nhóm tính từ hai mốc khác nhau |
 
 Vì sao thiết kế như vậy:
 

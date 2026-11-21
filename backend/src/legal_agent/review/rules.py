@@ -2,8 +2,11 @@
 
 LLM hay sai khi so số và đổi đơn vị; code thì không, và kiểm tra lại được. Nguyên tắc: không chắc
 thì trả `needs_review`, không tự kết luận —
-- không xác định được nhóm của ngưỡng (vùng lương, vị trí công việc…);
-- đơn vị không quy đổi được (ngày theo lịch ↔ ngày làm việc), hoặc đơn vị lạ;
+- không xác định được nhóm của ngưỡng (vùng lương, vị trí công việc…) VÀ kết luận khác nhau tùy
+  nhóm. Con số đạt cả ngưỡng khắt khe nhất (lương 7,2 triệu ≥ mức vùng I) hoặc vi phạm cả ngưỡng dễ
+  nhất (lương 3,5 triệu < mức vùng IV) thì kết luận luôn, không cần biết nhóm;
+- đơn vị không quy đổi được, hoặc đơn vị lạ. Ngày theo lịch ↔ ngày làm việc chỉ biết một chiều (số
+  ngày làm việc không vượt số ngày theo lịch), nên chỉ kết luận khi chiều đó đủ để chắc chắn;
 - quy đổi GẦN ĐÚNG (tháng ↔ ngày) mà giá trị nằm sát ngưỡng;
 - hợp đồng có nhắc tới đại lượng nhưng không ra được con số (vd mẫu số khác câu hỏi).
 """
@@ -45,6 +48,9 @@ _EXACT = {("nam", "thang"): 12.0, ("thang", "nam"): 1 / 12}
 # Quy đổi gần đúng (1 tháng ≈ 30 ngày): sát ngưỡng trong khoảng ±_TOLERANCE → needs_review
 _APPROX = {("thang", "ngay"): 30.0, ("nam", "ngay"): 365.0, ("ngay", "thang"): 1 / 30}
 _TOLERANCE = 0.05
+# Chỉ biết một chiều: số ngày làm việc ≤ số ngày theo lịch. Hợp đồng ghi N ngày theo lịch thì số
+# ngày làm việc TỐI ĐA là N ("upper"); ghi N ngày làm việc thì số ngày theo lịch TỐI THIỂU là N.
+_BOUND = {("ngay", "ngay_lam_viec"): "upper", ("ngay_lam_viec", "ngay"): "lower"}
 
 
 @dataclass(frozen=True)
@@ -60,8 +66,21 @@ def evaluate_item(
     """Ghép kết quả các điều kiện của một item: có điều kiện vi phạm → finding; còn không, có
     điều kiện chưa kết luận được → needs_review; còn lại → ok."""
     by_extract = {v.extract: v for v in values if v.item == item.id}
-    results = [evaluate(c, by_extract.get(c.extract), unit_names) for c in item.rules]
-    results = [r for r in results if r is not None]
+    results: list[RuleResult] = []
+    # Chưa biết nhóm: xét chung mọi nhóm của các điều kiện cùng đại lượng (LD-12 chia nhóm vị trí
+    # ra hai điều kiện: ngày theo lịch và ngày làm việc)
+    no_group: dict[tuple[str, str], list[tuple[str, RuleResult]]] = {}
+    for cond in item.rules:
+        value = by_extract.get(cond.extract)
+        if _group_unknown(cond, value):
+            assert value is not None and cond.value_by
+            no_group.setdefault((cond.extract, cond.value_by), []).extend(
+                _per_group(cond, value, unit_names)
+            )
+        elif (result := evaluate(cond, value, unit_names)) is not None:
+            results.append(result)
+    for (extract, value_by), per_group in no_group.items():
+        results.append(_across_groups(value_by, by_extract[extract], per_group))
     for outcome in ("finding", "needs_review"):
         hits = [r for r in results if r.outcome == outcome]
         if hits:
@@ -85,7 +104,9 @@ def evaluate(
     """Một điều kiện. None = điều kiện không áp dụng (hợp đồng không nói tới, hoặc khác nhóm)."""
     if value is None or not value.found:
         return None
-    label = unit_names.get(cond.unit, cond.unit)
+    if _group_unknown(cond, value):
+        assert cond.value_by
+        return _across_groups(cond.value_by, value, _per_group(cond, value, unit_names))
 
     threshold = cond.value
     if cond.value_by:
@@ -104,7 +125,65 @@ def evaluate(
     if value.value is None:
         return RuleResult("needs_review", f"Không xác định được con số: {value.note}", value.quote)
     assert threshold is not None
+    return _compare(cond, value, threshold, unit_names)
 
+
+def _group_unknown(cond: RuleCondition, value: ExtractedValue | None) -> bool:
+    """Điều kiện có ngưỡng theo nhóm, hợp đồng có con số nhưng không rõ nhóm, và được phép xét
+    chung mọi nhóm."""
+    return bool(
+        cond.value_by
+        and cond.decide_without_group
+        and value is not None
+        and value.found
+        and value.value is not None
+        and not value.group
+    )
+
+
+def _per_group(
+    cond: RuleCondition, value: ExtractedValue, unit_names: dict[str, str]
+) -> list[tuple[str, RuleResult]]:
+    """Kết quả so với ngưỡng của từng nhóm. Nhóm không có ngưỡng (null) là không có rủi ro."""
+    return [
+        (group, _compare(cond, value, threshold, unit_names))
+        if threshold is not None
+        else (group, RuleResult("ok", f"nhóm {group} không có ngưỡng"))
+        for group, threshold in (cond.values or {}).items()
+    ]
+
+
+def _across_groups(
+    value_by: str, value: ExtractedValue, per_group: Sequence[tuple[str, RuleResult]]
+) -> RuleResult:
+    """Kết luận khi không rõ nhóm: chỉ khi mọi nhóm cho cùng một kết luận."""
+    outcomes = {r.outcome for _, r in per_group}
+    if outcomes == {"ok"}:
+        details = "; ".join(f"{g}: {r.explanation}" for g, r in per_group)
+        return RuleResult("ok", f"Đạt với mọi {value_by} ({details})", value.quote)
+    if outcomes == {"finding"}:
+        details = "; ".join(f"{g}: {r.explanation}" for g, r in per_group)
+        return RuleResult("finding", f"Vi phạm với mọi {value_by} ({details})", value.quote)
+    by_outcome = {
+        name: [g for g, r in per_group if r.outcome == outcome]
+        for outcome, name in (("finding", "vi phạm"), ("ok", "đạt"), ("needs_review", "chưa rõ"))
+    }
+    depends = "; ".join(f"{name} nếu là {', '.join(gs)}" for name, gs in by_outcome.items() if gs)
+    note = f" ({value.note})" if value.note else ""
+    return RuleResult(
+        "needs_review",
+        f"Chưa xác định được {value_by} để chọn ngưỡng{note}; kết luận tùy nhóm: {depends}",
+        value.quote,
+    )
+
+
+def _compare(
+    cond: RuleCondition, value: ExtractedValue, threshold: float, unit_names: dict[str, str]
+) -> RuleResult:
+    """So một con số (đã có) với một ngưỡng, kể cả quy đổi đơn vị."""
+    assert value.value is not None
+    label = unit_names.get(cond.unit, cond.unit)
+    got = unit_names.get(value.unit or "", value.unit or "không rõ đơn vị")
     amount, approx = value.value, False
     if value.unit != cond.unit:
         key = (value.unit or "", cond.unit)
@@ -112,8 +191,9 @@ def evaluate(
             amount = value.value * _EXACT[key]
         elif key in _APPROX:
             amount, approx = value.value * _APPROX[key], True
+        elif key in _BOUND:
+            return _compare_bound(cond, value.value, threshold, _BOUND[key], got, label, value)
         else:
-            got = unit_names.get(value.unit or "", value.unit or "không rõ đơn vị")
             return RuleResult(
                 "needs_review",
                 f"Hợp đồng ghi {value.value:g} {got}, không quy đổi chắc chắn sang {label} "
@@ -127,5 +207,34 @@ def evaluate(
             "needs_review", f"{shown} — quá sát ngưỡng {threshold:g} {label}", value.quote
         )
     if _OPS[cond.op](amount, threshold):
+        return RuleResult("finding", f"{shown} {cond.op} ngưỡng {threshold:g} {label}", value.quote)
+    return RuleResult("ok", f"{shown}, trong ngưỡng {threshold:g} {label}", value.quote)
+
+
+def _compare_bound(
+    cond: RuleCondition,
+    amount: float,
+    threshold: float,
+    bound: str,
+    got: str,
+    label: str,
+    value: ExtractedValue,
+) -> RuleResult:
+    """Chỉ biết giá trị thật không vượt (upper) hoặc không dưới (lower) `amount`."""
+    risky = _OPS[cond.op](amount, threshold)
+    grows = cond.op in (">", ">=")  # rủi ro khi giá trị lớn
+    certain = cond.op != "==" and (
+        (bound == "upper" and (risky != grows)) or (bound == "lower" and (risky == grows))
+    )
+    limit = "tối đa" if bound == "upper" else "tối thiểu"
+    shown = f"{amount:g} {got} (tức {limit} {amount:g} {label})"
+    if not certain:
+        return RuleResult(
+            "needs_review",
+            f"Hợp đồng ghi {amount:g} {got}, không quy đổi chắc chắn sang {label} "
+            f"để so với ngưỡng {threshold:g} {label}",
+            value.quote,
+        )
+    if risky:
         return RuleResult("finding", f"{shown} {cond.op} ngưỡng {threshold:g} {label}", value.quote)
     return RuleResult("ok", f"{shown}, trong ngưỡng {threshold:g} {label}", value.quote)

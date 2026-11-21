@@ -639,6 +639,7 @@ items:
         values:
           khong: 6  # tính từ ngày giao hàng
           co: 3     # tính từ ngày hết thời hạn bảo hành
+        decide_without_group: false  # hai nhóm tính từ hai mốc khác nhau, không so chung được
     legal_basis: ["LTM2005#D318"]
     fix: "Thời hạn khiếu nại về số lượng là 03 tháng và về chất lượng là 06 tháng kể từ ngày giao hàng; với hàng hóa có bảo hành, thời hạn khiếu nại về chất lượng là 03 tháng kể từ ngày hết thời hạn bảo hành."
     note: >-

@@ -66,6 +66,9 @@ class RuleCondition(_Strict):
     value: float | None = None
     value_by: str | None = None
     values: dict[str, float | None] | None = None
+    # Chưa biết nhóm mà con số cho cùng kết luận ở mọi nhóm thì kết luận luôn. Tắt khi các nhóm
+    # đo từ mốc khác nhau (vd thời hạn khiếu nại: từ ngày giao hàng / từ ngày hết bảo hành)
+    decide_without_group: bool = True
 
     @model_validator(mode="after")
     def _needs_threshold(self) -> Self:

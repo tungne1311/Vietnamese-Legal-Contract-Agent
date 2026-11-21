@@ -182,8 +182,44 @@ def test_rule_threshold_by_group(items, units):
     assert run(2, "thang", "cao_dang_tro_len") == "needs_review"  # ≈ 60 ngày, sát ngưỡng
     assert run(45, "ngay", "cao_dang_tro_len") == "ok"
     assert run(10, "ngay_lam_viec", "cong_viec_khac") == "finding"  # > 6 ngày làm việc
-    assert run(90, "ngay", None) == "needs_review"  # không biết vị trí → không tự kết luận
+    assert run(90, "ngay", None) == "needs_review"  # không biết vị trí, kết luận tùy vị trí
     assert run(90, "ngay", "giam_doc") == "needs_review"  # nhóm lạ
+    # không biết vị trí nhưng ngắn hơn mọi mức tối đa (3 ngày theo lịch ≤ 3 ngày làm việc < 6)
+    assert run(3, "ngay", None) == "ok"
+    # 200 ngày theo lịch: vượt 180/60/30, nhưng chưa chắc vượt 6 ngày làm việc → vẫn hỏi người
+    assert run(200, "ngay", None) == "needs_review"
+    # biết nhóm "công việc khác": ngày theo lịch chỉ là cận trên của ngày làm việc
+    assert run(5, "ngay", "cong_viec_khac") == "ok"  # tối đa 5 ngày làm việc ≤ 6
+    assert run(10, "ngay", "cong_viec_khac") == "needs_review"  # có thể chỉ 6 ngày làm việc
+    # ngày làm việc chỉ là cận dưới của ngày theo lịch: 200 ngày làm việc ≥ 200 ngày > 180
+    assert run(200, "ngay_lam_viec", "quan_ly_doanh_nghiep") == "finding"
+    assert run(10, "ngay_lam_viec", "quan_ly_doanh_nghiep") == "needs_review"
+
+
+def test_rule_without_group_decides_when_every_group_agrees(items, units):
+    extract = (
+        "muc_luong_theo_thang"  # LD-16: lương tối thiểu vùng I–IV: 5,31 / 4,73 / 4,14 / 3,70 tr
+    )
+
+    def wage(amount):
+        result = evaluate_item(
+            items["LD-16"], [_value("LD-16", extract, amount, "vnd_thang")], units
+        )
+        return result.outcome, result.explanation
+
+    assert wage(7_200_000)[0] == "ok"  # cao hơn cả mức vùng I
+    outcome, why = wage(3_500_000)
+    assert outcome == "finding" and "mọi vung_luong_toi_thieu" in why  # thấp hơn cả mức vùng IV
+    outcome, why = wage(4_500_000)  # vùng III, IV thì đạt; vùng I, II thì không
+    assert outcome == "needs_review"
+    assert "vi phạm nếu là vung_I, vung_II" in why and "đạt nếu là vung_III, vung_IV" in why
+
+
+def test_rule_groups_measured_from_different_dates_still_need_the_group(items, units):
+    # MB-04: khiếu nại chất lượng 6 tháng từ ngày giao hàng, hoặc 3 tháng từ ngày hết bảo hành
+    extract = "thoi_han_khieu_nai_chat_luong"
+    result = evaluate_item(items["MB-04"], [_value("MB-04", extract, 12, "thang")], units)
+    assert result.outcome == "needs_review"
 
 
 # --- Cả luồng với LLM giả --------------------------------------------------------------
