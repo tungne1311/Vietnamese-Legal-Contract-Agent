@@ -260,6 +260,25 @@ sót các rủi ro kiểu "thiếu" (vd không có mốc tiến độ ở cả h
 của dự án. Còn sót 3 rủi ro (CH-13 ở HD-DV-05, LD-24, MB-04); CH-33 bị bỏ không trả lời 4 lần
 (xử lý ở việc hỏi lại). Bộ để dành chưa đo lại.
 
+### Hỏi lại câu bị bỏ sót, trích dẫn sai, lần gọi lỗi (22/11/2026)
+
+Sau lượt hỏi đầu, các câu bị bỏ sót, bị loại vì trích dẫn sai, hoặc thuộc lần gọi bị lỗi được hỏi
+lại một lần kèm lời nhắc cụ thể; câu trả lời vẫn phải qua bước kiểm chứng.
+
+| Bộ để chỉnh (24 hợp đồng) | Trước | Có hỏi lại |
+|---|---|---|
+| Rủi ro tìm đúng | 119/122 | 116/122 |
+| Báo nhầm / dính bẫy | 19 / 2 | 17 / 1 |
+| Câu bị bỏ không trả lời (sau cùng) | 4 | **0** |
+| Câu được hỏi lại / thành đề xuất đúng / thành báo nhầm | — | 5 / **3** / 0 |
+| Chi phí cả bộ | 0,407 USD | 0,409 USD |
+
+Việc hỏi lại cứu được 3 rủi ro, không thêm báo nhầm nào, gần như không tốn thêm. Tổng số tìm đúng
+vẫn giảm 3 vì **Haiku trả lời khác nhau giữa các lần chạy**: 4 rủi ro bị sót lần này (LD-12 ở
+HD-LD-02, LD-26 ở HD-LD-06, NB-06 ở HD-MB-04 và HD-MB-05) đều không thuộc các câu được hỏi lại, và
+lần trước đều tìm ra; ngược lại CH-13 ở HD-DV-05 lần này tìm ra. Chênh lệch khoảng ±3/122 giữa hai
+lần chạy là mức dao động bình thường, nên so sánh các thay đổi nhỏ cần nhiều lần chạy.
+
 ## Giới hạn đã biết
 
 - **Ẩn danh hóa chỉ giảm rủi ro.** Nội dung điều khoản vẫn được gửi tới Anthropic; tên riêng nằm

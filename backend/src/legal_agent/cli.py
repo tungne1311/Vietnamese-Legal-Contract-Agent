@@ -1338,7 +1338,8 @@ def _eval_agent(
             f"[{n}/{len(cases)}] {truth.id}: đúng {len(score.found)}/"
             f"{len(score.found) + len(score.skipped)}, báo nhầm {len(score.false)}, "
             f"dính bẫy {len(score.traps)}/{score.trap_total}, loại {len(review.rejected)}, "
-            f"lỗi {len(review.errors)} · {time.monotonic() - t0:.0f}s · "
+            f"hỏi lại {len(review.retried)}, lỗi {len(review.errors)} · "
+            f"{time.monotonic() - t0:.0f}s · "
             f"{review.usage['cost_usd']:.4f} USD"
             + ("" if plan_ok else f" · [yellow]Plan sai: {'/'.join(map(str, plan))}[/yellow]")
         )
@@ -1354,6 +1355,7 @@ def _eval_agent(
                 "findings": [f.model_dump() for f in review.findings],
                 "rejected": [r.model_dump() for r in review.rejected],
                 "errors": review.errors,
+                "retried": review.retried,
                 "usage": review.usage,
                 "seconds": round(time.monotonic() - t0, 1),
             }

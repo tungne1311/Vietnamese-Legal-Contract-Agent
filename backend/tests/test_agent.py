@@ -12,7 +12,7 @@ from legal_agent.contract_reader import read_contract
 from legal_agent.contract_reader.models import ParsedParty
 from legal_agent.contracts import load_contracts, render_docx, select_split
 from legal_agent.knowledge import load_knowledge
-from legal_agent.llm import Redactor, Usage
+from legal_agent.llm import LlmError, Redactor, Usage
 from legal_agent.review import ClauseClassifier, review_contract
 from legal_agent.review.agent import (
     ContractAgent,
@@ -315,7 +315,10 @@ def test_agent_end_to_end_with_fake_llm(kb, items, tmp_path):
     assert found["CH-23"].method == "llm"
     assert "NB-08" in found  # rủi ro "thiếu" vẫn còn
     assert "CH-16" not in found
-    assert [(r.item, r.article) for r in review.rejected] == [("CH-16", "12")]
+    # trích dẫn bịa: hỏi lại một lần, vẫn bịa → bị loại cả hai lần, không đến tay luật sư
+    assert [(r.item, r.article) for r in review.rejected] == [("CH-16", "12"), ("CH-16", "12")]
+    assert review.rejected[1].reason.endswith("(sau khi hỏi lại)")
+    assert review.retried == ["12: CH-16"]
     assert not review.errors
 
     # bối cảnh chung được cache; không gửi tên, mã số của các bên ra ngoài
@@ -401,3 +404,84 @@ def test_redactor_keeps_the_title_and_one_mark_per_person():
     assert signer == "[BÊN_B_1]"  # cùng người → cùng ký hiệu với dòng người đại diện
     # phần còn lại của giá trị (địa chỉ) vẫn được thay
     assert "Hàng Bài" not in address and "Lê Văn Tám" not in address
+
+
+# --- Hỏi lại câu bị bỏ sót / trích dẫn sai / lần gọi lỗi ----------------------------------
+
+
+class RetryLlm(FakeLlm):
+    """Lần hỏi đầu: bỏ qua `skip`, trả lời theo `first`, hoặc lỗi ở `fail_part`; lần hỏi lại
+    (có khối "# HỎI LẠI"): trả lời theo `second`."""
+
+    def __init__(self, first, second, skip=(), fail_part=None):
+        super().__init__(first)
+        self._second, self._skip, self._fail_part = second, set(skip), fail_part
+        self.retry_bodies: list[str] = []
+
+    def parse(self, *, system, blocks, schema, cached_blocks=0):
+        body = blocks[-1]
+        retry = "# HỎI LẠI" in body
+        if retry:
+            self.retry_bodies.append(body)
+            self._answers = self._second
+        elif self._fail_part and f"# PHẦN CẦN RÀ SOÁT: Điều {self._fail_part}." in body:
+            self.calls.append((schema.__name__, cached_blocks))
+            raise LlmError("mất kết nối")
+        result = super().parse(
+            system=system, blocks=blocks, schema=schema, cached_blocks=cached_blocks
+        )
+        if not retry and isinstance(result, PartAnswers):
+            result.answers = [a for a in result.answers if a.item not in self._skip]
+        if retry:
+            self._answers = {}
+        return result
+
+
+@pytest.fixture(scope="module")
+def hd_dv_03(kb, tmp_path_factory):
+    doc = next(d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.id == "HD-DV-03")
+    render_docx(doc, path := tmp_path_factory.mktemp("hd") / "HD-DV-03.docx")
+    contract = read_contract(path, x_tax_codes=X_TAX_CODES, x_name_pattern=r"(?<!\w)X(?!\w)")
+    base = review_contract(contract, kb.taxonomy, kb.checklist.items, ClauseClassifier(kb.taxonomy))
+    ch23 = next(e for e in doc.expected if e.item == "CH-23")
+    return contract, base, ch23
+
+
+def _ch23(quote):
+    return ItemAnswer(item="CH-23", reasoning="Chỉ Bên B được chấm dứt.", quote=quote, answer="co")
+
+
+def test_unanswered_question_is_asked_again(kb, hd_dv_03):
+    contract, base, ch23 = hd_dv_03
+    llm = RetryLlm({}, {(ch23.article, "CH-23"): _ch23(ch23.quote)}, skip={"CH-23"})
+    review = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal()).review(contract, base)
+    assert "CH-23" in {f.item for f in review.findings}
+    assert review.retried == [f"{ch23.article}: CH-23"]
+    assert not review.errors
+    (body,) = llm.retry_bodies
+    assert "## CH-23 · ĐÁNH GIÁ" in body and "chưa trả lời" in body  # chỉ hỏi lại đúng câu đó
+    assert body.count(" · ĐÁNH GIÁ") + body.count(" · TRÍCH") == 1
+
+
+def test_wrong_quote_is_asked_again_and_the_reminder_is_redacted(kb, hd_dv_03):
+    contract, base, ch23 = hd_dv_03
+    partner = next(p for p in contract.parties if not p.is_x)
+    wrong = f"{partner.name} được đơn phương chấm dứt bất cứ lúc nào"  # không có trong Điều này
+    llm = RetryLlm(
+        {(ch23.article, "CH-23"): _ch23(wrong)}, {(ch23.article, "CH-23"): _ch23(ch23.quote)}
+    )
+    review = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal()).review(contract, base)
+    assert {f.item: f.quote for f in review.findings}["CH-23"] == ch23.quote
+    assert [r.item for r in review.rejected] == ["CH-23"]  # chỉ lần đầu bị loại
+    (body,) = llm.retry_bodies
+    assert "không có nguyên văn" in body and "bất cứ lúc nào" in body
+    assert partner.name.lower() not in body.lower()  # lời nhắc cũng được ẩn danh
+
+
+def test_failed_call_is_asked_again(kb, hd_dv_03):
+    contract, base, ch23 = hd_dv_03
+    llm = RetryLlm({}, {(ch23.article, "CH-23"): _ch23(ch23.quote)}, fail_part=ch23.article)
+    review = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal()).review(contract, base)
+    assert "CH-23" in {f.item for f in review.findings}
+    assert f"{ch23.article}: CH-23" in review.retried
+    assert not review.errors

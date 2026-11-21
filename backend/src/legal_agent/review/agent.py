@@ -12,6 +12,8 @@ Chạy SAU `review_contract` (Plan + loại điều khoản + rủi ro "thiếu"
 4. Kiểm chứng: trích dẫn phải có NGUYÊN VĂN trong phần đang xét, không có thì loại (ghi vào
    `rejected`). Rule được so ngưỡng bằng Python (rules.py). Mức độ, căn cứ, đoạn sửa lấy từ
    checklist — LLM không tự đặt.
+5. Hỏi lại MỘT lần những câu bị bỏ sót, bị loại vì trích dẫn sai, hoặc thuộc lần gọi bị lỗi —
+   kèm lời nhắc cụ thể cho từng câu. Lần hỏi lại vẫn qua bước kiểm chứng; sai nữa thì bỏ.
 
 Nội dung gửi đi được ẩn danh hóa (llm/redact.py) và khôi phục trước khi kiểm chứng.
 """
@@ -19,7 +21,7 @@ Nội dung gửi đi được ẩn danh hóa (llm/redact.py) và khôi phục tr
 import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field
@@ -36,6 +38,21 @@ DIGEST_CHUNK_CHARS = 24_000  # ~8–10 nghìn token tiếng Việt cho mỗi l�
 LEGAL_TEXT_CHARS = 1_200  # nguyên văn mỗi căn cứ luật đưa vào câu hỏi (cắt bớt nếu dài)
 PARTIES = "Các bên"  # nhãn của phần thông tin các bên trong tóm tắt
 _SEVERITY_ORDER = {"cao": 0, "trung_binh": 1, "thap": 2}
+
+# Lời nhắc khi hỏi lại
+_RETRY_UNANSWERED = "lần trước bạn chưa trả lời câu này. Hãy trả lời trong `answers`."
+_RETRY_NO_VALUE = (
+    "lần trước bạn chưa trích giá trị cho câu này. Hãy điền `values` (found = false nếu phần "
+    "đang xét không nói tới)."
+)
+_RETRY_FAILED_CALL = "lần trước hệ thống không nhận được câu trả lời. Hãy trả lời câu này."
+
+
+def _retry_quote(quote: str, where: str) -> str:
+    return (
+        f"đoạn trích lần trước không có nguyên văn trong {where}: «{quote[:300]}». Chép đúng "
+        f"một câu có trong {where} thể hiện rủi ro, hoặc trả 'khong' nếu rủi ro không nằm ở đây."
+    )
 
 
 # --- Schema LLM trả về --------------------------------------------------------------
@@ -91,7 +108,8 @@ class Rejected(BaseModel):
 class AgentReview(BaseModel):
     findings: list[Finding]  # gồm cả rủi ro "thiếu" của review_contract
     rejected: list[Rejected]
-    errors: list[str]  # lần gọi thất bại, item không được trả lời
+    errors: list[str]  # lần gọi thất bại, item không được trả lời (sau khi đã hỏi lại)
+    retried: list[str] = Field(default_factory=list)  # "Điều 2: LD-15" — câu đã được hỏi lại
     digest: Digest  # đã khôi phục ẩn danh; chỉ giữ dữ kiện có trích dẫn đúng
     usage: dict[str, float]
 
@@ -265,6 +283,8 @@ class _Task:
     part: Part
     items: list[ChecklistItem]
     whole: bool = False
+    # Lần hỏi lại: mã item → lời nhắc (vì sao phải trả lời lại)
+    reminders: dict[str, str] = field(default_factory=dict)
 
 
 class ContractAgent:
@@ -307,11 +327,13 @@ class ContractAgent:
         context = self._context(contract, base, parts, redacted_digest, redactor)
         tasks = self._plan(base, parts)
 
+        failed: dict[int, str] = {}  # id(task) → lỗi của lần gọi
+
         def run(task: _Task) -> tuple[_Task, PartAnswers | WholeAnswers | None]:
             try:
                 return task, self._ask(task, context, redactor)
             except LlmError as exc:
-                errors.append(f"{task.part.name}: {exc}")
+                failed[id(task)] = f"{task.part.name}: {exc}"
                 return task, None
 
         results = []
@@ -321,10 +343,30 @@ class ContractAgent:
                 results += list(pool.map(run, tasks[1:]))
 
         findings = list(base.findings)
+        retries: list[_Task] = []
         for task, answers in results:
+            retry: dict[str, str] = {}
+            if answers is None:  # cả lần gọi lỗi → hỏi lại mọi câu của phần này
+                retry = {i.id: _RETRY_FAILED_CALL for i in task.items}
+            elif isinstance(answers, WholeAnswers):
+                findings += self._whole_findings(
+                    task, answers, parts, redactor, rejected, errors, retry
+                )
+            else:
+                findings += self._part_findings(task, answers, redactor, rejected, errors, retry)
+            if retry:
+                asked = [i for i in task.items if i.id in retry]
+                retries.append(_Task(task.part, asked, task.whole, retry))
+
+        # 5. hỏi lại một lần; sai nữa thì ghi lỗi
+        failed.clear()
+        with ThreadPoolExecutor(self._workers) as pool:
+            second = list(pool.map(run, retries))
+        retried = [f"{task.part.name}: {i.id}" for task in retries for i in task.items]
+        for task, answers in second:
             if answers is None:
-                continue
-            if isinstance(answers, WholeAnswers):
+                errors.append(failed[id(task)])
+            elif isinstance(answers, WholeAnswers):
                 findings += self._whole_findings(task, answers, parts, redactor, rejected, errors)
             else:
                 findings += self._part_findings(task, answers, redactor, rejected, errors)
@@ -335,7 +377,12 @@ class ContractAgent:
         after = self._llm.usage.to_dict()
         usage = {k: round(after[k] - before[k], 6) for k in after}
         return AgentReview(
-            findings=findings, rejected=rejected, errors=errors, digest=digest, usage=usage
+            findings=findings,
+            rejected=rejected,
+            errors=errors,
+            digest=digest,
+            usage=usage,
+            retried=retried,
         )
 
     # -- 1. tóm tắt --
@@ -464,6 +511,10 @@ class ContractAgent:
             text = redactor.redact(task.part.text)
             body = f"# PHẦN CẦN RÀ SOÁT: {task.part.heading}\n{text}\n\n# CÂU HỎI\n\n{questions}"
             schema = PartAnswers
+        if task.reminders:
+            # lời nhắc có thể chứa đoạn trích của hợp đồng → ẩn danh như nội dung hợp đồng
+            notes = "\n".join(f"- {k}: {redactor.redact(v)}" for k, v in task.reminders.items())
+            body += f"\n\n# HỎI LẠI — lần trước các câu sau chưa dùng được\n\n{notes}"
         return self._llm.parse(
             system=self._review_system, blocks=[context, body], schema=schema, cached_blocks=1
         )
@@ -527,7 +578,10 @@ class ContractAgent:
         redactor: _Redaction,
         rejected: list[Rejected],
         errors: list[str],
+        retry: dict[str, str] | None = None,
     ) -> list[Finding]:
+        """retry: lần hỏi đầu — câu bị bỏ sót / trích dẫn sai được đưa vào đây (kèm lời nhắc)
+        thay vì ghi lỗi. None: lần hỏi lại — sai nữa thì ghi lỗi."""
         part = task.part
         text = f"{part.heading}\n{part.text}"
         asked = {i.id: i for i in task.items}
@@ -547,10 +601,13 @@ class ContractAgent:
                     Rejected(
                         item=item.id,
                         article=part.label,
-                        reason="trích dẫn không có nguyên văn trong phần đang xét",
+                        reason="trích dẫn không có nguyên văn trong phần đang xét"
+                        + ("" if retry is not None else " (sau khi hỏi lại)"),
                         quote=quote,
                     )
                 )
+                if retry is not None:
+                    retry[item.id] = _retry_quote(quote, part.heading)
                 continue
             findings.append(
                 self._make(item, part, answer.answer, redactor.restore(answer.reasoning), quote)
@@ -568,10 +625,16 @@ class ContractAgent:
         for item in task.items:
             if item.check_method == "llm":
                 if item.id not in answered:
-                    errors.append(f"{part.name}: không trả lời {item.id}")
+                    if retry is not None:
+                        retry[item.id] = _RETRY_UNANSWERED
+                    else:
+                        errors.append(f"{part.name}: không trả lời {item.id}")
                 continue
             if item.id not in values:
-                errors.append(f"{part.name}: không trích giá trị cho {item.id}")
+                if retry is not None:
+                    retry[item.id] = _RETRY_NO_VALUE
+                else:
+                    errors.append(f"{part.name}: không trích giá trị cho {item.id}")
                 continue
             result = evaluate_item(item, values[item.id], self._units)
             if result.outcome == "ok":
@@ -581,10 +644,13 @@ class ContractAgent:
                     Rejected(
                         item=item.id,
                         article=part.label,
-                        reason=f"trích dẫn không đúng nguyên văn ({result.explanation})",
+                        reason=f"trích dẫn không đúng nguyên văn ({result.explanation})"
+                        + ("" if retry is not None else " (sau khi hỏi lại)"),
                         quote=result.quote,
                     )
                 )
+                if retry is not None:
+                    retry[item.id] = _retry_quote(result.quote, part.heading)
                 continue
             findings.append(
                 self._make(item, part, result.outcome, result.explanation, result.quote)
@@ -599,6 +665,7 @@ class ContractAgent:
         redactor: _Redaction,
         rejected: list[Rejected],
         errors: list[str],
+        retry: dict[str, str] | None = None,
     ) -> list[Finding]:
         asked = {i.id: i for i in task.items}
         by_label = {p.label: p for p in parts if p.label}
@@ -620,13 +687,21 @@ class ContractAgent:
                     Rejected(
                         item=item.id,
                         article=answer.article,
-                        reason="trích dẫn không có nguyên văn trong hợp đồng",
+                        reason="trích dẫn không có nguyên văn trong hợp đồng"
+                        + ("" if retry is not None else " (sau khi hỏi lại)"),
                         quote=quote,
                     )
                 )
+                if retry is not None:
+                    retry[item.id] = _retry_quote(quote, "hợp đồng (dữ kiện chính)")
                 continue
             findings.append(
                 self._make(item, part, answer.answer, redactor.restore(answer.reasoning), quote)
             )
-        errors += [f"Toàn bộ hợp đồng: không trả lời {i}" for i in asked if i not in answered]
+        for item_id in asked:
+            if item_id not in answered:
+                if retry is not None:
+                    retry[item_id] = _RETRY_UNANSWERED
+                else:
+                    errors.append(f"Toàn bộ hợp đồng: không trả lời {item_id}")
         return findings
