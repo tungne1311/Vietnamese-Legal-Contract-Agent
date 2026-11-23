@@ -1,4 +1,5 @@
-# Dịch vụ chạy kèm khi phát triển. Bật: `docker compose up -d qdrant` (xem docs/retrieval.md)
+# Dịch vụ chạy kèm khi phát triển. Bật: `docker compose up -d qdrant postgres`
+# (Qdrant: xem docs/retrieval.md; PostgreSQL: xem docs/database.md)
 services:
   qdrant:
     image: qdrant/qdrant:v1.19.2 # khớp qdrant-client 1.19 trong backend
@@ -12,5 +13,28 @@ services:
       - qdrant_storage:/qdrant/storage
     restart: unless-stopped
 
+  postgres:
+    image: postgres:18.7 # cùng bản 18 với Cloud SQL (POSTGRES_18)
+    container_name: legal-agent-postgres
+    environment:
+      # Mật khẩu CHỈ cho máy phát triển (cổng chỉ mở cho 127.0.0.1); trên cloud mật khẩu nằm trong
+      # Secret Manager. Trùng với giá trị mặc định LCA_DATABASE_URL trong backend/config.py
+      POSTGRES_USER: legal_agent
+      POSTGRES_PASSWORD: legal_agent_dev
+      POSTGRES_DB: legal_agent
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Từ bản 18, image postgres lưu dữ liệu trong /var/lib/postgresql/18/docker: gắn volume vào
+      # /var/lib/postgresql (không phải .../data như các bản cũ)
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legal_agent -d legal_agent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
 volumes:
   qdrant_storage:
+  postgres_data:

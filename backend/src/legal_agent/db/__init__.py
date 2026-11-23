@@ -1,0 +1,29 @@
+"""Cơ sở dữ liệu PostgreSQL của ứng dụng — bảng trong models.py, migration trong backend/migrations.
+
+Xem docs/database.md.
+"""
+
+from sqlalchemy import Engine, delete, text
+from sqlmodel import Session, col, create_engine
+
+from legal_agent.db.models import Contract
+
+# Cờ cho phép xóa dòng ở các bảng chỉ-thêm (decisions, approvals) — trigger trong migration 0001
+PURGE_SETTING = "legal_agent.purge"
+
+
+def make_engine(url: str) -> Engine:
+    # pool_pre_ping: Cloud SQL / container có thể đóng kết nối nhàn rỗi
+    return create_engine(url, pool_pre_ping=True)
+
+
+def purge_contract(session: Session, contract_id: int) -> bool:
+    """Xóa hẳn một hợp đồng theo yêu cầu: mọi phiên bản, lần rà soát, đề xuất, quyết định, lượt
+    trình/duyệt. Nhật ký (audit_log) vẫn giữ. Chưa commit — người gọi ghi nhật ký rồi commit.
+
+    File gốc trên Cloud Storage phải xóa riêng.
+    """
+    # SET LOCAL: cờ chỉ có hiệu lực tới hết giao dịch này
+    session.connection().execute(text(f"SET LOCAL {PURGE_SETTING} = 'on'"))
+    result = session.exec(delete(Contract).where(col(Contract.id) == contract_id))
+    return result.rowcount > 0

@@ -1,0 +1,128 @@
+# Cơ sở dữ liệu
+
+Việc 2.1 (Sprint 2, 23/11/2026). PostgreSQL 18: trên máy chạy bằng `docker-compose`, trên cloud là
+Cloud SQL (việc 2.7). Bảng viết bằng SQLModel trong
+[backend/src/legal_agent/db/models.py](../backend/src/legal_agent/db/models.py), migration bằng
+Alembic trong [backend/migrations](../backend/migrations).
+
+## Các bảng
+
+```mermaid
+erDiagram
+    users ||--o{ contracts : "tạo"
+    contracts ||--|{ contract_versions : "có các phiên bản"
+    contract_versions ||--o{ contract_versions : "sửa từ (parent)"
+    contract_versions ||--o{ review_runs : "được rà soát"
+    review_runs ||--o{ findings : "sinh đề xuất"
+    findings ||--o{ decisions : "luật sư quyết định"
+    contracts ||--o{ approvals : "trình / duyệt / trả lại"
+    users ||--o{ audit_log : "làm gì, lúc nào"
+```
+
+| Bảng | Một dòng là | Ghi chú |
+|---|---|---|
+| `users` | Một tài khoản | Vai trò `chuyen_vien` / `truong_phong`. Email lưu chữ thường. Mật khẩu chỉ lưu bản băm argon2 (việc 2.2). Không xóa tài khoản, chỉ khóa (`is_active`) |
+| `contracts` | Một hợp đồng cần rà soát | `status`: `dang_ra_soat` → `da_trinh` → `da_duyet` / `tra_lai` (Sprint 4) |
+| `contract_versions` | Một file hợp đồng đã tải lên | Số phiên bản 1, 2, 3… trong mỗi hợp đồng; thông tin file (tên, dung lượng, SHA-256, vị trí trên Cloud Storage); kết quả đọc thành cấu trúc (`parsed`, JSONB). Đã thiết kế sẵn cho Sprint 5 (so sánh phiên bản): `parent_version_id`, `origin = ap_dung` cho bản sinh ra từ các đề xuất đã chấp nhận |
+| `review_runs` | Một lần chạy Agent rà soát trên một phiên bản | Trạng thái, bước đang chạy (để báo tiến độ), mô hình, hồ sơ hợp đồng (Plan), tóm tắt, lỗi, token, chi phí |
+| `findings` | Một đề xuất cho luật sư | Item checklist, Điều, mức độ, giải thích, nguyên văn trích, căn cứ luật, đoạn sửa riêng (thay / chèn) |
+| `decisions` | Một quyết định của luật sư | `chap_nhan` / `tu_choi` (bắt buộc lý do) / `sua_chap_nhan` (bắt buộc câu đã sửa). **Chỉ thêm** |
+| `approvals` | Một lần trình / duyệt / trả lại | Trả lại bắt buộc có nhận xét. **Chỉ thêm** |
+| `audit_log` | Một việc ai đó đã làm | Ai, lúc nào, làm gì, với đối tượng nào. **Chỉ thêm, không bao giờ xóa** |
+
+Ví dụ một vòng: chuyên viên tải `hd.docx` lên → 1 dòng `contracts` + 1 dòng `contract_versions`
+(phiên bản 1) → bấm Rà soát → 1 dòng `review_runs` + 12 dòng `findings` → với rủi ro MB-06 chuyên
+viên bấm Chấp nhận, rồi đổi ý bấm Từ chối kèm lý do → 2 dòng `decisions`, dòng mới nhất là quyết định
+hiện hành → trình trưởng phòng → 1 dòng `approvals`, `contracts.status = da_trinh`. Mỗi bước thêm một
+dòng `audit_log`.
+
+## Quy tắc thiết kế
+
+Theo skill `postgresql-table-design`:
+
+- Khóa chính `BIGINT GENERATED ALWAYS AS IDENTITY`. PostgreSQL **không tự tạo index cho khóa ngoại**,
+  nên mọi khóa ngoại đều có index (riêng, hoặc là cột đầu của một index / UNIQUE nhiều cột).
+- Chuỗi là `TEXT`, thời điểm là `TIMESTAMPTZ`, tiền là `NUMERIC(10,6)`, dữ liệu bán cấu trúc
+  (hợp đồng đã đọc, hồ sơ Plan, tóm tắt) là `JSONB`.
+- Tập giá trị nhỏ dùng `TEXT + CHECK` thay cho `ENUM`: thêm giá trị chỉ cần sửa CHECK. Giá trị là
+  tiếng Việt không dấu giống checklist. Test kiểm tra các tập này trùng với kết quả Agent sinh ra
+  (`CheckMethod`, `Proposal.kind`, mức độ trong taxonomy…).
+- Tên ràng buộc đặt theo quy ước cố định (`ck_<bảng>_<tên>`, `fk_…`, `uq_…`, `ix_…`) để migration
+  về sau gọi đúng tên.
+
+## Quy tắc nghiệp vụ nằm ngay trong cơ sở dữ liệu
+
+Code ở API cũng kiểm tra, nhưng cơ sở dữ liệu chặn thêm một lớp — một lỗi ở API không làm hỏng được
+những điều sau:
+
+| Quy tắc | Ràng buộc |
+|---|---|
+| Bản scan chỉ được đọc bằng OCR (gửi Google Document AI) khi đã có người đồng ý | `ck_contract_versions_ocr_needs_consent`: `source_format = 'ocr'` thì phải có `ocr_consent_at` |
+| Mỗi phiên bản chỉ có tối đa một lần rà soát đang chạy (bấm "Rà soát" hai lần không chạy hai lần) | Index UNIQUE một phần `uq_review_runs_running_version` (`WHERE status = 'dang_chay'`) |
+| Từ chối phải có lý do; "Sửa rồi chấp nhận" phải có câu đã sửa, và chỉ khi đó mới có | `ck_decisions_reason`, `ck_decisions_edited_text` |
+| Trả lại phải có nhận xét | `ck_approvals_comment` |
+| Đề xuất "thay" có cả câu cũ lẫn câu mới; "chèn" chỉ có điều khoản chèn | `ck_findings_proposal` |
+| Lần rà soát đã xong / lỗi thì có giờ kết thúc, đang chạy thì chưa | `ck_review_runs_finished_at` |
+
+Lưu ý khi viết CHECK: PostgreSQL coi `NULL` là **đạt**. `CHECK (length(reason) > 0)` vẫn để lọt
+`reason = NULL`, nên phải viết rõ `reason IS NOT NULL AND length(btrim(reason)) > 0` — có test cho
+đúng trường hợp này.
+
+## Bảng chỉ-thêm và xóa dữ liệu theo yêu cầu
+
+Hai yêu cầu kéo về hai phía: nhật ký và quyết định **không được sửa** (đề bài), nhưng khách hàng có
+quyền yêu cầu **xóa hợp đồng** của mình (việc 4.5). Cách xử lý:
+
+| Bảng | UPDATE | DELETE | Khi xóa hợp đồng theo yêu cầu |
+|---|---|---|---|
+| `decisions`, `approvals` | Chặn | Chặn | Bị xóa cùng hợp đồng — chỉ qua `purge_contract` |
+| `audit_log` | Chặn | Chặn, kể cả khi xóa hợp đồng | Giữ lại |
+| Các bảng còn lại | Được | Theo khóa ngoại (`ON DELETE CASCADE`) | Bị xóa |
+
+- Trigger `forbid_change()` (migration 0001) chặn UPDATE / DELETE / TRUNCATE. Đổi ý thì thêm quyết
+  định mới, không sửa quyết định cũ.
+- `purge_contract()` ([db/\_\_init\_\_.py](../backend/src/legal_agent/db/__init__.py)) bật cờ
+  `SET LOCAL legal_agent.purge = 'on'` rồi xóa hợp đồng; khóa ngoại xóa theo mọi phiên bản, lần rà
+  soát, đề xuất, quyết định. Cờ chỉ sống trong giao dịch đó. Xóa hợp đồng bằng câu `DELETE` thường
+  (không bật cờ) sẽ bị chặn nếu hợp đồng đã có quyết định — không thể vô tình làm mất lịch sử.
+- `audit_log` không có khóa ngoại tới hợp đồng (chỉ ghi `entity_type`, `entity_id`) nên còn lại sau
+  khi xóa. Vì vậy **không được ghi nội dung hợp đồng** (trích dẫn, đoạn sửa, tên các bên) vào
+  `audit_log.details` — chỉ ghi mã, số, hành động.
+
+Nội dung hợp đồng nằm ở: `contract_versions.parsed`, `findings` (trích dẫn, đoạn sửa),
+`decisions.edited_text`, `review_runs.digest` / `diagnostics`. Tất cả bị xóa cùng hợp đồng.
+
+## Chạy trên máy
+
+```powershell
+docker compose up -d postgres        # PostgreSQL 18.7, chỉ mở cho 127.0.0.1:5432
+cd backend
+pip install -e ".[api,dev]"          # SQLModel, Alembic, psycopg
+alembic upgrade head                 # tạo / cập nhật bảng
+alembic check                        # model và migration có khớp nhau không
+alembic downgrade -1                 # lùi một migration
+```
+
+Địa chỉ mặc định: `postgresql+psycopg://legal_agent:legal_agent_dev@127.0.0.1:5432/legal_agent`
+(`LCA_DATABASE_URL`; mật khẩu này chỉ dùng trên máy). Dùng `127.0.0.1`, **không dùng `localhost`**:
+trên Windows `localhost` thử IPv6 (`::1`) trước mà Docker chỉ mở cổng IPv4, nên kết nối bị treo.
+
+Đổi bảng: sửa `models.py` → `alembic revision --autogenerate -m "mô tả" --rev-id 0002` → đọc lại file
+sinh ra (autogenerate không biết trigger, không đoán được đổi tên cột) → `alembic upgrade head` →
+`alembic check`.
+
+Test: `pytest tests/test_db.py`. Mỗi lần chạy tạo một database tạm (`legal_agent_test_…`), chạy
+migration, test rồi xóa. Không có PostgreSQL thì các test này tự bỏ qua.
+
+## Việc để sau
+
+- **Việc 2.4:** nếu máy Cloud Run tắt giữa chừng, lần rà soát kẹt ở `dang_chay` và chặn lần rà soát
+  mới của phiên bản đó. Khi bắt đầu rà soát, chuyển các lần `dang_chay` quá 15 phút (timeout của
+  Cloud Run) sang `loi`.
+- **Việc 2.7:** chạy `alembic upgrade head` lên Cloud SQL trước khi deploy bản mới (image đã có thư
+  mục `migrations`). Kết nối qua Unix socket:
+  `postgresql+psycopg://USER:PASS@/DB?host=/cloudsql/PROJECT:REGION:INSTANCE`.
+- **Sprint 4 (bảo mật):** tách hai tài khoản cơ sở dữ liệu — tài khoản chạy migration (sở hữu bảng)
+  và tài khoản ứng dụng (không có quyền `UPDATE`/`DELETE` trên `audit_log`, không có quyền `TRUNCATE`,
+  không tạo được bảng). Trigger hiện chặn lỗi của code; phân quyền chặn thêm cả người có tài khoản
+  ứng dụng.

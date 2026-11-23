@@ -33,6 +33,11 @@ dependencies = [
 # API chạy trên Cloud Run (fastapi run, uvicorn); bỏ fastapi-cloud-cli vì không dùng FastAPI Cloud
 api = [
     "fastapi[standard-no-fastapi-cloud-cli]>=0.165,<1",
+    # PostgreSQL (docs/database.md): bảng bằng SQLModel, migration bằng Alembic, driver psycopg 3
+    # (bản binary kèm sẵn libpq, image python-slim không cần cài thêm)
+    "sqlmodel>=0.0.50,<0.1",
+    "alembic>=1.20,<2",
+    "psycopg[binary]>=3.3,<4",
 ]
 dev = [
     "pytest>=8.0",
@@ -48,6 +53,19 @@ where = ["src"]
 [tool.fastapi]
 entrypoint = "legal_agent.api.main:app"
 
+# Chạy trong thư mục backend/: `alembic upgrade head` (xem docs/database.md)
+[tool.alembic]
+script_location = "%(here)s/migrations"
+file_template = "%%(rev)s_%%(slug)s"
+prepend_sys_path = ["."]
+
+# migration mới sinh ra được format giống phần còn lại của mã nguồn
+[[tool.alembic.post_write_hooks]]
+name = "ruff"
+type = "module"
+module = "ruff"
+options = "format REVISION_SCRIPT_FILENAME"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = [
@@ -61,3 +79,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# migration do Alembic sinh: chuỗi CHECK dài, không xuống dòng được
+"migrations/versions/*" = ["E501"]

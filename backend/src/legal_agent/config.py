@@ -58,6 +58,16 @@ class Settings(BaseSettings):
     llm_workers: int = 4  # số lần gọi LLM chạy song song cho một hợp đồng
     llm_redact: bool = True
 
+    # PostgreSQL của ứng dụng (người dùng, hợp đồng, kết quả rà soát, quyết định). Mặc định:
+    # container `postgres` trong docker-compose.yml, mật khẩu chỉ dùng trên máy phát triển.
+    # Cloud SQL trên Cloud Run (lấy từ Secret Manager):
+    #   postgresql+psycopg://USER:PASS@/DB?host=/cloudsql/PROJECT:REGION:INSTANCE
+    # Dùng 127.0.0.1, không dùng "localhost": trên Windows "localhost" thử IPv6 (::1) trước, còn
+    # Docker chỉ mở cổng trên 127.0.0.1 → kết nối bị treo
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://legal_agent:legal_agent_dev@127.0.0.1:5432/legal_agent"
+    )
+
     @property
     def models_dir(self) -> Path:
         """Nơi lưu trọng số mô hình tải về (~2,3 GB) — không đưa lên git."""

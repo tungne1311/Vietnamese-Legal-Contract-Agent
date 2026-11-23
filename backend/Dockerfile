@@ -23,6 +23,8 @@ RUN pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.14.1"
 COPY pyproject.toml ./
 COPY src ./src
 RUN pip install ".[api]"
+# Migration cơ sở dữ liệu: `alembic upgrade head` chạy được bằng chính image này (docs/database.md)
+COPY migrations ./migrations
 
 # Tải mô hình đúng commit đã ghim trong config.py vào /app/data/models
 RUN python -c "from legal_agent.api.main import _load_embedder; _load_embedder()"

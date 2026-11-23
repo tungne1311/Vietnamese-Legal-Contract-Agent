@@ -14,12 +14,16 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 
 ```
 .
-├── backend/                     # Python: package legal_agent (FastAPI sẽ đặt ở đây)
+├── backend/                     # Python: package legal_agent + API FastAPI
 │   ├── pyproject.toml
 │   ├── .env.example
+│   ├── Dockerfile               # image cho Cloud Run — docs/deploy.md
+│   ├── migrations/              # migration cơ sở dữ liệu (Alembic) — docs/database.md
 │   ├── src/legal_agent/
 │   │   ├── cli.py               # lệnh `legal-agent`
 │   │   ├── config.py            # cấu hình qua biến môi trường LCA_*
+│   │   ├── api/                 # API FastAPI (Cloud Run)
+│   │   ├── db/                  # bảng PostgreSQL (SQLModel), xóa hợp đồng theo yêu cầu
 │   │   ├── contract_reader/     # đọc hợp đồng upload → các bên, Điều, khoản, điểm — docs/contract-reader.md
 │   │   │   ├── readers.py       #   .docx / .pdf có chữ đọc trên máy; bản scan → OCR
 │   │   │   ├── ocr.py           #   Google Document AI (chỉ cho bản scan)
@@ -62,7 +66,8 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
 │   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
-│   └── tests/                   # 147 test, không cần mạng, Docker, mô hình, khóa API hay tài khoản Google
+│   └── tests/                   # 219 test, không cần mạng, mô hình, khóa API hay tài khoản Google
+│                                #   (test cơ sở dữ liệu cần PostgreSQL trên Docker, không có thì bỏ qua)
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
 │   ├── contracts/               # hợp đồng mẫu của X + hợp đồng thử có nhãn đáp án (YAML)
@@ -75,9 +80,11 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── contracts.md             # hợp đồng mẫu + hợp đồng thử: định dạng, quy ước chấm điểm
 │   ├── contract-reader.md       # đọc hợp đồng upload, kết quả đo, cài Google Document AI
 │   ├── review.md                # rà soát: Plan, loại điều khoản, rủi ro "thiếu", Agent có LLM
+│   ├── database.md              # cơ sở dữ liệu: các bảng, ràng buộc, bảng chỉ-thêm, migration
+│   ├── deploy.md                # triển khai backend trên Google Cloud (Cloud Run)
 │   ├── sprint-plan.md           # kế hoạch các sprint và tiến độ
 │   └── human-review.md          # việc cần người duyệt: nhãn của 11 hợp đồng thật
-└── docker-compose.yml           # Qdrant cho môi trường phát triển
+└── docker-compose.yml           # Qdrant + PostgreSQL cho môi trường phát triển
 ```
 
 ## Cài đặt (Windows, PowerShell)
@@ -143,6 +150,10 @@ legal-agent review eval --llm                  # chấm Agent có LLM trên bộ
 
 # API (FastAPI) — cần cài thêm: pip install -e ".[api]"; triển khai: docs/deploy.md
 fastapi dev                                    # chạy trên máy, Swagger ở http://127.0.0.1:8000/docs
+
+# Cơ sở dữ liệu (cần: docker compose up -d postgres) — xem docs/database.md
+alembic upgrade head                           # tạo / cập nhật bảng
+alembic check                                  # model và migration có khớp nhau không
 
 # Kiểm thử và kiểm tra code
 pytest

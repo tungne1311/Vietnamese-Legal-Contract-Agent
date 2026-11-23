@@ -1,0 +1,419 @@
+"""Cơ sở dữ liệu (việc 2.1): migration khớp model, ràng buộc, bảng chỉ-thêm, xóa hợp đồng theo
+yêu cầu. Thiết kế: docs/database.md.
+
+Các test có PostgreSQL cần `docker compose up -d postgres`; không kết nối được thì tự bỏ qua.
+Mỗi lần chạy tạo một database tạm rồi xóa — không đụng database đang dùng.
+"""
+
+import os
+import uuid
+from collections.abc import Iterator
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import get_args
+
+import pytest
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.config import Config
+from alembic.migration import MigrationContext
+from sqlalchemy import Connection, Engine, create_engine, delete, func, inspect, make_url, text
+from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlmodel import Session, col, select
+
+from legal_agent.config import REPO_ROOT
+from legal_agent.contract_reader.models import ParsedContract
+from legal_agent.db import models as m
+from legal_agent.db import purge_contract
+from legal_agent.knowledge.loader import load_knowledge
+from legal_agent.review.models import CheckMethod, Finding, Proposal
+
+BACKEND = Path(__file__).resolve().parents[1]
+TEST_URL = os.environ.get(
+    "LCA_TEST_DATABASE_URL",
+    "postgresql+psycopg://legal_agent:legal_agent_dev@127.0.0.1:5432/postgres",
+)
+
+
+# --- Không cần PostgreSQL ----------------------------------------------------------------
+
+
+def test_allowed_values_match_review_models() -> None:
+    """Tập giá trị trong CHECK phải trùng với kết quả mà Agent rà soát sinh ra."""
+    assert get_args(CheckMethod) == m.CHECK_METHODS
+    assert get_args(Finding.model_fields["outcome"].annotation) == m.OUTCOMES
+    assert get_args(Proposal.model_fields["kind"].annotation) == m.PROPOSAL_KINDS
+    source_format = ParsedContract.model_fields["source_format"].annotation
+    assert get_args(source_format) == m.SOURCE_FORMATS
+    taxonomy = load_knowledge(REPO_ROOT / "data" / "knowledge").taxonomy
+    assert set(m.SEVERITIES) == set(taxonomy.severity_levels)
+    assert set(m.CHECK_METHODS) == set(taxonomy.check_methods)
+
+
+# --- Có PostgreSQL ---------------------------------------------------------------------
+
+
+def _alembic(connection: Connection) -> Config:
+    config = Config()
+    config.set_main_option("script_location", str(BACKEND / "migrations"))
+    config.attributes["connection"] = connection
+    return config
+
+
+@pytest.fixture(scope="module")
+def engine() -> Iterator[Engine]:
+    admin = create_engine(
+        TEST_URL, isolation_level="AUTOCOMMIT", connect_args={"connect_timeout": 3}
+    )
+    name = f"legal_agent_test_{uuid.uuid4().hex[:8]}"
+    try:
+        with admin.connect() as conn:
+            conn.execute(text(f'CREATE DATABASE "{name}"'))
+    except OperationalError:
+        admin.dispose()
+        pytest.skip("Không có PostgreSQL để test (docker compose up -d postgres)")
+    engine = create_engine(make_url(TEST_URL).set(database=name))
+    try:
+        with engine.begin() as conn:
+            command.upgrade(_alembic(conn), "head")
+        yield engine
+    finally:
+        engine.dispose()
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
+@dataclass(frozen=True)
+class Seed:
+    user: int
+    contract: int
+    version: int
+    run: int
+    finding: int
+    key: str  # storage_key chưa dùng, cho câu INSERT phiên bản mới
+
+
+def _seed(session: Session) -> Seed:
+    """Một chuyên viên, một hợp đồng, phiên bản 1, một lần rà soát đang chạy, một đề xuất."""
+    tag = uuid.uuid4().hex[:8]
+    user = m.User(
+        email=f"cv-{tag}@x.vn",
+        full_name="Chuyên viên thử",
+        role="chuyen_vien",
+        password_hash="argon2-gia",
+    )
+    session.add(user)
+    session.flush()
+    assert user.id is not None
+    contract = m.Contract(title="Hợp đồng mua bán thử", created_by=user.id)
+    session.add(contract)
+    session.flush()
+    assert contract.id is not None
+    version = m.ContractVersion(
+        contract_id=contract.id,
+        version_no=1,
+        file_name="hd.docx",
+        mime_type=m.DOCX_MIME,
+        size_bytes=1234,
+        sha256="a" * 64,
+        storage_key=f"contracts/{tag}/v1.docx",
+        read_status="da_doc",
+        source_format="docx",
+        parsed={"source": "hd.docx", "articles": [{"number": "6", "title": "Trả hàng"}]},
+        uploaded_by=user.id,
+    )
+    session.add(version)
+    session.flush()
+    assert version.id is not None
+    run = m.ReviewRun(
+        version_id=version.id, started_by=user.id, llm_model="claude-haiku-5-5", llm_effort="medium"
+    )
+    session.add(run)
+    session.flush()
+    assert run.id is not None
+    finding = m.Finding(
+        run_id=run.id,
+        position=0,
+        item="MB-06",
+        article="6",
+        outcome="finding",
+        method="llm",
+        severity="cao",
+        explanation="Bên mua chỉ được trả hàng, không được yêu cầu bồi thường.",
+        quote="Bên A có quyền trả hàng",
+        legal_basis=["LTM2005#D39"],
+        proposal_kind="thay",
+        proposal_before="Bên A có quyền trả hàng",
+        proposal_after="Bên A có quyền trả hàng và yêu cầu bồi thường thiệt hại",
+        proposal_note="Giữ quyền đòi bồi thường cho X",
+    )
+    session.add(finding)
+    session.flush()
+    assert finding.id is not None
+    return Seed(user.id, contract.id, version.id, run.id, finding.id, f"contracts/{tag}/v2.pdf")
+
+
+@pytest.fixture
+def seed(engine: Engine) -> Seed:
+    with Session(engine) as session:
+        data = _seed(session)
+        session.commit()
+    return data
+
+
+def test_migration_matches_models(engine: Engine) -> None:
+    """Model (SQLModel) và migration (Alembic) mô tả cùng một lược đồ — như `alembic check`."""
+    with engine.connect() as conn:
+        context = MigrationContext.configure(conn, opts={"compare_server_default": True})
+        assert compare_metadata(context, m.SQLModel.metadata) == []
+
+
+def test_migration_downgrades_and_upgrades_again(engine: Engine) -> None:
+    with engine.begin() as conn:
+        command.downgrade(_alembic(conn), "base")
+        assert inspect(conn).get_table_names() == ["alembic_version"]
+        functions = conn.execute(
+            text("SELECT count(*) FROM pg_proc WHERE proname = 'forbid_change'")
+        )
+        assert functions.scalar_one() == 0
+        command.upgrade(_alembic(conn), "head")
+        assert "decisions" in inspect(conn).get_table_names()
+
+
+def test_full_flow_and_latest_decision(engine: Engine) -> None:
+    with Session(engine) as session:
+        data = _seed(session)
+        run = session.get_one(m.ReviewRun, data.run)
+        run.status = "xong"
+        run.finished_at = datetime.now(UTC)
+        run.cost_usd = Decimal("0.021")
+        run.usage = {"calls": 9, "input_tokens": 41000, "output_tokens": 5200}
+        run.errors = ["Điều 2: không trả lời LD-15"]
+        # đổi ý: chấp nhận rồi từ chối → thêm dòng mới, dòng mới nhất là quyết định hiện hành
+        session.add(m.Decision(finding_id=data.finding, decided_by=data.user, action="chap_nhan"))
+        session.add(
+            m.Decision(
+                finding_id=data.finding,
+                decided_by=data.user,
+                action="tu_choi",
+                reason="Đã thương lượng với đối tác",
+            )
+        )
+        session.add(
+            m.Approval(
+                contract_id=data.contract,
+                version_id=data.version,
+                actor_id=data.user,
+                action="trinh",
+            )
+        )
+        session.add(
+            m.AuditLog(
+                actor_id=data.user,
+                action="quyet_dinh",
+                entity_type="finding",
+                entity_id=data.finding,
+                details={"action": "tu_choi"},
+            )
+        )
+        # Bản scan được đọc bằng OCR khi đã có người đồng ý
+        session.add(
+            m.ContractVersion(
+                contract_id=data.contract,
+                version_no=2,
+                parent_version_id=data.version,
+                file_name="scan.pdf",
+                mime_type=m.PDF_MIME,
+                size_bytes=99,
+                sha256="b" * 64,
+                storage_key=data.key,
+                read_status="da_doc",
+                source_format="ocr",
+                parsed={"source": "scan.pdf"},
+                ocr_consent_by=data.user,
+                ocr_consent_at=datetime.now(UTC),
+                uploaded_by=data.user,
+            )
+        )
+        session.commit()
+
+        latest = session.exec(
+            select(m.Decision)
+            .where(m.Decision.finding_id == data.finding)
+            .order_by(col(m.Decision.id).desc())
+        ).first()
+        assert latest is not None and latest.action == "tu_choi"
+        session.refresh(run)
+        assert run.cost_usd == Decimal("0.021000")
+        assert run.finished_at is not None and run.finished_at.tzinfo is not None
+        assert run.usage["calls"] == 9 and run.errors == ["Điều 2: không trả lời LD-15"]
+        finding = session.get_one(m.Finding, data.finding)
+        assert finding.legal_basis == ["LTM2005#D39"]
+
+
+def test_decisions_are_append_only(engine: Engine, seed: Seed) -> None:
+    with Session(engine) as session:
+        decision = m.Decision(finding_id=seed.finding, decided_by=seed.user, action="chap_nhan")
+        session.add(decision)
+        session.commit()
+        for sql in (
+            "UPDATE decisions SET action = 'tu_choi', reason = 'sửa lén' WHERE id = :id",
+            "DELETE FROM decisions WHERE id = :id",
+            "TRUNCATE decisions",
+        ):
+            with pytest.raises(IntegrityError, match="chỉ được thêm dòng mới"):
+                session.connection().execute(text(sql), {"id": decision.id})
+            session.rollback()
+        # Xóa hợp đồng theo cách thông thường cũng bị chặn: quyết định đi kèm không được mất
+        with pytest.raises(IntegrityError, match="chỉ được thêm dòng mới"):
+            session.exec(delete(m.Contract).where(col(m.Contract.id) == seed.contract))
+        session.rollback()
+
+
+def test_purge_contract_removes_everything_but_audit_log(engine: Engine, seed: Seed) -> None:
+    with Session(engine) as session:
+        session.add(m.Decision(finding_id=seed.finding, decided_by=seed.user, action="chap_nhan"))
+        session.add(
+            m.Approval(
+                contract_id=seed.contract,
+                version_id=seed.version,
+                actor_id=seed.user,
+                action="trinh",
+            )
+        )
+        session.add(
+            m.AuditLog(
+                actor_id=seed.user, action="upload", entity_type="contract", entity_id=seed.contract
+            )
+        )
+        session.commit()
+
+        assert purge_contract(session, seed.contract)
+        session.add(
+            m.AuditLog(
+                actor_id=seed.user,
+                action="xoa_hop_dong",
+                entity_type="contract",
+                entity_id=seed.contract,
+            )
+        )
+        session.commit()
+
+        remaining = {
+            "contracts": (m.Contract.id, seed.contract),
+            "contract_versions": (m.ContractVersion.contract_id, seed.contract),
+            "review_runs": (m.ReviewRun.id, seed.run),
+            "findings": (m.Finding.id, seed.finding),
+            "decisions": (m.Decision.finding_id, seed.finding),
+            "approvals": (m.Approval.contract_id, seed.contract),
+        }
+        for table, (column, value) in remaining.items():
+            count = session.exec(select(func.count()).where(col(column) == value)).one()
+            assert count == 0, table
+        logs = session.exec(
+            select(m.AuditLog.action)
+            .where(m.AuditLog.entity_type == "contract", m.AuditLog.entity_id == seed.contract)
+            .order_by(col(m.AuditLog.id))
+        ).all()
+        assert logs == ["upload", "xoa_hop_dong"]
+
+    # Cờ xóa chỉ sống trong giao dịch đã bật nó
+    with Session(engine) as session:
+        other = _seed(session)
+        session.add(m.Decision(finding_id=other.finding, decided_by=other.user, action="chap_nhan"))
+        session.commit()
+        with pytest.raises(IntegrityError):
+            session.exec(delete(m.Contract).where(col(m.Contract.id) == other.contract))
+
+
+def test_audit_log_cannot_be_changed_even_when_purging(engine: Engine) -> None:
+    with Session(engine) as session:
+        log = m.AuditLog(action="dang_nhap")
+        session.add(log)
+        session.commit()
+        for sql in (
+            "DELETE FROM audit_log WHERE id = :id",
+            "UPDATE audit_log SET action = 'khac' WHERE id = :id",
+            "TRUNCATE audit_log",
+        ):
+            conn = session.connection()
+            conn.execute(text("SET LOCAL legal_agent.purge = 'on'"))
+            with pytest.raises(IntegrityError, match="chỉ được thêm dòng mới"):
+                conn.execute(text(sql), {"id": log.id})
+            session.rollback()
+
+
+_NEW_VERSION = (
+    "INSERT INTO contract_versions (contract_id, version_no, file_name, mime_type, size_bytes,"
+    " sha256, storage_key, read_status, source_format, parsed, uploaded_by)"
+    " VALUES (:contract, {no}, 'scan.pdf', 'application/pdf', 10, repeat('b', 64), :key,"
+    " 'da_doc', '{fmt}', '{{}}', :user)"
+)
+_DECISION = (
+    "INSERT INTO decisions (finding_id, decided_by, action, reason, edited_text)"
+    " VALUES (:finding, :user, {values})"
+)
+_FINDING = (
+    "INSERT INTO findings (run_id, position, item, outcome, method, explanation, proposal_kind,"
+    " proposal_before, proposal_after) VALUES (:run, 1, 'MB-06', 'finding', 'llm', 'x', {values})"
+)
+_USER = "INSERT INTO users (email, full_name, role, password_hash) VALUES ({values}, 'h')"
+
+BAD_ROWS = {
+    "email chữ hoa": (_USER.format(values="'Ab@x.vn', 'A', 'chuyen_vien'"), "ck_users_email"),
+    "vai trò lạ": (_USER.format(values="'ab@x.vn', 'A', 'admin'"), "ck_users_role"),
+    "OCR khi chưa đồng ý": (
+        _NEW_VERSION.format(no=2, fmt="ocr"),
+        "ck_contract_versions_ocr_needs_consent",
+    ),
+    "trùng số phiên bản": (
+        _NEW_VERSION.format(no=1, fmt="pdf"),
+        "uq_contract_versions_contract_id_version_no",
+    ),
+    "hai lần rà soát cùng chạy": (
+        "INSERT INTO review_runs (version_id, started_by) VALUES (:version, :user)",
+        "uq_review_runs_running_version",
+    ),
+    "rà soát xong không có giờ kết thúc": (
+        "INSERT INTO review_runs (version_id, started_by, status) VALUES (:version, :user, 'xong')",
+        "ck_review_runs_finished_at",
+    ),
+    "đề xuất thay thiếu câu cũ": (
+        _FINDING.format(values="'thay', NULL, 'x'"),
+        "ck_findings_proposal",
+    ),
+    "đề xuất chèn lại có câu cũ": (
+        _FINDING.format(values="'chen', 'x', 'y'"),
+        "ck_findings_proposal",
+    ),
+    "từ chối không lý do": (
+        _DECISION.format(values="'tu_choi', NULL, NULL"),
+        "ck_decisions_reason",
+    ),
+    "từ chối lý do để trống": (
+        _DECISION.format(values="'tu_choi', '   ', NULL"),
+        "ck_decisions_reason",
+    ),
+    "sửa mà không có câu sửa": (
+        _DECISION.format(values="'sua_chap_nhan', NULL, NULL"),
+        "ck_decisions_edited_text",
+    ),
+    "chấp nhận kèm câu sửa": (
+        _DECISION.format(values="'chap_nhan', NULL, 'câu khác'"),
+        "ck_decisions_edited_text",
+    ),
+    "trả lại không nhận xét": (
+        "INSERT INTO approvals (contract_id, version_id, actor_id, action)"
+        " VALUES (:contract, :version, :user, 'tra_lai')",
+        "ck_approvals_comment",
+    ),
+}
+
+
+@pytest.mark.parametrize(("sql", "constraint"), BAD_ROWS.values(), ids=BAD_ROWS.keys())
+def test_constraints_reject_bad_rows(engine: Engine, seed: Seed, sql: str, constraint: str) -> None:
+    with engine.connect() as conn, pytest.raises(IntegrityError, match=constraint):
+        conn.execute(text(sql), asdict(seed))

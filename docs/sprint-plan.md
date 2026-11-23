@@ -193,7 +193,8 @@ chuyển (dời từ Sprint 1).
 | Việc | Trạng thái |
 |---|---|
 | 2.0 Thử triển khai | ✅ 23/11: `legal-agent-api` chạy trên Cloud Run, không công khai. Nạp mô hình 30 giây, RAM đỉnh ~2,0 GB (4 GiB đủ), image 2,4 GB, lần gọi nguội ~44 giây (gần hết là nạp mô hình). Chi tiết: `docs/deploy.md` |
-| 2.1–2.8 | Chưa làm |
+| 2.1 Cơ sở dữ liệu | ✅ 23/11: 8 bảng (người dùng, hợp đồng, phiên bản, lần rà soát, đề xuất, quyết định, trình/duyệt, nhật ký), migration Alembic 0001, PostgreSQL 18.7 trên máy. Quyết định, trình/duyệt, nhật ký chỉ được thêm (trigger); xóa hợp đồng theo yêu cầu vẫn giữ nhật ký. Chi tiết: `docs/database.md` |
+| 2.2–2.8 | Chưa làm |
 
 ### Sprint 3 (30/11–06/12): Giao diện MVP
 
