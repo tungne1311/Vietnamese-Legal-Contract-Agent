@@ -6,8 +6,9 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 
 > Trạng thái: đã có dữ liệu nền (taxonomy, checklist, kho văn bản luật), phần tìm căn cứ luật
 > (embedding + Qdrant), bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn, phần đọc hợp đồng upload,
-> phần rà soát không cần LLM, và phần rà soát có LLM (Claude) cho 66 item còn lại — chưa đo
-> chất lượng. LangGraph, API và frontend (Next.js) sẽ thêm sau. Kế hoạch: docs/sprint-plan.md.
+> phần rà soát không cần LLM, và phần rà soát có LLM (Claude Haiku 5.5) cho 66 item còn lại,
+> điều phối bằng LangGraph (`review/graph.py`); số đo ở docs/review.md. API và frontend (Next.js)
+> sẽ thêm sau. Kế hoạch: docs/sprint-plan.md.
 
 ## Cấu trúc thư mục
 

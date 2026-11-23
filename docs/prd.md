@@ -248,7 +248,7 @@ Next.js (Vercel) ──► FastAPI (Render) ──► PostgreSQL
 | Lớp | Công nghệ | Ghi chú |
 |---|---|---|
 | Mô hình ngôn ngữ | Claude Haiku 5.5 qua API của Anthropic | Chốt 18/11/2026 vì chi phí thấp; đổi mô hình chỉ cần sửa một dòng cấu hình |
-| Điều phối Agent | LangGraph | Chưa ghép; các bước hiện chạy bằng mã Python thường |
+| Điều phối Agent | LangGraph | Đã ghép (`review/graph.py`): 10 nút, rẽ nhánh hỏi lại |
 | Tìm kiếm | Qdrant, kết hợp nhúng ngữ nghĩa và từ khóa | Mô hình nhúng chạy trên máy |
 | Đọc bản scan | Google Document AI | |
 | Backend | FastAPI, PostgreSQL | Chưa làm |

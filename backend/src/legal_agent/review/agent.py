@@ -15,6 +15,9 @@ Chạy SAU `review_contract` (Plan + loại điều khoản + rủi ro "thiếu"
 5. Hỏi lại MỘT lần những câu bị bỏ sót, bị loại vì trích dẫn sai, hoặc thuộc lần gọi bị lỗi —
    kèm lời nhắc cụ thể cho từng câu. Lần hỏi lại vẫn qua bước kiểm chứng; sai nữa thì bỏ.
 
+Các bước là phương thức của ContractAgent; thứ tự chạy và rẽ nhánh nằm ở đồ thị LangGraph
+(review/graph.py). `ContractAgent.review()` chạy đồ thị đó.
+
 Nội dung gửi đi được ẩn danh hóa (llm/redact.py) và khôi phục trước khi kiểm chứng.
 """
 
@@ -278,6 +281,15 @@ class _Redaction(Protocol):
     def restore(self, text: str) -> str: ...
 
 
+@dataclass(frozen=True)
+class _Asked:
+    """Kết quả hỏi LLM cho một phần: câu trả lời, hoặc lỗi của lần gọi."""
+
+    task: "_Task"
+    answers: "PartAnswers | WholeAnswers | None"
+    error: str | None = None
+
+
 @dataclass
 class _Task:
     part: Part
@@ -311,79 +323,108 @@ class ContractAgent:
         self._digest_system = build_digest_system()
         self._units = dict(taxonomy.units)
         self._legal_cache: dict[str, str] = {}
+        self._graph = None  # đồ thị LangGraph, dựng lần đầu khi gọi review()
 
     # -- điểm vào --
 
     def review(self, contract: ParsedContract, base: ReviewResult) -> AgentReview:
-        before = self._llm.usage.to_dict()
+        """Rà soát một hợp đồng đã có Plan — chạy đồ thị LangGraph trong review/graph.py."""
+        from legal_agent.review.graph import build_review_graph  # graph.py import module này
+
+        if self._graph is None:
+            self._graph = build_review_graph(self)
+        return self._graph.invoke({"contract": contract, "base": base})["result"]
+
+    # -- các bước; mỗi bước là một nút của đồ thị (review/graph.py) --
+
+    def prepare(self, contract: ParsedContract) -> tuple["_Redaction", list[Part]]:
+        """Bộ ẩn danh cho hợp đồng này và các phần sẽ rà soát (thông tin các bên, Điều, phụ lục)."""
         redactor: _Redaction = (
             Redactor(contract.parties, contract.signature) if self._redact else NoRedaction()
         )
-        parts = contract_parts(contract)
-        errors: list[str] = []
-        rejected: list[Rejected] = []
+        return redactor, contract_parts(contract)
 
+    def summarize(
+        self,
+        contract: ParsedContract,
+        base: ReviewResult,
+        parts: list[Part],
+        redactor: "_Redaction",
+        errors: list[str],
+    ) -> tuple[Digest, str]:
+        """Bản tóm tắt (đã khôi phục ẩn danh) và bối cảnh chung gửi kèm mọi câu hỏi (ẩn danh)."""
         digest, redacted_digest = self._digest(contract, base, parts, redactor, errors)
-        context = self._context(contract, base, parts, redacted_digest, redactor)
-        tasks = self._plan(base, parts)
+        return digest, self._context(contract, base, parts, redacted_digest, redactor)
 
-        failed: dict[int, str] = {}  # id(task) → lỗi của lần gọi
+    def assign(self, base: ReviewResult, parts: list[Part]) -> list["_Task"]:
+        """Phần nào được hỏi câu nào trong checklist."""
+        return self._plan(base, parts)
 
-        def run(task: _Task) -> tuple[_Task, PartAnswers | WholeAnswers | None]:
+    def ask(
+        self, tasks: list["_Task"], context: str, redactor: "_Redaction", *, warm_cache: bool
+    ) -> list["_Asked"]:
+        """Hỏi LLM cho từng phần, song song. warm_cache: lần gọi đầu chạy riêng để ghi cache
+        bối cảnh, các lần sau đọc lại."""
+
+        def run(task: _Task) -> _Asked:
             try:
-                return task, self._ask(task, context, redactor)
+                return _Asked(task, self._ask(task, context, redactor))
             except LlmError as exc:
-                failed[id(task)] = f"{task.part.name}: {exc}"
-                return task, None
+                return _Asked(task, None, f"{task.part.name}: {exc}")
 
-        results = []
-        if tasks:  # lần gọi đầu chạy riêng để ghi cache bối cảnh, các lần sau đọc lại
-            results.append(run(tasks[0]))
-            with ThreadPoolExecutor(self._workers) as pool:
-                results += list(pool.map(run, tasks[1:]))
+        asked = [run(tasks[0])] if warm_cache and tasks else []
+        with ThreadPoolExecutor(self._workers) as pool:
+            asked += list(pool.map(run, tasks[len(asked) :]))
+        return asked
 
-        findings = list(base.findings)
+    def verify(
+        self,
+        asked: list["_Asked"],
+        parts: list[Part],
+        redactor: "_Redaction",
+        rejected: list[Rejected],
+        errors: list[str],
+        *,
+        can_retry: bool,
+    ) -> tuple[list[Finding], list["_Task"]]:
+        """Kiểm chứng câu trả lời → đề xuất. can_retry: câu bị bỏ sót, trích dẫn sai, hoặc thuộc
+        lần gọi lỗi được trả về để hỏi lại (kèm lời nhắc); không thì ghi vào errors/rejected."""
+        findings: list[Finding] = []
         retries: list[_Task] = []
-        for task, answers in results:
-            retry: dict[str, str] = {}
-            if answers is None:  # cả lần gọi lỗi → hỏi lại mọi câu của phần này
-                retry = {i.id: _RETRY_FAILED_CALL for i in task.items}
-            elif isinstance(answers, WholeAnswers):
+        for done in asked:
+            retry: dict[str, str] | None = {} if can_retry else None
+            if done.answers is None:
+                if retry is not None:  # cả lần gọi lỗi → hỏi lại mọi câu của phần này
+                    retry.update({i.id: _RETRY_FAILED_CALL for i in done.task.items})
+                else:
+                    errors.append(done.error or f"{done.task.part.name}: lỗi gọi LLM")
+            elif isinstance(done.answers, WholeAnswers):
                 findings += self._whole_findings(
-                    task, answers, parts, redactor, rejected, errors, retry
+                    done.task, done.answers, parts, redactor, rejected, errors, retry
                 )
             else:
-                findings += self._part_findings(task, answers, redactor, rejected, errors, retry)
+                findings += self._part_findings(
+                    done.task, done.answers, redactor, rejected, errors, retry
+                )
             if retry:
-                asked = [i for i in task.items if i.id in retry]
-                retries.append(_Task(task.part, asked, task.whole, retry))
+                again = [i for i in done.task.items if i.id in retry]
+                retries.append(_Task(done.task.part, again, done.task.whole, retry))
+        return findings, retries
 
-        # 5. hỏi lại một lần; sai nữa thì ghi lỗi
-        failed.clear()
-        with ThreadPoolExecutor(self._workers) as pool:
-            second = list(pool.map(run, retries))
-        retried = [f"{task.part.name}: {i.id}" for task in retries for i in task.items]
-        for task, answers in second:
-            if answers is None:
-                errors.append(failed[id(task)])
-            elif isinstance(answers, WholeAnswers):
-                findings += self._whole_findings(task, answers, parts, redactor, rejected, errors)
-            else:
-                findings += self._part_findings(task, answers, redactor, rejected, errors)
-        order = {p.label: i for i, p in enumerate(parts)}
-        findings.sort(
-            key=lambda f: (_SEVERITY_ORDER.get(f.severity or "", 9), order.get(f.article, -1))
+    def order(self, findings: list[Finding], parts: list[Part]) -> list[Finding]:
+        """Xếp đề xuất theo mức độ, rồi theo thứ tự trong hợp đồng."""
+        position = {p.label: i for i, p in enumerate(parts)}
+        return sorted(
+            findings,
+            key=lambda f: (_SEVERITY_ORDER.get(f.severity or "", 9), position.get(f.article, -1)),
         )
+
+    def usage_snapshot(self) -> dict[str, float]:
+        return self._llm.usage.to_dict()
+
+    def usage_since(self, before: dict[str, float]) -> dict[str, float]:
         after = self._llm.usage.to_dict()
-        usage = {k: round(after[k] - before[k], 6) for k in after}
-        return AgentReview(
-            findings=findings,
-            rejected=rejected,
-            errors=errors,
-            digest=digest,
-            usage=usage,
-            retried=retried,
-        )
+        return {k: round(after[k] - before[k], 6) for k in after}
 
     # -- 1. tóm tắt --
 

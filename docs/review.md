@@ -279,6 +279,42 @@ HD-LD-02, LD-26 ở HD-LD-06, NB-06 ở HD-MB-04 và HD-MB-05) đều không thu
 lần trước đều tìm ra; ngược lại CH-13 ở HD-DV-05 lần này tìm ra. Chênh lệch khoảng ±3/122 giữa hai
 lần chạy là mức dao động bình thường, nên so sánh các thay đổi nhỏ cần nhiều lần chạy.
 
+### Đồ thị LangGraph (23/11/2026)
+
+Các bước của Agent được nối thành một đồ thị LangGraph ([graph.py](../backend/src/legal_agent/review/graph.py)).
+Logic của từng bước vẫn nằm ở `ContractAgent` (agent.py) và `review_contract`; đồ thị chỉ quyết
+định thứ tự và rẽ nhánh. `ContractAgent.review()` chạy đồ thị này, nên các lệnh `review run --llm`,
+`review eval --llm`, `review eval-real` không đổi.
+
+```mermaid
+graph TD;
+    start([bắt đầu]) -.->|có file| read
+    start -.->|có hợp đồng| plan
+    start -.->|đã có Plan| prepare
+    read --> plan --> prepare --> digest --> assign --> ask --> verify
+    verify -.->|có câu cần hỏi lại| ask_again --> verify_again --> finalize
+    verify -.->|không| finalize
+    finalize --> done([kết thúc])
+```
+
+| Nút | Việc | Gọi LLM |
+|---|---|---|
+| `read` | Đọc file .docx / .pdf / scan thành cấu trúc | không |
+| `plan` | Loại hợp đồng, vai trò của X, loại điều khoản, rủi ro "thiếu" | không |
+| `prepare` | Bộ ẩn danh, chia hợp đồng thành các phần | không |
+| `digest` | Tóm tắt + dữ kiện chính; bối cảnh chung (được cache) | có |
+| `assign` | Phần nào hỏi câu nào trong checklist | không |
+| `ask` | Hỏi từng phần, song song | có |
+| `verify` | Kiểm trích dẫn nguyên văn, so ngưỡng; gom câu cần hỏi lại | không |
+| `ask_again` | Hỏi lại một lần câu bị bỏ sót, trích dẫn sai, lần gọi lỗi | có |
+| `verify_again` | Kiểm chứng lần hỏi lại; sai nữa thì ghi lỗi | không |
+| `finalize` | Xếp đề xuất theo mức độ; tính chi phí | không |
+
+HITL (Chấp nhận / Từ chối) không dùng `interrupt` của LangGraph mà nằm ở tầng ứng dụng (Sprint 2–4),
+vì người duyệt quyết định sau nhiều giờ, qua hai vai trò. Kiểm chứng kết quả không đổi: 180 test cũ
+(chạy qua đồ thị) vẫn pass; test mới chạy đồ thị từ file và so với `review()`, và kiểm tra nhánh
+hỏi lại chỉ chạy khi cần.
+
 ## Giới hạn đã biết
 
 - **Ẩn danh hóa chỉ giảm rủi ro.** Nội dung điều khoản vẫn được gửi tới Anthropic; tên riêng nằm
@@ -291,4 +327,3 @@ lần chạy là mức dao động bình thường, nên so sánh các thay đ�
 - **Câu hỏi cần so hai bên** (CH-16, CH-23: "chỉ X bị phạt mà đối tác thì không") chỉ nhìn được Điều
   đang xét + bản tóm tắt; nếu quyền của hai bên nằm ở hai Điều khác nhau có thể bị sót.
 - Đoạn sửa đề xuất hiện lấy nguyên `fix` của checklist, chưa viết riêng theo câu chữ của hợp đồng.
-- Chưa ghép thành đồ thị LangGraph (việc 1.10).

@@ -133,7 +133,7 @@ lõi của điểm số, nên làm trước mọi thứ về web.
 | 1.7 Item `llm` | ✅ `review/agent.py` |
 | 1.8 Kiểm chứng trích dẫn | ✅ |
 | 1.9 Propose | ⚠️ Mới lấy `fix` của checklist; chưa viết theo câu chữ hợp đồng |
-| 1.10 LangGraph | ❌ Chưa làm |
+| 1.10 LangGraph | ✅ `review/graph.py` (23/11): Đọc → Plan → Chuẩn bị → Tóm tắt → Chọn câu hỏi → Hỏi → Kiểm chứng → (Hỏi lại → Kiểm chứng) → Hoàn tất |
 | 1.11 Lệnh chấm | ✅ `review eval --llm`, `review eval-real`; đã đo lần đầu trên 11 hợp đồng thử và 4 hợp đồng thật (`docs/review.md`) |
 
 **Xong khi:** có bảng số đo trên cả bộ chỉnh và bộ để dành trong `docs/review.md`.

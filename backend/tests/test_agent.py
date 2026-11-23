@@ -485,3 +485,73 @@ def test_failed_call_is_asked_again(kb, hd_dv_03):
     assert "CH-23" in {f.item for f in review.findings}
     assert f"{ch23.article}: CH-23" in review.retried
     assert not review.errors
+
+
+# --- Đồ thị LangGraph ------------------------------------------------------------------
+
+
+def _nodes(app, state):
+    """Tên các nút đã chạy, theo thứ tự."""
+    return [name for update in app.stream(state, stream_mode="updates") for name in update]
+
+
+def test_graph_runs_from_a_file_with_the_same_result_as_review(kb, hd_dv_03, tmp_path):
+    from legal_agent.review.graph import build_review_graph, make_planner
+
+    contract, base, ch23 = hd_dv_03
+    doc = next(d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.id == "HD-DV-03")
+    render_docx(doc, path := tmp_path / "HD-DV-03.docx")
+
+    def answers():
+        return {(ch23.article, "CH-23"): _ch23(ch23.quote)}
+
+    direct = ContractAgent(FakeLlm(answers()), kb.taxonomy, kb.checklist.items, FakeLegal())
+    expected = direct.review(contract, base)
+
+    agent = ContractAgent(FakeLlm(answers()), kb.taxonomy, kb.checklist.items, FakeLegal())
+    app = build_review_graph(
+        agent,
+        planner=make_planner(kb.taxonomy, kb.checklist.items, ClauseClassifier(kb.taxonomy)),
+        reader=lambda p: read_contract(
+            p, x_tax_codes=X_TAX_CODES, x_name_pattern=r"(?<!\w)X(?!\w)"
+        ),
+    )
+    state = app.invoke({"source": path})
+    assert state["base"].profile == base.profile  # bước plan chạy trong đồ thị
+    result = state["result"]
+    assert [(f.item, f.article, f.outcome) for f in result.findings] == [
+        (f.item, f.article, f.outcome) for f in expected.findings
+    ]
+    assert result.errors == expected.errors and result.retried == expected.retried
+
+
+def test_graph_asks_again_only_when_needed(kb, hd_dv_03):
+    from legal_agent.review.graph import build_review_graph
+
+    contract, base, ch23 = hd_dv_03
+    common = ["prepare", "digest", "assign", "ask", "verify"]
+
+    quiet = ContractAgent(FakeLlm({}), kb.taxonomy, kb.checklist.items, FakeLegal())
+    app = build_review_graph(quiet)
+    assert _nodes(app, {"contract": contract, "base": base}) == [*common, "finalize"]
+
+    skipping = RetryLlm({}, {(ch23.article, "CH-23"): _ch23(ch23.quote)}, skip={"CH-23"})
+    agent = ContractAgent(skipping, kb.taxonomy, kb.checklist.items, FakeLegal())
+    app = build_review_graph(agent)
+    assert _nodes(app, {"contract": contract, "base": base}) == [
+        *common,
+        "ask_again",
+        "verify_again",
+        "finalize",
+    ]
+
+
+def test_graph_without_reader_or_planner_needs_contract_and_plan(kb, hd_dv_03):
+    from legal_agent.review.graph import build_review_graph
+
+    contract, _, _ = hd_dv_03
+    app = build_review_graph(
+        ContractAgent(FakeLlm({}), kb.taxonomy, kb.checklist.items, FakeLegal())
+    )
+    with pytest.raises(ValueError, match="bước plan"):
+        app.invoke({"contract": contract})

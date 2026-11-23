@@ -1,0 +1,204 @@
+"""Đồ thị rà soát hợp đồng (LangGraph): các bước của Agent nối thành một luồng có rẽ nhánh.
+
+    START ─┬─ có file ───────► read ─► plan ─► prepare ─► digest ─► assign ─► ask ─► verify ─┐
+           ├─ có hợp đồng ───────────► plan                                                  │
+           └─ đã có Plan ──────────────────► prepare                                         │
+                                                                                             │
+      ┌───────────────────── có câu cần hỏi lại ◄────────────────────────────────────────────┤
+      ▼                                                                                      │
+    ask_again ─► verify_again ─► finalize ─► END ◄──────────── không có câu cần hỏi lại ─────┘
+
+| Nút           | Việc                                                                 | Gọi LLM |
+|---------------|----------------------------------------------------------------------|---------|
+| read          | Đọc file .docx / .pdf / scan thành cấu trúc (các bên, Điều, phụ lục)  | không   |
+| plan          | Loại hợp đồng, vai trò của X, loại điều khoản, rủi ro "thiếu"         | không   |
+| prepare       | Bộ ẩn danh, chia hợp đồng thành các phần                             | không   |
+| digest        | Tóm tắt + dữ kiện chính; bối cảnh chung (được cache)                 | có      |
+| assign        | Phần nào hỏi câu nào trong checklist                                 | không   |
+| ask           | Hỏi từng phần, song song                                             | có      |
+| verify        | Kiểm trích dẫn nguyên văn, so ngưỡng; gom câu cần hỏi lại            | không   |
+| ask_again     | Hỏi lại MỘT lần các câu bị bỏ sót / trích dẫn sai / lần gọi lỗi      | có      |
+| verify_again  | Kiểm chứng lần hỏi lại; sai nữa thì ghi lỗi                          | không   |
+| finalize      | Xếp đề xuất theo mức độ; chi phí                                     | không   |
+
+Logic của từng bước nằm ở ContractAgent (agent.py) và review_contract (__init__.py); file này chỉ
+quyết định thứ tự và rẽ nhánh. HITL (Chấp nhận / Từ chối) nằm ở tầng ứng dụng, không dùng
+`interrupt` của LangGraph: người duyệt quyết định sau nhiều giờ, qua hai vai trò.
+"""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from legal_agent.contract_reader.models import ParsedContract
+from legal_agent.knowledge.models import ChecklistItem, Taxonomy
+from legal_agent.review.agent import AgentReview, ContractAgent, Digest, Part, Rejected
+from legal_agent.review.models import Finding, ReviewResult
+
+Reader = Callable[[Path], ParsedContract]
+# (hợp đồng, exclude_source) → Plan + loại điều khoản + rủi ro "thiếu"
+Planner = Callable[[ParsedContract, str], ReviewResult]
+
+NODES = (
+    "read",
+    "plan",
+    "prepare",
+    "digest",
+    "assign",
+    "ask",
+    "verify",
+    "ask_again",
+    "verify_again",
+    "finalize",
+)
+
+
+class ReviewState(TypedDict, total=False):
+    # đầu vào: file, hoặc hợp đồng đã đọc, hoặc hợp đồng + Plan
+    source: Path
+    contract: ParsedContract
+    base: ReviewResult  # Plan + loại điều khoản + rủi ro "thiếu"
+    exclude_source: str  # khi chấm điểm: tầng 2 không được nhìn nhãn của chính hợp đồng
+    # giữa chừng
+    usage_before: dict[str, float]
+    redactor: Any
+    parts: list[Part]
+    digest: Digest
+    context: str
+    tasks: list[Any]
+    asked: list[Any]
+    retries: list[Any]
+    findings: list[Finding]
+    rejected: list[Rejected]
+    errors: list[str]
+    retried: list[str]
+    # kết quả
+    result: AgentReview
+
+
+def make_planner(taxonomy: Taxonomy, items: list[ChecklistItem], classifier: Any) -> Planner:
+    """Bước plan dùng review_contract (không cần LLM)."""
+    from legal_agent.review import review_contract
+
+    def plan(contract: ParsedContract, exclude_source: str) -> ReviewResult:
+        return review_contract(contract, taxonomy, items, classifier, exclude_source=exclude_source)
+
+    return plan
+
+
+def build_review_graph(
+    agent: ContractAgent, *, planner: Planner | None = None, reader: Reader | None = None
+):
+    """Đồ thị đã compile. Không có reader / planner thì đầu vào phải có sẵn hợp đồng / Plan."""
+
+    def read(state: ReviewState) -> ReviewState:
+        if reader is None:
+            raise ValueError("Đồ thị không có bộ đọc hợp đồng: truyền `contract` thay cho `source`")
+        return {"contract": reader(state["source"])}
+
+    def plan(state: ReviewState) -> ReviewState:
+        if planner is None:
+            raise ValueError("Đồ thị không có bước plan: truyền `base` cùng `contract`")
+        return {"base": planner(state["contract"], state.get("exclude_source", ""))}
+
+    def prepare(state: ReviewState) -> ReviewState:
+        redactor, parts = agent.prepare(state["contract"])
+        return {
+            "usage_before": agent.usage_snapshot(),
+            "redactor": redactor,
+            "parts": parts,
+            "findings": list(state["base"].findings),  # rủi ro "thiếu" của bước plan
+            "rejected": [],
+            "errors": [],
+            "retried": [],
+        }
+
+    def digest(state: ReviewState) -> ReviewState:
+        errors = list(state["errors"])
+        summary, context = agent.summarize(
+            state["contract"], state["base"], state["parts"], state["redactor"], errors
+        )
+        return {"digest": summary, "context": context, "errors": errors}
+
+    def assign(state: ReviewState) -> ReviewState:
+        return {"tasks": agent.assign(state["base"], state["parts"])}
+
+    def ask(state: ReviewState) -> ReviewState:
+        asked = agent.ask(state["tasks"], state["context"], state["redactor"], warm_cache=True)
+        return {"asked": asked}
+
+    def verify(state: ReviewState) -> ReviewState:
+        rejected, errors = list(state["rejected"]), list(state["errors"])
+        found, retries = agent.verify(
+            state["asked"], state["parts"], state["redactor"], rejected, errors, can_retry=True
+        )
+        return {
+            "findings": state["findings"] + found,
+            "rejected": rejected,
+            "errors": errors,
+            "retries": retries,
+        }
+
+    def needs_retry(state: ReviewState) -> str:
+        return "ask_again" if state["retries"] else "finalize"
+
+    def ask_again(state: ReviewState) -> ReviewState:
+        retries = state["retries"]
+        asked = agent.ask(retries, state["context"], state["redactor"], warm_cache=False)
+        retried = [f"{task.part.name}: {item.id}" for task in retries for item in task.items]
+        return {"asked": asked, "retried": retried}
+
+    def verify_again(state: ReviewState) -> ReviewState:
+        rejected, errors = list(state["rejected"]), list(state["errors"])
+        found, _ = agent.verify(
+            state["asked"], state["parts"], state["redactor"], rejected, errors, can_retry=False
+        )
+        return {"findings": state["findings"] + found, "rejected": rejected, "errors": errors}
+
+    def finalize(state: ReviewState) -> ReviewState:
+        result = AgentReview(
+            findings=agent.order(state["findings"], state["parts"]),
+            rejected=state["rejected"],
+            errors=state["errors"],
+            digest=state["digest"],
+            usage=agent.usage_since(state["usage_before"]),
+            retried=state["retried"],
+        )
+        return {"result": result}
+
+    def entry(state: ReviewState) -> str:
+        if "contract" not in state:
+            return "read"
+        return "plan" if "base" not in state else "prepare"
+
+    graph = StateGraph(ReviewState)
+    for name, step in (
+        ("read", read),
+        ("plan", plan),
+        ("prepare", prepare),
+        ("digest", digest),
+        ("assign", assign),
+        ("ask", ask),
+        ("verify", verify),
+        ("ask_again", ask_again),
+        ("verify_again", verify_again),
+        ("finalize", finalize),
+    ):
+        graph.add_node(name, step)
+    graph.add_conditional_edges(START, entry, ["read", "plan", "prepare"])
+    for source, target in (
+        ("read", "plan"),
+        ("plan", "prepare"),
+        ("prepare", "digest"),
+        ("digest", "assign"),
+        ("assign", "ask"),
+        ("ask", "verify"),
+        ("ask_again", "verify_again"),
+        ("verify_again", "finalize"),
+        ("finalize", END),
+    ):
+        graph.add_edge(source, target)
+    graph.add_conditional_edges("verify", needs_retry, ["ask_again", "finalize"])
+    return graph.compile()
