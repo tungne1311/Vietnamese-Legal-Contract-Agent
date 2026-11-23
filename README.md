@@ -141,6 +141,9 @@ legal-agent review run hop-dong.docx --llm     # + 66 item cần đọc hiểu (
 legal-agent review eval                        # chấm trên 35 hợp đồng thử
 legal-agent review eval --llm                  # chấm Agent có LLM trên bộ tune (splits.yaml)
 
+# API (FastAPI) — cần cài thêm: pip install -e ".[api]"; triển khai: docs/deploy.md
+fastapi dev                                    # chạy trên máy, Swagger ở http://127.0.0.1:8000/docs
+
 # Kiểm thử và kiểm tra code
 pytest
 ruff check src tests

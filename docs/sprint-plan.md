@@ -188,6 +188,13 @@ chuyển (dời từ Sprint 1).
 **Xong khi:** chạy trọn luồng qua Swagger trên địa chỉ Cloud Run; có số đo RAM và thời gian khởi
 động nguội.
 
+**Tiến độ:**
+
+| Việc | Trạng thái |
+|---|---|
+| 2.0 Thử triển khai | ✅ 23/11: `legal-agent-api` chạy trên Cloud Run, không công khai. Nạp mô hình 30 giây, RAM đỉnh ~2,0 GB (4 GiB đủ), image 2,4 GB, lần gọi nguội ~44 giây (gần hết là nạp mô hình). Chi tiết: `docs/deploy.md` |
+| 2.1–2.8 | Chưa làm |
+
 ### Sprint 3 (30/11–06/12): Giao diện MVP
 
 **Mục tiêu:** chuyên viên pháp chế làm được việc trên web.

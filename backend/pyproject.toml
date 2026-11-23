@@ -30,6 +30,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# API chạy trên Cloud Run (fastapi run, uvicorn); bỏ fastapi-cloud-cli vì không dùng FastAPI Cloud
+api = [
+    "fastapi[standard-no-fastapi-cloud-cli]>=0.165,<1",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
@@ -40,6 +44,9 @@ legal-agent = "legal_agent.cli:app"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.fastapi]
+entrypoint = "legal_agent.api.main:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

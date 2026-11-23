@@ -1,0 +1,17 @@
+# Không bao giờ đưa vào image: khóa bí mật, môi trường ảo, bộ nhớ đệm
+.env
+.env.*
+secrets/
+*.json.key
+.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# Không cần để chạy API
+tests/
+scripts/
+
+# .gcloudignore: danh sách file tải lên Cloud Build (giống .dockerignore)
+.gcloudignore
