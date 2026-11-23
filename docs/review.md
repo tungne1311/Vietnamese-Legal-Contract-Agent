@@ -279,6 +279,41 @@ HD-LD-02, LD-26 ở HD-LD-06, NB-06 ở HD-MB-04 và HD-MB-05) đều không thu
 lần trước đều tìm ra; ngược lại CH-13 ở HD-DV-05 lần này tìm ra. Chênh lệch khoảng ±3/122 giữa hai
 lần chạy là mức dao động bình thường, nên so sánh các thay đổi nhỏ cần nhiều lần chạy.
 
+### Kết quả cuối Sprint 1 (23/11/2026)
+
+Claude Haiku 5.5, effort `medium`, code tại commit `04f2df0` (đủ các bước: chủ đề theo đoạn, lời
+dặn ưu tiên không bỏ sót, hỏi lại, đồ thị LangGraph, đề xuất sửa riêng). Bộ để dành được đo đúng
+hai lần (số chuẩn 21/11 và lần này), không chỉnh gì theo lỗi của nó.
+
+| | Bộ để chỉnh: số chuẩn → cuối | **Bộ để dành: số chuẩn → cuối** | 11 hợp đồng thật (cuối) |
+|---|---|---|---|
+| Plan đúng | 24/24 → 24/24 | 11/11 → 11/11 | 8/11 |
+| Rủi ro tìm đúng | 116/122 → **119/122 (97,5%)** | 70/75 → **69/75 (92,0%)** | 33/65 (50,8%) |
+| Rủi ro mức cao tìm đúng | 35/38 → 37/38 | 18/19 → **15/19 (78,9%)** | 2/3 |
+| Báo nhầm (tỷ lệ lần báo là đúng) | 39 (74,8%) → **19 (86,2%)** | 16 (81,4%) → **9 (88,5%)** | 23 (58,9%) |
+| Dính bẫy | 3/28 → 2/28 | 2/9 → **0/9** | 5/28 |
+| Đề xuất "cần xem xét" | 41 → 33 | — → 23 | 42 |
+| Đoạn sửa riêng đạt kiểm tra | — → 102/105 | — → 59/59 | 58/59 |
+| Câu bị bỏ không trả lời (sau cùng) | 3 → 0 | — → 0 | 0 |
+| Chi phí / thời gian mỗi hợp đồng | 0,018 → 0,021 USD / ~72 giây | 0,016 → 0,021 USD / ~69 giây | 0,017 USD / ~71 giây |
+
+So với mục tiêu Sprint 1 (bộ để dành): dính bẫy ≤ 20% ✅ (0%); 100% đề xuất có trích dẫn khớp nguyên
+văn ✅ (đề xuất không khớp bị loại); chi phí ≤ 0,30 USD ✅ (~0,02 USD); tỷ lệ lần báo là đúng ≥ 80% ✅
+(88,5%); **rủi ro mức cao ≥ 85% ❌ (78,9%, 15/19)**.
+
+Cách đọc:
+
+- Báo nhầm giảm khoảng một nửa trên cả hai bộ, tổng rủi ro tìm đúng giữ nguyên trong mức dao động.
+- Rủi ro mức cao trên bộ để dành giảm 3 (18 → 15/19), trong khi tổng chỉ giảm 1 (mức trung bình và
+  thấp tìm thêm 2). Phần giảm nằm ở câu kiểu so ngưỡng (`rule`: 17 → 16/18); câu kiểu đọc hiểu và
+  kiểu "thiếu" giữ nguyên. Với 19 rủi ro mức cao, chênh 3 rủi ro bằng 16 điểm phần trăm và nằm trong
+  mức dao động giữa các lần chạy (±3/122 đã thấy ở bộ để chỉnh), nên chưa kết luận được là các thay
+  đổi làm kém đi; cần chạy vài lần để chắc.
+- Hợp đồng thật thấp hơn rõ. 17/32 rủi ro bị sót nằm ở 2 hợp đồng mà bước Plan không nhận ra loại
+  ("HỢP ĐỒNG KINH TẾ" giữa chủ đầu tư và nhà thầu: R-MB-02, R-MB-03), nên không câu hỏi nào được hỏi;
+  bỏ 2 hợp đồng này thì tìm đúng 33/48 (68,8%). R-DV-03 (vận chuyển) bị xếp thành mua bán. Trên 4
+  hợp đồng thật đã đo trước đây: 15/19, báo nhầm 7 (lần đo 17/11: 15/19, báo nhầm 6).
+
 ### Đề xuất sửa riêng cho từng hợp đồng (23/11/2026)
 
 Nút `propose` của đồ thị: với mỗi rủi ro đã kết luận (không phải "cần xem xét"), LLM viết đoạn sửa

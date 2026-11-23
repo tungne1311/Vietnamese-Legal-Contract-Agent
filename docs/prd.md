@@ -200,8 +200,8 @@ nội bộ.
 
 | Mã | Yêu cầu | Mục tiêu đề xuất | Số đo hiện có |
 |---|---|---|---|
-| NFR-10 | Thời gian rà soát một hợp đồng khoảng 15–20 Điều | Dưới 2 phút | Khoảng 50–70 giây |
-| NFR-11 | Chi phí gọi mô hình mỗi hợp đồng | Không quá 0,30 USD | Khoảng 0,02 USD (Claude Haiku 5.5) |
+| NFR-10 | Thời gian rà soát một hợp đồng khoảng 15–20 Điều | Dưới 2 phút | Khoảng 70 giây |
+| NFR-11 | Chi phí gọi mô hình mỗi hợp đồng | Không quá 0,30 USD | Khoảng 0,021 USD (Claude Haiku 5.5) |
 | NFR-12 | Hợp đồng dài trên 30 trang | Rà soát được, không vượt giới hạn của mô hình | Tách theo Điều và tóm tắt theo nhóm; chưa thử hợp đồng dài |
 
 ### 8.3. Độ tin cậy và vận hành
@@ -257,21 +257,22 @@ Next.js (Vercel) ──► FastAPI (Render) ──► PostgreSQL
 
 ## 11. Chỉ số thành công
 
-| Chỉ số | Mục tiêu đề xuất | Số đo đầu tiên (18/11/2026, Haiku 5.5) |
+| Chỉ số | Mục tiêu đề xuất | Cuối Sprint 1 (23/11/2026, Haiku 5.5) |
 |---|---|---|
-| Tỷ lệ rủi ro tìm đúng, hợp đồng thử | Từ 85% với mức cao | 98% trên 11 hợp đồng (63/64) |
-| Tỷ lệ lần báo là đúng, hợp đồng thử | Từ 80% | **79%, chưa đạt** (17 lần báo nhầm) |
-| Tỷ lệ bẫy bị dính, hợp đồng thử | Không quá 20% | 0/20 |
-| Tỷ lệ rủi ro tìm đúng, hợp đồng thật | Từ 75% | 79% trên 4 hợp đồng (15/19); 71% số lần báo là đúng; dính 2/12 bẫy |
+| Tỷ lệ rủi ro tìm đúng, hợp đồng thử (bộ để dành, 11 hợp đồng) | Từ 85% với mức cao | 92% (69/75); mức cao **79% (15/19), chưa đạt** |
+| Tỷ lệ lần báo là đúng, hợp đồng thử (bộ để dành) | Từ 80% | 88,5% (9 lần báo nhầm) |
+| Tỷ lệ bẫy bị dính, hợp đồng thử (bộ để dành) | Không quá 20% | 0/9 |
+| Tỷ lệ rủi ro tìm đúng, hợp đồng thật (11 hợp đồng) | Từ 75% | **51% (33/65), chưa đạt**; bỏ 2 hợp đồng máy không nhận ra loại: 69% (33/48); 59% số lần báo là đúng; dính 5/28 bẫy |
 | Đề xuất có trích dẫn khớp nguyên văn | 100% đề xuất hiển thị | 100% (đề xuất không khớp bị loại) |
-| Chi phí mỗi hợp đồng | Không quá 0,30 USD | Khoảng 0,02 USD |
+| Chi phí mỗi hợp đồng | Không quá 0,30 USD | Khoảng 0,021 USD (kể cả viết đoạn sửa riêng) |
 | Tỷ lệ đề xuất được Chấp nhận (khi có người dùng) | Theo dõi, chưa đặt ngưỡng | Chưa có |
 
 Với Claude Sonnet 5.5 (đo trước khi sửa cách nhận chủ đề theo từng đoạn), tỷ lệ lần báo là đúng trên
 hợp đồng thử là 92% với chi phí khoảng 0,20 USD mỗi hợp đồng. Dự án chọn Haiku vì rẻ hơn khoảng 10
 lần và chấp nhận phải giảm báo động giả bằng cách chỉnh câu lệnh. Bảng so sánh ở [review.md](review.md).
 
-Lưu ý khi đọc các con số: mẫu còn nhỏ (11 hợp đồng thử, 4 hợp đồng thật); bộ hợp đồng thử do chính
+Lưu ý khi đọc các con số: mẫu còn nhỏ (bộ để dành 11 hợp đồng, 19 rủi ro mức cao; 11 hợp đồng
+thật); kết quả dao động khoảng ±3 rủi ro giữa các lần chạy; bộ hợp đồng thử do chính
 dự án soạn nên kết quả trên đó lạc quan hơn thực tế; một số quy tắc đã được sửa sau khi xem lỗi trên
 hợp đồng thật, nên kết quả trên các hợp đồng đó không còn hoàn toàn độc lập.
 

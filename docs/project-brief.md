@@ -72,26 +72,28 @@ phiên bản và cảnh báo điều khoản trái luật.
 Claude Haiku 5.5 (Anthropic) điều phối bằng LangGraph · Qdrant (kho luật, kho điều khoản mẫu) · Google Document
 AI (đọc bản scan) · FastAPI + PostgreSQL · Next.js · triển khai trên Vercel và Render.
 
-## 7. Hiện trạng (17/11/2026)
+## 7. Hiện trạng (23/11/2026)
 
-Đang ở Sprint 1 trong 7 sprint. Phần lõi AI gần xong, chưa có web.
+Xong Sprint 1 trong 7 sprint: phần lõi AI chạy đủ các bước, chưa có web.
 
 | Phần | Trạng thái |
 |---|---|
 | Kho luật (10 văn bản, 2.292 đoạn) và tìm căn cứ luật | Xong |
 | Danh sách 88 câu hỏi rủi ro; 3 hợp đồng mẫu; 32 hợp đồng thử có đáp án | Xong |
 | Đọc hợp đồng Word, PDF, bản scan | Xong |
-| AI rà soát đủ 88 câu hỏi (chạy bằng dòng lệnh) | Chạy được; đang giảm báo động giả |
+| AI rà soát đủ 88 câu hỏi, điều phối bằng LangGraph, có đề xuất sửa riêng (chạy bằng dòng lệnh) | Xong |
 | 11 hợp đồng thật có nhãn do người duyệt | Xong |
 | Web, đăng nhập, Chấp nhận/Từ chối, triển khai | Chưa làm |
 | Tính năng nâng cao | Chưa làm |
 
-Số đo đầu tiên (mẫu nhỏ, mô hình Claude Haiku 5.5, đã chốt dùng vì chi phí thấp):
+Số đo cuối Sprint 1 (Claude Haiku 5.5, đã chốt dùng vì chi phí thấp):
 
-- **11 hợp đồng thử:** tìm đúng 98% rủi ro, không dính bẫy nào, khoảng 0,02 USD mỗi hợp đồng. Điểm
-  yếu là báo động giả: chỉ 79% số lần báo là đúng, chưa đạt mục tiêu 80%.
-- **4 hợp đồng thật:** tìm đúng 79% rủi ro, 71% số lần báo là đúng. Thấp hơn hợp đồng thử vì hợp
-  đồng thật gộp nhiều chủ đề vào một Điều và có nhiều ô để trống.
+- **Bộ để dành (11 hợp đồng thử chưa dùng để chỉnh):** tìm đúng 92% rủi ro, 88,5% số lần báo là
+  đúng, không dính bẫy nào, khoảng 0,02 USD mỗi hợp đồng. Rủi ro mức cao mới tìm được 79%, chưa đạt
+  mục tiêu 85%.
+- **11 hợp đồng thật:** tìm đúng 51% rủi ro, 59% số lần báo là đúng. Hai hợp đồng kinh tế giữa chủ
+  đầu tư và nhà thầu không được nhận ra loại nên không được rà soát; bỏ hai hợp đồng này thì tìm
+  đúng 69%.
 
 ## 8. Mốc chính
 

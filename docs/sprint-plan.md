@@ -140,6 +140,12 @@ lõi của điểm số, nên làm trước mọi thứ về web.
 **Mục tiêu đề xuất (bộ để dành):** tìm ra ≥ 85% rủi ro mức cao; dính ≤ 20% số bẫy; 100% đề xuất có
 trích dẫn khớp nguyên văn; chi phí ≤ 0,30 USD mỗi hợp đồng.
 
+**Kết quả (23/11/2026, Haiku 5.5, bộ để dành):** tìm đúng 69/75 rủi ro (92%), mức cao 15/19 (79% —
+**chưa đạt** 85%); 88,5% số lần báo là đúng; dính 0/9 bẫy; ~0,021 USD mỗi hợp đồng. 11 hợp đồng thật:
+33/65 (51%), chủ yếu vì bước Plan không nhận ra loại 2 hợp đồng kinh tế. Chi tiết: `docs/review.md`.
+Việc còn lại chuyển sang sau: Plan cho "HỢP ĐỒNG KINH TẾ" / vận chuyển; rủi ro mức cao kiểu so ngưỡng
+(NB-06, LD-12, LD-24) hay bị sót; đo lặp nhiều lần để biết mức dao động.
+
 ### Sprint 2 (23–29/11): API, cơ sở dữ liệu, đăng nhập, deploy khung
 
 **Mục tiêu:** làm được cả luồng bằng API: đăng nhập → upload → rà soát → xem đề xuất → Accept.
