@@ -143,7 +143,8 @@ Hướng cải thiện (chọn theo số đo, không làm theo cảm tính):
   phải câu hỏi checklist. Cần bổ sung bộ đề từ hợp đồng mẫu có gắn nhãn (bước D/E).
 - **Chưa có bước xếp hạng lại (reranker).** Cùng nhóm tác giả có `AITeamVN/Vietnamese_Reranker`
   (MRR@10 0,867 trên bộ đề Zalo). Có thể thêm sau nếu số đo cho thấy cần.
-- **Deploy:** mô hình cần khoảng 2,3 GB RAM khi chạy. Gói miễn phí của Render (512 MB) không đủ.
+- **Deploy:** mô hình cần khoảng 2,3 GB RAM khi chạy, nên backend chạy trên Cloud Run 4 GiB (quyết
+  định 23/11/2026, xem `docs/sprint-plan.md`); gói miễn phí của Render (512 MB) không đủ.
   Kho luật được nhúng sẵn trên máy, lúc chạy chỉ cần nhúng câu hỏi, nhưng vẫn phải nạp mô hình.
 - **Bảo mật cả chuỗi:** embedding chạy trên máy mới giữ kín được một khâu. Nếu LLM ở bước
   Review/Propose gọi qua API thì nội dung hợp đồng vẫn bị gửi đi. Cần quyết định ở bước làm Agent:

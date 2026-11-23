@@ -1,6 +1,22 @@
 {
   "version": 2,
   "skills": {
+    "cloud-run-basics": {
+      "source": "google/skills",
+      "commit": "22afb84b8e1afc7bf13dd8854c452fd0a747a01a",
+      "sourceType": "github",
+      "skillPath": "skills/cloud/cloud-run-basics/SKILL.md",
+      "computedHash": "83f13114e493276c91dae5462494c1334f0a2456a049aebd0c5ff0be93898fac",
+      "installMode": "copy"
+    },
+    "cloud-sql-basics": {
+      "source": "google/skills",
+      "commit": "22afb84b8e1afc7bf13dd8854c452fd0a747a01a",
+      "sourceType": "github",
+      "skillPath": "skills/cloud/cloud-sql-basics/SKILL.md",
+      "computedHash": "d7d13c246ad0aeca180941ffa84b43ae63360cc7a0553b98fc703e0e89e3a96e",
+      "installMode": "copy"
+    },
     "fastapi": {
       "source": "fastapi/fastapi",
       "commit": "05e6df7e906c3decba377c37548019973f40bf15",
@@ -15,14 +31,6 @@
       "sourceType": "github",
       "skillPath": "plugins/database-design/skills/postgresql-table-design/SKILL.md",
       "computedHash": "c2d9f4b5037b4320be0cc2489eeb287d3147477ae1f48b33f5f897e2c562ed06",
-      "installMode": "copy"
-    },
-    "render-deploy": {
-      "source": "render-oss/skills",
-      "commit": "841f4e3f857f85c86719ca392aecd3a29c7df164",
-      "sourceType": "github",
-      "skillPath": "skills/render-deploy/SKILL.md",
-      "computedHash": "af28ae5d910278a7460eb246330a1c8b041dcfc1001c7b54df91b69738d44c93",
       "installMode": "copy"
     }
   }

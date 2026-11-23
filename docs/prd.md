@@ -234,7 +234,7 @@ nội bộ.
 ## 10. Kiến trúc và công nghệ
 
 ```
-Next.js (Vercel) ──► FastAPI (Render) ──► PostgreSQL
+Next.js (Vercel) ──► FastAPI (Cloud Run) ──► Cloud SQL (PostgreSQL)
   đăng nhập            xác thực, phân quyền      người dùng, hợp đồng, phiên bản,
   tải lên              việc chạy nền             đề xuất, quyết định, nhật ký
   so sánh thay đổi       │
@@ -253,7 +253,7 @@ Next.js (Vercel) ──► FastAPI (Render) ──► PostgreSQL
 | Đọc bản scan | Google Document AI | |
 | Backend | FastAPI, PostgreSQL | Chưa làm |
 | Frontend | Next.js, thư viện so sánh văn bản | Chưa làm |
-| Triển khai | Vercel, Render, Qdrant Cloud | Mô hình nhúng cần khoảng 2,3 GB RAM; phải thử sớm |
+| Triển khai | Vercel (giao diện); Google Cloud: Cloud Run, Cloud SQL, Cloud Storage, Secret Manager; Qdrant Cloud | Chốt 23/11/2026 thay Render: mô hình nhúng cần ~2,3 GB RAM; Cloud Run cấp đủ RAM, tự tắt khi không dùng |
 
 ## 11. Chỉ số thành công
 
@@ -298,7 +298,8 @@ Chi tiết từng việc và thứ tự cắt phạm vi khi thiếu thời gian 
 | Kết quả tốt trên hợp đồng thử nhưng kém trên hợp đồng thật | Cao, đã xảy ra | Bộ hợp đồng thật làm thước đo riêng; đo lại sau mỗi thay đổi; ghi rõ giới hạn trong báo cáo |
 | Báo động giả làm người dùng mất tin tưởng | Cao | Bẫy có sẵn trong bộ thử; tách "cần xem xét" khỏi "có rủi ro"; ghi chú ngoại lệ cho từng câu hỏi |
 | Dữ liệu mật gửi cho bên thứ ba | Cao | Ẩn danh hóa, cảnh báo trước khi gửi bản scan, tài liệu bảo mật nói rõ giới hạn |
-| Backend không chạy nổi trên gói triển khai rẻ | Trung bình | Thử triển khai ngay Sprint 2 |
+| Khởi động nguội chậm (nạp mô hình 2,3 GB) | Trung bình | Thử triển khai ngày đầu Sprint 2; đóng sẵn mô hình trong image |
+| Tài khoản Google Cloud dùng thử hết hạn 21/01/2027 | Thấp | Demo 03/01/2027 nằm trong hạn; nâng cấp hoặc sao lưu trước 21/01 nếu cần |
 | Chi phí mô hình vượt dự tính | Thấp sau khi chọn Haiku | Đo chi phí từng lần gọi; dùng bộ nhớ đệm cho phần lặp lại; gửi theo lô khi chấm điểm |
 | Một người làm không kịp | Trung bình | Sprint 1–4 giữ nguyên; phần nâng cao cắt theo thứ tự đã định |
 | Luật thay đổi làm danh sách câu hỏi lỗi thời | Thấp trong thời gian đồ án | Mỗi câu hỏi ghi căn cứ và ngày đối chiếu; kho văn bản lưu tình trạng hiệu lực |
@@ -314,7 +315,7 @@ Chi tiết từng việc và thứ tự cắt phạm vi khi thiếu thời gian 
 
 - API của Anthropic (khóa hiện tại hết hạn 16/12/2026, cần gia hạn trước mốc MVP).
 - Google Document AI cho bản scan.
-- Dịch vụ triển khai: Vercel, Render, Qdrant Cloud.
+- Dịch vụ triển khai: Vercel, Google Cloud (project `legal-contract-agent`), Qdrant Cloud.
 
 **Câu hỏi mở**
 

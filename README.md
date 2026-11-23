@@ -163,10 +163,15 @@ Sprint 2, đã đọc nội dung trước khi cài; phiên bản ghi trong `skil
 |---|---|---|
 | `fastapi` | đội FastAPI (fastapi/fastapi) | Viết API: dependency, model Pydantic, router, upload, giới hạn request |
 | `postgresql-table-design` | wshobson/agents | Thiết kế bảng PostgreSQL: khóa, ràng buộc, index, kiểu dữ liệu |
-| `render-deploy` | Render (render-oss/skills) | Triển khai lên Render: Blueprint, biến môi trường, kiểm tra sau triển khai |
+| `cloud-run-basics` | Google (google/skills) | Triển khai backend lên Cloud Run: image, service, quyền, xử lý lỗi khi triển khai |
+| `cloud-sql-basics` | Google (google/skills) | Tạo và kết nối PostgreSQL trên Cloud SQL |
 
 Cài lại đúng phiên bản: `npx skills experimental_install` (ở thư mục gốc repo). Cập nhật: `npx skills
 update -p`, rồi đọc lại phần thay đổi trước khi commit — skill chạy với đầy đủ quyền của agent.
+
+Hai skill của Google dặn gắn nhãn thống kê `agent-skills/1.0 (skill:…)` vào mọi lệnh `gcloud`. Máy
+phát triển đã tắt gửi thống kê (`disable_usage_reporting = True`), nên dự án **không gắn nhãn này**.
+Ví dụ trong `cloud-sql-basics` tạo máy 2 CPU / 7,5 GB; dự án dùng gói nhỏ nhất `db-f1-micro`.
 
 ## Nguồn dữ liệu
 

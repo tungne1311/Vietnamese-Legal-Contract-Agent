@@ -67,16 +67,17 @@ Mình chưa biết ba điều sau, nên đã tự chọn. Sai điều nào thì 
 | 2 | Mô hình | Đề bài ghi Claude 3.5 "hoặc tương đương"; dùng thế hệ hiện tại: `claude-sonnet-5-5` cho Review/Propose, `claude-haiku-5-5` cho trích giá trị và tóm tắt. So với `claude-opus-5-5` trên bộ thử rồi mới chốt | Chọn theo số đo chất lượng và chi phí, không chọn theo cảm tính |
 | 3 | Cách gọi LLM | LangGraph điều phối; trong mỗi node gọi thẳng SDK `anthropic` với structured output (schema Pydantic) và prompt caching cho phần cố định (hướng dẫn + checklist) | Các mô hình mới từ chối `temperature` và ép `tool_choice`; gọi trực tiếp thì kiểm soát được tham số và cache |
 | 4 | HITL đặt ở đâu | Ở tầng ứng dụng: trạng thái của từng đề xuất lưu trong PostgreSQL, không dùng `interrupt` của LangGraph | Người duyệt quyết định sau nhiều giờ, qua 2 vai trò; cần nhật ký kiểm toán được |
-| 5 | Rà soát chạy thế nào | Job nền + trang theo dõi tiến độ | Một lần rà soát mất hàng chục giây đến vài phút, vượt thời gian chờ của request |
-| 6 | Deploy backend | Thử ngay ở Sprint 2 | Mô hình embedding cần khoảng 2,3 GB RAM, gói miễn phí của Render (512 MB) không đủ. Phải biết sớm để chọn: gói trả phí, bản ONNX lượng tử hóa, hoặc tách thành dịch vụ riêng |
+| 5 | Rà soát chạy thế nào | Chạy trong request và đẩy tiến độ từng bước về trình duyệt (Server-Sent Events); lưu kết quả vào cơ sở dữ liệu *(đổi 23/11/2026)* | Một lần rà soát ~70 giây. Cloud Run chỉ cấp CPU khi đang xử lý request, nên không chạy job ngầm sau khi đã trả lời |
+| 6 | Deploy backend | **Google Cloud**: Cloud Run + Cloud SQL + Cloud Storage; thử ngay đầu Sprint 2 *(chốt 23/11/2026, thay Render)* | Mô hình embedding cần ~2,3 GB RAM: Cloud Run cấp đủ RAM và tự tắt khi không dùng. Dữ liệu ở cùng nơi với Document AI đang dùng |
 | 7 | Track-changes | Diff theo từ trên từng khoản, hiển thị đỏ/xanh trên web; xuất `.docx` bản đã áp dụng thay đổi | Tracked-changes thật của Word tốn công, để làm thêm nếu còn thời gian |
 
 ## 5. Kiến trúc đích
 
 ```
-Next.js (Vercel) ──► FastAPI (Render) ──► PostgreSQL: người dùng, hợp đồng, phiên bản,
-  đăng nhập            xác thực, phân quyền         lần rà soát, đề xuất, quyết định, nhật ký
-  upload               job nền
+Next.js (Vercel) ──► FastAPI (Cloud Run) ──► Cloud SQL (PostgreSQL): người dùng, hợp đồng,
+  đăng nhập            xác thực, phân quyền      phiên bản, lần rà soát, đề xuất, quyết định, nhật ký
+  upload               tiến độ rà soát (SSE)  ─► Cloud Storage: file hợp đồng gốc
+                                              ─► Secret Manager · Document AI (bản scan)
   track-changes          │
   Accept / Reject        ▼
                     LangGraph
@@ -146,22 +147,46 @@ trích dẫn khớp nguyên văn; chi phí ≤ 0,30 USD mỗi hợp đồng.
 Việc còn lại chuyển sang sau: Plan cho "HỢP ĐỒNG KINH TẾ" / vận chuyển; rủi ro mức cao kiểu so ngưỡng
 (NB-06, LD-12, LD-24) hay bị sót; đo lặp nhiều lần để biết mức dao động.
 
-### Sprint 2 (23–29/11): API, cơ sở dữ liệu, đăng nhập, deploy khung
+### Sprint 2 (23–29/11): API, cơ sở dữ liệu, đăng nhập, triển khai trên Google Cloud
 
-**Mục tiêu:** làm được cả luồng bằng API: đăng nhập → upload → rà soát → xem đề xuất → Accept.
+*Thiết kế lại ngày 23/11/2026: triển khai backend trên Google Cloud thay cho Render (quyết định 6).*
+
+**Mục tiêu:** làm được cả luồng bằng API trên Cloud Run: đăng nhập → upload → rà soát (thấy tiến độ
+từng bước) → xem đề xuất kèm đoạn sửa → Chấp nhận / Từ chối.
+
+**Hạ tầng** (project `legal-contract-agent`, vùng Singapore `asia-southeast1`):
+
+| Thành phần | Dịch vụ | Cấu hình |
+|---|---|---|
+| Backend FastAPI | Cloud Run | 1 vCPU, 4 GiB RAM, tối thiểu 0 / tối đa 2 instance, timeout 15 phút; mô hình embedding đóng sẵn trong image |
+| PostgreSQL | Cloud SQL | `db-f1-micro` (gói nhỏ nhất), PostgreSQL bản mới nhất |
+| File hợp đồng gốc | Cloud Storage | Bucket riêng tư, không công khai |
+| Khóa bí mật | Secret Manager | Khóa Anthropic, khóa ký phiên đăng nhập, mật khẩu cơ sở dữ liệu |
+| Image | Artifact Registry | |
+| Đọc bản scan | Document AI | Đã có (vùng `us`) |
+| Luật + điều khoản mẫu | Qdrant Cloud (gói miễn phí) | Chỉ dữ liệu công khai và giả định |
+
+Cloud Run chạy bằng một service account riêng, chỉ có quyền tối thiểu: đọc/ghi bucket, kết nối Cloud
+SQL, đọc secret, gọi Document AI. **Hợp đồng thật (`data/private/`) không bao giờ đưa lên cloud.**
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| 2.1 | Schema PostgreSQL + migration: người dùng, hợp đồng, phiên bản, lần rà soát, đề xuất, quyết định, nhật ký | Thiết kế bảng phiên bản ngay từ đầu để Sprint 5 không phải sửa |
-| 2.2 | Đăng nhập, 2 vai trò (chuyên viên, trưởng phòng), phân quyền theo endpoint | Mật khẩu băm bằng argon2 |
-| 2.3 | Upload: kiểm tra loại file, kích thước; lưu file; đọc thành cấu trúc | Bản scan: hiện cảnh báo "sẽ gửi lên Google" trước khi xử lý |
-| 2.4 | Job nền chạy đồ thị rà soát + endpoint tiến độ | |
-| 2.5 | Endpoint đề xuất và quyết định: Accept, Reject (kèm lý do), sửa rồi Accept | |
-| 2.6 | Nạp điều khoản của 3 hợp đồng mẫu vào Qdrant (`template_clauses`) | Đề bài yêu cầu kho mẫu nằm trong Qdrant |
-| 2.7 | **Thử deploy**: FastAPI lên Render, PostgreSQL, Qdrant Cloud; đo RAM khi nạp mô hình embedding rồi chốt quyết định 6 | Chỉ đưa luật (công khai) và mẫu giả định lên Qdrant Cloud |
-| 2.8 | Sinh kiểu TypeScript từ OpenAPI | |
+| 2.0 | **Thử triển khai trước (ngày đầu)**: FastAPI tối giản có `/health`, nạp mô hình embedding khi khởi động; Dockerfile đóng sẵn mô hình; đẩy lên Cloud Run. Đo RAM đỉnh, thời gian khởi động nguội, kích thước image | Rủi ro lớn nhất, nên làm trước. Từ số đo chốt cấu hình (4 GiB đủ chưa, có cần tăng) |
+| 2.1 | Cơ sở dữ liệu: bảng người dùng, hợp đồng, phiên bản hợp đồng, lần rà soát, đề xuất (kèm đoạn sửa trước → sau), quyết định, nhật ký. Migration bằng Alembic; PostgreSQL chạy trên máy bằng `docker-compose` | Skill `postgresql-table-design`. Bảng phiên bản thiết kế sẵn để Sprint 5 không phải sửa |
+| 2.2 | Đăng nhập 2 vai trò (chuyên viên, trưởng phòng): mật khẩu băm argon2; phiên đăng nhập ngắn hạn trong cookie httpOnly (Swagger dùng header Bearer); kiểm quyền ở server cho mọi endpoint; giới hạn số lần đăng nhập sai | Lệnh CLI tạo 2 tài khoản mẫu |
+| 2.3 | Upload: chỉ nhận `.docx` / `.pdf`, giới hạn dung lượng; lưu file gốc vào Cloud Storage (trên máy: thư mục cục bộ); đọc thành cấu trúc, lưu vào cơ sở dữ liệu. **Bản scan:** API trả về "cần đồng ý gửi Google Document AI", chỉ gửi khi người dùng xác nhận | |
+| 2.4 | Rà soát: endpoint chạy đồ thị LangGraph và **đẩy tiến độ từng bước về trình duyệt (Server-Sent Events) ngay trong request đó**; lưu kết quả (đề xuất, chi phí, lỗi) vào cơ sở dữ liệu; endpoint xem lại kết quả | Thay cho "job nền": Cloud Run chỉ cấp CPU khi đang xử lý request, việc chạy ngầm sau khi đã trả lời sẽ bị bóp CPU. Một lần rà soát ~70 giây, trong timeout 15 phút |
+| 2.5 | Chấp nhận / Từ chối (kèm lý do) / Sửa rồi chấp nhận; nhật ký chỉ thêm, không sửa; trưởng phòng xem được các quyết định | |
+| 2.6 | Nạp điều khoản của 3 hợp đồng mẫu vào Qdrant (`template_clauses`); bước đề xuất sửa lấy điều khoản mẫu từ Qdrant | Đề bài yêu cầu kho mẫu nằm trong Qdrant |
+| 2.7 | Triển khai đầy đủ: Cloud SQL, bucket, Secret Manager, service account quyền tối thiểu, Qdrant Cloud; biến môi trường; cảnh báo ngân sách | Skill `cloud-run-basics`, `cloud-sql-basics` |
+| 2.8 | Sinh kiểu TypeScript / client từ OpenAPI bằng công cụ (vd `openapi-typescript` hoặc `@hey-api/openapi-ts`) | Cho Sprint 3 |
 
-**Xong khi:** chạy trọn luồng bằng Swagger trên bản đã deploy.
+**Thứ tự:** 2.0 (23–24/11) → 2.1, 2.2, 2.3 (24–26/11) → 2.4, 2.5 (26–27/11) → 2.6, 2.7 (28/11) → 2.8 và
+chạy thử trọn luồng (29/11). Nếu còn thời gian: sửa bước Plan cho "HỢP ĐỒNG KINH TẾ" và hợp đồng vận
+chuyển (dời từ Sprint 1).
+
+**Xong khi:** chạy trọn luồng qua Swagger trên địa chỉ Cloud Run; có số đo RAM và thời gian khởi
+động nguội.
 
 ### Sprint 3 (30/11–06/12): Giao diện MVP
 
@@ -181,7 +206,7 @@ Việc còn lại chuyển sang sau: Plan cho "HỢP ĐỒNG KINH TẾ" / vận 
 
 ### Sprint 4 (07–13/12): Quy trình duyệt, bảo mật, phát hành MVP
 
-**Mục tiêu:** đủ 4 tính năng MVP và 4 ràng buộc của đề bài, chạy trên Vercel + Render.
+**Mục tiêu:** đủ 4 tính năng MVP và 4 ràng buộc của đề bài, chạy trên Vercel + Google Cloud.
 
 | # | Việc | Ghi chú |
 |---|---|---|
@@ -256,7 +281,8 @@ Sprint 1–4 không cắt được: thiếu một sprint là thiếu yêu cầu 
 |---|---|---|
 | Rà soát bằng LLM báo nhầm nhiều | Dính nhiều trong 37 bẫy | Bẫy đã có sẵn trong bộ thử; `note` của từng item đưa vào prompt; trường hợp không chắc trả "cần xem xét" |
 | Số đo đẹp nhưng không đúng với hợp đồng thật | Bộ để dành thấp hơn hẳn bộ chỉnh | Chia bộ thử ở 1.2; thêm hợp đồng mới ở 7.1; ghi rõ giới hạn trong báo cáo |
-| Backend không chạy nổi trên Render | Hết RAM khi nạp mô hình | Thử ở 2.7, không đợi tới Sprint 4 |
+| Khởi động nguội chậm trên Cloud Run | Lần gọi đầu sau khi không ai dùng phải nạp mô hình 2,3 GB | Đóng sẵn mô hình trong image, đo ở 2.0; trước buổi demo bật tối thiểu 1 instance |
+| Tài khoản Google Cloud dùng thử hết hạn 21/01/2027 | Google tắt toàn bộ project nếu chưa nâng cấp (30 ngày ân hạn) | Demo 03/01/2027 nằm trong hạn. Cần chạy sau 21/01 thì nâng cấp tài khoản trước ngày đó; không thì sao lưu cơ sở dữ liệu về máy trước 21/01 |
 | Chi phí token vượt dự tính | Chi phí mỗi hợp đồng tăng theo số Điều | Ghi chi phí từng lần gọi từ 1.3; cache phần cố định; mô hình nhỏ cho việc trích giá trị |
 | Hỏi về bảo mật khi bảo vệ | "Dữ liệu mật mà gửi cho bên thứ ba?" | Quyết định 1 + `docs/security.md` trả lời thẳng: cái gì rời hệ thống, đã giảm rủi ro thế nào, dùng thật cần gì |
 | Làm một mình không kịp | Sprint 1 trượt quá 3 ngày | Cắt theo mục 7 ngay, không dồn việc sang Sprint 4 |
