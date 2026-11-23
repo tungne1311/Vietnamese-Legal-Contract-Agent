@@ -154,6 +154,20 @@ Kết quả nằm ở `data/processed/legal/<MÃ>.json`, báo cáo ở `data/pro
 Sao chép `backend/.env.example` thành `backend/.env` nếu cần đổi giá trị mặc định
 (thư mục dữ liệu, User-Agent, mô hình embedding, địa chỉ Qdrant / Qdrant Cloud...).
 
+## Skill cho Claude Code
+
+Thư mục `.claude/skills/` chứa skill mà Claude Code tự dùng khi làm việc trong repo này (chọn cho
+Sprint 2, đã đọc nội dung trước khi cài; phiên bản ghi trong `skills-lock.json`):
+
+| Skill | Nguồn | Dùng cho |
+|---|---|---|
+| `fastapi` | đội FastAPI (fastapi/fastapi) | Viết API: dependency, model Pydantic, router, upload, giới hạn request |
+| `postgresql-table-design` | wshobson/agents | Thiết kế bảng PostgreSQL: khóa, ràng buộc, index, kiểu dữ liệu |
+| `render-deploy` | Render (render-oss/skills) | Triển khai lên Render: Blueprint, biến môi trường, kiểm tra sau triển khai |
+
+Cài lại đúng phiên bản: `npx skills experimental_install` (ở thư mục gốc repo). Cập nhật: `npx skills
+update -p`, rồi đọc lại phần thay đổi trước khi commit — skill chạy với đầy đủ quyền của agent.
+
 ## Nguồn dữ liệu
 
 Toàn văn lấy từ **Công báo Chính phủ**, tình trạng hiệu lực từ **vbpl.vn** (Bộ Tư pháp).
