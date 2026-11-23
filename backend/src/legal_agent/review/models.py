@@ -34,6 +34,15 @@ class ArticleTypes(BaseModel):
 CheckMethod = Literal["missing", "rule", "llm"]
 
 
+class Proposal(BaseModel):
+    """Đoạn sửa viết riêng cho hợp đồng này — luôn chờ luật sư Chấp nhận / Sửa / Từ chối."""
+
+    kind: Literal["thay", "chen"]  # thay câu đang có / chèn điều khoản còn thiếu
+    before: str | None = None  # thay: nguyên văn trong hợp đồng (đã kiểm tra); chen: None
+    after: str  # câu thay thế / điều khoản chèn thêm
+    note: str = ""  # vì sao sửa như vậy
+
+
 class Finding(BaseModel):
     """Một đề xuất cho luật sư: rủi ro (finding) hoặc chỗ cần xem xét (needs_review)."""
 
@@ -46,7 +55,9 @@ class Finding(BaseModel):
     # Nguyên văn trong hợp đồng — ĐÃ KIỂM TRA có trong Điều đó. None với rủi ro kiểu "thiếu".
     quote: str | None = None
     legal_basis: list[str] = Field(default_factory=list)  # "LTM2005#D301"; nguyên văn lấy từ kho
-    fix: str | None = None  # đoạn sửa đề xuất — luôn qua luật sư Accept/Reject
+    fix: str | None = None  # hướng sửa chung của checklist — luôn qua luật sư Accept/Reject
+    # đoạn sửa viết riêng cho hợp đồng này (bước propose); None thì chỉ có `fix`
+    proposal: Proposal | None = None
 
 
 class ReviewResult(BaseModel):

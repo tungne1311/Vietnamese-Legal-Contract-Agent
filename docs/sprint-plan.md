@@ -132,7 +132,7 @@ lõi của điểm số, nên làm trước mọi thứ về web.
 | 1.6 Item `rule` | ✅ `review/rules.py` |
 | 1.7 Item `llm` | ✅ `review/agent.py` |
 | 1.8 Kiểm chứng trích dẫn | ✅ |
-| 1.9 Propose | ⚠️ Mới lấy `fix` của checklist; chưa viết theo câu chữ hợp đồng |
+| 1.9 Propose | ✅ Nút `propose` (23/11): đoạn sửa "trước → sau" theo câu chữ hợp đồng, dựa trên mẫu của X; code kiểm nguyên văn và con số |
 | 1.10 LangGraph | ✅ `review/graph.py` (23/11): Đọc → Plan → Chuẩn bị → Tóm tắt → Chọn câu hỏi → Hỏi → Kiểm chứng → (Hỏi lại → Kiểm chứng) → Hoàn tất |
 | 1.11 Lệnh chấm | ✅ `review eval --llm`, `review eval-real`; đã đo lần đầu trên 11 hợp đồng thử và 4 hợp đồng thật (`docs/review.md`) |
 

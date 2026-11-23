@@ -133,7 +133,7 @@ soát rồi xuất file Word.
 | FR-42 | Kho điều khoản ưa dùng theo loại điều khoản và loại hợp đồng | P1 | Điều khoản mới vào kho phải được trưởng phòng duyệt |
 | FR-43 | Học từ quyết định: lý do Từ chối lặp lại được đưa vào hướng dẫn cho lần rà soát sau | P1 | Đo tỷ lệ Chấp nhận trước và sau |
 | FR-44 | Soạn dự thảo từ yêu cầu bằng lời, dựa trên mẫu của công ty | P1 | Thông tin chưa có để ô trống, không tự bịa; dự thảo qua rà soát không còn rủi ro |
-| FR-45 | Đoạn sửa đề xuất viết theo đúng câu chữ và cách gọi các bên của hợp đồng đang xét | P1 | Hiện mới dùng câu sửa mẫu chung |
+| FR-45 | Đoạn sửa đề xuất viết theo đúng câu chữ và cách gọi các bên của hợp đồng đang xét | P1 | Đã có (23/11/2026): câu "trước" đúng nguyên văn, con số có nguồn; sai thì dùng câu sửa mẫu chung |
 
 ## 7. Yêu cầu đối với AI
 

@@ -6,7 +6,9 @@
                                                                                              │
       ┌───────────────────── có câu cần hỏi lại ◄────────────────────────────────────────────┤
       ▼                                                                                      │
-    ask_again ─► verify_again ─► finalize ─► END ◄──────────── không có câu cần hỏi lại ─────┘
+    ask_again ─► verify_again ─► propose ─► finalize ─► END                                  │
+                                    ▲                                                        │
+                                    └─────────────────── không có câu cần hỏi lại ──────────┘
 
 | Nút           | Việc                                                                 | Gọi LLM |
 |---------------|----------------------------------------------------------------------|---------|
@@ -19,6 +21,7 @@
 | verify        | Kiểm trích dẫn nguyên văn, so ngưỡng; gom câu cần hỏi lại            | không   |
 | ask_again     | Hỏi lại MỘT lần các câu bị bỏ sót / trích dẫn sai / lần gọi lỗi      | có      |
 | verify_again  | Kiểm chứng lần hỏi lại; sai nữa thì ghi lỗi                          | không   |
+| propose       | Đoạn sửa riêng cho rủi ro đã kết luận; code kiểm nguyên văn, con số  | có      |
 | finalize      | Xếp đề xuất theo mức độ; chi phí                                     | không   |
 
 Logic của từng bước nằm ở ContractAgent (agent.py) và review_contract (__init__.py); file này chỉ
@@ -51,6 +54,7 @@ NODES = (
     "verify",
     "ask_again",
     "verify_again",
+    "propose",
     "finalize",
 )
 
@@ -74,6 +78,7 @@ class ReviewState(TypedDict, total=False):
     rejected: list[Rejected]
     errors: list[str]
     retried: list[str]
+    proposals_rejected: list[Rejected]
     # kết quả
     result: AgentReview
 
@@ -142,7 +147,7 @@ def build_review_graph(
         }
 
     def needs_retry(state: ReviewState) -> str:
-        return "ask_again" if state["retries"] else "finalize"
+        return "ask_again" if state["retries"] else "propose"
 
     def ask_again(state: ReviewState) -> ReviewState:
         retries = state["retries"]
@@ -157,6 +162,12 @@ def build_review_graph(
         )
         return {"findings": state["findings"] + found, "rejected": rejected, "errors": errors}
 
+    def propose(state: ReviewState) -> ReviewState:
+        findings, rejected = agent.propose(
+            state["findings"], state["parts"], state["base"], state["context"], state["redactor"]
+        )
+        return {"findings": findings, "proposals_rejected": rejected}
+
     def finalize(state: ReviewState) -> ReviewState:
         result = AgentReview(
             findings=agent.order(state["findings"], state["parts"]),
@@ -165,6 +176,7 @@ def build_review_graph(
             digest=state["digest"],
             usage=agent.usage_since(state["usage_before"]),
             retried=state["retried"],
+            proposals_rejected=state.get("proposals_rejected", []),
         )
         return {"result": result}
 
@@ -184,6 +196,7 @@ def build_review_graph(
         ("verify", verify),
         ("ask_again", ask_again),
         ("verify_again", verify_again),
+        ("propose", propose),
         ("finalize", finalize),
     ):
         graph.add_node(name, step)
@@ -196,9 +209,10 @@ def build_review_graph(
         ("assign", "ask"),
         ("ask", "verify"),
         ("ask_again", "verify_again"),
-        ("verify_again", "finalize"),
+        ("verify_again", "propose"),
+        ("propose", "finalize"),
         ("finalize", END),
     ):
         graph.add_edge(source, target)
-    graph.add_conditional_edges("verify", needs_retry, ["ask_again", "finalize"])
+    graph.add_conditional_edges("verify", needs_retry, ["ask_again", "propose"])
     return graph.compile()

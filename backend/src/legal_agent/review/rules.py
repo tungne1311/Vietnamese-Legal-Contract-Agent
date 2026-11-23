@@ -64,6 +64,13 @@ _TOLERANCE = 0.05
 _BOUND = {("ngay", "ngay_lam_viec"): "upper", ("ngay_lam_viec", "ngay"): "lower"}
 
 
+def _fmt(value: float) -> str:
+    """Số viết theo cách Việt Nam: 7200000 → "7.200.000", 0.5 → "0,5", 12.0 → "12"."""
+    if float(value).is_integer():
+        return f"{int(value):,}".replace(",", ".")
+    return f"{value:.4g}".replace(".", ",")
+
+
 @dataclass(frozen=True)
 class RuleResult:
     outcome: Outcome
@@ -207,19 +214,23 @@ def _compare(
         else:
             return RuleResult(
                 "needs_review",
-                f"Hợp đồng ghi {value.value:g} {got}, không quy đổi chắc chắn sang {label} "
-                f"để so với ngưỡng {threshold:g} {label}",
+                f"Hợp đồng ghi {_fmt(value.value)} {got}, không quy đổi chắc chắn sang {label} "
+                f"để so với ngưỡng {_fmt(threshold)} {label}",
                 value.quote,
             )
 
-    shown = f"{amount:g} {label}" + (f" (quy đổi gần đúng từ {value.value:g})" if approx else "")
+    shown = f"{_fmt(amount)} {label}" + (
+        f" (quy đổi gần đúng từ {_fmt(value.value)})" if approx else ""
+    )
     if approx and abs(amount - threshold) <= _TOLERANCE * threshold:
         return RuleResult(
-            "needs_review", f"{shown} — quá sát ngưỡng {threshold:g} {label}", value.quote
+            "needs_review", f"{shown} — quá sát ngưỡng {_fmt(threshold)} {label}", value.quote
         )
     if _OPS[cond.op](amount, threshold):
-        return RuleResult("finding", f"{shown} {cond.op} ngưỡng {threshold:g} {label}", value.quote)
-    return RuleResult("ok", f"{shown}, trong ngưỡng {threshold:g} {label}", value.quote)
+        return RuleResult(
+            "finding", f"{shown} {cond.op} ngưỡng {_fmt(threshold)} {label}", value.quote
+        )
+    return RuleResult("ok", f"{shown}, trong ngưỡng {_fmt(threshold)} {label}", value.quote)
 
 
 def _compare_bound(
@@ -238,14 +249,16 @@ def _compare_bound(
         (bound == "upper" and (risky != grows)) or (bound == "lower" and (risky == grows))
     )
     limit = "tối đa" if bound == "upper" else "tối thiểu"
-    shown = f"{amount:g} {got} (tức {limit} {amount:g} {label})"
+    shown = f"{_fmt(amount)} {got} (tức {limit} {_fmt(amount)} {label})"
     if not certain:
         return RuleResult(
             "needs_review",
-            f"Hợp đồng ghi {amount:g} {got}, không quy đổi chắc chắn sang {label} "
-            f"để so với ngưỡng {threshold:g} {label}",
+            f"Hợp đồng ghi {_fmt(amount)} {got}, không quy đổi chắc chắn sang {label} "
+            f"để so với ngưỡng {_fmt(threshold)} {label}",
             value.quote,
         )
     if risky:
-        return RuleResult("finding", f"{shown} {cond.op} ngưỡng {threshold:g} {label}", value.quote)
-    return RuleResult("ok", f"{shown}, trong ngưỡng {threshold:g} {label}", value.quote)
+        return RuleResult(
+            "finding", f"{shown} {cond.op} ngưỡng {_fmt(threshold)} {label}", value.quote
+        )
+    return RuleResult("ok", f"{shown}, trong ngưỡng {_fmt(threshold)} {label}", value.quote)

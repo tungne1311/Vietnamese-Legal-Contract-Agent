@@ -279,6 +279,28 @@ HD-LD-02, LD-26 ở HD-LD-06, NB-06 ở HD-MB-04 và HD-MB-05) đều không thu
 lần trước đều tìm ra; ngược lại CH-13 ở HD-DV-05 lần này tìm ra. Chênh lệch khoảng ±3/122 giữa hai
 lần chạy là mức dao động bình thường, nên so sánh các thay đổi nhỏ cần nhiều lần chạy.
 
+### Đề xuất sửa riêng cho từng hợp đồng (23/11/2026)
+
+Nút `propose` của đồ thị: với mỗi rủi ro đã kết luận (không phải "cần xem xét"), LLM viết đoạn sửa
+riêng cho hợp đồng đang xét, gồm câu "trước" (nguyên văn trong hợp đồng) và câu "sau"; rủi ro kiểu
+"thiếu điều khoản" thì soạn điều khoản để chèn. Một lần gọi cho mỗi Điều có rủi ro, một lần cho các
+điều khoản còn thiếu. LLM được đưa: nội dung Điều, lý do rủi ro, hướng sửa của checklist, và điều
+khoản cùng loại trong hợp đồng mẫu của X (kèm X là Bên nào trong mẫu, để đổi tên các bên cho đúng).
+
+Code kiểm tra từng đoạn sửa; sai thì bỏ, rủi ro giữ hướng sửa chung của checklist:
+
+| Kiểm tra | Vì sao |
+|---|---|
+| Câu "trước" đúng nguyên văn trong Điều và chứa đoạn có rủi ro | Web tô đúng chỗ, thay đúng chỗ khi bấm Chấp nhận |
+| Mọi con số trong câu "sau" có nguồn: chính Điều đó (chèn điều khoản: cả hợp đồng), hướng sửa, điều khoản mẫu của X, ngưỡng luật, nguyên văn điều luật trong kho | Không bịa số liệu; đổi "15 ngày" thành một con số ở Điều khác cũng bị chặn. Số thứ tự ("Điều 20A", "khoản 17.2") không tính |
+| Câu "sau" khác câu "trước", không quá 1.500 ký tự | |
+
+Thử trên 3 hợp đồng của bộ để chỉnh (Haiku): 20/21 đoạn sửa đạt; đoạn bị loại có con số
+738.000.000 do LLM tự tính (30% giá trị hợp đồng) — loại là đúng ý đồ, vì phép tính chưa được kiểm.
+Chi phí thêm khoảng 0,008 USD và 30 giây mỗi hợp đồng. Chưa có đáp án cho "đoạn sửa tốt"; chất
+lượng lời văn cần luật sư đọc. Code chưa kiểm được việc đoạn sửa có gán nghĩa vụ đúng bên hay không
+(chỉ dặn trong prompt).
+
 ### Đồ thị LangGraph (23/11/2026)
 
 Các bước của Agent được nối thành một đồ thị LangGraph ([graph.py](../backend/src/legal_agent/review/graph.py)).
@@ -292,8 +314,9 @@ graph TD;
     start -.->|có hợp đồng| plan
     start -.->|đã có Plan| prepare
     read --> plan --> prepare --> digest --> assign --> ask --> verify
-    verify -.->|có câu cần hỏi lại| ask_again --> verify_again --> finalize
-    verify -.->|không| finalize
+    verify -.->|có câu cần hỏi lại| ask_again --> verify_again --> propose
+    verify -.->|không| propose
+    propose --> finalize
     finalize --> done([kết thúc])
 ```
 
@@ -308,6 +331,7 @@ graph TD;
 | `verify` | Kiểm trích dẫn nguyên văn, so ngưỡng; gom câu cần hỏi lại | không |
 | `ask_again` | Hỏi lại một lần câu bị bỏ sót, trích dẫn sai, lần gọi lỗi | có |
 | `verify_again` | Kiểm chứng lần hỏi lại; sai nữa thì ghi lỗi | không |
+| `propose` | Đoạn sửa riêng cho rủi ro đã kết luận; code kiểm nguyên văn và con số | có |
 | `finalize` | Xếp đề xuất theo mức độ; tính chi phí | không |
 
 HITL (Chấp nhận / Từ chối) không dùng `interrupt` của LangGraph mà nằm ở tầng ứng dụng (Sprint 2–4),
@@ -326,4 +350,5 @@ hỏi lại chỉ chạy khi cần.
   không bắt đầu bằng họ trong danh sách có thể lọt. Con dấu và chữ ký tay không đọc được.
 - **Câu hỏi cần so hai bên** (CH-16, CH-23: "chỉ X bị phạt mà đối tác thì không") chỉ nhìn được Điều
   đang xét + bản tóm tắt; nếu quyền của hai bên nằm ở hai Điều khác nhau có thể bị sót.
-- Đoạn sửa đề xuất hiện lấy nguyên `fix` của checklist, chưa viết riêng theo câu chữ của hợp đồng.
+- Đoạn sửa riêng (nút `propose`) chưa có đáp án để chấm tự động; code chưa kiểm được việc gán
+  nghĩa vụ đúng bên.

@@ -1228,7 +1228,9 @@ def _contract_agent(settings: Settings) -> "ContractAgent":
         raise typer.Exit(1)
     try:
         kb = load_knowledge(settings.knowledge_dir)
-    except KnowledgeFileError as exc:
+        # hợp đồng mẫu của X: nguồn điều khoản mẫu cho bước đề xuất sửa
+        templates = [d for d in load_contracts(settings.contracts_dir) if d.kind == "template"]
+    except (KnowledgeFileError, ContractFileError) as exc:
         console.print(f"[red]LỖI[/red] {exc}")
         raise typer.Exit(1) from exc
     llm = AnthropicLlm(
@@ -1248,6 +1250,7 @@ def _contract_agent(settings: Settings) -> "ContractAgent":
         LegalCorpus(settings.processed_dir / "legal"),
         redact=settings.llm_redact,
         workers=settings.llm_workers,
+        templates=templates,
     )
 
 
@@ -1265,8 +1268,17 @@ def _print_agent_review(review: "AgentReview") -> None:
             console.print(f"  [dim]Trích dẫn:[/dim] “{f.quote}”")
         if f.legal_basis:
             console.print(f"  [dim]Căn cứ:[/dim] {', '.join(f.legal_basis)}")
-        if f.fix:
-            console.print(f"  [dim]Đề xuất sửa:[/dim] {f.fix}")
+        if f.proposal and f.proposal.kind == "thay":
+            console.print(f"  [dim]Đề xuất sửa — thay:[/dim] [red]{f.proposal.before}[/red]")
+            console.print(f"  [dim]bằng:[/dim] [green]{f.proposal.after}[/green]")
+            if f.proposal.note:
+                console.print(f"  [dim]({f.proposal.note})[/dim]")
+        elif f.proposal:
+            console.print(
+                f"  [dim]Đề xuất sửa — chèn thêm:[/dim] [green]{f.proposal.after}[/green]"
+            )
+        elif f.fix:
+            console.print(f"  [dim]Hướng sửa chung:[/dim] {f.fix}")
     if review.rejected:
         console.print(f"\n[dim]Đã loại {len(review.rejected)} câu trả lời ở bước kiểm chứng:[/dim]")
         for r in review.rejected:
@@ -1334,11 +1346,14 @@ def _eval_agent(
         score = score_findings(review.findings, truth, kb.checklist.items)
         scores.append(score)
         total_cost += review.usage["cost_usd"]
+        proposed = sum(f.proposal is not None for f in review.findings)
         console.print(
             f"[{n}/{len(cases)}] {truth.id}: đúng {len(score.found)}/"
             f"{len(score.found) + len(score.skipped)}, báo nhầm {len(score.false)}, "
             f"dính bẫy {len(score.traps)}/{score.trap_total}, loại {len(review.rejected)}, "
-            f"hỏi lại {len(review.retried)}, lỗi {len(review.errors)} · "
+            f"hỏi lại {len(review.retried)}, "
+            f"sửa riêng {proposed}/{proposed + len(review.proposals_rejected)}, "
+            f"lỗi {len(review.errors)} · "
             f"{time.monotonic() - t0:.0f}s · "
             f"{review.usage['cost_usd']:.4f} USD"
             + ("" if plan_ok else f" · [yellow]Plan sai: {'/'.join(map(str, plan))}[/yellow]")
@@ -1356,6 +1371,7 @@ def _eval_agent(
                 "rejected": [r.model_dump() for r in review.rejected],
                 "errors": review.errors,
                 "retried": review.retried,
+                "proposals_rejected": [r.model_dump() for r in review.proposals_rejected],
                 "usage": review.usage,
                 "seconds": round(time.monotonic() - t0, 1),
             }

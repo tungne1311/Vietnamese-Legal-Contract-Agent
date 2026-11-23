@@ -19,6 +19,8 @@ from legal_agent.review.agent import (
     Digest,
     ItemAnswer,
     PartAnswers,
+    Proposals,
+    ProposedFix,
     WholeAnswer,
     WholeAnswers,
     quote_in,
@@ -244,11 +246,12 @@ class FakeLlm:
 
     model = "fake"
 
-    def __init__(self, answers: dict[tuple[str, str], ItemAnswer]):
+    def __init__(self, answers: dict[tuple[str, str], ItemAnswer], fixes=()):
         self.usage = Usage()
         self.sent: list[str] = []
         self.calls: list[tuple[str, int]] = []
         self._answers = answers  # (nhãn phần, item) → câu trả lời
+        self._fixes = list(fixes)  # đề xuất sửa trả về khi được hỏi đúng item
 
     def parse(self, *, system, blocks, schema, cached_blocks=0):
         self.sent += [system, *blocks]
@@ -257,6 +260,8 @@ class FakeLlm:
         body = blocks[-1]
         if schema is Digest:
             return Digest(summary="Hợp đồng dịch vụ vệ sinh tòa nhà.", facts=[])
+        if schema is Proposals:
+            return Proposals(fixes=[f for f in self._fixes if f"## {f.item} · " in body])
         asked = re.findall(r"^## ([A-Z]{2}-\d+) · (ĐÁNH GIÁ|TRÍCH)", body, re.M)
         if schema is WholeAnswers:
             return WholeAnswers(
@@ -533,7 +538,7 @@ def test_graph_asks_again_only_when_needed(kb, hd_dv_03):
 
     quiet = ContractAgent(FakeLlm({}), kb.taxonomy, kb.checklist.items, FakeLegal())
     app = build_review_graph(quiet)
-    assert _nodes(app, {"contract": contract, "base": base}) == [*common, "finalize"]
+    assert _nodes(app, {"contract": contract, "base": base}) == [*common, "propose", "finalize"]
 
     skipping = RetryLlm({}, {(ch23.article, "CH-23"): _ch23(ch23.quote)}, skip={"CH-23"})
     agent = ContractAgent(skipping, kb.taxonomy, kb.checklist.items, FakeLegal())
@@ -542,6 +547,7 @@ def test_graph_asks_again_only_when_needed(kb, hd_dv_03):
         *common,
         "ask_again",
         "verify_again",
+        "propose",
         "finalize",
     ]
 
@@ -555,3 +561,119 @@ def test_graph_without_reader_or_planner_needs_contract_and_plan(kb, hd_dv_03):
     )
     with pytest.raises(ValueError, match="bước plan"):
         app.invoke({"contract": contract})
+
+
+# --- Đề xuất sửa riêng cho hợp đồng (nút propose) ------------------------------------------
+
+CH23_CLAUSE = (
+    "17.3. Ngoài trường hợp tại khoản 17.2, Bên B có quyền đơn phương chấm dứt Hợp đồng vào bất "
+    "kỳ thời điểm nào mà không cần nêu lý do, bằng thông báo bằng văn bản cho Bên A trước 15 ngày."
+)
+
+
+def _review_with_fixes(kb, hd_dv_03, fixes, answer="co"):
+    contract, base, ch23 = hd_dv_03
+    first = {
+        (ch23.article, "CH-23"): ItemAnswer(
+            item="CH-23", reasoning="Chỉ Bên B được chấm dứt.", quote=ch23.quote, answer=answer
+        )
+    }
+    llm = FakeLlm(first, fixes)
+    templates = [
+        d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.kind == "template"
+    ]
+    agent = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal(), templates=templates)
+    return llm, agent.review(contract, base)
+
+
+def _thay(after, before=CH23_CLAUSE):
+    return ProposedFix(
+        item="CH-23", kind="thay", before=before, after=after, note="Cân bằng quyền."
+    )
+
+
+def test_proposal_is_kept_when_the_clause_is_verbatim_and_numbers_are_known(kb, hd_dv_03):
+    after = CH23_CLAUSE.replace("Bên B có quyền", "mỗi Bên có quyền").replace(
+        "cho Bên A", "cho Bên kia"
+    )
+    llm, review = _review_with_fixes(kb, hd_dv_03, [_thay(after)])
+    ch23 = next(f for f in review.findings if f.item == "CH-23")
+    assert ch23.proposal is not None and ch23.proposal.kind == "thay"
+    assert ch23.proposal.before == CH23_CLAUSE and ch23.proposal.after == after
+    assert ch23.fix  # hướng sửa chung của checklist vẫn còn
+    assert "CH-23" not in {r.item for r in review.proposals_rejected}
+
+
+@pytest.mark.parametrize(
+    ("fix", "reason"),
+    [
+        # 60 ngày không có trong hợp đồng, mẫu của X hay hướng sửa → bịa
+        (_thay(CH23_CLAUSE.replace("15 ngày", "60 ngày")), "con số không rõ nguồn: 60"),
+        # câu "trước" không có trong hợp đồng → web không tô / thay đúng chỗ được
+        (
+            _thay("Mỗi Bên có quyền chấm dứt.", before="Bên B được chấm dứt bất cứ lúc nào."),
+            "không đúng nguyên văn",
+        ),
+        (_thay(CH23_CLAUSE), "không thay đổi gì"),
+    ],
+)
+def test_proposal_breaking_a_rule_falls_back_to_the_checklist_fix(kb, hd_dv_03, fix, reason):
+    _, review = _review_with_fixes(kb, hd_dv_03, [fix])
+    ch23 = next(f for f in review.findings if f.item == "CH-23")
+    assert ch23.proposal is None and ch23.fix
+    (rejected,) = [r for r in review.proposals_rejected if r.item == "CH-23"]
+    assert reason in rejected.reason
+
+
+def test_no_proposal_for_needs_review_and_party_names_stay_hidden(kb, hd_dv_03):
+    contract, _, _ = hd_dv_03
+    llm, review = _review_with_fixes(kb, hd_dv_03, [_thay(CH23_CLAUSE)], answer="can_xem_xet")
+    assert next(f for f in review.findings if f.item == "CH-23").proposal is None
+    proposal_calls = [b for b in llm.sent if "RỦI RO CẦN ĐỀ XUẤT SỬA" in b]
+    assert not any("## CH-23 · " in b for b in proposal_calls)  # cần xem xét → không viết lại câu
+    sent = "\n".join(llm.sent).lower()
+    for party in contract.parties:
+        assert party.name.lower() not in sent
+
+
+def test_missing_clause_gets_an_insert_proposal_built_from_x_template(kb, hd_dv_03):
+    clause = (
+        "Điều 18. Tuân thủ và chống hối lộ\n18.1. Mỗi Bên cam kết không đưa, nhận, môi giới hối lộ "
+        "dưới bất kỳ hình thức nào liên quan đến Hợp đồng."
+    )
+    insert = ProposedFix(item="NB-08", kind="chen", before="", after=clause, note="Theo mẫu của X.")
+    llm, review = _review_with_fixes(kb, hd_dv_03, [insert])
+    nb08 = next(f for f in review.findings if f.item == "NB-08")
+    assert nb08.method == "missing"
+    assert nb08.proposal is not None and nb08.proposal.kind == "chen"
+    assert nb08.proposal.before is None and nb08.proposal.after == clause
+    (body,) = [b for b in llm.sent if "ĐIỀU KHOẢN CÒN THIẾU" in b]
+    assert "Điều khoản mẫu của X" in body and "chống hối lộ" in body.lower()
+
+
+@pytest.mark.parametrize(
+    ("text", "numbers"),
+    [
+        # số thứ tự không phải dữ kiện
+        ("Điều 20A. Tuân thủ 20A.1. Mỗi Bên cam kết. 20A.2. Bên B thông báo.", set()),
+        ("theo khoản 17.2 và Điều 9A", set()),
+        # dữ kiện vẫn bị bắt, kể cả cuối câu
+        ("báo trước 60.", {"60"}),
+        ("tối đa 738.000.000 VNĐ, phạt 0,5% mỗi ngày", {"738000000", "0.5"}),
+        ("phạt 5%", {"5"}),  # khác 0,5%
+        ("ngưỡng 8, lương 1,260,000,000 đồng", {"8", "1260000000"}),
+        ("17.3. Bên B báo trước 15 ngày.", {"15"}),
+    ],
+)
+def test_numbers_ignore_article_and_clause_numbering(text, numbers):
+    from legal_agent.review.agent import _numbers
+
+    assert _numbers(text) == numbers
+
+
+def test_clause_number_is_not_doubled_when_before_lacks_it(kb, hd_dv_03):
+    before = CH23_CLAUSE.removeprefix("17.3. ")
+    after = "17.3. " + before.replace("Bên B có quyền", "mỗi Bên có quyền")
+    _, review = _review_with_fixes(kb, hd_dv_03, [_thay(after, before=before)])
+    proposal = next(f for f in review.findings if f.item == "CH-23").proposal
+    assert proposal is not None and not proposal.after.startswith("17.3.")

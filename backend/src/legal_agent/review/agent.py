@@ -14,6 +14,11 @@ Chạy SAU `review_contract` (Plan + loại điều khoản + rủi ro "thiếu"
    checklist — LLM không tự đặt.
 5. Hỏi lại MỘT lần những câu bị bỏ sót, bị loại vì trích dẫn sai, hoặc thuộc lần gọi bị lỗi —
    kèm lời nhắc cụ thể cho từng câu. Lần hỏi lại vẫn qua bước kiểm chứng; sai nữa thì bỏ.
+6. Đề xuất sửa (propose): với rủi ro đã kết luận (không phải "cần xem xét"), viết đoạn sửa riêng
+   cho hợp đồng này — thay câu đang có, hoặc chèn điều khoản còn thiếu — dựa trên hướng sửa của
+   checklist và điều khoản cùng loại trong hợp đồng mẫu của X. Code kiểm tra: câu "trước" phải
+   đúng nguyên văn, không có con số nào ngoài hợp đồng / mẫu / hướng sửa / ngưỡng luật. Sai thì
+   giữ hướng sửa chung của checklist.
 
 Các bước là phương thức của ContractAgent; thứ tự chạy và rẽ nhánh nằm ở đồ thị LangGraph
 (review/graph.py). `ContractAgent.review()` chạy đồ thị đó.
@@ -34,13 +39,28 @@ from legal_agent.knowledge.models import ChecklistItem, Taxonomy
 from legal_agent.legal_corpus.citations import CitationError, LegalRef
 from legal_agent.llm import LlmError, NoRedaction, Redactor, StructuredLlm
 from legal_agent.review.checks import applies
-from legal_agent.review.models import Finding, ReviewResult
+from legal_agent.review.models import Finding, Proposal, ReviewResult
 from legal_agent.review.rules import ExtractedValue, evaluate_item
 
 DIGEST_CHUNK_CHARS = 24_000  # ~8–10 nghìn token tiếng Việt cho mỗi lần tóm tắt
 LEGAL_TEXT_CHARS = 1_200  # nguyên văn mỗi căn cứ luật đưa vào câu hỏi (cắt bớt nếu dài)
 PARTIES = "Các bên"  # nhãn của phần thông tin các bên trong tóm tắt
 _SEVERITY_ORDER = {"cao": 0, "trung_binh": 1, "thap": 2}
+PROPOSAL_CHARS = 1_500  # độ dài tối đa của một đoạn sửa
+TEMPLATE_CHARS = 1_500  # điều khoản mẫu của X đưa vào câu hỏi (cắt bớt nếu dài)
+_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
+# Số thứ tự, không phải dữ kiện: "Điều 18", "khoản 17.2", "Điều 9A"; số khoản nhiều cấp "17.3.",
+# "16A.1." ở bất kỳ đâu (mỗi cấp 1–2 chữ số, nên "1.260.000" không bị nhầm); số khoản một cấp
+# ("3.", "2)") chỉ khi đứng đầu dòng hoặc sau dấu câu — "báo trước 60." vẫn là con số.
+_NUMBERING_RE = re.compile(
+    r"\b(?:Điều|khoản|điểm|mục|Phụ lục)\s+\d+[A-Za-z]?(?:\.\d+)*"
+    r"|\b\d{1,2}[A-Za-z]?(?:\.\d{1,2})+\.(?=\s|$)"
+    r"|\b\d{1,2}[A-Za-z](?:\.\d{1,2})*\.?(?=\s|$)"
+    r"|(?:^|(?<=[.;:]\s))\d{1,2}[.)](?=\s)",
+    re.IGNORECASE | re.MULTILINE,
+)
+# Số khoản / điểm ở đầu đoạn sửa ("17.3. ", "a) ")
+_LEADING_MARKER_RE = re.compile(r"^\s*(\d{1,2}[A-Za-z]?(?:\.\d{1,2})*[.)]|[a-zđ][.)])\s+")
 
 # Lời nhắc khi hỏi lại
 _RETRY_UNANSWERED = "lần trước bạn chưa trả lời câu này. Hãy trả lời trong `answers`."
@@ -96,6 +116,20 @@ class WholeAnswers(BaseModel):
     answers: list[WholeAnswer]
 
 
+class ProposedFix(BaseModel):
+    item: str = Field(description="Mã item checklist của rủi ro")
+    kind: Literal["thay", "chen"] = Field(
+        description="thay: sửa câu chữ đang có; chen: bổ sung điều khoản còn thiếu"
+    )
+    before: str = Field(description="thay: NGUYÊN VĂN câu/khoản cần thay; chen: chuỗi rỗng")
+    after: str = Field(description="Câu/khoản thay thế, hoặc điều khoản hoàn chỉnh để chèn")
+    note: str = Field(description="1 câu: vì sao sửa như vậy")
+
+
+class Proposals(BaseModel):
+    fixes: list[ProposedFix]
+
+
 # --- Kết quả ------------------------------------------------------------------------
 
 
@@ -113,6 +147,8 @@ class AgentReview(BaseModel):
     rejected: list[Rejected]
     errors: list[str]  # lần gọi thất bại, item không được trả lời (sau khi đã hỏi lại)
     retried: list[str] = Field(default_factory=list)  # "Điều 2: LD-15" — câu đã được hỏi lại
+    # đoạn sửa riêng bị loại ở bước kiểm tra (rủi ro đó giữ hướng sửa chung của checklist)
+    proposals_rejected: list[Rejected] = Field(default_factory=list)
     digest: Digest  # đã khôi phục ẩn danh; chỉ giữ dữ kiện có trích dẫn đúng
     usage: dict[str, float]
 
@@ -213,6 +249,35 @@ và phụ lục; định nghĩa quan trọng.
 {rules}"""
 
 
+_PROPOSE_SYSTEM = """\
+Bạn hỗ trợ Phòng Pháp chế của Tập đoàn X (gọi tắt là X) viết ĐỀ XUẤT SỬA cho các rủi ro đã được \
+tìm thấy trong một hợp đồng. Đề xuất chỉ là gợi ý để luật sư Chấp nhận, Sửa hoặc Từ chối.
+
+Với mỗi rủi ro được nêu, trả về đúng một phần tử trong `fixes`:
+- kind = "thay": sửa câu chữ đang có. `before` là NGUYÊN VĂN trọn câu hoặc trọn khoản trong phần \
+đang xét cần thay, phải chứa đoạn liên quan đã nêu. `after` là câu hoặc khoản thay thế hoàn chỉnh: \
+giữ số khoản, điểm và mọi phần không liên quan tới rủi ro.
+- kind = "chen": bổ sung điều khoản còn thiếu. `before` là chuỗi rỗng; `after` là điều khoản hoàn \
+chỉnh (có tên Điều, các khoản) để chèn vào hợp đồng.
+- note: một câu nói vì sao sửa như vậy.
+
+Quy tắc viết đoạn sửa:
+1. Dùng đúng cách gọi các bên, cách đánh số và văn phong của hợp đồng đang xét. Bối cảnh ghi X là \
+Bên nào. Điều khoản mẫu của X có thể đặt X ở bên khác — khi dùng mẫu, đổi tên các bên cho đúng hợp \
+đồng đang xét, để nghĩa vụ không bị chuyển nhầm sang bên kia.
+2. Sửa ít nhất có thể: chỉ đổi phần gây rủi ro.
+3. Không bịa con số, tên, ngày, địa điểm. Chỉ dùng con số có trong hợp đồng, trong hướng sửa, \
+trong điều khoản mẫu của X, hoặc ngưỡng luật nêu ở phần rủi ro. Chỗ chưa biết thì để "[…]".
+4. Đoạn sửa phải đúng luật (vd mức phạt không vượt ngưỡng luật nêu ở rủi ro) và bảo vệ quyền lợi \
+của X.
+
+{rules}"""
+
+
+def build_propose_system() -> str:
+    return _PROPOSE_SYSTEM.format(rules=_COMMON_RULES)
+
+
 def build_review_system(taxonomy: Taxonomy) -> str:
     units = "\n".join(f"- {code}: {name}" for code, name in taxonomy.units.items())
     return _REVIEW_SYSTEM.format(rules=_COMMON_RULES, units=units)
@@ -232,6 +297,24 @@ MIN_QUOTE_CHARS = 8
 
 def _norm(text: str) -> str:
     return " ".join(text.translate(_QUOTE_CHARS).split())
+
+
+def _numbers(text: str) -> set[str]:
+    """Các con số trong một đoạn, viết về một dạng chung: "1.260.000" → "1260000", "08" → "8",
+    "0,5" → "0.5" (cách viết Việt Nam: dấu chấm phân cách hàng nghìn, dấu phẩy là thập phân;
+    "1,260,000" nhiều nhóm 3 chữ số cũng là hàng nghìn).
+
+    Không tính số thứ tự ("Điều 18", "khoản 17.2", "17.3." đầu dòng) — đó là cách đánh số, không
+    phải dữ kiện."""
+    text = _NUMBERING_RE.sub(" ", text)
+    found = set()
+    for match in _NUMBER_RE.finditer(text):
+        raw = match.group()
+        if re.fullmatch(r"\d{1,3}(?:,\d{3}){2,}", raw):
+            raw = raw.replace(",", "")
+        raw = raw.replace(".", "").replace(",", ".")
+        found.add(f"{float(raw):g}" if "." in raw else raw.lstrip("0") or "0")
+    return found
 
 
 def quote_in(quote: str, text: str) -> bool:
@@ -312,7 +395,11 @@ class ContractAgent:
         *,
         redact: bool = True,
         workers: int = 4,
+        templates: Sequence = (),
+        propose: bool = True,
     ) -> None:
+        """templates: hợp đồng mẫu của X (ContractDoc kind=template) — nguồn điều khoản mẫu cho
+        bước propose. propose=False: chỉ giữ hướng sửa chung của checklist."""
         self._llm = llm
         self._taxonomy = taxonomy
         self._items = list(items)
@@ -324,6 +411,17 @@ class ContractAgent:
         self._units = dict(taxonomy.units)
         self._legal_cache: dict[str, str] = {}
         self._graph = None  # đồ thị LangGraph, dựng lần đầu khi gọi review()
+        self._propose = propose
+        self._propose_system = build_propose_system()
+        # (loại hợp đồng, loại điều khoản) → (X là Bên nào trong mẫu, "tên Điều\nnội dung")
+        self._template_clauses: dict[tuple[str, str], tuple[str, str]] = {}
+        for doc in templates:
+            for article in doc.articles:
+                for code in article.clause_types:
+                    text = f"Điều {article.number}. {article.title}\n{article.text}"
+                    self._template_clauses.setdefault(
+                        (doc.contract_type, code), (doc.x_party, text[:TEMPLATE_CHARS])
+                    )
 
     # -- điểm vào --
 
@@ -418,6 +516,204 @@ class ContractAgent:
             findings,
             key=lambda f: (_SEVERITY_ORDER.get(f.severity or "", 9), position.get(f.article, -1)),
         )
+
+    def propose(
+        self,
+        findings: list[Finding],
+        parts: list[Part],
+        base: ReviewResult,
+        context: str,
+        redactor: "_Redaction",
+    ) -> tuple[list[Finding], list[Rejected]]:
+        """Đoạn sửa riêng cho các rủi ro đã kết luận. Một lần gọi cho mỗi phần có rủi ro, một lần
+        cho các điều khoản còn thiếu. Đoạn sửa sai quy tắc bị loại; rủi ro giữ hướng sửa chung."""
+        if not self._propose:
+            return findings, []
+        items = {i.id: i for i in self._items}
+        by_label = {p.label: p for p in parts}
+        groups: dict[tuple[str, str | None], list[int]] = {}
+        for n, f in enumerate(findings):
+            item = items.get(f.item)
+            if item is None or f.outcome != "finding":
+                continue  # "cần xem xét": chưa chắc là rủi ro → không viết lại câu
+            if f.method == "missing":
+                if item.clause_type != "chu_the":
+                    groups.setdefault(("chen", None), []).append(n)
+            elif f.quote and f.article in by_label:
+                groups.setdefault(("thay", f.article), []).append(n)
+        if not groups:
+            return findings, []
+
+        contract_type = base.profile.contract_type or ""
+        jobs = [
+            (
+                key,
+                idx,
+                self._propose_body(key, idx, findings, by_label, items, contract_type, redactor),
+            )
+            for key, idx in groups.items()
+        ]
+
+        def run(job):
+            key, idx, body = job
+            try:
+                answer = self._llm.parse(
+                    system=self._propose_system,
+                    blocks=[context, body],
+                    schema=Proposals,
+                    cached_blocks=1,
+                )
+                return key, idx, answer, None
+            except LlmError as exc:
+                return key, idx, None, str(exc)
+
+        done = [run(jobs[0])]  # ghi cache bối cảnh, các lần sau đọc lại
+        with ThreadPoolExecutor(self._workers) as pool:
+            done += list(pool.map(run, jobs[1:]))
+
+        updated, rejected = list(findings), []
+        contract_text = "\n".join(f"{p.heading}\n{p.text}" for p in parts)
+        for (kind, label), idx, answer, error in done:
+            wanted = {findings[n].item: n for n in idx}
+            got: dict[str, ProposedFix] = {}
+            for fix in answer.fixes if answer else []:
+                if fix.item in wanted and fix.item not in got:
+                    got[fix.item] = fix
+            for item_id, n in wanted.items():
+                f = findings[n]
+                fix = got.get(item_id)
+                if fix is None:
+                    why = f"lỗi gọi LLM ({error})" if error else "không có đề xuất"
+                    rejected.append(Rejected(item=item_id, article=f.article, reason=why))
+                    continue
+                proposal, why = self._check_proposal(
+                    fix,
+                    kind,
+                    f,
+                    by_label.get(label),
+                    contract_text,
+                    items[item_id],
+                    contract_type,
+                    redactor,
+                )
+                if proposal is None:
+                    rejected.append(
+                        Rejected(
+                            item=item_id,
+                            article=f.article,
+                            reason=f"đề xuất sửa: {why}",
+                            quote=redactor.restore(fix.after)[:300],
+                        )
+                    )
+                else:
+                    updated[n] = f.model_copy(update={"proposal": proposal})
+        return updated, rejected
+
+    def _template_for(self, contract_type: str, item: ChecklistItem) -> tuple[str, str] | None:
+        return self._template_clauses.get((contract_type, item.clause_type))
+
+    def _propose_body(
+        self,
+        key: tuple[str, str | None],
+        idx: list[int],
+        findings: list[Finding],
+        by_label: dict[str | None, Part],
+        items: dict[str, ChecklistItem],
+        contract_type: str,
+        redactor: "_Redaction",
+    ) -> str:
+        kind, label = key
+        if kind == "thay":
+            part = by_label[label]
+            lines = [
+                f"# PHẦN ĐANG XÉT: {part.heading}",
+                redactor.redact(part.text),
+                "",
+                '# RỦI RO CẦN ĐỀ XUẤT SỬA (kind = "thay")',
+            ]
+        else:
+            lines = [
+                '# ĐIỀU KHOẢN CÒN THIẾU — soạn điều khoản để chèn vào hợp đồng (kind = "chen")'
+            ]
+        for n in idx:
+            f = findings[n]
+            item = items[f.item]
+            lines += [
+                "",
+                f"## {item.id} · {item.question}",
+                f"Rủi ro: {redactor.redact(f.explanation)}",
+            ]
+            if kind == "thay" and f.quote:
+                lines.append(f"Đoạn liên quan: «{redactor.redact(f.quote)}»")
+            if item.fix:
+                lines.append(f"Hướng sửa của X: {item.fix}")
+            template = self._template_for(contract_type, item)
+            if template:
+                x_party, text = template
+                lines += [
+                    f"Điều khoản mẫu của X (trong mẫu, X là Bên {x_party}):",
+                    redactor.redact(text),
+                ]
+        return "\n".join(lines)
+
+    def _check_proposal(
+        self,
+        fix: ProposedFix,
+        kind: str,
+        finding: Finding,
+        part: Part | None,
+        contract_text: str,
+        item: ChecklistItem,
+        contract_type: str,
+        redactor: "_Redaction",
+    ) -> tuple[Proposal | None, str]:
+        """(đề xuất, "") nếu đạt; (None, lý do) nếu không."""
+        after = redactor.restore(fix.after).strip()
+        before = redactor.restore(fix.before).strip()
+        marker = _LEADING_MARKER_RE.match(after)
+        if kind == "thay" and marker and not before.startswith(marker.group(1)):
+            # câu "trước" không gồm số khoản → bỏ số khoản ở câu "sau", tránh "17.3. 17.3."
+            after = after[marker.end() :]
+        if fix.kind != kind:
+            return None, f"sai loại ({fix.kind}, cần {kind})"
+        if not after or len(after) > PROPOSAL_CHARS:
+            return None, "đoạn sửa rỗng hoặc quá dài"
+        if kind == "thay":
+            assert part is not None
+            if len(before) < MIN_QUOTE_CHARS or _norm(before) not in _norm(
+                f"{part.heading}\n{part.text}"
+            ):
+                return None, "câu cần thay không đúng nguyên văn trong hợp đồng"
+            quote = finding.quote or ""
+            if not (quote_in(quote, before) or _norm(before) in _norm(quote)):
+                return None, "câu cần thay không chứa đoạn có rủi ro"
+            if _norm(before) == _norm(after):
+                return None, "đoạn sửa không thay đổi gì"
+        template = self._template_for(contract_type, item)
+        # sửa câu đang có: chỉ con số của chính Điều đó (đổi "15 ngày" thành một con số ở Điều
+        # khác cũng là bịa); chèn điều khoản mới: được dùng dữ kiện của cả hợp đồng
+        own = f"{part.heading}\n{part.text}" if kind == "thay" and part else contract_text
+        sources = [
+            own,
+            item.fix or "",
+            template[1] if template else "",
+            *(self._law_text(ref) for ref in item.legal_basis),  # nguyên văn điều luật trong kho
+        ]
+        if finding.method == "rule":  # lời giải thích do code viết (ngưỡng), không do LLM
+            sources.append(finding.explanation)
+        sources += [
+            f"{v:g}".replace(".", ",")  # ngưỡng luật, viết theo cách Việt Nam (0,2)
+            for r in item.rules
+            for v in [r.value, *(r.values or {}).values()]
+            if v is not None
+        ]
+        allowed = {n for text in sources for n in _numbers(text)}
+        invented = sorted(_numbers(after) - allowed)
+        if invented:
+            return None, f"có con số không rõ nguồn: {', '.join(invented)}"
+        return Proposal(
+            kind=kind, before=before or None, after=after, note=redactor.restore(fix.note)
+        ), ""
 
     def usage_snapshot(self) -> dict[str, float]:
         return self._llm.usage.to_dict()
@@ -582,6 +878,13 @@ class ContractAgent:
             lines.append("Căn cứ pháp lý:")
             lines += [f"- {self._legal_text(ref)}" for ref in item.legal_basis]
         return "\n".join(lines)
+
+    def _law_text(self, ref: str) -> str:
+        """Toàn văn một căn cứ luật trong kho (không cắt); không có thì chuỗi rỗng."""
+        try:
+            return self._legal.cite(ref)
+        except CitationError:
+            return ""
 
     def _legal_text(self, ref: str) -> str:
         if ref not in self._legal_cache:
