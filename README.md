@@ -21,8 +21,10 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── migrations/              # migration cơ sở dữ liệu (Alembic) — docs/database.md
 │   ├── src/legal_agent/
 │   │   ├── cli.py               # lệnh `legal-agent`
+│   │   ├── cli_users.py         # lệnh `legal-agent users`: tạo / quản lý tài khoản
 │   │   ├── config.py            # cấu hình qua biến môi trường LCA_*
-│   │   ├── api/                 # API FastAPI (Cloud Run)
+│   │   ├── auth.py              # đăng nhập: argon2, phiên lưu ở server, khóa tạm — docs/auth.md
+│   │   ├── api/                 # API FastAPI (Cloud Run): đăng nhập, kiểm quyền, /health
 │   │   ├── db/                  # bảng PostgreSQL (SQLModel), xóa hợp đồng theo yêu cầu
 │   │   ├── contract_reader/     # đọc hợp đồng upload → các bên, Điều, khoản, điểm — docs/contract-reader.md
 │   │   │   ├── readers.py       #   .docx / .pdf có chữ đọc trên máy; bản scan → OCR
@@ -66,7 +68,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
 │   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
-│   └── tests/                   # 219 test, không cần mạng, mô hình, khóa API hay tài khoản Google
+│   └── tests/                   # 235 test, không cần mạng, mô hình, khóa API hay tài khoản Google
 │                                #   (test cơ sở dữ liệu cần PostgreSQL trên Docker, không có thì bỏ qua)
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
@@ -81,6 +83,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── contract-reader.md       # đọc hợp đồng upload, kết quả đo, cài Google Document AI
 │   ├── review.md                # rà soát: Plan, loại điều khoản, rủi ro "thiếu", Agent có LLM
 │   ├── database.md              # cơ sở dữ liệu: các bảng, ràng buộc, bảng chỉ-thêm, migration
+│   ├── auth.md                  # đăng nhập, phiên, khóa tạm, kiểm quyền
 │   ├── deploy.md                # triển khai backend trên Google Cloud (Cloud Run)
 │   ├── sprint-plan.md           # kế hoạch các sprint và tiến độ
 │   └── human-review.md          # việc cần người duyệt: nhãn của 11 hợp đồng thật
@@ -154,6 +157,10 @@ fastapi dev                                    # chạy trên máy, Swagger ở 
 # Cơ sở dữ liệu (cần: docker compose up -d postgres) — xem docs/database.md
 alembic upgrade head                           # tạo / cập nhật bảng
 alembic check                                  # model và migration có khớp nhau không
+
+# Tài khoản đăng nhập (cần PostgreSQL) — xem docs/auth.md
+legal-agent users seed-demo                    # 2 tài khoản mẫu, mật khẩu in ra một lần
+legal-agent users list                         # tài khoản, trạng thái khóa
 
 # Kiểm thử và kiểm tra code
 pytest

@@ -70,6 +70,7 @@ Mình chưa biết ba điều sau, nên đã tự chọn. Sai điều nào thì 
 | 5 | Rà soát chạy thế nào | Chạy trong request và đẩy tiến độ từng bước về trình duyệt (Server-Sent Events); lưu kết quả vào cơ sở dữ liệu *(đổi 23/11/2026)* | Một lần rà soát ~70 giây. Cloud Run chỉ cấp CPU khi đang xử lý request, nên không chạy job ngầm sau khi đã trả lời |
 | 6 | Deploy backend | **Google Cloud**: Cloud Run + Cloud SQL + Cloud Storage; thử ngay đầu Sprint 2 *(chốt 23/11/2026, thay Render)* | Mô hình embedding cần ~2,3 GB RAM: Cloud Run cấp đủ RAM và tự tắt khi không dùng. Dữ liệu ở cùng nơi với Document AI đang dùng |
 | 7 | Track-changes | Diff theo từ trên từng khoản, hiển thị đỏ/xanh trên web; xuất `.docx` bản đã áp dụng thay đổi | Tracked-changes thật của Word tốn công, để làm thêm nếu còn thời gian |
+| 8 | Phiên đăng nhập | Token ngẫu nhiên lưu ở server (bảng `user_sessions`, chỉ giữ mã băm), không dùng JWT; giao diện gọi API qua rewrites của Next.js (cùng tên miền) *(chốt 24/11/2026)* | Đăng xuất / khóa tài khoản có hiệu lực ngay, không phải giữ khóa ký. Cùng tên miền thì cookie `SameSite=Lax` hoạt động, không thành cookie bên thứ ba. Chi tiết: `docs/auth.md` |
 
 ## 5. Kiến trúc đích
 
@@ -161,7 +162,7 @@ từng bước) → xem đề xuất kèm đoạn sửa → Chấp nhận / Từ
 | Backend FastAPI | Cloud Run | 1 vCPU, 4 GiB RAM, tối thiểu 0 / tối đa 2 instance, timeout 15 phút; mô hình embedding đóng sẵn trong image |
 | PostgreSQL | Cloud SQL | `db-f1-micro` (gói nhỏ nhất), PostgreSQL bản mới nhất |
 | File hợp đồng gốc | Cloud Storage | Bucket riêng tư, không công khai |
-| Khóa bí mật | Secret Manager | Khóa Anthropic, khóa ký phiên đăng nhập, mật khẩu cơ sở dữ liệu |
+| Khóa bí mật | Secret Manager | Khóa Anthropic, mật khẩu cơ sở dữ liệu (phiên đăng nhập lưu ở server nên không cần khóa ký — quyết định 8) |
 | Image | Artifact Registry | |
 | Đọc bản scan | Document AI | Đã có (vùng `us`) |
 | Luật + điều khoản mẫu | Qdrant Cloud (gói miễn phí) | Chỉ dữ liệu công khai và giả định |
@@ -194,7 +195,8 @@ chuyển (dời từ Sprint 1).
 |---|---|
 | 2.0 Thử triển khai | ✅ 23/11: `legal-agent-api` chạy trên Cloud Run, không công khai. Nạp mô hình 30 giây, RAM đỉnh ~2,0 GB (4 GiB đủ), image 2,4 GB, lần gọi nguội ~44 giây (gần hết là nạp mô hình). Chi tiết: `docs/deploy.md` |
 | 2.1 Cơ sở dữ liệu | ✅ 23/11: 8 bảng (người dùng, hợp đồng, phiên bản, lần rà soát, đề xuất, quyết định, trình/duyệt, nhật ký), migration Alembic 0001, PostgreSQL 18.7 trên máy. Quyết định, trình/duyệt, nhật ký chỉ được thêm (trigger); xóa hợp đồng theo yêu cầu vẫn giữ nhật ký. Chi tiết: `docs/database.md` |
-| 2.2–2.8 | Chưa làm |
+| 2.2 Đăng nhập | ✅ 24/11: argon2id; phiên lưu ở server (cookie httpOnly cho trình duyệt, Bearer cho Swagger), hết hạn sau 30 phút không thao tác / 8 giờ; sai 5 lần khóa 15 phút; 401/403 kiểm ở server, test gọi mọi endpoint không kèm phiên phải nhận 401; CLI `legal-agent users` (2 tài khoản mẫu). Chi tiết: `docs/auth.md` |
+| 2.3–2.8 | Chưa làm |
 
 ### Sprint 3 (30/11–06/12): Giao diện MVP
 

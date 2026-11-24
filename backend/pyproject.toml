@@ -38,6 +38,8 @@ api = [
     "sqlmodel>=0.0.50,<0.1",
     "alembic>=1.20,<2",
     "psycopg[binary]>=3.3,<4",
+    # băm mật khẩu argon2id (docs/auth.md)
+    "argon2-cffi>=25.1,<26",
 ]
 dev = [
     "pytest>=8.0",

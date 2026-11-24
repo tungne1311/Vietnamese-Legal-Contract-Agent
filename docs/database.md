@@ -9,6 +9,7 @@ Alembic trong [backend/migrations](../backend/migrations).
 
 ```mermaid
 erDiagram
+    users ||--o{ user_sessions : "đăng nhập"
     users ||--o{ contracts : "tạo"
     contracts ||--|{ contract_versions : "có các phiên bản"
     contract_versions ||--o{ contract_versions : "sửa từ (parent)"
@@ -22,6 +23,7 @@ erDiagram
 | Bảng | Một dòng là | Ghi chú |
 |---|---|---|
 | `users` | Một tài khoản | Vai trò `chuyen_vien` / `truong_phong`. Email lưu chữ thường. Mật khẩu chỉ lưu bản băm argon2 (việc 2.2). Không xóa tài khoản, chỉ khóa (`is_active`) |
+| `user_sessions` | Một phiên đăng nhập | Migration 0002 (việc 2.2). Chỉ lưu mã băm SHA-256 của token; hết hạn, thu hồi — xem [auth.md](auth.md) |
 | `contracts` | Một hợp đồng cần rà soát | `status`: `dang_ra_soat` → `da_trinh` → `da_duyet` / `tra_lai` (Sprint 4) |
 | `contract_versions` | Một file hợp đồng đã tải lên | Số phiên bản 1, 2, 3… trong mỗi hợp đồng; thông tin file (tên, dung lượng, SHA-256, vị trí trên Cloud Storage); kết quả đọc thành cấu trúc (`parsed`, JSONB). Đã thiết kế sẵn cho Sprint 5 (so sánh phiên bản): `parent_version_id`, `origin = ap_dung` cho bản sinh ra từ các đề xuất đã chấp nhận |
 | `review_runs` | Một lần chạy Agent rà soát trên một phiên bản | Trạng thái, bước đang chạy (để báo tiến độ), mô hình, hồ sơ hợp đồng (Plan), tóm tắt, lỗi, token, chi phí |

@@ -22,9 +22,9 @@ def test_health_reports_model_and_startup():
             body["model_load_seconds"] >= 0
             and body["startup_seconds"] >= body["model_load_seconds"]
         )
-        probe = client.get("/health/embedding").json()
-        assert probe["dimension"] == FakeEmbedder.dimension and probe["seconds"] >= 0
         assert loaded == [1]  # request không nạp lại mô hình
+        # nhúng thử tốn CPU → phải đăng nhập (test có đăng nhập: test_auth.py)
+        assert client.get("/health/embedding").status_code == 401
 
 
 def test_openapi_schema_is_generated():

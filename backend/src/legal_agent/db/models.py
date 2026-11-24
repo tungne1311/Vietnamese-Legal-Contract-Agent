@@ -157,6 +157,29 @@ class User(SQLModel, table=True):
     created_at: datetime = _timestamp()
 
 
+class UserSession(SQLModel, table=True):
+    """Một phiên đăng nhập (việc 2.2) — xem docs/auth.md.
+
+    Chỉ lưu mã băm SHA-256 của token: lộ bảng này cũng không dùng được phiên nào. Đăng xuất,
+    đổi mật khẩu → `revoked_at`; phiên hết hạn khi quá `expires_at` hoặc không thao tác quá lâu
+    (`last_seen_at`).
+    """
+
+    __tablename__ = "user_sessions"
+    __table_args__ = (
+        CheckConstraint("token_hash ~ '^[0-9a-f]{64}$'", name="token_hash"),
+        CheckConstraint("expires_at > created_at", name="expires_at"),
+    )
+
+    id: int | None = _id()
+    user_id: int = _fk("users.id", ondelete="CASCADE")
+    token_hash: str = Field(sa_type=Text, unique=True)
+    created_at: datetime = _timestamp()
+    last_seen_at: datetime = _timestamp()
+    expires_at: datetime = Field(sa_type=DateTime(timezone=True))
+    revoked_at: datetime | None = _optional_timestamp()
+
+
 class Contract(SQLModel, table=True):
     """Một hợp đồng cần rà soát; nội dung nằm ở các phiên bản (contract_versions)."""
 

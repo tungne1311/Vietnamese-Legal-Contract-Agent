@@ -13,8 +13,9 @@ PURGE_SETTING = "legal_agent.purge"
 
 
 def make_engine(url: str) -> Engine:
-    # pool_pre_ping: Cloud SQL / container có thể đóng kết nối nhàn rỗi
-    return create_engine(url, pool_pre_ping=True)
+    # pool_pre_ping: Cloud SQL / container có thể đóng kết nối nhàn rỗi.
+    # connect_timeout: server chưa chạy thì báo lỗi sau 10 giây thay vì treo.
+    return create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 10})
 
 
 def purge_contract(session: Session, contract_id: int) -> bool:

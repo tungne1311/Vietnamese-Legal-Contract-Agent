@@ -5,22 +5,19 @@ Các test có PostgreSQL cần `docker compose up -d postgres`; không kết n�
 Mỗi lần chạy tạo một database tạm rồi xóa — không đụng database đang dùng.
 """
 
-import os
 import uuid
-from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
-from pathlib import Path
 from typing import get_args
 
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import Connection, Engine, create_engine, delete, func, inspect, make_url, text
-from sqlalchemy.exc import IntegrityError, OperationalError
+from pg import alembic_config
+from sqlalchemy import Engine, delete, func, inspect, text
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from legal_agent.config import REPO_ROOT
@@ -29,13 +26,6 @@ from legal_agent.db import models as m
 from legal_agent.db import purge_contract
 from legal_agent.knowledge.loader import load_knowledge
 from legal_agent.review.models import CheckMethod, Finding, Proposal
-
-BACKEND = Path(__file__).resolve().parents[1]
-TEST_URL = os.environ.get(
-    "LCA_TEST_DATABASE_URL",
-    "postgresql+psycopg://legal_agent:legal_agent_dev@127.0.0.1:5432/postgres",
-)
-
 
 # --- Không cần PostgreSQL ----------------------------------------------------------------
 
@@ -55,35 +45,10 @@ def test_allowed_values_match_review_models() -> None:
 # --- Có PostgreSQL ---------------------------------------------------------------------
 
 
-def _alembic(connection: Connection) -> Config:
-    config = Config()
-    config.set_main_option("script_location", str(BACKEND / "migrations"))
-    config.attributes["connection"] = connection
-    return config
-
-
 @pytest.fixture(scope="module")
-def engine() -> Iterator[Engine]:
-    admin = create_engine(
-        TEST_URL, isolation_level="AUTOCOMMIT", connect_args={"connect_timeout": 3}
-    )
-    name = f"legal_agent_test_{uuid.uuid4().hex[:8]}"
-    try:
-        with admin.connect() as conn:
-            conn.execute(text(f'CREATE DATABASE "{name}"'))
-    except OperationalError:
-        admin.dispose()
-        pytest.skip("Không có PostgreSQL để test (docker compose up -d postgres)")
-    engine = create_engine(make_url(TEST_URL).set(database=name))
-    try:
-        with engine.begin() as conn:
-            command.upgrade(_alembic(conn), "head")
-        yield engine
-    finally:
-        engine.dispose()
-        with admin.connect() as conn:
-            conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-        admin.dispose()
+def engine(pg_engine: Engine) -> Engine:
+    """Database tạm của file này (conftest.pg_engine)."""
+    return pg_engine
 
 
 @dataclass(frozen=True)
@@ -173,13 +138,13 @@ def test_migration_matches_models(engine: Engine) -> None:
 
 def test_migration_downgrades_and_upgrades_again(engine: Engine) -> None:
     with engine.begin() as conn:
-        command.downgrade(_alembic(conn), "base")
+        command.downgrade(alembic_config(conn), "base")
         assert inspect(conn).get_table_names() == ["alembic_version"]
         functions = conn.execute(
             text("SELECT count(*) FROM pg_proc WHERE proname = 'forbid_change'")
         )
         assert functions.scalar_one() == 0
-        command.upgrade(_alembic(conn), "head")
+        command.upgrade(alembic_config(conn), "head")
         assert "decisions" in inspect(conn).get_table_names()
 
 

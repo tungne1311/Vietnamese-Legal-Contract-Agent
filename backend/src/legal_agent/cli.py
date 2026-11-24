@@ -13,6 +13,7 @@ from rich.console import Console
 from rich.progress import BarColumn, Progress, TimeElapsedColumn, TimeRemainingColumn
 from rich.table import Table
 
+from legal_agent.cli_users import users_app
 from legal_agent.config import Settings, get_settings
 from legal_agent.contracts import (
     ContractFileError,
@@ -70,6 +71,7 @@ review_app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(review_app, name="review")
+app.add_typer(users_app, name="users")
 
 console = Console()
 

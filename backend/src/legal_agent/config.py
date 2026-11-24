@@ -68,6 +68,15 @@ class Settings(BaseSettings):
         "postgresql+psycopg://legal_agent:legal_agent_dev@127.0.0.1:5432/legal_agent"
     )
 
+    # Đăng nhập (việc 2.2) — docs/auth.md
+    session_idle_minutes: int = 30  # không thao tác quá lâu thì phải đăng nhập lại
+    session_max_hours: int = 8  # phiên dài nhất: một ngày làm việc
+    # Cookie chỉ gửi qua HTTPS. Chạy trên máy bằng http mà trình duyệt không nhận cookie thì đặt
+    # false (Swagger dùng header Bearer nên không cần cookie)
+    session_cookie_secure: bool = True
+    login_max_failures: int = 5  # sai liên tiếp bấy nhiêu lần thì khóa tạm
+    login_lock_minutes: int = 15
+
     @property
     def models_dir(self) -> Path:
         """Nơi lưu trọng số mô hình tải về (~2,3 GB) — không đưa lên git."""

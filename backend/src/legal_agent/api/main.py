@@ -1,8 +1,8 @@
 """Ứng dụng FastAPI.
 
 Việc 2.0 (Sprint 2): khung tối giản để đo trên Cloud Run — nạp mô hình embedding (~2,3 GB) khi
-khởi động và báo lại thời gian nạp, RAM đã dùng. Các API nghiệp vụ (đăng nhập, upload, rà soát…)
-thêm ở các việc sau.
+khởi động và báo lại thời gian nạp, RAM đã dùng. Việc 2.2: đăng nhập, kiểm quyền (docs/auth.md).
+Các API nghiệp vụ (upload, rà soát…) thêm ở các việc sau.
 
 Chạy trên máy:  fastapi dev       (entrypoint khai báo trong pyproject.toml)
 Chạy production: fastapi run --host 0.0.0.0 --port $PORT
@@ -17,8 +17,12 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel
+from sqlalchemy import Engine
 
-from legal_agent.config import get_settings
+from legal_agent.api import auth, users
+from legal_agent.api.deps import current_user
+from legal_agent.config import Settings, get_settings
+from legal_agent.db import make_engine
 from legal_agent.retrieval import Embedder
 
 logger = logging.getLogger("uvicorn.error")  # đã được uvicorn cấu hình in ra stdout (log Cloud Run)
@@ -73,8 +77,17 @@ def _load_embedder() -> Embedder:
     )
 
 
-def create_app(load_embedder: Callable[[], Embedder] = _load_embedder) -> FastAPI:
-    """load_embedder: test truyền mô hình giả để không phải nạp 2,3 GB."""
+def create_app(
+    load_embedder: Callable[[], Embedder] = _load_embedder,
+    *,
+    settings: Settings | None = None,
+    engine: Engine | None = None,
+) -> FastAPI:
+    """load_embedder: test truyền mô hình giả để không phải nạp 2,3 GB. engine: test truyền
+    database tạm; mặc định tạo từ LCA_DATABASE_URL (chưa kết nối cho tới request đầu tiên)."""
+    settings = settings or get_settings()
+    owns_engine = engine is None
+    engine = engine or make_engine(settings.database_url.get_secret_value())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -92,8 +105,14 @@ def create_app(load_embedder: Callable[[], Embedder] = _load_embedder) -> FastAP
             _peak_memory_mb(),
         )
         yield
+        if owns_engine:
+            engine.dispose()
 
     app = FastAPI(title="Legal Contract Agent API", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.engine = engine
+    app.include_router(auth.router)
+    app.include_router(users.router)
 
     def get_embedder(request: Request) -> Embedder:
         return request.app.state.embedder
@@ -113,9 +132,9 @@ def create_app(load_embedder: Callable[[], Embedder] = _load_embedder) -> FastAP
             memory_mb=_memory_mb(),
         )
 
-    @app.get("/health/embedding", tags=["vận hành"])
+    @app.get("/health/embedding", tags=["vận hành"], dependencies=[Depends(current_user)])
     def embedding_probe(embedder: EmbedderDep) -> EmbeddingProbe:
-        """Nhúng thử một câu cố định — đo tốc độ mô hình trên máy chủ."""
+        """Nhúng thử một câu cố định — đo tốc độ mô hình trên máy chủ. Cần đăng nhập (tốn CPU)."""
         started = time.monotonic()
         vectors = embedder.embed(["Bên B chịu phạt 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm."])
         return EmbeddingProbe(
