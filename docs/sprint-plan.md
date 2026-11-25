@@ -197,7 +197,8 @@ chuyển (dời từ Sprint 1).
 | 2.1 Cơ sở dữ liệu | ✅ 23/11: 8 bảng (người dùng, hợp đồng, phiên bản, lần rà soát, đề xuất, quyết định, trình/duyệt, nhật ký), migration Alembic 0001, PostgreSQL 18.7 trên máy. Quyết định, trình/duyệt, nhật ký chỉ được thêm (trigger); xóa hợp đồng theo yêu cầu vẫn giữ nhật ký. Chi tiết: `docs/database.md` |
 | 2.2 Đăng nhập | ✅ 24/11: argon2id; phiên lưu ở server (cookie httpOnly cho trình duyệt, Bearer cho Swagger), hết hạn sau 30 phút không thao tác / 8 giờ; sai 5 lần khóa 15 phút; 401/403 kiểm ở server, test gọi mọi endpoint không kèm phiên phải nhận 401; CLI `legal-agent users` (2 tài khoản mẫu). Chi tiết: `docs/auth.md` |
 | 2.3 Upload | ✅ 25/11: `POST /contracts` nhận `.docx` / `.pdf` ≤ 20 MB, kiểm tra cả nội dung file (không tin đuôi); file gốc lưu dưới tên do máy chủ sinh (trên máy: `data/private/uploads`, cloud: Cloud Storage); đọc ngay trên máy chủ. Bản scan chờ đồng ý, ghi nhận đồng ý trước khi gửi Document AI, bấm hai lần chỉ gửi một lần (migration 0003). Chuyên viên chỉ thấy hợp đồng của mình. Chi tiết: `docs/upload.md` |
-| 2.4–2.8 | Chưa làm |
+| 2.4 Rà soát | ✅ 25/11: `POST …/reviews` chạy đồ thị LangGraph, đẩy tiến độ từng bước bằng SSE (ping mỗi 15 giây khi bước chạy lâu); trình duyệt ngắt giữa chừng thì vẫn chạy nốt và lưu; mỗi lần một client LLM riêng; tối đa 2 lần cùng lúc; lần kẹt quá 15 phút tự thành lỗi. Mô hình nạp ở luồng nền: đăng nhập không phải chờ. Đo thật (HD-DV-01, Haiku): 87 giây, 32 lần gọi, 0,029 USD, 9 rủi ro + 1 cần xem xét, 6 có đoạn sửa. Chi tiết: `docs/review-api.md` |
+| 2.5–2.8 | Chưa làm |
 
 ### Sprint 3 (30/11–06/12): Giao diện MVP
 

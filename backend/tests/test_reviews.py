@@ -1,0 +1,376 @@
+"""Rà soát qua API (việc 2.4): SSE tiến độ từng bước, lưu kết quả, xem lại — docs/review-api.md.
+
+LLM giả (fake_llm.py), không gọi Anthropic. Hợp đồng thử HD-DV-03 có rủi ro CH-23 đã biết đáp án.
+Cần PostgreSQL (conftest.pg_engine); không có server thì tự bỏ qua.
+"""
+
+import json
+import threading
+import time
+import uuid
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from fake_llm import FakeLegal, FakeLlm
+from fake_retrieval import FakeEmbedder
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+from sqlmodel import Session, col, select
+
+from legal_agent import auth
+from legal_agent.api.main import create_app
+from legal_agent.config import REPO_ROOT, Settings
+from legal_agent.contracts import load_contracts, render_docx
+from legal_agent.db.models import AuditLog, ReviewRun
+from legal_agent.db.models import Finding as FindingRow
+from legal_agent.knowledge import load_knowledge
+from legal_agent.review import ClauseClassifier, runs
+from legal_agent.review.agent import ItemAnswer
+from legal_agent.review.service import ReviewToolkit
+from legal_agent.storage import LocalStorage
+
+PASSWORD = "mat-khau-du-dai-123"
+SETTINGS = Settings(session_cookie_secure=False, review_max_concurrent=2)
+STEPS = ["plan", "prepare", "digest", "assign", "ask", "verify", "propose", "finalize"]
+
+
+@pytest.fixture(scope="module")
+def kb():
+    return load_knowledge(REPO_ROOT / "data" / "knowledge")
+
+
+@pytest.fixture(scope="module")
+def hd_dv_03(tmp_path_factory) -> tuple[bytes, object]:
+    """File .docx của hợp đồng thử HD-DV-03 và đáp án rủi ro CH-23 của nó."""
+    doc = next(d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.id == "HD-DV-03")
+    render_docx(doc, path := tmp_path_factory.mktemp("hd") / "HD-DV-03.docx")
+    return path.read_bytes(), next(e for e in doc.expected if e.item == "CH-23")
+
+
+class BrokenClassifier:
+    def __getattr__(self, name):
+        raise RuntimeError("bộ xếp loại hỏng")
+
+
+class Env:
+    def __init__(self, client: TestClient, engine: Engine, app, llms: list[FakeLlm], ch23):
+        self.client = client
+        self.engine = engine
+        self.app = app
+        self.llms = llms  # mọi client LLM đã tạo (mỗi lần rà soát một client)
+        self.ch23 = ch23
+
+    def token(self, role: str = "chuyen_vien") -> str:
+        email = f"{role}-{uuid.uuid4().hex[:8]}@x.example"
+        with Session(self.engine) as session:
+            auth.create_user(
+                session, email=email, full_name="Người thử", role=role, password=PASSWORD
+            )
+            session.commit()
+        response = self.client.post("/auth/token", data={"username": email, "password": PASSWORD})
+        return response.json()["access_token"]
+
+    def upload(self, token: str, data: bytes, name: str = "HD-DV-03.docx") -> int:
+        response = self.client.post(
+            "/contracts", headers=_auth(token), files={"file": (name, data)}
+        )
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    def review(self, token: str, contract_id: int, **body):
+        return self.client.post(
+            f"/contracts/{contract_id}/versions/1/reviews", headers=_auth(token), json=body or None
+        )
+
+
+def _auth(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def sse(text: str) -> list[tuple[str, dict]]:
+    """Tách luồng SSE thành (event, data); bỏ dòng ping."""
+    events = []
+    for block in text.replace("\r\n", "\n").split("\n\n"):
+        lines = [line for line in block.split("\n") if line and not line.startswith(":")]
+        fields = dict(line.split(": ", 1) for line in lines if ": " in line)
+        if "event" in fields:
+            events.append((fields["event"], json.loads(fields["data"])))
+    return events
+
+
+def _make_env(pg_engine, tmp_path, kb, hd_dv_03, *, classifier=None, load_toolkit=None, **settings):
+    _, ch23 = hd_dv_03
+    toolkit = ReviewToolkit(
+        taxonomy=kb.taxonomy,
+        items=kb.checklist.items,
+        classifier=classifier or ClauseClassifier(kb.taxonomy),
+        legal=FakeLegal(),
+        workers=2,
+    )
+    llms: list[FakeLlm] = []
+
+    def new_llm() -> FakeLlm:
+        answer = ItemAnswer(
+            item="CH-23", reasoning="Chỉ Bên B được chấm dứt.", quote=ch23.quote, answer="co"
+        )
+        llms.append(FakeLlm({(ch23.article, "CH-23"): answer}))
+        return llms[-1]
+
+    app = create_app(
+        FakeEmbedder,
+        settings=SETTINGS.model_copy(update=settings),
+        engine=pg_engine,
+        storage=LocalStorage(tmp_path),
+        load_toolkit=load_toolkit or (lambda s, e: toolkit),
+        llm_factory=new_llm,
+    )
+    return app, llms, ch23
+
+
+@pytest.fixture
+def env(pg_engine: Engine, tmp_path: Path, kb, hd_dv_03) -> Iterator[Env]:
+    app, llms, ch23 = _make_env(pg_engine, tmp_path, kb, hd_dv_03)
+    with TestClient(app) as client:
+        assert app.state.warmup.wait(10)
+        yield Env(client, pg_engine, app, llms, ch23)
+
+
+def _audit(engine: Engine, contract_id: int) -> list[str]:
+    with Session(engine) as session:
+        return list(
+            session.exec(
+                select(AuditLog.action)
+                .where(AuditLog.entity_type == "contract", AuditLog.entity_id == contract_id)
+                .order_by(col(AuditLog.id))
+            ).all()
+        )
+
+
+def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03) -> None:
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    response = env.review(token, contract_id)
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = sse(response.text)
+
+    assert events[0][0] == "run"
+    run_id = events[0][1]["run_id"]
+    steps = [(data["step"], data["status"]) for name, data in events if name == "step"]
+    assert steps == [(step, status) for step in STEPS for status in ("bat_dau", "xong")]
+    plan = next(
+        d for n, d in events if n == "step" and d["step"] == "plan" and d["status"] == "xong"
+    )
+    assert plan["contract_type"] == "dich_vu" and plan["articles"] > 0
+    assert plan["label"].startswith("Xác định loại hợp đồng")
+    name, done = events[-1]
+    assert name == "done" and done["run_id"] == run_id
+    assert done["findings"] >= 1 and done["cost_usd"] > 0 and done["errors"] == 0
+
+    detail = env.client.get(f"/reviews/{run_id}", headers=_auth(token)).json()
+    assert detail["status"] == "xong" and detail["current_step"] is None
+    assert detail["finished_at"] is not None and detail["llm_model"] == "fake"
+    assert detail["profile"]["contract_type"] == "dich_vu"
+    assert detail["digest"]["summary"] == "Hợp đồng dịch vụ vệ sinh tòa nhà."
+    assert detail["cost_usd"] == pytest.approx(done["cost_usd"])
+    assert detail["usage"]["calls"] == len(env.llms[0].calls)
+    assert detail["finding_count"] == done["findings"]
+    assert len(detail["findings"]) == done["findings"] + done["needs_review"]
+    ch23 = next(f for f in detail["findings"] if f["item"] == "CH-23")
+    assert ch23 | {"id": 0, "position": 0, "explanation": "", "legal_basis": [], "fix": None} == {
+        "id": 0,
+        "position": 0,
+        "item": "CH-23",
+        "article": env.ch23.article,
+        "outcome": "finding",
+        "method": "llm",
+        "severity": ch23["severity"],
+        "explanation": "",
+        "quote": env.ch23.quote,
+        "legal_basis": [],
+        "fix": None,
+        "proposal": None,
+    }
+    assert [f["position"] for f in detail["findings"]] == list(range(len(detail["findings"])))
+
+    listed = env.client.get(f"/contracts/{contract_id}/versions/1/reviews", headers=_auth(token))
+    assert [r["id"] for r in listed.json()] == [run_id]
+    assert _audit(env.engine, contract_id) == ["upload", "ra_soat", "ra_soat_xong"]
+    # Tên các bên đã được ẩn danh trước khi gửi LLM
+    sent = "\n".join(env.llms[0].sent)
+    assert "CÔNG TY TNHH X" not in sent
+
+
+def test_review_needs_a_read_contract(env: Env) -> None:
+    import io
+
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument.new()
+    pdf.new_page(595, 842)
+    buffer = io.BytesIO()
+    pdf.save(buffer)
+    token = env.token()
+    contract_id = env.upload(token, buffer.getvalue(), "scan.pdf")
+    response = env.review(token, contract_id)
+    assert response.status_code == 409 and "OCR" in response.json()["detail"]
+    assert env.llms == []
+
+
+def test_review_without_api_key(env: Env, hd_dv_03) -> None:
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    env.app.state.llm_factory = lambda: None
+    response = env.review(token, contract_id)
+    assert response.status_code == 503 and "LCA_ANTHROPIC_API_KEY" in response.json()["detail"]
+    assert (
+        env.client.get(f"/contracts/{contract_id}/versions/1/reviews", headers=_auth(token)).json()
+        == []
+    )
+
+
+def _running_run(engine: Engine, contract_id: int, started_at: datetime) -> int:
+    with Session(engine) as session:
+        from legal_agent.db.models import ContractVersion
+
+        version = session.exec(
+            select(ContractVersion).where(ContractVersion.contract_id == contract_id)
+        ).one()
+        run = ReviewRun(
+            version_id=version.id,
+            started_by=version.uploaded_by,
+            started_at=started_at,
+            current_step="ask",
+        )
+        session.add(run)
+        session.commit()
+        return run.id
+
+
+def test_one_running_review_per_version_and_stale_runs_expire(env: Env, hd_dv_03) -> None:
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    running = _running_run(env.engine, contract_id, datetime.now(UTC))
+    busy = env.review(token, contract_id)
+    assert busy.status_code == 409 and "đang được rà soát" in busy.json()["detail"]
+
+    # Máy chủ tắt giữa chừng 16 phút trước: lần đó coi như lỗi, được rà soát lại
+    with Session(env.engine) as session:
+        run = session.get_one(ReviewRun, running)
+        run.started_at = datetime.now(UTC) - timedelta(minutes=16)
+        session.add(run)
+        session.commit()
+    listed = env.client.get(f"/contracts/{contract_id}/versions/1/reviews", headers=_auth(token))
+    stale = next(r for r in listed.json() if r["id"] == running)
+    assert stale["status"] == "loi" and stale["errors"] == [runs.STALE_MESSAGE]
+    assert env.review(token, contract_id).status_code == 200
+
+
+def test_too_many_reviews_at_once(env: Env, hd_dv_03) -> None:
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    slots = env.app.state.review_slots
+    assert slots.acquire(blocking=False) and slots.acquire(blocking=False)  # 2 lần đang chạy
+    try:
+        response = env.review(token, contract_id)
+        assert response.status_code == 429 and response.headers["retry-after"] == "60"
+    finally:
+        slots.release()
+        slots.release()
+    assert env.review(token, contract_id).status_code == 200
+
+
+def test_failure_is_recorded_and_frees_the_slot(pg_engine, tmp_path, kb, hd_dv_03) -> None:
+    app, _, _ = _make_env(pg_engine, tmp_path, kb, hd_dv_03, classifier=BrokenClassifier())
+    with TestClient(app) as client:
+        env = Env(client, pg_engine, app, [], None)
+        token = env.token()
+        contract_id = env.upload(token, hd_dv_03[0])
+        for _ in range(3):  # 3 lần > 2 chỗ: lần lỗi vẫn trả chỗ
+            events = sse(env.review(token, contract_id).text)
+            assert events[-1] == (
+                "error",
+                {"run_id": events[0][1]["run_id"], "message": runs.FAILED_MESSAGE},
+            )
+        run_id = events[0][1]["run_id"]
+        detail = client.get(f"/reviews/{run_id}", headers=_auth(token)).json()
+    assert detail["status"] == "loi" and detail["errors"] == [runs.FAILED_MESSAGE]
+    assert detail["findings"] == [] and detail["finished_at"] is not None
+    assert _audit(pg_engine, contract_id)[-2:] == ["ra_soat", "ra_soat_loi"]
+
+
+def test_review_waits_for_the_model_after_a_cold_start(pg_engine, tmp_path, kb, hd_dv_03) -> None:
+    release = threading.Event()
+    toolkit = ReviewToolkit(
+        kb.taxonomy, kb.checklist.items, ClauseClassifier(kb.taxonomy), FakeLegal()
+    )
+
+    def slow_toolkit(settings, embedder):
+        release.wait(10)
+        return toolkit
+
+    app, _, _ = _make_env(pg_engine, tmp_path, kb, hd_dv_03, load_toolkit=slow_toolkit)
+    with TestClient(app) as client:
+        env = Env(client, pg_engine, app, [], None)
+        token = env.token()  # đăng nhập được ngay, không chờ mô hình
+        contract_id = env.upload(token, hd_dv_03[0])
+        threading.Timer(0.5, release.set).start()
+        events = sse(env.review(token, contract_id).text)
+    steps = [(d["step"], d["status"]) for n, d in events if n == "step"]
+    assert steps[:2] == [("nap_mo_hinh", "bat_dau"), ("nap_mo_hinh", "xong")]
+    assert events[-1][0] == "done"
+
+
+def test_disconnecting_does_not_stop_the_review(env: Env, hd_dv_03) -> None:
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    url = f"/contracts/{contract_id}/versions/1/reviews"
+    with env.client.stream("POST", url, headers=_auth(token)) as response:
+        first = next(line for line in response.iter_lines() if line.startswith("data:"))
+    run_id = json.loads(first.split(": ", 1)[1])["run_id"]  # đóng kết nối ngay sau sự kiện đầu
+    for _ in range(100):
+        detail = env.client.get(f"/reviews/{run_id}", headers=_auth(token)).json()
+        if detail["status"] != "dang_chay":
+            break
+        time.sleep(0.1)
+    assert detail["status"] == "xong" and detail["finding_count"] >= 1
+
+
+def test_x_party_can_be_chosen(env: Env, hd_dv_03) -> None:
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    events = sse(env.review(token, contract_id, x_party="B").text)
+    detail = env.client.get(f"/reviews/{events[0][1]['run_id']}", headers=_auth(token)).json()
+    assert detail["x_party_override"] == "B"
+    normal = sse(env.review(token, contract_id).text)
+    usual = env.client.get(f"/reviews/{normal[0][1]['run_id']}", headers=_auth(token)).json()
+    assert usual["x_party_override"] is None
+    assert detail["profile"]["x_role"] != usual["profile"]["x_role"]
+    bad = env.review(token, contract_id, x_party="C")
+    assert bad.status_code == 422
+
+
+def test_only_people_who_can_see_the_contract_can_review_it(env: Env, hd_dv_03) -> None:
+    alice, bob, manager = env.token(), env.token(), env.token("truong_phong")
+    contract_id = env.upload(alice, hd_dv_03[0])
+    assert env.review(bob, contract_id).status_code == 404
+    run_id = sse(env.review(alice, contract_id).text)[0][1]["run_id"]
+    assert env.client.get(f"/reviews/{run_id}", headers=_auth(bob)).status_code == 404
+    url = f"/contracts/{contract_id}/versions/1/reviews"
+    assert env.client.get(url, headers=_auth(bob)).status_code == 404
+    assert env.client.get(f"/reviews/{run_id}", headers=_auth(manager)).status_code == 200
+    assert env.client.get("/reviews/999999", headers=_auth(alice)).status_code == 404
+
+
+def test_findings_rows_match_the_saved_count(env: Env, hd_dv_03) -> None:
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    done = sse(env.review(token, contract_id).text)[-1][1]
+    with Session(env.engine) as session:
+        rows = session.exec(select(FindingRow).where(FindingRow.run_id == done["run_id"])).all()
+        run = session.get_one(ReviewRun, done["run_id"])
+    assert len(rows) == done["findings"] + done["needs_review"]
+    assert run.diagnostics["seconds"] >= 0 and "present_types" in run.diagnostics
+    assert "cost_usd" not in run.usage  # chi phí nằm ở cột cost_usd (NUMERIC)

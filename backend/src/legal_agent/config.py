@@ -84,6 +84,10 @@ class Settings(BaseSettings):
     # Bản scan dài hơn thì không gửi OCR (Document AI tính tiền theo trang)
     ocr_max_pages: int = 60
 
+    # Rà soát qua API (việc 2.4) — docs/review-api.md. Số lần rà soát chạy cùng lúc trên một máy
+    # (1 vCPU): quá thì trả 429
+    review_max_concurrent: int = 2
+
     @property
     def models_dir(self) -> Path:
         """Nơi lưu trọng số mô hình tải về (~2,3 GB) — không đưa lên git."""

@@ -1,0 +1,283 @@
+"""Một lần rà soát lưu trong cơ sở dữ liệu (việc 2.4) — docs/review-api.md.
+
+Không phụ thuộc FastAPI: tạo lần rà soát, chạy đồ thị LangGraph, báo tiến độ từng bước qua callback,
+lưu kết quả (đề xuất kèm đoạn sửa, hồ sơ Plan, tóm tắt, lỗi, token, chi phí).
+
+Không ghi nội dung hợp đồng vào log hay audit_log.
+"""
+
+import logging
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import Engine, func, update
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, col
+
+from legal_agent.contract_reader import ParsedContract
+from legal_agent.db.models import AuditLog, Contract, ContractVersion, ReviewRun
+from legal_agent.db.models import Finding as FindingRow
+from legal_agent.llm import StructuredLlm
+from legal_agent.review.agent import AgentReview
+from legal_agent.review.models import ReviewResult
+from legal_agent.review.service import ReviewToolkit
+
+logger = logging.getLogger(__name__)
+
+# Lần rà soát "đang chạy" lâu hơn timeout của Cloud Run là đã chết (máy chủ tắt giữa chừng)
+STALE_RUN = timedelta(minutes=15)
+STALE_MESSAGE = "Bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 15 phút) — hãy rà soát lại"
+FAILED_MESSAGE = "Lần rà soát bị lỗi — hãy thử lại; lỗi lặp lại thì báo quản trị"
+
+# Tên hiển thị của từng bước (nút của đồ thị trong review/graph.py)
+STEP_LABELS = {
+    "nap_mo_hinh": "Nạp mô hình (máy chủ vừa khởi động)",
+    "plan": "Xác định loại hợp đồng, vai trò của X, loại điều khoản từng Điều",
+    "prepare": "Ẩn danh hóa tên, mã số trước khi gửi cho LLM",
+    "digest": "Tóm tắt hợp đồng",
+    "assign": "Chọn câu hỏi checklist cho từng Điều",
+    "ask": "Hỏi LLM theo từng Điều",
+    "verify": "Kiểm tra trích dẫn nguyên văn, so ngưỡng",
+    "ask_again": "Hỏi lại các câu bị sót hoặc trích sai",
+    "verify_again": "Kiểm tra lần hỏi lại",
+    "propose": "Viết đoạn sửa đề xuất",
+    "finalize": "Sắp xếp đề xuất theo mức độ",
+}
+
+# emit(tên sự kiện, dữ liệu): "step" (bắt đầu / xong một bước), "done", "error"
+Emit = Callable[[str, dict[str, Any]], None]
+
+
+class RunAlreadyActive(Exception):
+    """Phiên bản này đang được rà soát (index uq_review_runs_running_version)."""
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _audit(session: Session, actor_id: int | None, action: str, contract_id: int, **details: Any):
+    session.add(
+        AuditLog(
+            actor_id=actor_id,
+            action=action,
+            entity_type="contract",
+            entity_id=contract_id,
+            details=details,
+        )
+    )
+
+
+def expire_stale_runs(session: Session, *, now: datetime | None = None) -> int:
+    """Chuyển các lần "đang chạy" quá 15 phút sang lỗi (chưa commit). Trả về số lần bị chuyển."""
+    now = now or _now()
+    result = session.exec(
+        update(ReviewRun)
+        .where(col(ReviewRun.status) == "dang_chay", col(ReviewRun.started_at) < now - STALE_RUN)
+        .values(
+            status="loi",
+            finished_at=now,
+            current_step=None,
+            errors=func.array_append(col(ReviewRun.errors), STALE_MESSAGE),
+        )
+    )
+    return result.rowcount
+
+
+def start_run(
+    session: Session,
+    contract: Contract,
+    version: ContractVersion,
+    user_id: int,
+    *,
+    llm_model: str | None,
+    llm_effort: str | None,
+    x_party: str | None = None,
+) -> ReviewRun:
+    """Tạo lần rà soát ở trạng thái đang chạy (đã commit).
+
+    Phiên bản đang có lần khác chạy → RunAlreadyActive.
+    """
+    expire_stale_runs(session)
+    session.commit()
+    assert version.id is not None and contract.id is not None
+    run = ReviewRun(
+        version_id=version.id,
+        started_by=user_id,
+        llm_model=llm_model,
+        llm_effort=llm_effort,
+        diagnostics={"x_party_override": x_party} if x_party else {},
+    )
+    session.add(run)
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        if "uq_review_runs_running_version" in str(exc.orig):
+            raise RunAlreadyActive from None
+        raise
+    assert run.id is not None
+    contract.updated_at = _now()
+    session.add(contract)
+    _audit(session, user_id, "ra_soat", contract.id, version_no=version.version_no, run_id=run.id)
+    session.commit()
+    session.refresh(run)
+    return run
+
+
+def _contract_id(session: Session, run: ReviewRun) -> int:
+    version = session.get_one(ContractVersion, run.version_id)
+    return version.contract_id
+
+
+def set_step(engine: Engine, run_id: int, step: str) -> None:
+    with Session(engine) as session:
+        session.exec(
+            update(ReviewRun)
+            .where(col(ReviewRun.id) == run_id, col(ReviewRun.status) == "dang_chay")
+            .values(current_step=step)
+        )
+        session.commit()
+
+
+def mark_failed(engine: Engine, run_id: int, message: str = FAILED_MESSAGE) -> None:
+    with Session(engine) as session:
+        run = session.get_one(ReviewRun, run_id)
+        if run.status != "dang_chay":
+            return
+        run.status = "loi"
+        run.finished_at = _now()
+        run.current_step = None
+        run.errors = [*run.errors, message]
+        session.add(run)
+        _audit(session, run.started_by, "ra_soat_loi", _contract_id(session, run), run_id=run_id)
+        session.commit()
+
+
+def save_result(
+    engine: Engine, run_id: int, base: ReviewResult, result: AgentReview, seconds: float
+) -> dict[str, Any]:
+    """Lưu đề xuất + hồ sơ của lần rà soát (một giao dịch). Trả về tóm tắt cho sự kiện "done"."""
+    usage = dict(result.usage)
+    cost = usage.pop("cost_usd", None)
+    findings = sum(f.outcome == "finding" for f in result.findings)
+    summary = {
+        "run_id": run_id,
+        "findings": findings,
+        "needs_review": len(result.findings) - findings,
+        "with_proposal": sum(f.proposal is not None for f in result.findings),
+        "errors": len(result.errors),
+        "cost_usd": cost,
+        "seconds": round(seconds, 1),
+    }
+    with Session(engine) as session:
+        run = session.get_one(ReviewRun, run_id)
+        for position, finding in enumerate(result.findings):
+            proposal = finding.proposal
+            session.add(
+                FindingRow(
+                    run_id=run_id,
+                    position=position,
+                    item=finding.item,
+                    article=finding.article,
+                    outcome=finding.outcome,
+                    method=finding.method,
+                    severity=finding.severity,
+                    explanation=finding.explanation,
+                    quote=finding.quote,
+                    legal_basis=list(finding.legal_basis),
+                    fix=finding.fix,
+                    proposal_kind=proposal.kind if proposal else None,
+                    proposal_before=proposal.before if proposal else None,
+                    proposal_after=proposal.after if proposal else None,
+                    proposal_note=(proposal.note or None) if proposal else None,
+                )
+            )
+        run.status = "xong"
+        run.finished_at = _now()
+        run.current_step = None
+        run.profile = base.profile.model_dump(mode="json")
+        run.articles = [article.model_dump(mode="json") for article in base.articles]
+        run.digest = result.digest.model_dump(mode="json")
+        run.errors = list(result.errors)
+        run.diagnostics = {
+            **run.diagnostics,
+            "present_types": list(base.present_types),
+            "rejected": [r.model_dump(mode="json") for r in result.rejected],
+            "proposals_rejected": [r.model_dump(mode="json") for r in result.proposals_rejected],
+            "retried": list(result.retried),
+            "seconds": summary["seconds"],
+        }
+        run.usage = usage
+        run.cost_usd = Decimal(str(cost)) if cost is not None else None
+        session.add(run)
+        _audit(
+            session,
+            run.started_by,
+            "ra_soat_xong",
+            _contract_id(session, run),
+            run_id=run_id,
+            de_xuat=summary["findings"],
+            can_xem_xet=summary["needs_review"],
+            chi_phi_usd=cost,
+        )
+        session.commit()
+    return summary
+
+
+def _step_details(step: str, update: dict[str, Any]) -> dict[str, Any]:
+    """Vài con số cho giao diện khi một bước xong — không có nội dung hợp đồng."""
+    if step == "plan" and "base" in update:
+        base: ReviewResult = update["base"]
+        return {
+            "contract_type": base.profile.contract_type,
+            "x_role": base.profile.x_role,
+            "condition": base.profile.condition,
+            "articles": len(base.articles),
+            "missing": len(base.findings),
+        }
+    if step in ("verify", "verify_again") and "findings" in update:
+        return {"findings_so_far": len(update["findings"])}
+    return {}
+
+
+def execute_run(
+    engine: Engine,
+    run_id: int,
+    contract: ParsedContract,
+    toolkit: ReviewToolkit,
+    llm: StructuredLlm,
+    emit: Emit,
+) -> None:
+    """Chạy đồ thị, báo từng bước, lưu kết quả. Không ném lỗi: lỗi → lần rà soát "loi" + sự kiện
+    "error"."""
+    started = time.monotonic()
+    try:
+        graph = toolkit.build_graph(llm)
+        state: dict[str, Any] = {}
+        for task in graph.stream({"contract": contract}, stream_mode="tasks"):
+            step = task["name"]
+            label = STEP_LABELS.get(step, step)
+            if "result" not in task:  # bước bắt đầu
+                set_step(engine, run_id, step)
+                emit("step", {"step": step, "label": label, "status": "bat_dau"})
+                continue
+            update_ = task["result"] or {}
+            state.update(update_)
+            emit(
+                "step",
+                {"step": step, "label": label, "status": "xong", **_step_details(step, update_)},
+            )
+        summary = save_result(
+            engine, run_id, state["base"], state["result"], time.monotonic() - started
+        )
+    except Exception as exc:
+        # Chỉ log loại lỗi: thông điệp lỗi có thể chứa nội dung hợp đồng (vd lỗi kiểm tra dữ liệu)
+        logger.warning("Rà soát %s lỗi: %s", run_id, type(exc).__name__)
+        mark_failed(engine, run_id)
+        emit("error", {"run_id": run_id, "message": FAILED_MESSAGE})
+        return
+    emit("done", summary)

@@ -11,34 +11,41 @@ Chạy production: fastapi run --host 0.0.0.0 --port $PORT
 import functools
 import logging
 import sys
+import threading
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from legal_agent.api import auth, contracts, users
+from legal_agent.api import auth, contracts, reviews, users
 from legal_agent.api.deps import current_user
+from legal_agent.api.warmup import NotReady, ToolkitLoader, Warmup
 from legal_agent.config import Settings, get_settings
 from legal_agent.contract_reader import OcrEngine
 from legal_agent.contract_reader.ocr import ocr_from_settings
 from legal_agent.db import make_engine
+from legal_agent.llm import StructuredLlm
 from legal_agent.retrieval import Embedder
+from legal_agent.review.service import load_review_toolkit, make_llm
 from legal_agent.storage import Storage, storage_from_settings
 
 logger = logging.getLogger("uvicorn.error")  # đã được uvicorn cấu hình in ra stdout (log Cloud Run)
 _IMPORTED_AT = time.monotonic()  # gần với lúc tiến trình bắt đầu (trước khi nạp torch, mô hình)
+EMBEDDER_WAIT_SECONDS = 60  # /health/embedding chờ mô hình tối đa ngần này
 
 
 class Health(BaseModel):
-    status: str
+    status: str  # dang_khoi_dong (đang nạp mô hình) | san_sang | loi
+    reviews_ready: bool  # bộ công cụ rà soát đã nạp xong
     embedding_model: str
-    embedding_dimension: int
-    model_load_seconds: float  # nạp mô hình (kể cả import torch)
-    startup_seconds: float  # từ lúc nạp ứng dụng tới lúc sẵn sàng nhận request
+    embedding_dimension: int | None
+    model_load_seconds: float | None  # nạp mô hình (kể cả import torch)
+    toolkit_seconds: float | None  # dựng bộ công cụ rà soát (checklist, bộ xếp loại Điều…)
+    startup_seconds: float | None  # từ lúc nạp ứng dụng tới lúc nạp xong mọi thứ
     peak_memory_mb: float | None  # RAM đỉnh của tiến trình (chỉ đo được trên Linux)
     memory_mb: float | None  # RAM hiện tại
 
@@ -88,32 +95,26 @@ def create_app(
     engine: Engine | None = None,
     storage: Storage | None = None,
     ocr_factory: Callable[[], OcrEngine | None] | None = None,
+    load_toolkit: ToolkitLoader | None = None,
+    llm_factory: Callable[[], StructuredLlm | None] | None = None,
 ) -> FastAPI:
     """Các tham số để test thay phần nặng / phần gọi ra ngoài:
     load_embedder — mô hình giả (không nạp 2,3 GB); engine — database tạm (mặc định từ
     LCA_DATABASE_URL, chưa kết nối cho tới request đầu tiên); storage — thư mục tạm; ocr_factory —
-    OCR giả (mặc định Document AI theo LCA_DOCAI_*, tạo lần đầu khi có người đồng ý OCR)."""
+    OCR giả (mặc định Document AI theo LCA_DOCAI_*, tạo lần đầu khi có người đồng ý OCR);
+    load_toolkit — bộ công cụ rà soát (None: tắt rà soát; ứng dụng thật truyền
+    load_review_toolkit, đọc dữ liệu trong data/); llm_factory — LLM giả (mặc định Claude theo
+    LCA_ANTHROPIC_API_KEY, mỗi lần rà soát một client)."""
     settings = settings or get_settings()
     owns_engine = engine is None
     engine = engine or make_engine(settings.database_url.get_secret_value())
     storage = storage or storage_from_settings(settings)
     ocr_factory = ocr_factory or functools.cache(lambda: ocr_from_settings(settings))
+    warmup = Warmup(load_embedder, load_toolkit, settings, process_started=_IMPORTED_AT)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        started = time.monotonic()
-        embedder = load_embedder()
-        embedder.embed(["khởi động"])  # lần nhúng đầu chậm hơn: làm trước khi nhận request
-        loaded = time.monotonic()
-        app.state.embedder = embedder
-        app.state.model_load_seconds = round(loaded - started, 2)
-        app.state.startup_seconds = round(loaded - _IMPORTED_AT, 2)
-        logger.info(
-            "Sẵn sàng: nạp mô hình %.1f s, khởi động %.1f s, RAM đỉnh %s MB",
-            app.state.model_load_seconds,
-            app.state.startup_seconds,
-            _peak_memory_mb(),
-        )
+        warmup.start()  # nạp mô hình ở luồng nền: máy chủ nhận request ngay
         yield
         if owns_engine:
             engine.dispose()
@@ -129,24 +130,39 @@ def create_app(
     app.state.engine = engine
     app.state.storage = storage
     app.state.ocr_factory = ocr_factory
+    app.state.warmup = warmup
+    app.state.llm_factory = llm_factory or (lambda: make_llm(settings))
+    # Số lần rà soát chạy cùng lúc trên một máy (1 vCPU): quá thì trả 429
+    app.state.review_slots = threading.BoundedSemaphore(settings.review_max_concurrent)
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(contracts.router)
+    app.include_router(reviews.router)
 
     def get_embedder(request: Request) -> Embedder:
-        return request.app.state.embedder
+        try:
+            return request.app.state.warmup.wait_embedder(timeout=EMBEDDER_WAIT_SECONDS)
+        except NotReady:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "Mô hình đang nạp, thử lại sau ít giây",
+                headers={"Retry-After": "10"},
+            ) from None
 
     EmbedderDep = Annotated[Embedder, Depends(get_embedder)]
 
     @app.get("/health", tags=["vận hành"])
-    def health(request: Request, embedder: EmbedderDep) -> Health:
-        """Trạng thái máy chủ; không gọi mô hình."""
+    def health(request: Request) -> Health:
+        """Trạng thái máy chủ; không chờ mô hình, không gọi mô hình."""
+        current: Warmup = request.app.state.warmup
         return Health(
-            status="ok",
-            embedding_model=get_settings().embedding_model,
-            embedding_dimension=embedder.dimension,
-            model_load_seconds=request.app.state.model_load_seconds,
-            startup_seconds=request.app.state.startup_seconds,
+            status=current.status,
+            reviews_ready=current.toolkit_ready(),
+            embedding_model=settings.embedding_model,
+            embedding_dimension=current.embedder.dimension if current.embedder else None,
+            model_load_seconds=current.model_load_seconds,
+            toolkit_seconds=current.toolkit_seconds,
+            startup_seconds=current.startup_seconds,
             peak_memory_mb=_peak_memory_mb(),
             memory_mb=_memory_mb(),
         )
@@ -163,4 +179,4 @@ def create_app(
     return app
 
 
-app = create_app()
+app = create_app(load_toolkit=load_review_toolkit)

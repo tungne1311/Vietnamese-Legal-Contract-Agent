@@ -71,6 +71,9 @@ Hoặc mở cổng trên máy rồi dùng trình duyệt (Swagger ở `/docs`):
 
 - **4 GiB đủ**: RAM đỉnh ~2 GB lúc chỉ nạp mô hình. Giữ 4 GiB cho tới khi đo được một lần rà soát
   thật (việc 2.4) — đọc hợp đồng, LangGraph, nhúng từng đoạn sẽ dùng thêm RAM. 2 GiB thì quá sát.
+- **Cập nhật việc 2.4:** mô hình giờ nạp ở luồng nền — đăng nhập, upload trả lời ngay khi máy vừa
+  bật; chỉ rà soát chờ mô hình (sự kiện `nap_mo_hinh`). Image phải thêm dữ liệu cho bộ công cụ rà
+  soát — xem [review-api.md](review-api.md), mục "Việc cho 2.7".
 - **Lần gọi nguội mất ~44 giây**, gần như toàn bộ là nạp mô hình. Hướng xử lý: (1) nạp mô hình
   chạy song song sau khi máy đã nhận request, để đăng nhập, xem danh sách hợp đồng trả lời ngay,
   chỉ bước rà soát phải chờ mô hình — làm ở việc 2.4; (2) trước buổi demo gọi trước một lần, hoặc

@@ -63,6 +63,9 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │   │   ├── checks.py        #   rủi ro "thiếu": thiếu điều khoản, thiếu thông tin các bên
 │   │   │   ├── agent.py         #   có LLM: tóm tắt, hỏi theo từng Điều, kiểm chứng trích dẫn
 │   │   │   ├── rules.py         #   item rule: Python so giá trị LLM trích được với ngưỡng
+│   │   │   ├── graph.py         #   đồ thị LangGraph nối các bước
+│   │   │   ├── service.py       #   bộ công cụ rà soát dùng chung cho API và CLI
+│   │   │   ├── runs.py          #   một lần rà soát qua API: chạy, báo tiến độ, lưu kết quả
 │   │   │   └── evaluation.py    #   chấm bằng hợp đồng thử
 │   │   └── retrieval/           # tìm căn cứ luật (RAG) — xem docs/retrieval.md
 │   │       ├── keywords.py      #   BM25: tìm khớp chính xác "8%", "Điều 301"
@@ -70,7 +73,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
 │   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
-│   └── tests/                   # 274 test, không cần mạng, mô hình, khóa API hay tài khoản Google
+│   └── tests/                   # 287 test, không cần mạng, mô hình, khóa API hay tài khoản Google
 │                                #   (test cơ sở dữ liệu cần PostgreSQL trên Docker, không có thì bỏ qua)
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
@@ -87,6 +90,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── database.md              # cơ sở dữ liệu: các bảng, ràng buộc, bảng chỉ-thêm, migration
 │   ├── auth.md                  # đăng nhập, phiên, khóa tạm, kiểm quyền
 │   ├── upload.md                # upload hợp đồng, lưu file, bản scan cần đồng ý OCR
+│   ├── review-api.md            # rà soát qua API: SSE tiến độ, lưu kết quả, nạp mô hình nền
 │   ├── deploy.md                # triển khai backend trên Google Cloud (Cloud Run)
 │   ├── sprint-plan.md           # kế hoạch các sprint và tiến độ
 │   └── human-review.md          # việc cần người duyệt: nhãn của 11 hợp đồng thật

@@ -3,30 +3,26 @@
 Không gọi API thật: FakeLlm trả lời theo kịch bản và ghi lại mọi nội dung được gửi đi.
 """
 
-import re
-
 import pytest
+from fake_llm import FakeLegal, FakeLlm
+from fake_llm import extracted_value as _value
 
 from legal_agent.config import REPO_ROOT
 from legal_agent.contract_reader import read_contract
 from legal_agent.contract_reader.models import ParsedParty
 from legal_agent.contracts import load_contracts, render_docx, select_split
 from legal_agent.knowledge import load_knowledge
-from legal_agent.llm import LlmError, Redactor, Usage
+from legal_agent.llm import LlmError, Redactor
 from legal_agent.review import ClauseClassifier, review_contract
 from legal_agent.review.agent import (
     ContractAgent,
-    Digest,
     ItemAnswer,
     PartAnswers,
-    Proposals,
     ProposedFix,
-    WholeAnswer,
-    WholeAnswers,
     quote_in,
 )
 from legal_agent.review.evaluation import score_findings, summarize_findings
-from legal_agent.review.rules import ExtractedValue, evaluate_item
+from legal_agent.review.rules import evaluate_item
 
 X_TAX_CODES = ["0100000001", "0100000002", "0100000003", "0100000004"]
 
@@ -118,19 +114,6 @@ def test_quote_must_be_verbatim():
 
 
 # --- Rule: Python so ngưỡng ---------------------------------------------------------------
-
-
-def _value(item, extract, value, unit, group=None, found=True):
-    return ExtractedValue(
-        item=item,
-        extract=extract,
-        quote="đoạn trích",
-        found=found,
-        value=value,
-        unit=unit,
-        group=group,
-        note="",
-    )
 
 
 def test_rule_penalty_cap(items, units):
@@ -239,56 +222,6 @@ def test_rule_groups_measured_from_different_dates_still_need_the_group(items, u
 
 
 # --- Cả luồng với LLM giả --------------------------------------------------------------
-
-
-class FakeLlm:
-    """Trả lời theo kịch bản; ghi lại mọi khối nội dung được gửi đi."""
-
-    model = "fake"
-
-    def __init__(self, answers: dict[tuple[str, str], ItemAnswer], fixes=()):
-        self.usage = Usage()
-        self.sent: list[str] = []
-        self.calls: list[tuple[str, int]] = []
-        self._answers = answers  # (nhãn phần, item) → câu trả lời
-        self._fixes = list(fixes)  # đề xuất sửa trả về khi được hỏi đúng item
-
-    def parse(self, *, system, blocks, schema, cached_blocks=0):
-        self.sent += [system, *blocks]
-        self.calls.append((schema.__name__, cached_blocks))
-        self.usage.add("claude-haiku-5-5", 1000, 200, 0, 0)
-        body = blocks[-1]
-        if schema is Digest:
-            return Digest(summary="Hợp đồng dịch vụ vệ sinh tòa nhà.", facts=[])
-        if schema is Proposals:
-            return Proposals(fixes=[f for f in self._fixes if f"## {f.item} · " in body])
-        asked = re.findall(r"^## ([A-Z]{2}-\d+) · (ĐÁNH GIÁ|TRÍCH)", body, re.M)
-        if schema is WholeAnswers:
-            return WholeAnswers(
-                answers=[
-                    WholeAnswer(item=i, reasoning="", article=None, quote="", answer="khong")
-                    for i, _ in asked
-                ]
-            )
-        part = re.search(r"# PHẦN CẦN RÀ SOÁT: (?:Điều (\S+?)\.|(.+))", body)
-        label = part.group(1) or part.group(2)
-        answers, values = [], []
-        for item, kind in asked:
-            if kind == "TRÍCH":
-                for extract in re.findall(rf"(?s)## {item} .*?extract `(\w+)`", body)[:1]:
-                    values.append(_value(item, extract, None, None, found=False))
-                continue
-            answers.append(
-                self._answers.get(
-                    (label, item), ItemAnswer(item=item, reasoning="", quote="", answer="khong")
-                )
-            )
-        return PartAnswers(answers=answers, values=values)
-
-
-class FakeLegal:
-    def cite(self, ref_text):
-        return f"Nội dung giả của {ref_text}"
 
 
 def test_agent_end_to_end_with_fake_llm(kb, items, tmp_path):

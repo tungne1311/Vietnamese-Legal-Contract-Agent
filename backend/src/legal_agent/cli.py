@@ -88,8 +88,7 @@ def _with_x_party(contract, x_party: str | None):
     if x_party not in ("A", "B"):
         console.print("[red]--x-party phải là A hoặc B[/red]")
         raise typer.Exit(1)
-    parties = [p.model_copy(update={"is_x": p.role == x_party}) for p in contract.parties]
-    return contract.model_copy(update={"parties": parties})
+    return contract.with_x_party(x_party)
 
 
 @app.callback()
@@ -1188,24 +1187,14 @@ def _test_file(base: Path, doc_id: str, kind: str, source_format: str) -> Path:
 
 def _clause_classifier(settings: Settings, kb, docs, use_embeddings: bool):
     """Bộ nhận diện loại điều khoản; tầng 2 học từ các Điều đã gắn nhãn trong data/contracts/."""
-    from legal_agent.retrieval import EmbeddingCache, embed_with_cache
-    from legal_agent.review import ClauseClassifier, LabelledExample
+    from legal_agent.review import ClauseClassifier
+    from legal_agent.review.service import clause_classifier
 
     if not use_embeddings:
         return ClauseClassifier(kb.taxonomy)
-    examples = [
-        LabelledExample(d.id, d.contract_type, f"{a.title}\n{a.text}", tuple(a.clause_types))
-        for d in docs
-        for a in d.articles
-    ]
     embedder = _embedder(settings)
-    name = settings.embedding_model.replace("/", "__")
-    cache = EmbeddingCache(
-        settings.processed_dir / "contracts" / "embeddings" / f"{name}.npz", embedder.fingerprint
-    )
-    with console.status(f"Nhúng {len(examples)} Điều mẫu (lần đầu mất vài phút)..."):
-        vectors = embed_with_cache([e.text for e in examples], embedder, cache)
-    return ClauseClassifier(kb.taxonomy, examples, embedder, vectors)
+    with console.status("Nhúng các Điều mẫu (lần đầu mất vài phút)..."):
+        return clause_classifier(settings, kb.taxonomy, docs, embedder)
 
 
 def _contract_agent(settings: Settings) -> "ContractAgent":

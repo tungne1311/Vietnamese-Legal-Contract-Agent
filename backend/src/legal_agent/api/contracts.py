@@ -150,18 +150,18 @@ def _detail(db: Session, contract: Contract, settings: Settings) -> ContractDeta
 # --- Quyền theo dữ liệu --------------------------------------------------------------
 
 
-def _can_see(user: CurrentUser, contract: Contract) -> bool:
+def can_see(user: CurrentUser, contract: Contract) -> bool:
     return user.role == "truong_phong" or contract.created_by == user.id
 
 
-def _get_contract(db: Session, contract_id: int, user: CurrentUser) -> Contract:
+def load_contract(db: Session, contract_id: int, user: CurrentUser) -> Contract:
     contract = db.get(Contract, contract_id)
-    if contract is None or not _can_see(user, contract):
+    if contract is None or not can_see(user, contract):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có hợp đồng này")
     return contract
 
 
-def _get_version(db: Session, contract: Contract, version_no: int) -> ContractVersion:
+def load_version(db: Session, contract: Contract, version_no: int) -> ContractVersion:
     version = db.exec(
         select(ContractVersion).where(
             ContractVersion.contract_id == contract.id,
@@ -329,7 +329,7 @@ def get_contract(
     contract_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsDep
 ) -> ContractDetail:
     """Thông tin hợp đồng và mọi phiên bản (không gồm toàn văn)."""
-    return _detail(db, _get_contract(db, contract_id, user), settings)
+    return _detail(db, load_contract(db, contract_id, user), settings)
 
 
 @router.get("/{contract_id}/versions/{version_no}/content")
@@ -337,7 +337,7 @@ def get_version_content(
     contract_id: int, version_no: int, user: CurrentUserDep, db: DbDep
 ) -> ParsedContract:
     """Hợp đồng đã đọc thành cấu trúc: các bên, Điều, khoản, điểm, phụ lục, khối ký tên."""
-    version = _get_version(db, _get_contract(db, contract_id, user), version_no)
+    version = load_version(db, load_contract(db, contract_id, user), version_no)
     if version.parsed is None:
         raise HTTPException(
             status.HTTP_409_CONFLICT, f"Phiên bản chưa đọc xong (trạng thái {version.read_status})"
@@ -350,7 +350,7 @@ def download_version_file(
     contract_id: int, version_no: int, user: CurrentUserDep, db: DbDep, storage: StorageDep
 ) -> Response:
     """Tải file gốc."""
-    version = _get_version(db, _get_contract(db, contract_id, user), version_no)
+    version = load_version(db, load_contract(db, contract_id, user), version_no)
     try:
         data = storage.load(version.storage_key)
     except StorageError as exc:
@@ -384,8 +384,8 @@ def consent_and_ocr(
     Gọi endpoint này chính là đồng ý: hệ thống ghi lại ai đồng ý, lúc nào, gửi bao nhiêu trang
     — TRƯỚC khi gửi. Lỗi OCR thì `read_status = loi_doc` và gọi lại được.
     """
-    contract = _get_contract(db, contract_id, user)
-    version = _get_version(db, contract, version_no)
+    contract = load_contract(db, contract_id, user)
+    version = load_version(db, contract, version_no)
     if version.read_status == "da_doc":
         raise HTTPException(status.HTTP_409_CONFLICT, "Phiên bản này đã đọc xong")
     if ocr is None:

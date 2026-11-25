@@ -88,3 +88,8 @@ class ParsedContract(BaseModel):
 
     def article(self, number: str) -> ParsedArticle | None:
         return next((a for a in self.articles if a.number == number), None)
+
+    def with_x_party(self, role: Literal["A", "B"]) -> "ParsedContract":
+        """Bản sao coi bên `role` là X — cho hợp đồng không nhận ra X (vd hợp đồng thật)."""
+        parties = [p.model_copy(update={"is_x": p.role == role}) for p in self.parties]
+        return self.model_copy(update={"parties": parties})
