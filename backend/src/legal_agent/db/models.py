@@ -52,7 +52,8 @@ DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.docu
 PDF_MIME = "application/pdf"
 MIME_TYPES = (DOCX_MIME, PDF_MIME)
 # can_dong_y_ocr: bản scan, chờ người dùng đồng ý gửi lên Google Document AI
-READ_STATUSES = ("da_doc", "can_dong_y_ocr", "loi_doc")
+# dang_doc: đang gửi OCR (migration 0003) — chặn bấm "Đồng ý" hai lần thành gửi hai lần
+READ_STATUSES = ("da_doc", "can_dong_y_ocr", "dang_doc", "loi_doc")
 SOURCE_FORMATS = ("docx", "pdf", "ocr")  # = ParsedContract.source_format
 RUN_STATUSES = ("dang_chay", "xong", "loi")
 OUTCOMES = ("finding", "needs_review")  # = Finding.outcome

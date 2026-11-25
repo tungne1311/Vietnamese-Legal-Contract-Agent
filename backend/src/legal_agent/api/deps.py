@@ -15,6 +15,8 @@ from sqlmodel import Session
 
 from legal_agent.auth import resolve_session
 from legal_agent.config import Settings
+from legal_agent.contract_reader import OcrEngine
+from legal_agent.storage import Storage
 
 SESSION_COOKIE = "lca_session"
 # Endpoint không cần đăng nhập. Thêm vào đây phải có lý do.
@@ -50,6 +52,21 @@ def get_db(request: Request) -> Iterator[Session]:
 
 
 DbDep = Annotated[Session, Depends(get_db)]
+
+
+def get_storage(request: Request) -> Storage:
+    return request.app.state.storage
+
+
+StorageDep = Annotated[Storage, Depends(get_storage)]
+
+
+def get_ocr(request: Request) -> OcrEngine | None:
+    """Document AI (tạo lần đầu khi cần), hoặc None nếu máy chủ chưa cấu hình OCR."""
+    return request.app.state.ocr_factory()
+
+
+OcrDep = Annotated[OcrEngine | None, Depends(get_ocr)]
 
 # Hai cách gửi phiên: header "Authorization: Bearer …" (Swagger, script) hoặc cookie httpOnly
 # (trình duyệt). Cùng một loại token.

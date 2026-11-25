@@ -24,7 +24,9 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │   ├── cli_users.py         # lệnh `legal-agent users`: tạo / quản lý tài khoản
 │   │   ├── config.py            # cấu hình qua biến môi trường LCA_*
 │   │   ├── auth.py              # đăng nhập: argon2, phiên lưu ở server, khóa tạm — docs/auth.md
-│   │   ├── api/                 # API FastAPI (Cloud Run): đăng nhập, kiểm quyền, /health
+│   │   ├── uploads.py           # kiểm tra file upload, đọc thành cấu trúc — docs/upload.md
+│   │   ├── storage.py           # lưu file gốc: thư mục trên máy / Cloud Storage
+│   │   ├── api/                 # API FastAPI (Cloud Run): đăng nhập, hợp đồng, /health
 │   │   ├── db/                  # bảng PostgreSQL (SQLModel), xóa hợp đồng theo yêu cầu
 │   │   ├── contract_reader/     # đọc hợp đồng upload → các bên, Điều, khoản, điểm — docs/contract-reader.md
 │   │   │   ├── readers.py       #   .docx / .pdf có chữ đọc trên máy; bản scan → OCR
@@ -68,7 +70,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
 │   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
-│   └── tests/                   # 235 test, không cần mạng, mô hình, khóa API hay tài khoản Google
+│   └── tests/                   # 274 test, không cần mạng, mô hình, khóa API hay tài khoản Google
 │                                #   (test cơ sở dữ liệu cần PostgreSQL trên Docker, không có thì bỏ qua)
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
@@ -84,6 +86,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── review.md                # rà soát: Plan, loại điều khoản, rủi ro "thiếu", Agent có LLM
 │   ├── database.md              # cơ sở dữ liệu: các bảng, ràng buộc, bảng chỉ-thêm, migration
 │   ├── auth.md                  # đăng nhập, phiên, khóa tạm, kiểm quyền
+│   ├── upload.md                # upload hợp đồng, lưu file, bản scan cần đồng ý OCR
 │   ├── deploy.md                # triển khai backend trên Google Cloud (Cloud Run)
 │   ├── sprint-plan.md           # kế hoạch các sprint và tiến độ
 │   └── human-review.md          # việc cần người duyệt: nhãn của 11 hợp đồng thật

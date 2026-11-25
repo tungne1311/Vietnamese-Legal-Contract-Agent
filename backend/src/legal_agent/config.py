@@ -77,6 +77,13 @@ class Settings(BaseSettings):
     login_max_failures: int = 5  # sai liên tiếp bấy nhiêu lần thì khóa tạm
     login_lock_minutes: int = 15
 
+    # File hợp đồng upload (việc 2.3) — docs/upload.md. "local": data/private/uploads (gitignore);
+    # "gcs": bucket Cloud Storage riêng tư (Cloud Run)
+    storage_backend: Literal["local", "gcs"] = "local"
+    gcs_bucket: str | None = None
+    # Bản scan dài hơn thì không gửi OCR (Document AI tính tiền theo trang)
+    ocr_max_pages: int = 60
+
     @property
     def models_dir(self) -> Path:
         """Nơi lưu trọng số mô hình tải về (~2,3 GB) — không đưa lên git."""
@@ -90,6 +97,11 @@ class Settings(BaseSettings):
     def contracts_dir(self) -> Path:
         """Hợp đồng mẫu + hợp đồng thử có nhãn (YAML, do người soạn) — CÓ trong git."""
         return self.data_dir / "contracts"
+
+    @property
+    def uploads_dir(self) -> Path:
+        """File hợp đồng upload khi chạy trên máy — nằm trong data/private/ (gitignore)."""
+        return self.data_dir / "private" / "uploads"
 
     @property
     def raw_dir(self) -> Path:

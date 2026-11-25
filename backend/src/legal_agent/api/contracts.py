@@ -1,0 +1,474 @@
+"""Hợp đồng: upload, xem, đồng ý gửi bản scan đi OCR (việc 2.3) — docs/upload.md.
+
+Quyền theo dữ liệu: chuyên viên chỉ thấy hợp đồng mình tạo, trưởng phòng thấy tất cả. Hợp đồng của
+người khác trả 404 — không để lộ là hợp đồng đó có tồn tại.
+
+Không ghi nội dung hợp đồng (kể cả tên file, thường chứa tên đối tác) vào log hay audit_log.
+"""
+
+import hashlib
+import logging
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal
+from urllib.parse import quote
+
+from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
+from pydantic import BaseModel
+from sqlalchemy import and_, or_, update
+from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.orm import defer
+from sqlmodel import Session, col, select
+
+from legal_agent import uploads
+from legal_agent.api.deps import (
+    CurrentUser,
+    CurrentUserDep,
+    DbDep,
+    OcrDep,
+    SettingsDep,
+    StorageDep,
+)
+from legal_agent.config import Settings
+from legal_agent.contract_reader import ParsedContract, ScannedDocumentError
+from legal_agent.contract_reader.ocr import OcrError
+from legal_agent.db.models import CONTRACT_STATUSES, AuditLog, Contract, ContractVersion
+from legal_agent.storage import StorageError, new_contract_key
+
+logger = logging.getLogger("uvicorn.error")
+router = APIRouter(prefix="/contracts", tags=["hợp đồng"])
+
+# Giới hạn cả request upload = file + phần đầu/cuối của multipart
+UPLOAD_BODY_LIMIT = uploads.MAX_UPLOAD_BYTES + 64 * 1024
+REJECTED_STATUS = {
+    "dinh_dang": status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    "qua_lon": status.HTTP_413_CONTENT_TOO_LARGE,
+    "rong": status.HTTP_422_UNPROCESSABLE_CONTENT,
+    "hong": status.HTTP_422_UNPROCESSABLE_CONTENT,
+}
+# OCR "đang đọc" lâu hơn thế này (máy chủ tắt giữa chừng) thì cho gửi lại
+STALE_OCR = timedelta(minutes=15)
+
+ContractStatus = Literal[CONTRACT_STATUSES]  # type: ignore[valid-type]
+
+
+class VersionInfo(BaseModel):
+    version_no: int
+    file_name: str
+    mime_type: str
+    size_bytes: int
+    # da_doc | can_dong_y_ocr (bản scan, chờ đồng ý) | dang_doc (đang OCR) | loi_doc
+    read_status: str
+    source_format: str | None  # docx | pdf | ocr
+    read_error: str | None
+    # Chỉ có khi read_status = can_dong_y_ocr: dữ liệu nào sẽ được gửi đi đâu
+    ocr_notice: str | None
+    uploaded_by: int
+    ocr_consent_at: datetime | None
+    created_at: datetime
+
+
+class VersionDetail(VersionInfo):
+    parsed_title: str | None  # tiêu đề đọc được trong file
+    article_count: int | None
+    x_party: str | None  # X là Bên "A" hay "B"; None: chưa nhận ra
+    warnings: list[str]  # cảnh báo của bộ đọc (thiếu phần các bên…)
+
+
+class _ContractBase(BaseModel):
+    id: int
+    title: str
+    status: str
+    created_by: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class ContractSummary(_ContractBase):
+    latest_version: VersionInfo
+
+
+class ContractDetail(_ContractBase):
+    versions: list[VersionDetail]
+
+
+# --- Chuyển bản ghi thành dữ liệu trả về ---------------------------------------------
+
+
+def _ocr_notice(settings: Settings) -> str:
+    return (
+        "Đây là bản scan (PDF không có lớp chữ). Để đọc được, nội dung file phải được gửi tới "
+        f"Google Document AI (máy chủ của Google, vùng '{settings.docai_location}'). Chỉ gửi khi "
+        "bạn đồng ý; nếu không, hãy tải lên bản .docx hoặc PDF có chữ."
+    )
+
+
+def _version_info(version: ContractVersion, settings: Settings) -> VersionInfo:
+    return VersionInfo(
+        version_no=version.version_no,
+        file_name=version.file_name,
+        mime_type=version.mime_type,
+        size_bytes=version.size_bytes,
+        read_status=version.read_status,
+        source_format=version.source_format,
+        read_error=version.read_error,
+        ocr_notice=_ocr_notice(settings) if version.read_status == "can_dong_y_ocr" else None,
+        uploaded_by=version.uploaded_by,
+        ocr_consent_at=version.ocr_consent_at,
+        created_at=version.created_at,
+    )
+
+
+def _version_detail(version: ContractVersion, settings: Settings) -> VersionDetail:
+    parsed = ParsedContract.model_validate(version.parsed) if version.parsed is not None else None
+    return VersionDetail(
+        **_version_info(version, settings).model_dump(),
+        parsed_title=parsed.title if parsed else None,
+        article_count=len(parsed.articles) if parsed else None,
+        x_party=parsed.x_party if parsed else None,
+        warnings=parsed.warnings if parsed else [],
+    )
+
+
+def _contract_fields(contract: Contract) -> dict:
+    return contract.model_dump(
+        include={"id", "title", "status", "created_by", "created_at", "updated_at"}
+    )
+
+
+def _detail(db: Session, contract: Contract, settings: Settings) -> ContractDetail:
+    versions = db.exec(
+        select(ContractVersion)
+        .where(ContractVersion.contract_id == contract.id)
+        .order_by(col(ContractVersion.version_no))
+    ).all()
+    return ContractDetail(
+        **_contract_fields(contract),
+        versions=[_version_detail(version, settings) for version in versions],
+    )
+
+
+# --- Quyền theo dữ liệu --------------------------------------------------------------
+
+
+def _can_see(user: CurrentUser, contract: Contract) -> bool:
+    return user.role == "truong_phong" or contract.created_by == user.id
+
+
+def _get_contract(db: Session, contract_id: int, user: CurrentUser) -> Contract:
+    contract = db.get(Contract, contract_id)
+    if contract is None or not _can_see(user, contract):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có hợp đồng này")
+    return contract
+
+
+def _get_version(db: Session, contract: Contract, version_no: int) -> ContractVersion:
+    version = db.exec(
+        select(ContractVersion).where(
+            ContractVersion.contract_id == contract.id,
+            ContractVersion.version_no == version_no,
+        )
+    ).first()
+    if version is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có phiên bản này")
+    return version
+
+
+def _audit(db: Session, user: CurrentUser, action: str, contract_id: int, **details) -> None:
+    # Chỉ ghi mã, số, trạng thái — không ghi tên file, tiêu đề hay nội dung hợp đồng
+    db.add(
+        AuditLog(
+            actor_id=user.id,
+            action=action,
+            entity_type="contract",
+            entity_id=contract_id,
+            details=details,
+        )
+    )
+
+
+# --- Endpoint ------------------------------------------------------------------------
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    max_body_size=UPLOAD_BODY_LIMIT,
+    form_limits={"max_files": 1, "max_fields": 1, "max_part_size": 4096},
+)
+def upload_contract(
+    file: Annotated[UploadFile, File(description=".docx hoặc .pdf, tối đa 20 MB")],
+    user: CurrentUserDep,
+    db: DbDep,
+    settings: SettingsDep,
+    storage: StorageDep,
+    title: Annotated[str | None, Form(max_length=300, description="Tên hợp đồng")] = None,
+) -> ContractDetail:
+    """Tải lên một hợp đồng mới (phiên bản 1) và đọc thành các bên → Điều → khoản.
+
+    `.docx` và PDF có chữ được đọc ngay trên máy chủ. **Bản scan** không được gửi đi đâu cả:
+    `read_status = can_dong_y_ocr` kèm `ocr_notice`; người dùng đồng ý thì gọi
+    `POST /contracts/{id}/versions/1/ocr`.
+    """
+    data = file.file.read(uploads.MAX_UPLOAD_BYTES + 1)
+    display_name = uploads.clean_file_name(file.filename)
+    try:
+        kind = uploads.check_upload(display_name, data)
+    except uploads.UploadRejected as exc:
+        raise HTTPException(REJECTED_STATUS[exc.reason], str(exc)) from None
+
+    parsed: ParsedContract | None = None
+    read_status = "da_doc"
+    try:
+        parsed = uploads.parse_upload(data, kind, display_name, settings)  # không có OCR
+    except ScannedDocumentError:
+        read_status = "can_dong_y_ocr"
+    except Exception as exc:  # file hỏng, có mật khẩu… — chỉ log loại lỗi, không log nội dung
+        logger.warning("Không đọc được file upload: %s", type(exc).__name__)
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Không đọc được nội dung file (file hỏng, có mật khẩu, hoặc không phải hợp đồng)",
+        ) from None
+
+    key = new_contract_key(kind.extension)
+    try:
+        storage.save(key, data, kind.mime_type)
+    except StorageError as exc:
+        logger.error("Không lưu được file upload: %s", exc)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Không lưu được file, thử lại sau"
+        ) from None
+
+    try:
+        assert user.id is not None
+        contract = Contract(
+            title=uploads.contract_title(title, parsed, display_name), created_by=user.id
+        )
+        db.add(contract)
+        db.flush()
+        assert contract.id is not None
+        db.add(
+            ContractVersion(
+                contract_id=contract.id,
+                version_no=1,
+                file_name=display_name,
+                mime_type=kind.mime_type,
+                size_bytes=len(data),
+                sha256=hashlib.sha256(data).hexdigest(),
+                storage_key=key,
+                read_status=read_status,
+                source_format=parsed.source_format if parsed else None,
+                parsed=parsed.model_dump(mode="json") if parsed else None,
+                uploaded_by=user.id,
+            )
+        )
+        _audit(
+            db,
+            user,
+            "upload",
+            contract.id,
+            version_no=1,
+            mime_type=kind.mime_type,
+            size_bytes=len(data),
+            read_status=read_status,
+        )
+        db.commit()
+    except BaseException:
+        db.rollback()
+        try:  # không để lại file mồ côi khi ghi cơ sở dữ liệu lỗi
+            storage.delete(key)
+        except StorageError:
+            logger.error("Không xóa được file mồ côi %s", key)
+        raise
+    db.refresh(contract)
+    return _detail(db, contract, settings)
+
+
+@router.get("")
+def list_contracts(
+    user: CurrentUserDep,
+    db: DbDep,
+    settings: SettingsDep,
+    status_filter: Annotated[ContractStatus | None, Query(alias="status")] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[ContractSummary]:
+    """Hợp đồng mới cập nhật trước. Chuyên viên: của mình; trưởng phòng: tất cả."""
+    query = select(Contract)
+    if user.role != "truong_phong":
+        query = query.where(Contract.created_by == user.id)
+    if status_filter is not None:
+        query = query.where(Contract.status == status_filter)
+    contracts = db.exec(
+        query.order_by(col(Contract.updated_at).desc(), col(Contract.id).desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    # Phiên bản mới nhất của mỗi hợp đồng; không tải nội dung đã đọc (parsed) cho danh sách
+    latest = {
+        version.contract_id: version
+        for version in db.exec(
+            select(ContractVersion)
+            .options(defer(ContractVersion.parsed))  # type: ignore[arg-type]
+            .where(col(ContractVersion.contract_id).in_([c.id for c in contracts]))
+            .ext(distinct_on(col(ContractVersion.contract_id)))
+            .order_by(col(ContractVersion.contract_id), col(ContractVersion.version_no).desc())
+        ).all()
+    }
+    return [
+        ContractSummary(
+            **_contract_fields(contract),
+            latest_version=_version_info(latest[contract.id], settings),
+        )
+        for contract in contracts
+        if contract.id in latest
+    ]
+
+
+@router.get("/{contract_id}")
+def get_contract(
+    contract_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsDep
+) -> ContractDetail:
+    """Thông tin hợp đồng và mọi phiên bản (không gồm toàn văn)."""
+    return _detail(db, _get_contract(db, contract_id, user), settings)
+
+
+@router.get("/{contract_id}/versions/{version_no}/content")
+def get_version_content(
+    contract_id: int, version_no: int, user: CurrentUserDep, db: DbDep
+) -> ParsedContract:
+    """Hợp đồng đã đọc thành cấu trúc: các bên, Điều, khoản, điểm, phụ lục, khối ký tên."""
+    version = _get_version(db, _get_contract(db, contract_id, user), version_no)
+    if version.parsed is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Phiên bản chưa đọc xong (trạng thái {version.read_status})"
+        )
+    return ParsedContract.model_validate(version.parsed)
+
+
+@router.get("/{contract_id}/versions/{version_no}/file")
+def download_version_file(
+    contract_id: int, version_no: int, user: CurrentUserDep, db: DbDep, storage: StorageDep
+) -> Response:
+    """Tải file gốc."""
+    version = _get_version(db, _get_contract(db, contract_id, user), version_no)
+    try:
+        data = storage.load(version.storage_key)
+    except StorageError as exc:
+        logger.error("Không đọc được file đã lưu: %s", exc)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Không đọc được file, thử lại sau"
+        ) from None
+    return Response(
+        content=data,
+        media_type=version.mime_type,
+        headers={
+            # tên file tiếng Việt: dạng filename* (RFC 6266 / 5987)
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(version.file_name)}",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/{contract_id}/versions/{version_no}/ocr")
+def consent_and_ocr(
+    contract_id: int,
+    version_no: int,
+    user: CurrentUserDep,
+    db: DbDep,
+    settings: SettingsDep,
+    storage: StorageDep,
+    ocr: OcrDep,
+) -> VersionDetail:
+    """**Đồng ý** gửi bản scan tới Google Document AI để nhận dạng chữ, rồi đọc.
+
+    Gọi endpoint này chính là đồng ý: hệ thống ghi lại ai đồng ý, lúc nào, gửi bao nhiêu trang
+    — TRƯỚC khi gửi. Lỗi OCR thì `read_status = loi_doc` và gọi lại được.
+    """
+    contract = _get_contract(db, contract_id, user)
+    version = _get_version(db, contract, version_no)
+    if version.read_status == "da_doc":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Phiên bản này đã đọc xong")
+    if ocr is None:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Máy chủ chưa cấu hình Google Document AI"
+        )
+    try:
+        data = storage.load(version.storage_key)
+    except StorageError as exc:
+        logger.error("Không đọc được file đã lưu: %s", exc)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Không đọc được file, thử lại sau"
+        ) from None
+    pages = uploads.pdf_page_count(data)
+    if pages > settings.ocr_max_pages:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Bản scan dài {pages} trang, vượt giới hạn {settings.ocr_max_pages} trang",
+        )
+
+    # Nhận việc bằng một câu UPDATE có điều kiện: hai lần bấm cùng lúc chỉ một lần được gửi đi
+    now = datetime.now(UTC)
+    claimed = db.exec(
+        update(ContractVersion)
+        .where(
+            col(ContractVersion.id) == version.id,
+            or_(
+                col(ContractVersion.read_status) == "can_dong_y_ocr",
+                and_(
+                    col(ContractVersion.read_status) == "loi_doc",
+                    col(ContractVersion.ocr_consent_at).is_not(None),
+                ),
+                and_(
+                    col(ContractVersion.read_status) == "dang_doc",
+                    col(ContractVersion.ocr_consent_at) < now - STALE_OCR,
+                ),
+            ),
+        )
+        .values(read_status="dang_doc", read_error=None, ocr_consent_by=user.id, ocr_consent_at=now)
+        .returning(col(ContractVersion.id))
+    ).scalar_one_or_none()
+    if claimed is None:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bản scan đang được đọc hoặc không cần OCR")
+    assert contract.id is not None
+    _audit(
+        db,
+        user,
+        "dong_y_ocr",
+        contract.id,
+        version_no=version_no,
+        so_trang=pages,
+        gui_toi=f"Google Document AI ({settings.docai_location})",
+    )
+    db.commit()  # ghi nhận đồng ý trước khi nội dung rời hệ thống
+
+    try:
+        parsed = uploads.parse_upload(
+            data, uploads.kind_of(version.mime_type), version.file_name, settings, ocr=ocr
+        )
+    except Exception as exc:
+        # OcrError chỉ chứa lỗi của Google (quyền, hạn mức…); lỗi khác chỉ log loại lỗi
+        logger.warning(
+            "OCR lỗi (hợp đồng %s, phiên bản %s): %s",
+            contract.id,
+            version_no,
+            exc if isinstance(exc, OcrError) else type(exc).__name__,
+        )
+        version.read_status = "loi_doc"
+        version.read_error = "Google Document AI không đọc được bản scan — thử lại sau"
+        db.add(version)
+        _audit(db, user, "loi_ocr", contract.id, version_no=version_no)
+        db.commit()
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "Google Document AI không đọc được bản scan, thử lại sau"
+        ) from None
+
+    version.parsed = parsed.model_dump(mode="json")
+    version.source_format = parsed.source_format
+    version.read_status = "da_doc"
+    contract.updated_at = datetime.now(UTC)
+    db.add_all([version, contract])
+    _audit(db, user, "doc_ocr", contract.id, version_no=version_no, so_trang=pages)
+    db.commit()
+    db.refresh(version)
+    return _version_detail(version, settings)

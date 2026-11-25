@@ -5,6 +5,7 @@ Các test có PostgreSQL cần `docker compose up -d postgres`; không kết n�
 Mỗi lần chạy tạo một database tạm rồi xóa — không đụng database đang dùng.
 """
 
+import re
 import uuid
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -16,7 +17,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from pg import alembic_config
-from sqlalchemy import Engine, delete, func, inspect, text
+from sqlalchemy import CheckConstraint, Engine, delete, func, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
@@ -134,6 +135,33 @@ def test_migration_matches_models(engine: Engine) -> None:
     with engine.connect() as conn:
         context = MigrationContext.configure(conn, opts={"compare_server_default": True})
         assert compare_metadata(context, m.SQLModel.metadata) == []
+
+
+def test_check_constraints_match_models(engine: Engine) -> None:
+    """Autogenerate (và test trên) không so ràng buộc CHECK — so ở đây: mọi CHECK trong models.py
+    có trong cơ sở dữ liệu với đúng tập giá trị (vd migration 0003 thêm 'dang_doc')."""
+    with engine.connect() as conn:
+        in_db = dict(
+            conn.execute(
+                text(
+                    "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint"
+                    " WHERE contype = 'c' AND connamespace = 'public'::regnamespace"
+                )
+            ).all()
+        )
+    in_models = {
+        str(constraint.name): str(constraint.sqltext)
+        for table in m.SQLModel.metadata.tables.values()
+        for constraint in table.constraints
+        if isinstance(constraint, CheckConstraint)
+    }
+    assert set(in_models) == set(in_db)
+
+    def literals(sql: str) -> set[str]:
+        return set(re.findall(r"'([^']*)'", sql))
+
+    for name, sql in in_models.items():
+        assert literals(sql) == literals(in_db[name]), name
 
 
 def test_migration_downgrades_and_upgrades_again(engine: Engine) -> None:

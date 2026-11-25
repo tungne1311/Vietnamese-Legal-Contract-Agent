@@ -60,6 +60,7 @@ những điều sau:
 | Quy tắc | Ràng buộc |
 |---|---|
 | Bản scan chỉ được đọc bằng OCR (gửi Google Document AI) khi đã có người đồng ý | `ck_contract_versions_ocr_needs_consent`: `source_format = 'ocr'` thì phải có `ocr_consent_at` |
+| Đồng ý OCR hai lần chỉ gửi một lần | Trạng thái `dang_doc` (migration 0003), nhận bằng một câu `UPDATE` có điều kiện — xem [upload.md](upload.md) |
 | Mỗi phiên bản chỉ có tối đa một lần rà soát đang chạy (bấm "Rà soát" hai lần không chạy hai lần) | Index UNIQUE một phần `uq_review_runs_running_version` (`WHERE status = 'dang_chay'`) |
 | Từ chối phải có lý do; "Sửa rồi chấp nhận" phải có câu đã sửa, và chỉ khi đó mới có | `ck_decisions_reason`, `ck_decisions_edited_text` |
 | Trả lại phải có nhận xét | `ck_approvals_comment` |
@@ -109,9 +110,16 @@ alembic downgrade -1                 # lùi một migration
 (`LCA_DATABASE_URL`; mật khẩu này chỉ dùng trên máy). Dùng `127.0.0.1`, **không dùng `localhost`**:
 trên Windows `localhost` thử IPv6 (`::1`) trước mà Docker chỉ mở cổng IPv4, nên kết nối bị treo.
 
-Đổi bảng: sửa `models.py` → `alembic revision --autogenerate -m "mô tả" --rev-id 0002` → đọc lại file
-sinh ra (autogenerate không biết trigger, không đoán được đổi tên cột) → `alembic upgrade head` →
-`alembic check`.
+Đổi bảng: sửa `models.py` → `alembic revision --autogenerate -m "mô tả" --rev-id 0004` → đọc lại file
+sinh ra (autogenerate không biết trigger, không so ràng buộc CHECK, không đoán được đổi tên cột) →
+`alembic upgrade head` → `alembic check`. Đổi CHECK thì viết migration tay như 0003; test
+`test_check_constraints_match_models` so mọi CHECK trong cơ sở dữ liệu với `models.py`.
+
+| Migration | Việc | Nội dung |
+|---|---|---|
+| 0001 | 2.1 | 8 bảng, trigger chỉ-thêm |
+| 0002 | 2.2 | `user_sessions` |
+| 0003 | 2.3 | Trạng thái đọc `dang_doc` |
 
 Test: `pytest tests/test_db.py`. Mỗi lần chạy tạo một database tạm (`legal_agent_test_…`), chạy
 migration, test rồi xóa. Không có PostgreSQL thì các test này tự bỏ qua.

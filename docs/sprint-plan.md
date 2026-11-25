@@ -196,7 +196,8 @@ chuyển (dời từ Sprint 1).
 | 2.0 Thử triển khai | ✅ 23/11: `legal-agent-api` chạy trên Cloud Run, không công khai. Nạp mô hình 30 giây, RAM đỉnh ~2,0 GB (4 GiB đủ), image 2,4 GB, lần gọi nguội ~44 giây (gần hết là nạp mô hình). Chi tiết: `docs/deploy.md` |
 | 2.1 Cơ sở dữ liệu | ✅ 23/11: 8 bảng (người dùng, hợp đồng, phiên bản, lần rà soát, đề xuất, quyết định, trình/duyệt, nhật ký), migration Alembic 0001, PostgreSQL 18.7 trên máy. Quyết định, trình/duyệt, nhật ký chỉ được thêm (trigger); xóa hợp đồng theo yêu cầu vẫn giữ nhật ký. Chi tiết: `docs/database.md` |
 | 2.2 Đăng nhập | ✅ 24/11: argon2id; phiên lưu ở server (cookie httpOnly cho trình duyệt, Bearer cho Swagger), hết hạn sau 30 phút không thao tác / 8 giờ; sai 5 lần khóa 15 phút; 401/403 kiểm ở server, test gọi mọi endpoint không kèm phiên phải nhận 401; CLI `legal-agent users` (2 tài khoản mẫu). Chi tiết: `docs/auth.md` |
-| 2.3–2.8 | Chưa làm |
+| 2.3 Upload | ✅ 25/11: `POST /contracts` nhận `.docx` / `.pdf` ≤ 20 MB, kiểm tra cả nội dung file (không tin đuôi); file gốc lưu dưới tên do máy chủ sinh (trên máy: `data/private/uploads`, cloud: Cloud Storage); đọc ngay trên máy chủ. Bản scan chờ đồng ý, ghi nhận đồng ý trước khi gửi Document AI, bấm hai lần chỉ gửi một lần (migration 0003). Chuyên viên chỉ thấy hợp đồng của mình. Chi tiết: `docs/upload.md` |
+| 2.4–2.8 | Chưa làm |
 
 ### Sprint 3 (30/11–06/12): Giao diện MVP
 

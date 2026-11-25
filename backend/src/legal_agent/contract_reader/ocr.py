@@ -11,9 +11,12 @@ import hashlib
 import io
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pypdfium2 as pdfium
+
+if TYPE_CHECKING:
+    from legal_agent.config import Settings
 
 # Giới hạn số trang của một lần gọi trực tuyến (online processing) với Document OCR
 MAX_PAGES_PER_REQUEST = 15
@@ -145,3 +148,19 @@ def split_pdf(content: bytes, max_pages: int) -> list[bytes]:
         return parts
     finally:
         source.close()
+
+
+def ocr_from_settings(settings: "Settings", cache_dir: Path | None = None) -> DocumentAiOcr | None:
+    """Document AI nếu đã cấu hình LCA_DOCAI_*; None = tắt OCR (bản scan không đọc được).
+
+    cache_dir: chỉ truyền khi chấm bộ hợp đồng thử — hợp đồng thật không lưu kết quả OCR ra đĩa.
+    """
+    if not (settings.docai_project_id and settings.docai_processor_id):
+        return None
+    return DocumentAiOcr(
+        settings.docai_project_id,
+        settings.docai_location,
+        settings.docai_processor_id,
+        credentials_file=settings.docai_credentials_file,
+        cache_dir=cache_dir,
+    )

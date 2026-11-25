@@ -2,12 +2,13 @@
 
 Việc 2.0 (Sprint 2): khung tối giản để đo trên Cloud Run — nạp mô hình embedding (~2,3 GB) khi
 khởi động và báo lại thời gian nạp, RAM đã dùng. Việc 2.2: đăng nhập, kiểm quyền (docs/auth.md).
-Các API nghiệp vụ (upload, rà soát…) thêm ở các việc sau.
+Việc 2.3: upload hợp đồng (docs/upload.md). Rà soát, quyết định… thêm ở các việc sau.
 
 Chạy trên máy:  fastapi dev       (entrypoint khai báo trong pyproject.toml)
 Chạy production: fastapi run --host 0.0.0.0 --port $PORT
 """
 
+import functools
 import logging
 import sys
 import time
@@ -19,11 +20,14 @@ from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from legal_agent.api import auth, users
+from legal_agent.api import auth, contracts, users
 from legal_agent.api.deps import current_user
 from legal_agent.config import Settings, get_settings
+from legal_agent.contract_reader import OcrEngine
+from legal_agent.contract_reader.ocr import ocr_from_settings
 from legal_agent.db import make_engine
 from legal_agent.retrieval import Embedder
+from legal_agent.storage import Storage, storage_from_settings
 
 logger = logging.getLogger("uvicorn.error")  # đã được uvicorn cấu hình in ra stdout (log Cloud Run)
 _IMPORTED_AT = time.monotonic()  # gần với lúc tiến trình bắt đầu (trước khi nạp torch, mô hình)
@@ -82,12 +86,18 @@ def create_app(
     *,
     settings: Settings | None = None,
     engine: Engine | None = None,
+    storage: Storage | None = None,
+    ocr_factory: Callable[[], OcrEngine | None] | None = None,
 ) -> FastAPI:
-    """load_embedder: test truyền mô hình giả để không phải nạp 2,3 GB. engine: test truyền
-    database tạm; mặc định tạo từ LCA_DATABASE_URL (chưa kết nối cho tới request đầu tiên)."""
+    """Các tham số để test thay phần nặng / phần gọi ra ngoài:
+    load_embedder — mô hình giả (không nạp 2,3 GB); engine — database tạm (mặc định từ
+    LCA_DATABASE_URL, chưa kết nối cho tới request đầu tiên); storage — thư mục tạm; ocr_factory —
+    OCR giả (mặc định Document AI theo LCA_DOCAI_*, tạo lần đầu khi có người đồng ý OCR)."""
     settings = settings or get_settings()
     owns_engine = engine is None
     engine = engine or make_engine(settings.database_url.get_secret_value())
+    storage = storage or storage_from_settings(settings)
+    ocr_factory = ocr_factory or functools.cache(lambda: ocr_from_settings(settings))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -108,11 +118,20 @@ def create_app(
         if owns_engine:
             engine.dispose()
 
-    app = FastAPI(title="Legal Contract Agent API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Legal Contract Agent API",
+        version="0.1.0",
+        lifespan=lifespan,
+        # Mặc định mọi request tối đa 1 MiB; riêng upload hợp đồng nâng lên (api/contracts.py)
+        max_body_size=1024 * 1024,
+    )
     app.state.settings = settings
     app.state.engine = engine
+    app.state.storage = storage
+    app.state.ocr_factory = ocr_factory
     app.include_router(auth.router)
     app.include_router(users.router)
+    app.include_router(contracts.router)
 
     def get_embedder(request: Request) -> Embedder:
         return request.app.state.embedder

@@ -1174,17 +1174,9 @@ def _ocr(settings: Settings, cache_dir: Path | None = None) -> "OcrEngine | None
 
     cache_dir: chỉ truyền khi chấm bộ hợp đồng thử — hợp đồng thật không lưu kết quả OCR ra đĩa.
     """
-    if not (settings.docai_project_id and settings.docai_processor_id):
-        return None
-    from legal_agent.contract_reader.ocr import DocumentAiOcr
+    from legal_agent.contract_reader.ocr import ocr_from_settings
 
-    return DocumentAiOcr(
-        settings.docai_project_id,
-        settings.docai_location,
-        settings.docai_processor_id,
-        credentials_file=settings.docai_credentials_file,
-        cache_dir=cache_dir,
-    )
+    return ocr_from_settings(settings, cache_dir)
 
 
 def _test_file(base: Path, doc_id: str, kind: str, source_format: str) -> Path:
