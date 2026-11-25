@@ -10,8 +10,8 @@ Việc 2.2 (Sprint 2, 24/11/2026). Mã nguồn:
 
 | Vai trò | Mã | Làm được |
 |---|---|---|
-| Chuyên viên pháp chế | `chuyen_vien` | Tải hợp đồng, chạy rà soát, Chấp nhận / Từ chối / Sửa, trình duyệt (việc 2.3–2.5) |
-| Trưởng phòng | `truong_phong` | Như trên, thêm: xem danh sách tài khoản (`GET /users`), duyệt / trả lại (Sprint 4) |
+| Chuyên viên pháp chế | `chuyen_vien` | Tải hợp đồng, chạy rà soát, Chấp nhận / Từ chối / Sửa trên hợp đồng **của mình**, trình duyệt (Sprint 4). Không thấy hợp đồng của người khác |
+| Trưởng phòng | `truong_phong` | Xem mọi hợp đồng, kết quả rà soát và quyết định của chuyên viên kèm lý do; xem danh sách tài khoản (`GET /users`); duyệt / trả lại cả hợp đồng (Sprint 4). **Không** quyết định thay từng đề xuất trên hợp đồng của chuyên viên ([decisions.md](decisions.md)) |
 
 Không có trang đăng ký: tài khoản do quản trị tạo bằng CLI.
 

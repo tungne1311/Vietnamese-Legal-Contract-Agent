@@ -21,7 +21,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from legal_agent.api import auth, contracts, reviews, users
+from legal_agent.api import auth, contracts, decisions, reviews, users
 from legal_agent.api.deps import current_user
 from legal_agent.api.warmup import NotReady, ToolkitLoader, Warmup
 from legal_agent.config import Settings, get_settings
@@ -138,6 +138,7 @@ def create_app(
     app.include_router(users.router)
     app.include_router(contracts.router)
     app.include_router(reviews.router)
+    app.include_router(decisions.router)
 
     def get_embedder(request: Request) -> Embedder:
         try:

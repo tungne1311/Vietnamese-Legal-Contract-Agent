@@ -10,6 +10,7 @@ import itertools
 import logging
 import queue
 import threading
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -23,13 +24,14 @@ from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
 from legal_agent.api.contracts import can_see, load_contract, load_version
+from legal_agent.api.decisions import DecisionOut, decision_out, user_names
 from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep
 from legal_agent.api.warmup import NotReady, Warmup
 from legal_agent.contract_reader import ParsedContract
-from legal_agent.db.models import Contract, ContractVersion, ReviewRun
+from legal_agent.db.models import DECISION_ACTIONS, Contract, ContractVersion, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.llm import StructuredLlm
-from legal_agent.review import runs
+from legal_agent.review import decisions, runs
 
 logger = logging.getLogger("uvicorn.error")
 router = APIRouter(tags=["rà soát"])
@@ -66,6 +68,7 @@ class FindingOut(BaseModel):
     legal_basis: list[str]  # "LTM2005#D301"
     fix: str | None  # hướng sửa chung của checklist
     proposal: ProposalOut | None  # đoạn sửa riêng cho hợp đồng này
+    decision: DecisionOut | None  # quyết định hiện hành của luật sư; null: chưa quyết định
 
 
 class ReviewSummary(BaseModel):
@@ -82,6 +85,7 @@ class ReviewSummary(BaseModel):
     cost_usd: float | None
     finding_count: int
     needs_review_count: int
+    decided_count: int  # số đề xuất đã có quyết định
     errors: list[str]
 
 
@@ -91,6 +95,8 @@ class ReviewDetail(ReviewSummary):
     articles: list[Any] | None  # loại điều khoản của từng Điều
     digest: dict[str, Any] | None  # tóm tắt + dữ kiện chính
     usage: dict[str, Any]  # số lần gọi, token
+    # quyết định hiện hành: {chap_nhan, tu_choi, sua_chap_nhan, chua_quyet_dinh: số đề xuất}
+    decision_counts: dict[str, int]
     findings: list[FindingOut]
 
 
@@ -249,7 +255,11 @@ def _counts(db: Session, run_ids: list[int]) -> dict[tuple[int, str], int]:
 
 
 def _summary(
-    run: ReviewRun, contract_id: int, version_no: int, counts: dict[tuple[int, str], int]
+    run: ReviewRun,
+    contract_id: int,
+    version_no: int,
+    counts: dict[tuple[int, str], int],
+    decided: dict[int, int],
 ) -> dict[str, Any]:
     assert run.id is not None
     return {
@@ -266,11 +276,12 @@ def _summary(
         "cost_usd": float(run.cost_usd) if run.cost_usd is not None else None,
         "finding_count": counts.get((run.id, "finding"), 0),
         "needs_review_count": counts.get((run.id, "needs_review"), 0),
+        "decided_count": decided.get(run.id, 0),
         "errors": list(run.errors),
     }
 
 
-def _finding_out(row: FindingRow) -> FindingOut:
+def _finding_out(row: FindingRow, decision: DecisionOut | None) -> FindingOut:
     proposal = (
         ProposalOut(
             kind=row.proposal_kind,
@@ -295,6 +306,7 @@ def _finding_out(row: FindingRow) -> FindingOut:
         legal_basis=list(row.legal_basis),
         fix=row.fix,
         proposal=proposal,
+        decision=decision,
     )
 
 
@@ -317,9 +329,13 @@ def list_reviews(
         .where(ReviewRun.version_id == version.id)
         .order_by(col(ReviewRun.id).desc())
     ).all()
-    counts = _counts(db, [run.id for run in rows if run.id is not None])
+    run_ids = [run.id for run in rows if run.id is not None]
+    counts, decided = _counts(db, run_ids), decisions.decided_counts(db, run_ids)
     assert contract.id is not None
-    return [ReviewSummary(**_summary(run, contract.id, version.version_no, counts)) for run in rows]
+    return [
+        ReviewSummary(**_summary(run, contract.id, version.version_no, counts, decided))
+        for run in rows
+    ]
 
 
 def _load_run(db: Session, run_id: int, user: CurrentUser) -> tuple[ReviewRun, Contract, int]:
@@ -341,13 +357,31 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep) -> ReviewDetail:
     findings = db.exec(
         select(FindingRow).where(FindingRow.run_id == run_id).order_by(col(FindingRow.position))
     ).all()
+    current = decisions.latest_decisions(db, [row.id for row in findings if row.id is not None])
+    names = user_names(db, {decision.decided_by for decision in current.values()})
+    actions = Counter(decision.action for decision in current.values())
+    decision_counts = {action: actions.get(action, 0) for action in DECISION_ACTIONS}
+    decision_counts["chua_quyet_dinh"] = len(findings) - len(current)
     assert contract.id is not None
     return ReviewDetail(
-        **_summary(run, contract.id, version_no, _counts(db, [run_id])),
+        **_summary(
+            run,
+            contract.id,
+            version_no,
+            _counts(db, [run_id]),
+            decisions.decided_counts(db, [run_id]),
+        ),
         x_party_override=run.diagnostics.get("x_party_override"),
         profile=run.profile,
         articles=run.articles,
         digest=run.digest,
         usage=run.usage,
-        findings=[_finding_out(row) for row in findings],
+        decision_counts=decision_counts,
+        findings=[
+            _finding_out(
+                row,
+                decision_out(current[row.id], names) if row.id in current else None,
+            )
+            for row in findings
+        ],
     )

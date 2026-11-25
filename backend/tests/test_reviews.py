@@ -192,8 +192,16 @@ def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03) -> None:
         "legal_basis": [],
         "fix": None,
         "proposal": None,
+        "decision": None,  # chưa ai quyết định
     }
     assert [f["position"] for f in detail["findings"]] == list(range(len(detail["findings"])))
+    assert detail["decided_count"] == 0
+    assert detail["decision_counts"] == {
+        "chap_nhan": 0,
+        "tu_choi": 0,
+        "sua_chap_nhan": 0,
+        "chua_quyet_dinh": len(detail["findings"]),
+    }
 
     listed = env.client.get(f"/contracts/{contract_id}/versions/1/reviews", headers=_auth(token))
     assert [r["id"] for r in listed.json()] == [run_id]
