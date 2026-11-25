@@ -1,0 +1,60 @@
+# Tài liệu — Legal Contract Agent
+
+Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đặt: [README](../README.md) ở thư mục gốc.
+
+## Đọc gì trước
+
+| Bạn là | Đọc |
+|---|---|
+| Người mới tìm hiểu dự án | [Project Brief](project-brief.md) → [PRD](prd.md) → [Kế hoạch sprint](sprint-plan.md) |
+| Người chấm / đánh giá kết quả | [Rà soát hợp đồng](review.md) (cách chấm, số đo, giới hạn) → [Hợp đồng mẫu và hợp đồng thử](contracts.md) → [Tìm căn cứ luật](retrieval.md) |
+| Lập trình viên backend | [Cơ sở dữ liệu](database.md) → [Đăng nhập](auth.md) → [Upload](upload.md) → [Rà soát qua API](review-api.md) → [Quyết định](decisions.md) |
+| Người vận hành | [Triển khai](deploy.md) → [Rà soát qua API](review-api.md#việc-cho-27-triển-khai) |
+
+## Sản phẩm và kế hoạch
+
+| Tài liệu | Nội dung |
+|---|---|
+| [project-brief.md](project-brief.md) | Vấn đề, giải pháp, mục tiêu đo được, phạm vi MVP và nâng cao |
+| [prd.md](prd.md) | Yêu cầu sản phẩm: vai trò, luồng chính, yêu cầu chức năng và phi chức năng, chỉ số thành công |
+| [sprint-plan.md](sprint-plan.md) | 7 sprint, quyết định kỹ thuật, kiến trúc đích, tiến độ từng việc, rủi ro |
+
+## Dữ liệu và tri thức
+
+| Tài liệu | Nội dung |
+|---|---|
+| [data-sources.md](data-sources.md) | Nguồn văn bản pháp luật (Công báo, vbpl.vn), cách crawl lịch sự, giới hạn |
+| [contracts.md](contracts.md) | Hợp đồng mẫu của X, 32 hợp đồng thử có nhãn: định dạng YAML, quy ước chấm điểm |
+| [human-review.md](human-review.md) | Việc cần người duyệt: nhãn của 11 hợp đồng thật |
+| [../data/README.md](../data/README.md) | Bố cục thư mục `data/`: phần nào trong git, phần nào sinh ra |
+
+## Lõi AI
+
+| Tài liệu | Nội dung |
+|---|---|
+| [contract-reader.md](contract-reader.md) | Đọc `.docx`, PDF, bản scan (Document AI) thành các bên → Điều → khoản; số đo trên 578 Điều |
+| [review.md](review.md) | Agent rà soát: Plan, xếp loại Điều, rủi ro "thiếu", Agent có LLM, cách chấm, số đo, đề xuất sửa, LangGraph, giới hạn |
+| [retrieval.md](retrieval.md) | Tìm căn cứ luật: mô hình embedding, Qdrant hybrid, đánh giá recall / hit / MRR |
+| [templates.md](templates.md) | Kho điều khoản mẫu của X trong Qdrant, dùng ở bước đề xuất sửa |
+
+## Backend và API
+
+| Tài liệu | Nội dung |
+|---|---|
+| [database.md](database.md) | Lược đồ PostgreSQL, ràng buộc nghiệp vụ, bảng chỉ-thêm, xóa dữ liệu theo yêu cầu, migration |
+| [auth.md](auth.md) | Hai vai trò, mật khẩu argon2id, phiên lưu ở server, khóa tạm, kiểm quyền mọi endpoint |
+| [upload.md](upload.md) | Upload hợp đồng, kiểm tra file, lưu file gốc, bản scan cần đồng ý trước khi OCR |
+| [review-api.md](review-api.md) | Rà soát qua API: Server-Sent Events, lưu kết quả, nạp mô hình ở luồng nền |
+| [decisions.md](decisions.md) | Chấp nhận / Từ chối / Sửa: ai được quyết định, lúc nào; lịch sử chỉ thêm |
+
+## Vận hành
+
+| Tài liệu | Nội dung |
+|---|---|
+| [deploy.md](deploy.md) | Triển khai backend trên Google Cloud Run: build, deploy, số đo RAM và khởi động |
+
+## Quy ước viết tài liệu
+
+- Tiếng Việt, câu ngắn, có ví dụ cụ thể; số đo ghi kèm ngày đo và cách đo.
+- Mỗi quyết định thiết kế ghi lý do; quyết định đổi thì ghi ngày đổi, không xóa lịch sử.
+- Số liệu trong README và PRD lấy từ các tài liệu đo ở đây — đổi số đo thì sửa cả hai nơi.

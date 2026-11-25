@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "legal-agent"
 version = "0.1.0"
-description = "Backend cho AI Agent soạn thảo & rà soát rủi ro hợp đồng (đề tài BO-03)"
+description = "Backend cho AI Agent soạn thảo & rà soát rủi ro hợp đồng"
 requires-python = ">=3.12"
 dependencies = [
     # LLM cho bước Review/Propose (Claude) — structured output qua messages.parse

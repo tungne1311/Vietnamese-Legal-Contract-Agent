@@ -1,4 +1,9 @@
-# Rà soát hợp đồng — phần không cần LLM
+# Rà soát hợp đồng
+
+Agent rà soát gồm hai phần: các bước **không cần LLM** (mục 1–3 dưới đây: Plan, loại điều khoản,
+rủi ro "thiếu") và **Agent có LLM** cho 66 item còn lại (từ mục "Rà soát có LLM": cách chấm, số đo,
+đề xuất sửa, đồ thị LangGraph, giới hạn). Rà soát qua API và tiến độ SSE:
+[review-api.md](review-api.md); điều khoản mẫu cho bước đề xuất sửa: [templates.md](templates.md).
 
 Bước đầu tiên của Agent rà soát: nhận ra **hợp đồng loại gì, X đứng ở đâu**, xếp **từng Điều vào đúng
 loại điều khoản**, rồi trả lời các câu hỏi checklist kiểu **"có thiếu … không?"**. Không cần LLM, chạy
@@ -118,7 +123,7 @@ legal-agent review eval                               # chấm trên 35 hợp đ
 legal-agent review eval --format scan --no-embeddings # trên bản scan, chỉ tầng 1
 ```
 
-# Rà soát có LLM — 66 item còn lại (Sprint 1, từ 14/11/2026)
+## Rà soát có LLM — 66 item còn lại (Sprint 1, từ 14/11/2026)
 
 Code ở [review/agent.py](../backend/src/legal_agent/review/agent.py),
 [review/rules.py](../backend/src/legal_agent/review/rules.py) và

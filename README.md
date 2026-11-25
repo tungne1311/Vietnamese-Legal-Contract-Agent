@@ -1,213 +1,375 @@
 # Legal Contract Agent
 
-AI Agent soạn thảo & rà soát rủi ro hợp đồng.
-Agent đọc hợp đồng, đối chiếu với checklist nội bộ và văn bản pháp luật hiện hành, rồi đề xuất
-sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được chuyên viên pháp chế bấm Accept.
+**Trợ lý AI rà soát rủi ro hợp đồng tiếng Việt cho phòng pháp chế doanh nghiệp.**
 
-> Trạng thái: đã có dữ liệu nền (taxonomy, checklist, kho văn bản luật), phần tìm căn cứ luật
-> (embedding + Qdrant), bộ hợp đồng mẫu + 32 hợp đồng thử có nhãn, phần đọc hợp đồng upload,
-> phần rà soát không cần LLM, và phần rà soát có LLM (Claude Haiku 5.5) cho 66 item còn lại,
-> điều phối bằng LangGraph (`review/graph.py`); số đo ở docs/review.md. API và frontend (Next.js)
-> sẽ thêm sau. Kế hoạch: docs/sprint-plan.md.
+Agent đọc hợp đồng mua bán, dịch vụ, lao động; đối chiếu từng điều khoản với 88 câu hỏi rủi ro, văn
+bản pháp luật hiện hành và chính sách nội bộ; rồi đề xuất sửa đổi kèm **trích dẫn nguyên văn** và
+**căn cứ pháp lý**. AI chỉ đề xuất — mọi thay đổi phải được chuyên viên pháp chế chấp nhận và trưởng
+phòng duyệt.
 
-## Cấu trúc thư mục
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1.2-1C3C3C)
+![Claude](https://img.shields.io/badge/LLM-Claude%20Haiku%205.5-D97757)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![Qdrant](https://img.shields.io/badge/Qdrant-1.19-DC244C)
+![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Cloud%20Run-4285F4?logo=googlecloud&logoColor=white)
+![Trạng thái](https://img.shields.io/badge/tr%E1%BA%A1ng%20th%C3%A1i-Sprint%202-orange)
 
+> Đơn vị sử dụng **Tập đoàn X** và mọi hợp đồng mẫu, chính sách nội bộ (`NB-xx`) trong repo là **giả
+> định**. Kết quả rà soát mang tính tư vấn, **không phải ý kiến pháp lý**.
+
+## Mục lục
+
+- [Vấn đề và giải pháp](#vấn-đề-và-giải-pháp)
+- [Tính năng](#tính-năng)
+- [Kết quả đo](#kết-quả-đo)
+- [Kiến trúc](#kiến-trúc)
+- [Công nghệ](#công-nghệ)
+- [Bắt đầu nhanh](#bắt-đầu-nhanh)
+- [API](#api)
+- [Dòng lệnh](#dòng-lệnh)
+- [Cấu hình](#cấu-hình)
+- [Bảo mật và quyền riêng tư](#bảo-mật-và-quyền-riêng-tư)
+- [Kiểm thử](#kiểm-thử)
+- [Triển khai](#triển-khai)
+- [Cấu trúc repo](#cấu-trúc-repo)
+- [Lộ trình](#lộ-trình)
+- [Giới hạn đã biết](#giới-hạn-đã-biết)
+- [Tài liệu](#tài-liệu)
+
+## Vấn đề và giải pháp
+
+Phòng pháp chế rà soát hợp đồng thủ công: **chậm** (đọc từng điều khoản, đối chiếu luật và chính sách),
+**không đều tay** (điều khoản bất lợi nằm lẫn trong hợp đồng dài dễ bị sót), **không tích lũy** (cách
+sửa đã được duyệt không được dùng lại).
+
+Legal Contract Agent là ứng dụng web cho hai vai trò — **chuyên viên pháp chế** và **trưởng phòng**:
+
+1. Chuyên viên tải hợp đồng lên (`.docx`, PDF, bản scan).
+2. Agent xác định loại hợp đồng và vai trò của X, xếp loại từng Điều, hỏi đúng các câu rủi ro áp dụng,
+   kiểm chứng từng trích dẫn, so ngưỡng bằng code, viết đoạn sửa riêng cho hợp đồng.
+3. Chuyên viên **Chấp nhận / Từ chối (kèm lý do) / Sửa rồi chấp nhận** từng đề xuất.
+4. Trưởng phòng xem các quyết định và lý do, duyệt hoặc trả lại.
+
+Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
+
+## Tính năng
+
+**Đã có (backend + API):**
+
+| Nhóm | Tính năng |
+|---|---|
+| Đọc hợp đồng | `.docx` và PDF có chữ đọc trên máy chủ; bản scan đọc bằng Google Document AI **chỉ khi người dùng đồng ý**. Tách các bên (nhận ra bên nào là X), Điều → khoản → điểm, phụ lục, khối ký tên |
+| Rà soát | 88 câu hỏi rủi ro: 22 câu "thiếu điều khoản" (code), 16 câu so ngưỡng (LLM trích con số, **code so ngưỡng**), 50 câu đọc hiểu (LLM). Mọi trích dẫn được kiểm khớp nguyên văn; câu sai được hỏi lại một lần. Phân biệt "rủi ro" và "cần xem xét" |
+| Đề xuất sửa | Đoạn sửa riêng "thay câu" hoặc "chèn điều khoản", dựa trên điều khoản mẫu của X lấy từ Qdrant; code chặn con số không rõ nguồn |
+| Căn cứ pháp lý | Kho 11 văn bản luật crawl từ Công báo, tình trạng hiệu lực từ vbpl.vn; trích nguyên văn theo mã `LTM2005#D301`; tìm kiếm hybrid (vector + BM25) trên Qdrant |
+| Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
+| Quyết định | Chấp nhận / Từ chối / Sửa; lịch sử **chỉ thêm**, cơ sở dữ liệu chặn sửa, xóa bằng trigger |
+| Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint |
+| Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký không chứa nội dung hợp đồng |
+
+**Đang làm / kế tiếp:** triển khai đầy đủ trên Google Cloud, giao diện Next.js (bên trái hợp đồng,
+bên phải đề xuất, so sánh đỏ/xanh), quy trình trình – duyệt, xuất `.docx` đã áp dụng thay đổi. Xem
+[Lộ trình](#lộ-trình).
+
+## Kết quả đo
+
+Đo trên bộ hợp đồng có đáp án: 32 hợp đồng thử (chia **bộ để chỉnh** và **bộ để dành** — bộ để dành
+không bao giờ dùng để chỉnh prompt) và 11 hợp đồng thật đã được người duyệt nhãn.
+
+**Rà soát** — Claude Haiku 5.5, kết quả cuối Sprint 1 ([docs/review.md](docs/review.md)):
+
+| Chỉ số (bộ để dành) | Mục tiêu | Kết quả |
+|---|---|---|
+| Rủi ro tìm đúng | — | **69/75 (92,0%)** |
+| Rủi ro mức cao tìm đúng | ≥ 85% | 15/19 (78,9%) — **chưa đạt** |
+| Tỷ lệ lần báo là đúng | ≥ 80% | **88,5%** |
+| Dính "bẫy" (điều khoản trông giống rủi ro nhưng không phải) | ≤ 20% | **0/9** |
+| Đề xuất có trích dẫn khớp nguyên văn | 100% | **100%** (không khớp thì bị loại) |
+| Chi phí / thời gian mỗi hợp đồng | ≤ 0,30 USD | **~0,021 USD** / ~70 giây |
+
+Trên 11 hợp đồng thật: 33/65 rủi ro (50,8%); phần lớn rủi ro bị sót nằm ở 2 hợp đồng "HỢP ĐỒNG KINH
+TẾ" mà bước nhận loại hợp đồng chưa nhận ra (xem [Giới hạn](#giới-hạn-đã-biết)).
+
+**Đọc hợp đồng** — 35 hợp đồng, 578 Điều ([docs/contract-reader.md](docs/contract-reader.md)):
+`.docx` đúng 100% mọi chỉ số; PDF chia đoạn đúng 99,7%; bản scan qua OCR đúng nguyên văn 96,9% số Điều.
+
+**Tìm căn cứ luật** — 73 câu hỏi, 155 căn cứ ([docs/retrieval.md](docs/retrieval.md)): hybrid
+hit@5 **86,3%**, recall@10 77,4%, MRR 0,750.
+
+**Qua API** — một lần rà soát thật (hợp đồng thử HD-DV-01, 23 Điều): 87 giây, 32 lần gọi LLM,
+0,029 USD, 9 rủi ro + 1 cần xem xét, 6 có đoạn sửa riêng ([docs/review-api.md](docs/review-api.md)).
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+    U["Chuyên viên / Trưởng phòng"] -->|HTTPS| FE["Next.js · Vercel<br/>(Sprint 3)"]
+    FE -->|"/api/* · cookie httpOnly"| API["FastAPI · Cloud Run"]
+    API --> DB[("PostgreSQL<br/>Cloud SQL")]
+    API --> GCS[("Cloud Storage<br/>file gốc")]
+    API -->|chỉ bộ lọc| Q[("Qdrant<br/>điều khoản mẫu · kho luật")]
+    API -->|nội dung đã ẩn danh| LLM["Claude Haiku 5.5<br/>Anthropic API"]
+    API -->|"bản scan, khi được đồng ý"| OCR["Google Document AI"]
 ```
-.
-├── backend/                     # Python: package legal_agent + API FastAPI
-│   ├── pyproject.toml
-│   ├── .env.example
-│   ├── Dockerfile               # image cho Cloud Run — docs/deploy.md
-│   ├── migrations/              # migration cơ sở dữ liệu (Alembic) — docs/database.md
-│   ├── src/legal_agent/
-│   │   ├── cli.py               # lệnh `legal-agent`
-│   │   ├── cli_users.py         # lệnh `legal-agent users`: tạo / quản lý tài khoản
-│   │   ├── config.py            # cấu hình qua biến môi trường LCA_*
-│   │   ├── auth.py              # đăng nhập: argon2, phiên lưu ở server, khóa tạm — docs/auth.md
-│   │   ├── uploads.py           # kiểm tra file upload, đọc thành cấu trúc — docs/upload.md
-│   │   ├── storage.py           # lưu file gốc: thư mục trên máy / Cloud Storage
-│   │   ├── api/                 # API FastAPI (Cloud Run): đăng nhập, hợp đồng, /health
-│   │   ├── db/                  # bảng PostgreSQL (SQLModel), xóa hợp đồng theo yêu cầu
-│   │   ├── contract_reader/     # đọc hợp đồng upload → các bên, Điều, khoản, điểm — docs/contract-reader.md
-│   │   │   ├── readers.py       #   .docx / .pdf có chữ đọc trên máy; bản scan → OCR
-│   │   │   ├── ocr.py           #   Google Document AI (chỉ cho bản scan)
-│   │   │   ├── structure.py     #   tách cấu trúc từ dòng chữ + bảng
-│   │   │   └── evaluation.py    #   chấm bằng hợp đồng thử (đã biết đáp án)
-│   │   ├── contracts/           # hợp đồng mẫu + hợp đồng thử có nhãn — xem docs/contracts.md
-│   │   │   ├── models.py        #   cấu trúc YAML: các bên, các Điều, phụ lục, nhãn đáp án
-│   │   │   ├── validation.py    #   kiểm tra nhãn khớp nội dung + độ phủ checklist
-│   │   │   └── render.py        #   sinh .docx giống hợp đồng thật
-│   │   ├── knowledge/           # đọc + kiểm tra taxonomy, checklist, danh mục văn bản luật
-│   │   ├── legal_corpus/        # xây kho văn bản luật (tầng trên chỉ dùng tầng dưới)
-│   │   │   ├── pipeline.py      #   điều phối các bước + gộp báo cáo
-│   │   │   ├── sources/         #   hiểu từng website
-│   │   │   │   ├── vbpl.py      #     vbpl.vn: tìm văn bản + tình trạng hiệu lực
-│   │   │   │   └── congbao.py   #     Công báo: trang văn bản + tải file toàn văn
-│   │   │   ├── parsing/         #   file → văn bản có cấu trúc (không truy cập mạng)
-│   │   │   │   ├── readers.py   #     đọc .pdf (kèm cỡ chữ) / .docx thành dòng
-│   │   │   │   ├── layout.py    #     gỡ bố cục Công báo: đầu trang, chú thích, nối dòng
-│   │   │   │   ├── patterns.py  #     ngữ pháp văn bản luật: Điều/Khoản/Điểm, chú thích
-│   │   │   │   ├── structure.py #     tách Phần/Chương/Mục/Tiểu mục/Điều/Khoản/Điểm
-│   │   │   │   └── document.py  #     ghép nhiều kỳ Công báo + kiểm tra chất lượng
-│   │   │   ├── fetch/           #   tải dữ liệu, không biết gì về website cụ thể
-│   │   │   │   ├── client.py    #     HTTP client lịch sự (giãn cách, thử lại, Retry-After)
-│   │   │   │   └── robots.py    #     đọc robots.txt theo RFC 9309
-│   │   │   ├── citations.py     #   trích nguyên văn căn cứ "LTM2005#D301" + kiểm tra tham chiếu
-│   │   │   ├── chunking.py      #   chia kho luật thành chunk (theo Điều → nhóm khoản → nhóm điểm)
-│   │   │   ├── models.py        #   kiểu dữ liệu đầu ra (Article, LegalDocument…)
-│   │   │   └── text.py          #   tiện ích chữ tiếng Việt
-│   │   ├── llm/                 # gọi Claude có cấu trúc + ẩn danh hóa trước khi gửi đi
-│   │   ├── review/              # rà soát — xem docs/review.md
-│   │   │   ├── profile.py       #   Plan: loại hợp đồng, vai trò của X, thương mại/dân sự
-│   │   │   ├── classify.py      #   loại điều khoản của từng Điều (tên Điều → nội dung)
-│   │   │   ├── checks.py        #   rủi ro "thiếu": thiếu điều khoản, thiếu thông tin các bên
-│   │   │   ├── agent.py         #   có LLM: tóm tắt, hỏi theo từng Điều, kiểm chứng trích dẫn
-│   │   │   ├── rules.py         #   item rule: Python so giá trị LLM trích được với ngưỡng
-│   │   │   ├── graph.py         #   đồ thị LangGraph nối các bước
-│   │   │   ├── service.py       #   bộ công cụ rà soát dùng chung cho API và CLI
-│   │   │   ├── runs.py          #   một lần rà soát qua API: chạy, báo tiến độ, lưu kết quả
-│   │   │   ├── decisions.py     #   Chấp nhận / Từ chối / Sửa: ai được quyết định, lúc nào
-│   │   │   └── evaluation.py    #   chấm bằng hợp đồng thử
-│   │   └── retrieval/           # tìm căn cứ luật (RAG) — xem docs/retrieval.md
-│   │       ├── keywords.py      #   BM25: tìm khớp chính xác "8%", "Điều 301"
-│   │       ├── embedding.py     #   mô hình nhúng vector chạy trên máy + bộ nhớ đệm vector
-│   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
-│   │       ├── templates.py     #   kho điều khoản mẫu của X trong Qdrant — docs/templates.md
-│   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
-│   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
-│   └── tests/                   # 302 test, không cần mạng, mô hình, khóa API hay tài khoản Google
-│                                #   (test cơ sở dữ liệu cần PostgreSQL trên Docker, không có thì bỏ qua)
-├── data/                        # xem data/README.md
-│   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
-│   ├── contracts/               # hợp đồng mẫu của X + hợp đồng thử có nhãn đáp án (YAML)
-│   ├── models/                  # mô hình embedding tải về (không commit)
-│   ├── raw/                     # bản tải về (không commit)
-│   └── processed/               # kết quả xử lý (không commit)
-├── docs/
-│   ├── data-sources.md          # nguồn dữ liệu, quyết định kỹ thuật, giới hạn
-│   ├── retrieval.md             # tìm căn cứ luật: mô hình, Qdrant, cách đánh giá, kết quả
-│   ├── contracts.md             # hợp đồng mẫu + hợp đồng thử: định dạng, quy ước chấm điểm
-│   ├── contract-reader.md       # đọc hợp đồng upload, kết quả đo, cài Google Document AI
-│   ├── review.md                # rà soát: Plan, loại điều khoản, rủi ro "thiếu", Agent có LLM
-│   ├── database.md              # cơ sở dữ liệu: các bảng, ràng buộc, bảng chỉ-thêm, migration
-│   ├── auth.md                  # đăng nhập, phiên, khóa tạm, kiểm quyền
-│   ├── upload.md                # upload hợp đồng, lưu file, bản scan cần đồng ý OCR
-│   ├── review-api.md            # rà soát qua API: SSE tiến độ, lưu kết quả, nạp mô hình nền
-│   ├── decisions.md             # quyết định của luật sư: chỉ thêm, ai được quyết định
-│   ├── templates.md             # kho điều khoản mẫu trong Qdrant, dùng ở bước đề xuất sửa
-│   ├── deploy.md                # triển khai backend trên Google Cloud (Cloud Run)
-│   ├── sprint-plan.md           # kế hoạch các sprint và tiến độ
-│   └── human-review.md          # việc cần người duyệt: nhãn của 11 hợp đồng thật
-└── docker-compose.yml           # Qdrant + PostgreSQL cho môi trường phát triển
+
+Luồng rà soát — mỗi bước là một nút của đồ thị LangGraph
+([review/graph.py](backend/src/legal_agent/review/graph.py)):
+
+```mermaid
+flowchart LR
+    plan["plan<br/>loại HĐ, vai trò X,<br/>loại từng Điều"] --> prepare["prepare<br/>ẩn danh hóa"]
+    prepare --> digest["digest<br/>tóm tắt · LLM"] --> assign["assign<br/>chọn câu hỏi"]
+    assign --> ask["ask<br/>hỏi theo Điều · LLM"] --> verify["verify<br/>kiểm trích dẫn,<br/>so ngưỡng"]
+    verify -->|có câu cần hỏi lại| again["ask_again →<br/>verify_again"]
+    verify --> propose["propose<br/>đoạn sửa · LLM<br/>+ mẫu từ Qdrant"]
+    again --> propose --> finalize["finalize<br/>xếp theo mức độ"]
 ```
 
-## Cài đặt (Windows, PowerShell)
+Nguyên tắc thiết kế:
 
-Yêu cầu Python 3.12+. Mọi lệnh chạy trong thư mục `backend/`.
+- **LLM đọc hiểu, code quyết định.** So ngưỡng (mức phạt, thời hạn, lương tối thiểu) do Python làm;
+  trích dẫn, con số trong đoạn sửa được code kiểm trước khi hiển thị.
+- **Con người trong vòng lặp ở tầng ứng dụng.** Quyết định lưu trong PostgreSQL, không dùng
+  `interrupt` của LangGraph — người duyệt quyết định sau nhiều giờ, qua hai vai trò.
+- **Chạy trong request.** Cloud Run chỉ cấp CPU khi có request, nên rà soát chạy trong request và đẩy
+  tiến độ bằng SSE; trình duyệt ngắt giữa chừng thì lần rà soát vẫn chạy nốt và lưu kết quả.
+- **Đo trước khi tin.** Mỗi thay đổi về prompt hay quy tắc được chấm trên bộ có đáp án.
+
+## Công nghệ
+
+| Lớp | Công nghệ |
+|---|---|
+| Ngôn ngữ, công cụ | Python 3.12, Ruff, pytest, Typer (CLI) |
+| API | FastAPI 0.165 (SSE, giới hạn kích thước request), Pydantic 2 |
+| Agent | LangGraph 1.2; Anthropic SDK (structured output, prompt caching); Claude Haiku 5.5 |
+| Tìm kiếm | Qdrant 1.19 (hybrid dense + BM25, lọc payload); `AITeamVN/Vietnamese_Embedding` (1.024 chiều, chạy trên máy chủ) |
+| Đọc tài liệu | python-docx, pypdfium2; Google Document AI (OCR bản scan) |
+| Dữ liệu | PostgreSQL 18, SQLModel, Alembic, psycopg 3 |
+| Bảo mật | argon2-cffi, phiên lưu ở server, Secret Manager |
+| Hạ tầng | Docker Compose (phát triển); Google Cloud Run, Cloud SQL, Cloud Storage, Artifact Registry, Cloud Build |
+| Giao diện (Sprint 3) | Next.js trên Vercel |
+
+## Bắt đầu nhanh
+
+Hướng dẫn cho Windows / PowerShell (macOS, Linux: đổi lệnh kích hoạt venv thành
+`source .venv/bin/activate`).
+
+**Cần có:** Python 3.12+, Docker Desktop, Git. Để rà soát có LLM: khóa API Anthropic. Để đọc bản scan
+(tùy chọn): processor Google Document AI — [docs/contract-reader.md](docs/contract-reader.md).
 
 ```powershell
+# 1. Dịch vụ chạy kèm: PostgreSQL 18 và Qdrant (chỉ mở cho 127.0.0.1)
+docker compose up -d postgres qdrant
+
+# 2. Môi trường Python
 cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+pip install -e ".[api,dev]"
+
+# 3. Cấu hình: điền LCA_ANTHROPIC_API_KEY (mọi biến khác có giá trị mặc định)
+Copy-Item .env.example .env
+
+# 4. Dữ liệu: kho văn bản luật (crawl lịch sự, vài phút) và kho điều khoản mẫu
+#    Lần đầu tải mô hình embedding (~2,3 GB) vào data/models/
+legal-agent corpus crawl
+legal-agent index templates
+
+# 5. Cơ sở dữ liệu và tài khoản mẫu (mật khẩu ngẫu nhiên, in ra MỘT lần)
+alembic upgrade head
+legal-agent users seed-demo
+
+# 6. Chạy API
+fastapi dev
 ```
 
-Nếu `pip` tải quá chậm, có thể dùng [uv](https://docs.astral.sh/uv/) để cài vào **cùng venv đó**:
-`uv pip install -e ".[dev]"` (chạy sau khi đã kích hoạt `.venv`).
+Mở <http://127.0.0.1:8000/docs> → **Authorize** (email ở ô `username`) → `POST /contracts` tải một
+hợp đồng → `POST /contracts/{id}/versions/1/reviews` để rà soát. Lần khởi động đầu, máy chủ nhúng các
+Điều mẫu (vài phút); `GET /health` báo `san_sang` khi xong — đăng nhập, upload dùng được ngay từ đầu.
 
-Nếu PowerShell báo *running scripts is disabled*, chạy một lần:
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+Có thể thử ngay với hợp đồng thử sinh từ dữ liệu có sẵn: `legal-agent contracts render` tạo các file
+`.docx` trong `data/processed/contracts/`.
 
-Trong VS Code: `Ctrl+Shift+P` → **Python: Select Interpreter** → chọn `backend\.venv`.
+Gặp sự cố khi cài: PowerShell báo *running scripts is disabled* → chạy một lần
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. `pip` chậm → dùng
+[uv](https://docs.astral.sh/uv/): `uv pip install -e ".[api,dev]"` trong cùng venv.
 
-## Lệnh thường dùng
+## API
 
-```powershell
-legal-agent --help
+Tài liệu tương tác (Swagger) ở `/docs` khi chạy máy chủ. Mọi endpoint, trừ `/health` và nhóm đăng
+nhập, đều cần đăng nhập — có test gọi lần lượt mọi endpoint không kèm phiên và đòi `401`.
 
-# Kiểm tra taxonomy / checklist / danh mục văn bản luật có khớp nhau không
-legal-agent knowledge validate
+| Nhóm | Endpoint | Tài liệu |
+|---|---|---|
+| Đăng nhập | `POST /auth/login` (cookie) · `POST /auth/token` (Bearer) · `POST /auth/logout` · `GET /auth/me` | [auth.md](docs/auth.md) |
+| Hợp đồng | `POST /contracts` (upload) · `GET /contracts` · `GET /contracts/{id}` · `GET …/versions/{no}/content` · `GET …/versions/{no}/file` · `POST …/versions/{no}/ocr` (đồng ý OCR) | [upload.md](docs/upload.md) |
+| Rà soát | `POST …/versions/{no}/reviews` (**SSE**) · `GET …/versions/{no}/reviews` · `GET /reviews/{id}` | [review-api.md](docs/review-api.md) |
+| Quyết định | `POST /findings/{id}/decisions` · `GET /findings/{id}/decisions` · `GET /contracts/{id}/decisions` | [decisions.md](docs/decisions.md) |
+| Quản trị | `GET /users` (trưởng phòng) | [auth.md](docs/auth.md) |
+| Vận hành | `GET /health` · `GET /health/embedding` | [review-api.md](docs/review-api.md) |
 
-# Xây kho văn bản luật: kiểm tra hiệu lực trên vbpl.vn + tải toàn văn từ Công báo
-legal-agent corpus crawl                       # tất cả văn bản
-legal-agent corpus crawl --only LTM2005        # một văn bản
-legal-agent corpus crawl --refresh             # tải lại kể cả khi đã có bản lưu
-legal-agent corpus crawl --no-check-status     # bỏ qua bước vbpl.vn (nhanh hơn)
+Ví dụ luồng sự kiện của một lần rà soát:
 
-# Chia kho luật thành chunk → data/processed/legal/chunks.jsonl
-legal-agent corpus chunk                       # mặc định tối đa 2000 ký tự nội dung
-
-# Xem nguyên văn căn cứ pháp lý (dùng khi duyệt checklist)
-legal-agent corpus cite LTM2005#D301 BLLD2019#D21.1.đ
-
-# Tìm căn cứ luật (cần Qdrant: docker compose up -d qdrant — xem docs/retrieval.md)
-legal-agent index embed                        # nhúng vector mọi chunk (không cần Qdrant)
-legal-agent index build                        # nạp vào Qdrant (dùng lại vector đã nhúng)
-legal-agent index templates                    # nạp điều khoản mẫu của X vào Qdrant (docs/templates.md)
-legal-agent index search "phạt vi phạm hợp đồng tối đa bao nhiêu" --contract-type dich_vu
-legal-agent index search "8%" --mode keywords --code LTM2005
-legal-agent index eval                         # đo chất lượng tìm kiếm (câu hỏi checklist)
-legal-agent index eval --source contracts      # … bằng điều khoản trong hợp đồng thử
-
-# Hợp đồng mẫu + hợp đồng thử có nhãn (data/contracts/)
-legal-agent contracts validate                 # nhãn khớp nội dung? độ phủ checklist?
-legal-agent contracts render                   # sinh .docx → data/processed/contracts/
-
-# Đọc hợp đồng upload (docs/contract-reader.md)
-legal-agent contracts read hop-dong.docx       # các bên (ai là X), Điều → khoản → điểm
-legal-agent contracts eval-read --format pdf   # chấm trên 35 hợp đồng thử: docx | pdf | scan
-
-# Rà soát (docs/review.md)
-legal-agent review run hop-dong.docx           # Plan + loại điều khoản + rủi ro "thiếu" (không LLM)
-legal-agent review run hop-dong.docx --llm     # + 66 item cần đọc hiểu (cần LCA_ANTHROPIC_API_KEY)
-legal-agent review eval                        # chấm trên 35 hợp đồng thử
-legal-agent review eval --llm                  # chấm Agent có LLM trên bộ tune (splits.yaml)
-
-# API (FastAPI) — cần cài thêm: pip install -e ".[api]"; triển khai: docs/deploy.md
-fastapi dev                                    # chạy trên máy, Swagger ở http://127.0.0.1:8000/docs
-
-# Cơ sở dữ liệu (cần: docker compose up -d postgres) — xem docs/database.md
-alembic upgrade head                           # tạo / cập nhật bảng
-alembic check                                  # model và migration có khớp nhau không
-
-# Tài khoản đăng nhập (cần PostgreSQL) — xem docs/auth.md
-legal-agent users seed-demo                    # 2 tài khoản mẫu, mật khẩu in ra một lần
-legal-agent users list                         # tài khoản, trạng thái khóa
-
-# Kiểm thử và kiểm tra code
-pytest
-ruff check src tests
-ruff format src tests
+```
+event: run    data: {"run_id": 1}
+event: step   data: {"step": "plan", "status": "xong", "contract_type": "dich_vu", "x_role": "ben_mua", …}
+event: step   data: {"step": "ask", "label": "Hỏi LLM theo từng Điều", "status": "bat_dau"}
+: ping
+event: done   data: {"findings": 9, "needs_review": 1, "with_proposal": 6, "cost_usd": 0.029, …}
 ```
 
-Kết quả nằm ở `data/processed/legal/<MÃ>.json`, báo cáo ở `data/processed/legal/_report.json`.
+## Dòng lệnh
+
+CLI `legal-agent` dùng cho dữ liệu, đánh giá và quản trị (`legal-agent --help` để xem đủ):
+
+| Lệnh | Việc |
+|---|---|
+| `knowledge validate` | Kiểm tra taxonomy, checklist, danh mục văn bản luật khớp nhau |
+| `corpus crawl` · `corpus chunk` · `corpus cite LTM2005#D301` | Xây kho văn bản luật, chia chunk, xem nguyên văn căn cứ |
+| `index build` · `index templates` · `index search "…"` · `index eval` | Nạp Qdrant (kho luật, điều khoản mẫu), tìm thử, đo chất lượng tìm kiếm |
+| `contracts validate` · `contracts render` · `contracts read <file>` · `contracts eval-read` | Hợp đồng mẫu và hợp đồng thử: kiểm nhãn, sinh `.docx`, đọc thử, chấm bộ đọc |
+| `review run <file> [--llm]` · `review eval [--llm]` · `review eval-real` | Rà soát một file; chấm trên bộ có đáp án |
+| `users seed-demo` · `users create` · `users list` · `users set-password` · `users unlock` | Quản lý tài khoản |
+
+Cơ sở dữ liệu: `alembic upgrade head`, `alembic check` (model và migration khớp nhau) —
+[docs/database.md](docs/database.md).
 
 ## Cấu hình
 
-Sao chép `backend/.env.example` thành `backend/.env` nếu cần đổi giá trị mặc định
-(thư mục dữ liệu, User-Agent, mô hình embedding, địa chỉ Qdrant / Qdrant Cloud...).
+Mọi cấu hình đọc từ biến môi trường tiền tố `LCA_` hoặc `backend/.env`; danh sách đầy đủ kèm giải
+thích trong [`backend/.env.example`](backend/.env.example). Các biến hay dùng:
 
-## Skill cho Claude Code
-
-Thư mục `.claude/skills/` chứa skill mà Claude Code tự dùng khi làm việc trong repo này (chọn cho
-Sprint 2, đã đọc nội dung trước khi cài; phiên bản ghi trong `skills-lock.json`):
-
-| Skill | Nguồn | Dùng cho |
+| Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `fastapi` | đội FastAPI (fastapi/fastapi) | Viết API: dependency, model Pydantic, router, upload, giới hạn request |
-| `postgresql-table-design` | wshobson/agents | Thiết kế bảng PostgreSQL: khóa, ràng buộc, index, kiểu dữ liệu |
-| `cloud-run-basics` | Google (google/skills) | Triển khai backend lên Cloud Run: image, service, quyền, xử lý lỗi khi triển khai |
-| `cloud-sql-basics` | Google (google/skills) | Tạo và kết nối PostgreSQL trên Cloud SQL |
+| `LCA_ANTHROPIC_API_KEY` | — | Bắt buộc để rà soát có LLM |
+| `LCA_LLM_MODEL` · `LCA_LLM_EFFORT` | `claude-haiku-5-5` · `medium` | Mô hình và mức suy nghĩ |
+| `LCA_DATABASE_URL` | PostgreSQL trong docker-compose | Cloud SQL: kết nối qua Unix socket |
+| `LCA_QDRANT_URL` · `LCA_QDRANT_API_KEY` | `http://127.0.0.1:6333` | Qdrant Cloud khi triển khai |
+| `LCA_DOCAI_PROJECT_ID` · `LCA_DOCAI_PROCESSOR_ID` · `LCA_DOCAI_LOCATION` | — · — · `us` | Bật OCR bản scan |
+| `LCA_STORAGE_BACKEND` · `LCA_GCS_BUCKET` | `local` | `gcs`: lưu file gốc trên Cloud Storage |
+| `LCA_SESSION_COOKIE_SECURE` | `true` | Đặt `false` khi thử giao diện qua `http` trên máy |
+| `LCA_LLM_REDACT` | `true` | Ẩn danh hóa trước khi gửi LLM |
 
-Cài lại đúng phiên bản: `npx skills experimental_install` (ở thư mục gốc repo). Cập nhật: `npx skills
-update -p`, rồi đọc lại phần thay đổi trước khi commit — skill chạy với đầy đủ quyền của agent.
+Trên Windows, dùng `127.0.0.1` thay cho `localhost` trong mọi địa chỉ dịch vụ: `localhost` thử IPv6
+trước và làm mỗi request chậm thêm ~2 giây ([docs/templates.md](docs/templates.md)).
 
-Hai skill của Google dặn gắn nhãn thống kê `agent-skills/1.0 (skill:…)` vào mọi lệnh `gcloud`. Máy
-phát triển đã tắt gửi thống kê (`disable_usage_reporting = True`), nên dự án **không gắn nhãn này**.
-Ví dụ trong `cloud-sql-basics` tạo máy 2 CPU / 7,5 GB; dự án dùng gói nhỏ nhất `db-f1-micro`.
+## Bảo mật và quyền riêng tư
 
-## Nguồn dữ liệu
+| Dữ liệu | Đi đâu | Khi nào | Bảo vệ |
+|---|---|---|---|
+| Nội dung hợp đồng | Anthropic Claude API | Khi rà soát | Ẩn danh hóa tên các bên, mã số, tài khoản, CCCD, email, điện thoại; khôi phục khi nhận về |
+| Bản scan | Google Document AI (vùng `us`) | **Chỉ khi người dùng đồng ý** | Ghi nhận ai đồng ý, lúc nào, bao nhiêu trang **trước khi gửi**; cơ sở dữ liệu chặn lưu kết quả OCR không có người đồng ý |
+| Điều khoản mẫu, văn bản luật | Qdrant | Nạp sẵn | Chỉ dữ liệu giả định và công khai; Qdrant chỉ nhận **bộ lọc**, không nhận nội dung hay vector của hợp đồng |
+| File gốc | Cloud Storage riêng tư / thư mục cục bộ | Khi upload | Tên lưu do máy chủ sinh; kiểm tra nội dung file, giới hạn 20 MB, chặn zip bomb |
 
-Toàn văn lấy từ **Công báo Chính phủ**, tình trạng hiệu lực từ **vbpl.vn** (Bộ Tư pháp).
-Crawler tôn trọng robots.txt, tự khai danh tính, giãn cách request. Chi tiết và giới hạn:
-[docs/data-sources.md](docs/data-sources.md).
+Ngoài ra:
+
+- **Tài khoản:** argon2id; phiên lưu ở server (chỉ giữ mã băm token), hết hạn sau 30 phút không thao
+  tác hoặc 8 giờ; cookie `HttpOnly`, `Secure`, `SameSite=Lax`; khóa 15 phút sau 5 lần đăng nhập sai.
+- **Quyền:** chuyên viên chỉ thấy hợp đồng của mình (hợp đồng người khác trả `404`); trưởng phòng
+  không quyết định thay từng đề xuất (`403`).
+- **Nhật ký:** quyết định và nhật ký hoạt động **chỉ thêm** — trigger PostgreSQL chặn `UPDATE`,
+  `DELETE`, `TRUNCATE`; không ghi nội dung hợp đồng, tên file hay mật khẩu vào log.
+- **Hợp đồng thật** dùng để đánh giá nằm trong `data/private/`, không bao giờ đưa vào git hay lên cloud.
+
+Ẩn danh hóa chỉ **giảm** rủi ro: nội dung điều khoản vẫn rời hệ thống khi gọi LLM. Dùng thật cần thỏa
+thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy nội bộ.
+
+## Kiểm thử
+
+```powershell
+cd backend
+pytest                      # 302 test
+ruff check src tests migrations
+ruff format --check src tests migrations
+```
+
+- Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,
+  OCR đều có bản giả; Qdrant chạy trong bộ nhớ.
+- Test cơ sở dữ liệu chạy trên PostgreSQL thật (`docker compose up -d postgres`), mỗi file một database
+  tạm; không có server thì tự bỏ qua.
+- Chất lượng Agent đo bằng `legal-agent review eval --llm` (bộ để chỉnh) — tốn tiền gọi LLM, chạy khi
+  đổi prompt hoặc quy tắc.
+
+## Triển khai
+
+Backend chạy trên **Google Cloud Run** (1 vCPU, 4 GiB, tự tắt khi không dùng), mô hình embedding đóng
+sẵn trong image; Cloud SQL `db-f1-micro`, Cloud Storage, Secret Manager. Build bằng Cloud Build, không
+cần Docker trên máy. Số đo: RAM đỉnh ~2,0 GB, image 2,4 GB; mô hình nạp ở luồng nền nên đăng nhập trả
+lời ngay khi máy vừa bật. Hướng dẫn: [docs/deploy.md](docs/deploy.md).
+
+## Cấu trúc repo
+
+```
+.
+├── backend/
+│   ├── src/legal_agent/
+│   │   ├── api/              # FastAPI: đăng nhập, hợp đồng, rà soát (SSE), quyết định
+│   │   ├── review/           # Agent: Plan, xếp loại Điều, LLM, quy tắc, đồ thị LangGraph, đánh giá
+│   │   ├── contract_reader/  # đọc .docx / PDF / scan thành các bên → Điều → khoản → điểm
+│   │   ├── retrieval/        # embedding, Qdrant (kho luật hybrid, kho điều khoản mẫu)
+│   │   ├── legal_corpus/     # crawl Công báo + vbpl.vn, tách cấu trúc văn bản luật, trích dẫn
+│   │   ├── llm/              # client Claude có cấu trúc, ẩn danh hóa
+│   │   ├── db/               # bảng PostgreSQL (SQLModel)
+│   │   ├── knowledge/        # taxonomy, checklist, danh mục văn bản luật
+│   │   ├── contracts/        # hợp đồng mẫu và hợp đồng thử có nhãn
+│   │   ├── auth.py · uploads.py · storage.py · config.py · cli.py
+│   ├── migrations/           # Alembic
+│   ├── tests/                # pytest
+│   └── Dockerfile            # image Cloud Run
+├── data/                     # tri thức, hợp đồng mẫu / thử (trong git); dữ liệu sinh ra (ngoài git)
+├── docs/                     # tài liệu sản phẩm, thiết kế, số đo
+└── docker-compose.yml        # PostgreSQL + Qdrant cho môi trường phát triển
+```
+
+Bố cục dữ liệu: [data/README.md](data/README.md).
+
+## Lộ trình
+
+| Sprint | Thời gian | Nội dung | Trạng thái |
+|---|---|---|---|
+| 1 | 16–22/11/2026 | Agent rà soát có LLM, chạy bằng dòng lệnh; số đo trên bộ có đáp án | ✅ Xong |
+| 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | 🚧 7/9 việc — còn triển khai đầy đủ, sinh kiểu TypeScript |
+| 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | ⏳ |
+| 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ⏳ |
+| 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ⏳ |
+| 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ |
+| 7 | 28/12–03/01/2027 | Đánh giá cuối, hoàn thiện, báo cáo | ⏳ |
+
+Kế hoạch chi tiết và tiến độ từng việc: [docs/sprint-plan.md](docs/sprint-plan.md).
+
+## Giới hạn đã biết
+
+- Rủi ro **mức cao** trên bộ để dành đạt 78,9%, dưới mục tiêu 85%; phần sót chủ yếu ở câu so ngưỡng.
+- Bước nhận loại hợp đồng chưa nhận ra "HỢP ĐỒNG KINH TẾ" và hợp đồng vận chuyển — lý do chính khiến kết
+  quả trên hợp đồng thật thấp hơn.
+- Chưa giới hạn tần suất theo địa chỉ IP (việc 4.5); hiện chỉ khóa theo tài khoản.
+- Chất lượng lời văn của đoạn sửa chưa có đáp án để chấm tự động — cần luật sư đọc.
+
+Danh sách đầy đủ: [docs/review.md](docs/review.md#giới-hạn-đã-biết).
+
+## Tài liệu
+
+Mục lục toàn bộ tài liệu: **[docs/README.md](docs/README.md)**. Bắt đầu với
+[Project Brief](docs/project-brief.md) (5 phút), rồi [PRD](docs/prd.md) và
+[kế hoạch sprint](docs/sprint-plan.md).
+
+### Nguồn dữ liệu
+
+Toàn văn pháp luật lấy từ **Công báo Chính phủ**, tình trạng hiệu lực từ **vbpl.vn** (Bộ Tư pháp).
+Crawler tôn trọng `robots.txt`, tự khai danh tính, giãn cách request —
+[docs/data-sources.md](docs/data-sources.md). Mô hình embedding
+[`AITeamVN/Vietnamese_Embedding`](https://huggingface.co/AITeamVN/Vietnamese_Embedding) (Apache 2.0).
+
+### Phát triển với Claude Code
+
+`.claude/skills/` chứa các skill Claude Code dùng khi làm việc trong repo (`fastapi`,
+`postgresql-table-design`, `cloud-run-basics`, `cloud-sql-basics`), phiên bản ghim trong
+`skills-lock.json`; cài lại bằng `npx skills experimental_install`. Dự án không gắn nhãn thống kê
+`agent-skills` vào lệnh `gcloud` và dùng Cloud SQL `db-f1-micro` thay cho cấu hình mẫu của skill.
+
+---
+
+Repo chưa áp dụng giấy phép mã nguồn mở.

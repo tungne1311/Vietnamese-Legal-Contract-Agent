@@ -11,7 +11,9 @@ data/
 │   ├── test/               HD-MB-xx, HD-DV-xx, HD-LD-xx: hợp đồng thử + nhãn đáp án
 │   ├── splits.yaml         chia hợp đồng thử: tune (chỉnh prompt) / holdout (chỉ để báo cáo)
 │   └── real/manifest.yaml  hợp đồng THẬT: nguồn, trang, bên đóng vai X (file ở private/)
-├── private/            # Hợp đồng thật tải về (scripts/fetch_real_contracts.py) — KHÔNG đưa lên git
+├── private/            # Dữ liệu thật — KHÔNG đưa lên git
+│   ├── …                   hợp đồng thật để đánh giá (scripts/fetch_real_contracts.py)
+│   └── uploads/            file người dùng tải lên qua API khi chạy trên máy (docs/upload.md)
 ├── models/             # Trọng số mô hình embedding tải từ Hugging Face — KHÔNG đưa lên git
 ├── raw/                # Bản tải về (cache) — KHÔNG đưa lên git
 │   └── legal/
@@ -21,7 +23,8 @@ data/
     ├── contracts/          templates/, test/: .docx sinh từ data/contracts/ (contracts render);
     │                       pdf/, scan/: bộ thử đọc PDF và OCR (backend/scripts/);
     │                       ocr_cache/: kết quả OCR của bộ thử (chấm lại không tốn tiền)
-    │                       embeddings/: vector các Điều đã gắn nhãn (tầng 2 của review)
+    │                       embeddings/: vector các Điều đã gắn nhãn (tầng 2 của review, kho
+    │                       điều khoản mẫu trong Qdrant — docs/templates.md)
     └── legal/
         ├── <MÃ>.json       văn bản đã tách Chương/Mục/Điều/Khoản/Điểm
         ├── chunks.jsonl    các chunk để nhúng vector (mỗi dòng một chunk)
