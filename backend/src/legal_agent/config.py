@@ -32,9 +32,15 @@ class Settings(BaseSettings):
     embedding_max_seq_length: int = 2048
 
     # Qdrant: Docker trên máy khi phát triển; Qdrant Cloud thì đổi URL + API key
-    qdrant_url: str = "http://localhost:6333"
+    # 127.0.0.1, không dùng "localhost": trên Windows "localhost" thử IPv6 trước, mỗi request tới
+    # Qdrant chậm thêm ~2 giây (đo: 10 lần tra điều khoản mẫu 20,5 giây so với 0,19 giây)
+    qdrant_url: str = "http://127.0.0.1:6333"
     qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "legal_chunks"
+    # Kho điều khoản mẫu của X (việc 2.6) — docs/templates.md. "qdrant": collection dưới đây, nạp
+    # bằng `legal-agent index templates`; "files": đọc thẳng data/contracts/templates (không Qdrant)
+    template_source: Literal["qdrant", "files"] = "qdrant"
+    qdrant_template_collection: str = "template_clauses"
 
     # Nhận ra bên nào là X trong hợp đồng upload: mã số thuế của các pháp nhân thuộc X,
     # hoặc tên có chữ "X" đứng riêng (vd "CÔNG TY TNHH X LOGISTICS") — dữ liệu giả định

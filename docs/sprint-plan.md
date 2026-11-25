@@ -199,7 +199,8 @@ chuyển (dời từ Sprint 1).
 | 2.3 Upload | ✅ 25/11: `POST /contracts` nhận `.docx` / `.pdf` ≤ 20 MB, kiểm tra cả nội dung file (không tin đuôi); file gốc lưu dưới tên do máy chủ sinh (trên máy: `data/private/uploads`, cloud: Cloud Storage); đọc ngay trên máy chủ. Bản scan chờ đồng ý, ghi nhận đồng ý trước khi gửi Document AI, bấm hai lần chỉ gửi một lần (migration 0003). Chuyên viên chỉ thấy hợp đồng của mình. Chi tiết: `docs/upload.md` |
 | 2.4 Rà soát | ✅ 25/11: `POST …/reviews` chạy đồ thị LangGraph, đẩy tiến độ từng bước bằng SSE (ping mỗi 15 giây khi bước chạy lâu); trình duyệt ngắt giữa chừng thì vẫn chạy nốt và lưu; mỗi lần một client LLM riêng; tối đa 2 lần cùng lúc; lần kẹt quá 15 phút tự thành lỗi. Mô hình nạp ở luồng nền: đăng nhập không phải chờ. Đo thật (HD-DV-01, Haiku): 87 giây, 32 lần gọi, 0,029 USD, 9 rủi ro + 1 cần xem xét, 6 có đoạn sửa. Chi tiết: `docs/review-api.md` |
 | 2.5 Quyết định | ✅ 25/11: `POST /findings/{id}/decisions` Chấp nhận / Từ chối (bắt buộc lý do) / Sửa rồi chấp nhận (bắt buộc câu sửa); đổi ý là thêm dòng mới, bảng chỉ-thêm có trigger chặn sửa/xóa; bấm hai lần không ghi hai dòng. Chỉ người phụ trách được quyết định (trưởng phòng gọi API → 403), chỉ trên lần rà soát mới nhất, khóa khi hợp đồng đã trình/duyệt. Trưởng phòng xem mọi quyết định kèm lý do (`GET /contracts/{id}/decisions`). Chi tiết: `docs/decisions.md` |
-| 2.6–2.8 | Chưa làm |
+| 2.6 Điều khoản mẫu trong Qdrant | ✅ 25/11: `legal-agent index templates` nạp 56 Điều của 3 hợp đồng mẫu vào collection `template_clauses`; bước đề xuất sửa lọc theo loại hợp đồng + loại điều khoản. Khi hai Điều cùng khớp ("quyền và nghĩa vụ" của từng bên) xếp hạng theo ý nghĩa ngay trên máy chủ và đưa cả hai cho LLM — nội dung hợp đồng không gửi tới Qdrant. Sửa kèm: địa chỉ Qdrant mặc định đổi sang 127.0.0.1 (localhost chậm ~2 giây mỗi request trên Windows). Chi tiết: `docs/templates.md` |
+| 2.7–2.8 | Chưa làm |
 
 ### Sprint 3 (30/11–06/12): Giao diện MVP
 

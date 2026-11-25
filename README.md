@@ -72,9 +72,10 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   │       ├── keywords.py      #   BM25: tìm khớp chính xác "8%", "Điều 301"
 │   │       ├── embedding.py     #   mô hình nhúng vector chạy trên máy + bộ nhớ đệm vector
 │   │       ├── index.py         #   Qdrant: tạo, nạp, tìm (dense / keywords / hybrid), lọc
+│   │       ├── templates.py     #   kho điều khoản mẫu của X trong Qdrant — docs/templates.md
 │   │       └── evaluation.py    #   đo chất lượng tìm kiếm bằng căn cứ trong checklist
 │   ├── scripts/                 # docx_to_pdf.ps1, make_scans.py: tạo bộ thử PDF / scan
-│   └── tests/                   # 294 test, không cần mạng, mô hình, khóa API hay tài khoản Google
+│   └── tests/                   # 302 test, không cần mạng, mô hình, khóa API hay tài khoản Google
 │                                #   (test cơ sở dữ liệu cần PostgreSQL trên Docker, không có thì bỏ qua)
 ├── data/                        # xem data/README.md
 │   ├── knowledge/               # taxonomy.yaml, checklist.yaml, legal_sources.yaml
@@ -93,6 +94,7 @@ sửa đổi kèm trích dẫn nguyên văn. Mọi sửa đổi phải được 
 │   ├── upload.md                # upload hợp đồng, lưu file, bản scan cần đồng ý OCR
 │   ├── review-api.md            # rà soát qua API: SSE tiến độ, lưu kết quả, nạp mô hình nền
 │   ├── decisions.md             # quyết định của luật sư: chỉ thêm, ai được quyết định
+│   ├── templates.md             # kho điều khoản mẫu trong Qdrant, dùng ở bước đề xuất sửa
 │   ├── deploy.md                # triển khai backend trên Google Cloud (Cloud Run)
 │   ├── sprint-plan.md           # kế hoạch các sprint và tiến độ
 │   └── human-review.md          # việc cần người duyệt: nhãn của 11 hợp đồng thật
@@ -141,6 +143,7 @@ legal-agent corpus cite LTM2005#D301 BLLD2019#D21.1.đ
 # Tìm căn cứ luật (cần Qdrant: docker compose up -d qdrant — xem docs/retrieval.md)
 legal-agent index embed                        # nhúng vector mọi chunk (không cần Qdrant)
 legal-agent index build                        # nạp vào Qdrant (dùng lại vector đã nhúng)
+legal-agent index templates                    # nạp điều khoản mẫu của X vào Qdrant (docs/templates.md)
 legal-agent index search "phạt vi phạm hợp đồng tối đa bao nhiêu" --contract-type dich_vu
 legal-agent index search "8%" --mode keywords --code LTM2005
 legal-agent index eval                         # đo chất lượng tìm kiếm (câu hỏi checklist)

@@ -75,6 +75,9 @@ testpaths = ["tests"]
 filterwarnings = [
     # test dùng Qdrant trong bộ nhớ: payload index chỉ có tác dụng trên Qdrant server
     "ignore:Payload indexes have no effect:UserWarning",
+    # test cố ý trỏ Qdrant vào địa chỉ không có server (kiểm tra thông báo lỗi); qdrant-client
+    # kiểm tra phiên bản ở luồng nền nên cảnh báo có thể hiện ở test chạy sau
+    "ignore:Failed to obtain server version:UserWarning",
 ]
 
 [tool.ruff]

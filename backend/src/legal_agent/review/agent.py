@@ -38,6 +38,12 @@ from legal_agent.contract_reader.models import ParsedContract
 from legal_agent.knowledge.models import ChecklistItem, Taxonomy
 from legal_agent.legal_corpus.citations import CitationError, LegalRef
 from legal_agent.llm import LlmError, NoRedaction, Redactor, StructuredLlm
+from legal_agent.retrieval.templates import (
+    FileTemplateClauses,
+    TemplateClause,
+    TemplateClauses,
+    template_clauses_from_docs,
+)
 from legal_agent.review.checks import applies
 from legal_agent.review.models import Finding, Proposal, ReviewResult
 from legal_agent.review.rules import ExtractedValue, evaluate_item
@@ -48,6 +54,9 @@ PARTIES = "Các bên"  # nhãn của phần thông tin các bên trong tóm tắ
 _SEVERITY_ORDER = {"cao": 0, "trung_binh": 1, "thap": 2}
 PROPOSAL_CHARS = 1_500  # độ dài tối đa của một đoạn sửa
 TEMPLATE_CHARS = 1_500  # điều khoản mẫu của X đưa vào câu hỏi (cắt bớt nếu dài)
+# Nhiều Điều mẫu cùng khớp một loại điều khoản (vd "quyền và nghĩa vụ" của từng bên) → đưa tối
+# đa ngần này Điều, sát đoạn rủi ro nhất trước (retrieval/templates.py)
+MAX_TEMPLATES = 2
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
 # Số thứ tự, không phải dữ kiện: "Điều 18", "khoản 17.2", "Điều 9A"; số khoản nhiều cấp "17.3.",
 # "16A.1." ở bất kỳ đâu (mỗi cấp 1–2 chữ số, nên "1.260.000" không bị nhầm); số khoản một cấp
@@ -397,9 +406,11 @@ class ContractAgent:
         workers: int = 4,
         templates: Sequence = (),
         propose: bool = True,
+        template_clauses: TemplateClauses | None = None,
     ) -> None:
-        """templates: hợp đồng mẫu của X (ContractDoc kind=template) — nguồn điều khoản mẫu cho
-        bước propose. propose=False: chỉ giữ hướng sửa chung của checklist."""
+        """Nguồn điều khoản mẫu cho bước propose: template_clauses (kho trong Qdrant — việc 2.6),
+        hoặc templates (hợp đồng mẫu của X, ContractDoc kind=template, đọc từ file).
+        propose=False: chỉ giữ hướng sửa chung của checklist."""
         self._llm = llm
         self._taxonomy = taxonomy
         self._items = list(items)
@@ -413,15 +424,14 @@ class ContractAgent:
         self._graph = None  # đồ thị LangGraph, dựng lần đầu khi gọi review()
         self._propose = propose
         self._propose_system = build_propose_system()
-        # (loại hợp đồng, loại điều khoản) → (X là Bên nào trong mẫu, "tên Điều\nnội dung")
-        self._template_clauses: dict[tuple[str, str], tuple[str, str]] = {}
-        for doc in templates:
-            for article in doc.articles:
-                for code in article.clause_types:
-                    text = f"Điều {article.number}. {article.title}\n{article.text}"
-                    self._template_clauses.setdefault(
-                        (doc.contract_type, code), (doc.x_party, text[:TEMPLATE_CHARS])
-                    )
+        self._templates: TemplateClauses = (
+            template_clauses
+            if template_clauses is not None
+            else FileTemplateClauses(template_clauses_from_docs(templates))
+        )
+        # (loại hợp đồng, item, đoạn rủi ro) → Điều mẫu; soạn câu hỏi và kiểm tra con số của
+        # cùng một đề xuất phải thấy cùng các Điều mẫu
+        self._template_cache: dict[tuple[str, str, str], list[TemplateClause]] = {}
 
     # -- điểm vào --
 
@@ -609,8 +619,19 @@ class ContractAgent:
                     updated[n] = f.model_copy(update={"proposal": proposal})
         return updated, rejected
 
-    def _template_for(self, contract_type: str, item: ChecklistItem) -> tuple[str, str] | None:
-        return self._template_clauses.get((contract_type, item.clause_type))
+    def _templates_for(
+        self, contract_type: str, item: ChecklistItem, finding: Finding
+    ) -> list[TemplateClause]:
+        """Điều mẫu của X cho loại điều khoản của item (tối đa 2, sát đoạn rủi ro nhất trước)."""
+        if not item.clause_type:
+            return []
+        query = finding.quote or finding.explanation or item.question
+        key = (contract_type, item.id, query)
+        if key not in self._template_cache:
+            self._template_cache[key] = self._templates.find(
+                contract_type, item.clause_type, query, limit=MAX_TEMPLATES
+            )
+        return self._template_cache[key]
 
     def _propose_body(
         self,
@@ -647,12 +668,10 @@ class ContractAgent:
                 lines.append(f"Đoạn liên quan: «{redactor.redact(f.quote)}»")
             if item.fix:
                 lines.append(f"Hướng sửa của X: {item.fix}")
-            template = self._template_for(contract_type, item)
-            if template:
-                x_party, text = template
+            for template in self._templates_for(contract_type, item, f):
                 lines += [
-                    f"Điều khoản mẫu của X (trong mẫu, X là Bên {x_party}):",
-                    redactor.redact(text),
+                    f"Điều khoản mẫu của X (trong mẫu, X là Bên {template.x_party}):",
+                    redactor.redact(template.text[:TEMPLATE_CHARS]),
                 ]
         return "\n".join(lines)
 
@@ -689,14 +708,14 @@ class ContractAgent:
                 return None, "câu cần thay không chứa đoạn có rủi ro"
             if _norm(before) == _norm(after):
                 return None, "đoạn sửa không thay đổi gì"
-        template = self._template_for(contract_type, item)
+        templates = self._templates_for(contract_type, item, finding)
         # sửa câu đang có: chỉ con số của chính Điều đó (đổi "15 ngày" thành một con số ở Điều
         # khác cũng là bịa); chèn điều khoản mới: được dùng dữ kiện của cả hợp đồng
         own = f"{part.heading}\n{part.text}" if kind == "thay" and part else contract_text
         sources = [
             own,
             item.fix or "",
-            template[1] if template else "",
+            *(template.text[:TEMPLATE_CHARS] for template in templates),
             *(self._law_text(ref) for ref in item.legal_basis),  # nguyên văn điều luật trong kho
         ]
         if finding.method == "rule":  # lời giải thích do code viết (ngưỡng), không do LLM

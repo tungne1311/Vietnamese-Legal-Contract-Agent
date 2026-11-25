@@ -926,6 +926,39 @@ def index_build() -> None:
     )
 
 
+@index_app.command("templates")
+def index_templates() -> None:
+    """Nạp các Điều của hợp đồng mẫu của X vào Qdrant (collection template_clauses, tạo lại).
+
+    Chạy lại sau khi sửa hợp đồng mẫu trong data/contracts/templates/ — xem docs/templates.md.
+    """
+    from legal_agent.retrieval.templates import TemplateIndex, template_clauses_from_docs
+    from legal_agent.review.service import template_vectors
+
+    settings = get_settings()
+    client = _connect_index(settings).client  # kiểm tra Qdrant trước khi nạp mô hình
+    try:
+        clauses = template_clauses_from_docs(load_contracts(settings.contracts_dir))
+    except ContractFileError as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    embedder = _embedder(settings)
+    with console.status(f"Nhúng {len(clauses)} Điều mẫu (dùng lại vector đã lưu đệm)..."):
+        vectors = template_vectors(settings, clauses, embedder)
+    index = TemplateIndex(client, settings.qdrant_template_collection)
+    index.recreate(embedder.dimension)
+    index.upsert(clauses, vectors)
+    table = Table("Mẫu", "Loại hợp đồng", "X là", "Số Điều")
+    for template_id in sorted({c.template_id for c in clauses}):
+        rows = [c for c in clauses if c.template_id == template_id]
+        table.add_row(template_id, rows[0].contract_type, f"Bên {rows[0].x_party}", str(len(rows)))
+    console.print(table)
+    console.print(
+        f"[green]OK[/green] — collection '{index.collection}' có {index.count()} Điều mẫu "
+        f"(Qdrant: {settings.qdrant_url})"
+    )
+
+
 @index_app.command("search")
 def index_search(
     query: Annotated[str, typer.Argument(help="Câu hỏi hoặc đoạn điều khoản cần tìm căn cứ.")],
@@ -1200,7 +1233,9 @@ def _clause_classifier(settings: Settings, kb, docs, use_embeddings: bool):
 def _contract_agent(settings: Settings) -> "ContractAgent":
     """Agent rà soát có LLM; dừng với thông báo rõ ràng nếu chưa có khóa API."""
     from legal_agent.llm import AnthropicLlm
+    from legal_agent.retrieval import QdrantUnavailableError
     from legal_agent.review.agent import ContractAgent
+    from legal_agent.review.service import TemplateStoreError, template_clauses_for
 
     key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
     if not key.strip():
@@ -1211,10 +1246,17 @@ def _contract_agent(settings: Settings) -> "ContractAgent":
         raise typer.Exit(1)
     try:
         kb = load_knowledge(settings.knowledge_dir)
-        # hợp đồng mẫu của X: nguồn điều khoản mẫu cho bước đề xuất sửa
-        templates = [d for d in load_contracts(settings.contracts_dir) if d.kind == "template"]
+        # kho điều khoản mẫu của X (Qdrant, việc 2.6): nguồn điều khoản mẫu cho bước đề xuất sửa
+        template_clauses = template_clauses_for(settings, load_contracts(settings.contracts_dir))
     except (KnowledgeFileError, ContractFileError) as exc:
         console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    except (QdrantUnavailableError, TemplateStoreError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        console.print(
+            "Bật Qdrant: [bold]docker compose up -d qdrant[/bold], nạp kho: "
+            "[bold]legal-agent index templates[/bold] — hoặc đặt LCA_TEMPLATE_SOURCE=files"
+        )
         raise typer.Exit(1) from exc
     llm = AnthropicLlm(
         key.strip(),
@@ -1233,7 +1275,7 @@ def _contract_agent(settings: Settings) -> "ContractAgent":
         LegalCorpus(settings.processed_dir / "legal"),
         redact=settings.llm_redact,
         workers=settings.llm_workers,
-        templates=templates,
+        template_clauses=template_clauses,
     )
 
 

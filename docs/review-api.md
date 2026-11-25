@@ -99,8 +99,10 @@ Bảng `review_runs` (một dòng mỗi lần) và `findings` (một dòng mỗi
 ## Việc cho 2.7 (triển khai)
 
 Bộ công cụ rà soát đọc `data/knowledge`, `data/contracts` (có trong git), `data/processed/legal`
-(kho luật, tạo bằng `legal-agent corpus crawl`) và bộ nhớ đệm vector
-`data/processed/contracts/embeddings/` — image hiện tại chưa có các thư mục này. Build image phải
+(kho luật, tạo bằng `legal-agent corpus crawl`), bộ nhớ đệm vector
+`data/processed/contracts/embeddings/`, và kết nối Qdrant (collection `template_clauses`, việc 2.6 —
+trên cloud là Qdrant Cloud, nạp bằng `legal-agent index templates`) — image hiện tại chưa có các thư
+mục này. Build image phải
 đóng chúng vào (đổi build context ra thư mục gốc repo, hoặc chép vào `backend/` lúc build). Thiếu thì
 `/health` báo `loi`, đăng nhập / upload vẫn chạy, rà soát trả 503. Bộ nhớ đệm vector nên đóng sẵn:
 nhúng lại mọi Điều mẫu trên 1 vCPU mất vài phút.
