@@ -1,7 +1,9 @@
 """PostgreSQL cho test: tạo database tạm, chạy migration, xóa khi xong.
 
-Cần `docker compose up -d postgres`; không kết nối được thì bỏ qua test. Đổi server bằng
-LCA_TEST_DATABASE_URL (trỏ tới database `postgres` để có quyền CREATE DATABASE).
+Cần `docker compose up -d postgres`. Không kết nối được thì bỏ qua test (cuối kết quả pytest có dòng
+cảnh báo, xem conftest.py); đặt LCA_REQUIRE_DB=1 để báo LỖI thay vì bỏ qua — dùng khi cần chắc chắn
+đã chạy đủ test. Đổi server bằng LCA_TEST_DATABASE_URL (trỏ tới database `postgres` để có quyền
+CREATE DATABASE).
 """
 
 import os
@@ -21,6 +23,12 @@ TEST_URL = os.environ.get(
     "LCA_TEST_DATABASE_URL",
     "postgresql+psycopg://legal_agent:legal_agent_dev@127.0.0.1:5432/postgres",
 )
+# conftest.py đếm các test bị bỏ qua có lý do này để cảnh báo cuối kết quả
+NO_DATABASE = "Không có PostgreSQL để test (docker compose up -d postgres)"
+
+
+def database_required() -> bool:
+    return os.environ.get("LCA_REQUIRE_DB", "").strip().lower() in ("1", "true", "yes")
 
 
 def alembic_config(connection: Connection) -> Config:
@@ -31,18 +39,18 @@ def alembic_config(connection: Connection) -> Config:
 
 
 @contextmanager
-def temporary_database() -> Iterator[Engine]:
-    admin = create_engine(
-        TEST_URL, isolation_level="AUTOCOMMIT", connect_args={"connect_timeout": 3}
-    )
+def temporary_database(url: str = TEST_URL) -> Iterator[Engine]:
+    admin = create_engine(url, isolation_level="AUTOCOMMIT", connect_args={"connect_timeout": 3})
     name = f"legal_agent_test_{uuid.uuid4().hex[:8]}"
     try:
         with admin.connect() as conn:
             conn.execute(text(f'CREATE DATABASE "{name}"'))
     except OperationalError:
         admin.dispose()
-        pytest.skip("Không có PostgreSQL để test (docker compose up -d postgres)")
-    engine = create_engine(make_url(TEST_URL).set(database=name))
+        if database_required():
+            pytest.fail(f"{NO_DATABASE} — LCA_REQUIRE_DB đang bật", pytrace=False)
+        pytest.skip(NO_DATABASE)
+    engine = create_engine(make_url(url).set(database=name))
     try:
         with engine.begin() as conn:
             command.upgrade(alembic_config(conn), "head")

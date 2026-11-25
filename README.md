@@ -281,7 +281,7 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 302 test
+pytest                      # 306 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 ```
@@ -289,7 +289,8 @@ ruff format --check src tests migrations
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,
   OCR đều có bản giả; Qdrant chạy trong bộ nhớ.
 - Test cơ sở dữ liệu chạy trên PostgreSQL thật (`docker compose up -d postgres`), mỗi file một database
-  tạm; không có server thì tự bỏ qua.
+  tạm. Không có server thì các test này bị bỏ qua và cuối kết quả có dòng **CẢNH BÁO** đếm số test bị
+  bỏ qua; đặt `LCA_REQUIRE_DB=1` để báo lỗi thay vì bỏ qua.
 - Chất lượng Agent đo bằng `legal-agent review eval --llm` (bộ để chỉnh) — tốn tiền gọi LLM, chạy khi
   đổi prompt hoặc quy tắc.
 

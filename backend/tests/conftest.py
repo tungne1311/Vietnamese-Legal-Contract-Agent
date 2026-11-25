@@ -27,3 +27,16 @@ def pg_engine():
 @pytest.fixture
 def knowledge_dir() -> Path:
     return REPO_ROOT / "data" / "knowledge"
+
+
+def pytest_terminal_summary(terminalreporter) -> None:
+    """Báo rõ khi test cơ sở dữ liệu bị bỏ qua — tránh tưởng "passed" là đã chạy đủ."""
+    skipped = terminalreporter.stats.get("skipped", [])
+    count = sum("Không có PostgreSQL để test" in str(report.longrepr) for report in skipped)
+    if count:
+        terminalreporter.write_line(
+            f"CẢNH BÁO: {count} test cơ sở dữ liệu bị BỎ QUA vì không kết nối được PostgreSQL. "
+            "Bật: docker compose up -d postgres — hoặc đặt LCA_REQUIRE_DB=1 để báo lỗi.",
+            yellow=True,
+            bold=True,
+        )

@@ -122,7 +122,9 @@ sinh ra (autogenerate không biết trigger, không so ràng buộc CHECK, khôn
 | 0003 | 2.3 | Trạng thái đọc `dang_doc` |
 
 Test: `pytest tests/test_db.py`. Mỗi lần chạy tạo một database tạm (`legal_agent_test_…`), chạy
-migration, test rồi xóa. Không có PostgreSQL thì các test này tự bỏ qua.
+migration, test rồi xóa. Không có PostgreSQL thì các test này bị bỏ qua và cuối kết quả pytest có
+dòng cảnh báo đếm số test bị bỏ qua — để không tưởng "passed" là đã chạy đủ. Đặt `LCA_REQUIRE_DB=1`
+để báo lỗi thay vì bỏ qua.
 
 ## Việc để sau
 

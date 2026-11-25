@@ -167,8 +167,16 @@ def start_review(
             "Hợp đồng chưa đọc xong (bản scan cần đồng ý OCR trước khi rà soát)",
         )
     warmup: Warmup = state.warmup
-    if not warmup.reviews_enabled or warmup.status == "loi":
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Máy chủ chưa bật rà soát")
+    if not warmup.reviews_enabled:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Máy chủ này không được cấu hình để rà soát"
+        )
+    if warmup.status == "loi":
+        # vd Qdrant chưa chạy, chưa nạp kho điều khoản mẫu, thiếu dữ liệu trong image
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Máy chủ chưa sẵn sàng để rà soát: nạp mô hình / dữ liệu bị lỗi — xem GET /health",
+        )
     llm = state.llm_factory()
     if llm is None:
         raise HTTPException(

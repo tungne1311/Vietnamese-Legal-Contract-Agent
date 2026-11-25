@@ -16,7 +16,7 @@ import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from pg import alembic_config
+from pg import alembic_config, temporary_database
 from sqlalchemy import CheckConstraint, Engine, delete, func, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
@@ -29,6 +29,26 @@ from legal_agent.knowledge.loader import load_knowledge
 from legal_agent.review.models import CheckMethod, Finding, Proposal
 
 # --- Không cần PostgreSQL ----------------------------------------------------------------
+
+NO_SERVER = "postgresql+psycopg://x:y@127.0.0.1:1/postgres"
+
+
+def test_missing_database_is_skipped_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LCA_REQUIRE_DB", raising=False)
+    with (
+        pytest.raises(pytest.skip.Exception, match="Không có PostgreSQL"),
+        temporary_database(NO_SERVER),
+    ):
+        pass
+
+
+def test_missing_database_fails_when_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LCA_REQUIRE_DB", "1")
+    with (
+        pytest.raises(pytest.fail.Exception, match="LCA_REQUIRE_DB"),
+        temporary_database(NO_SERVER),
+    ):
+        pass
 
 
 def test_allowed_values_match_review_models() -> None:

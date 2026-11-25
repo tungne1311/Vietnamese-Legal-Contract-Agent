@@ -40,6 +40,9 @@ EMBEDDER_WAIT_SECONDS = 60  # /health/embedding chờ mô hình tối đa ngần
 
 class Health(BaseModel):
     status: str  # dang_khoi_dong (đang nạp mô hình) | san_sang | loi
+    # Loại lỗi khi status = loi, vd "QdrantUnavailableError", "TemplateStoreError". Chỉ tên loại:
+    # /health công khai, chi tiết (địa chỉ dịch vụ…) chỉ ghi vào log máy chủ
+    error: str | None
     reviews_ready: bool  # bộ công cụ rà soát đã nạp xong
     embedding_model: str
     embedding_dimension: int | None
@@ -158,6 +161,7 @@ def create_app(
         current: Warmup = request.app.state.warmup
         return Health(
             status=current.status,
+            error=type(current.error).__name__ if current.error is not None else None,
             reviews_ready=current.toolkit_ready(),
             embedding_model=settings.embedding_model,
             embedding_dimension=current.embedder.dimension if current.embedder else None,

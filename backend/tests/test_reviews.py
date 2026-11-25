@@ -227,6 +227,39 @@ def test_review_needs_a_read_contract(env: Env) -> None:
     assert env.llms == []
 
 
+class TemplateStoreDown(Exception):
+    pass
+
+
+def test_review_when_the_toolkit_failed_to_load(pg_engine, tmp_path, kb, hd_dv_03) -> None:
+    def broken(settings, embedder):
+        raise TemplateStoreDown("Qdrant tại https://cluster-bi-mat.example không trả lời")
+
+    app, _, _ = _make_env(pg_engine, tmp_path, kb, hd_dv_03, load_toolkit=broken)
+    with TestClient(app) as client:
+        assert app.state.warmup.wait(10)
+        env = Env(client, pg_engine, app, [], None)
+        token = env.token()  # đăng nhập, upload vẫn dùng được
+        contract_id = env.upload(token, hd_dv_03[0])
+        response = env.review(token, contract_id)
+        health = client.get("/health").json()
+    assert response.status_code == 503 and "GET /health" in response.json()["detail"]
+    assert health["status"] == "loi" and health["error"] == "TemplateStoreDown"
+    assert "cluster-bi-mat" not in str(health)  # chi tiết lỗi chỉ ở log máy chủ
+
+
+def test_review_on_a_server_without_reviews(pg_engine, tmp_path, hd_dv_03) -> None:
+    app = create_app(
+        FakeEmbedder, settings=SETTINGS, engine=pg_engine, storage=LocalStorage(tmp_path)
+    )
+    with TestClient(app) as client:
+        env = Env(client, pg_engine, app, [], None)
+        token = env.token()
+        response = env.review(token, env.upload(token, hd_dv_03[0]))
+    assert response.status_code == 503
+    assert "không được cấu hình để rà soát" in response.json()["detail"]
+
+
 def test_review_without_api_key(env: Env, hd_dv_03) -> None:
     token = env.token()
     contract_id = env.upload(token, hd_dv_03[0])

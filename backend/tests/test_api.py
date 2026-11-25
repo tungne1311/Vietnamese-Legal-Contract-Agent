@@ -49,6 +49,8 @@ def test_health_reports_a_failed_warmup():
         assert app.state.warmup.wait(5)
         body = client.get("/health").json()
     assert body["status"] == "loi" and not body["reviews_ready"]
+    assert body["error"] == "RuntimeError"  # chỉ tên loại lỗi, không có chi tiết
+    assert "RAM" not in str(body)
 
 
 def test_reviews_are_off_without_a_toolkit():
