@@ -1,0 +1,91 @@
+"""Giới hạn đăng nhập sai theo địa chỉ IP (việc 2.7) — docs/auth.md.
+
+Khóa theo tài khoản (5 lần sai → khóa 15 phút) không chặn được người thử MỘT mật khẩu trên NHIỀU
+email, hay gửi liên tục để bắt máy chủ băm mật khẩu (argon2 tốn CPU) và ghi nhật ký không bao giờ
+xóa. Giới hạn theo IP chặn trước khi chạm tới cơ sở dữ liệu.
+
+Đếm trong bộ nhớ của tiến trình: Cloud Run chạy tối đa 1–2 máy nên mỗi máy tự đếm là đủ; máy khởi
+động lại thì bộ đếm về 0.
+"""
+
+import math
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
+
+from fastapi import Request
+
+
+class SlidingWindow:
+    """Đếm sự kiện theo khóa (vd địa chỉ IP) trong `window` giây gần nhất."""
+
+    def __init__(
+        self,
+        limit: int,
+        window_seconds: float,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        max_keys: int = 10_000,
+    ) -> None:
+        self.limit = limit
+        self.window = window_seconds
+        self._clock = clock
+        self._max_keys = max_keys  # chặn bộ nhớ phình ra khi bị gửi từ rất nhiều IP
+        self._hits: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def _prune(self, key: str, now: float) -> deque[float] | None:
+        hits = self._hits.get(key)
+        if hits is None:
+            return None
+        while hits and hits[0] <= now - self.window:
+            hits.popleft()
+        if not hits:
+            del self._hits[key]
+            return None
+        return hits
+
+    def blocked_for(self, key: str) -> int | None:
+        """Số giây còn phải chờ nếu khóa này đã chạm giới hạn; None nếu chưa."""
+        with self._lock:
+            now = self._clock()
+            hits = self._prune(key, now)
+            if hits is None or len(hits) < self.limit:
+                return None
+            # được thử lại khi lần cũ nhất trong cửa sổ hết hạn
+            return max(1, math.ceil(hits[0] + self.window - now))
+
+    def hit(self, key: str) -> None:
+        with self._lock:
+            now = self._clock()
+            hits = self._prune(key, now)
+            if hits is None:
+                if len(self._hits) >= self._max_keys:
+                    for old in list(self._hits):  # dọn các khóa đã hết hạn
+                        self._prune(old, now)
+                    if len(self._hits) >= self._max_keys:
+                        self._hits.pop(next(iter(self._hits)))  # bỏ khóa cũ nhất
+                hits = self._hits[key] = deque()
+            hits.append(now)
+
+
+def client_ip(request: Request, trusted_proxy_hops: int) -> str:
+    """Địa chỉ IP của người dùng.
+
+    trusted_proxy_hops: số proxy phía trước có thêm IP vào X-Forwarded-For. 0: không có proxy
+    (chạy trên máy) → địa chỉ kết nối. 1: Cloud Run → phần tử cuối của X-Forwarded-For. 2: Vercel →
+    Cloud Run → phần tử áp chót. Các phần tử bên trái do người gửi tự điền được nên không tin.
+    """
+    peer = request.client.host if request.client else "unknown"
+    if trusted_proxy_hops <= 0:
+        return peer
+    forwarded = [
+        part.strip()
+        for header in request.headers.getlist("x-forwarded-for")
+        for part in header.split(",")
+        if part.strip()
+    ]
+    if len(forwarded) < trusted_proxy_hops:
+        return peer  # thiếu phần tử do proxy thêm vào: cấu hình sai, không tin tiêu đề
+    return forwarded[-trusted_proxy_hops]

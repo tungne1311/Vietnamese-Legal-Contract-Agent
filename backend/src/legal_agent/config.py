@@ -82,6 +82,12 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = True
     login_max_failures: int = 5  # sai liên tiếp bấy nhiêu lần thì khóa tạm
     login_lock_minutes: int = 15
+    # Một địa chỉ IP sai bấy nhiêu lần trong cửa sổ thì bị chặn đăng nhập (mọi tài khoản)
+    login_ip_max_failures: int = 20
+    login_ip_window_minutes: int = 15
+    # Số proxy phía trước thêm IP vào X-Forwarded-For: 0 = chạy trên máy, 1 = Cloud Run,
+    # 2 = Vercel → Cloud Run (Sprint 3). Sai số này thì mọi người dùng chung một bộ đếm
+    trusted_proxy_hops: int = 0
 
     # File hợp đồng upload (việc 2.3) — docs/upload.md. "local": data/private/uploads (gitignore);
     # "gcs": bucket Cloud Storage riêng tư (Cloud Run)

@@ -1,0 +1,53 @@
+"""Giới hạn đăng nhập sai theo IP (việc 2.7): bộ đếm cửa sổ trượt, lấy IP sau proxy."""
+
+from starlette.requests import Request
+
+from legal_agent.api.ratelimit import SlidingWindow, client_ip
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_window_blocks_after_the_limit_then_recovers() -> None:
+    clock = Clock()
+    window = SlidingWindow(3, 60, clock=clock)
+    for _ in range(3):
+        assert window.blocked_for("6.6.6.6") is None
+        window.hit("6.6.6.6")
+    assert window.blocked_for("6.6.6.6") == 60  # chờ tới khi lần cũ nhất hết hạn
+    clock.now = 45
+    assert window.blocked_for("6.6.6.6") == 15
+    assert window.blocked_for("7.7.7.7") is None  # IP khác không bị ảnh hưởng
+    clock.now = 60.5  # lần đầu tiên đã ra khỏi cửa sổ
+    assert window.blocked_for("6.6.6.6") is None
+
+
+def test_window_memory_is_bounded() -> None:
+    window = SlidingWindow(5, 60, clock=Clock(), max_keys=3)
+    for n in range(10):
+        window.hit(f"10.0.0.{n}")
+    assert len(window._hits) <= 3
+
+
+def _request(peer: str, *forwarded: str) -> Request:
+    headers = [(b"x-forwarded-for", value.encode()) for value in forwarded]
+    return Request({"type": "http", "client": (peer, 1234), "headers": headers})
+
+
+def test_client_ip_without_proxy_uses_the_connection() -> None:
+    # Chạy trên máy: tiêu đề do người gửi tự điền → không tin
+    assert client_ip(_request("192.168.1.5", "1.2.3.4"), 0) == "192.168.1.5"
+
+
+def test_client_ip_behind_proxies_ignores_spoofed_entries() -> None:
+    # Kẻ tấn công tự điền 9.9.9.9; Vercel thêm IP thật 1.1.1.1; Cloud Run thêm IP của Vercel
+    request = _request("169.254.1.1", "9.9.9.9, 1.1.1.1", "2.2.2.2")
+    assert client_ip(request, 1) == "2.2.2.2"  # chỉ có Cloud Run phía trước
+    assert client_ip(request, 2) == "1.1.1.1"  # Vercel → Cloud Run
+    # Thiếu phần tử proxy thêm vào → cấu hình sai, dùng địa chỉ kết nối
+    assert client_ip(_request("169.254.1.1", "1.1.1.1"), 2) == "169.254.1.1"

@@ -79,8 +79,32 @@ cookie thành cookie bên thứ ba, bị Safari / Chrome chặn và `SameSite=La
 - Đánh đổi: trả 429 "tài khoản tạm khóa" cho người dùng biết phải chờ, nhưng cũng lộ ra email đó có
   tài khoản. Chấp nhận được với ứng dụng nội bộ vài chục tài khoản. Người cố tình khóa tài khoản của
   người khác chỉ làm được trong 15 phút mỗi lần, và để lại dấu vết trong nhật ký.
-- Chưa giới hạn theo địa chỉ IP (thử 1 mật khẩu trên nhiều email): để ở việc 4.5 (giới hạn tần suất
-  chung).
+### Theo địa chỉ IP (việc 2.7, 30/11/2026)
+
+Khóa theo tài khoản không chặn được người thử **một** mật khẩu trên **nhiều** email, hay gửi liên tục
+để bắt máy chủ băm mật khẩu (argon2 tốn CPU) và ghi nhật ký không bao giờ xóa. Vì vậy thêm:
+
+- Một địa chỉ IP sai **20 lần trong 15 phút** → chặn đăng nhập từ IP đó (mọi tài khoản), trả 429
+  "Đăng nhập sai quá nhiều lần từ địa chỉ này" kèm `Retry-After`
+  (`LCA_LOGIN_IP_MAX_FAILURES`, `LCA_LOGIN_IP_WINDOW_MINUTES`).
+- Kiểm tra **trước** khi chạm cơ sở dữ liệu: lần bị chặn không băm mật khẩu, không ghi nhật ký.
+- Đăng nhập đúng không bị tính. IP khác không bị ảnh hưởng.
+- Đếm trong bộ nhớ của từng máy chủ (Cloud Run tối đa 1–2 máy); máy khởi động lại thì đếm lại từ 0.
+
+**Lấy đúng IP khi chạy sau proxy** (`LCA_TRUSTED_PROXY_HOPS`): sau Cloud Run, địa chỉ kết nối là của
+Google chứ không phải của người dùng; IP thật nằm trong tiêu đề `X-Forwarded-For`. Mỗi proxy thêm một
+IP vào **cuối** tiêu đề; phần bên trái do người gửi tự điền được nên không tin.
+
+| Chạy | `LCA_TRUSTED_PROXY_HOPS` | IP người dùng là |
+|---|---|---|
+| Trên máy | `0` | Địa chỉ kết nối |
+| Cloud Run, gọi thẳng | `1` | Phần tử cuối của `X-Forwarded-For` |
+| Vercel → Cloud Run (Sprint 3) | `2` | Phần tử áp chót |
+
+Đặt sai số này thì mọi người dùng chung một bộ đếm (chặn nhầm) hoặc kẻ tấn công tự đổi được IP.
+Kiểm lại trên Cloud Run thật ở bước chạy thử trọn luồng của việc 2.7.
+
+Giới hạn tần suất chung cho các API khác: việc 4.5.
 
 ## Nhật ký
 
@@ -124,3 +148,6 @@ Thử bằng Swagger: `fastapi dev` → mở `http://127.0.0.1:8000/docs` → **
 | `LCA_SESSION_COOKIE_SECURE` | true | Trên máy chạy `http` mà trình duyệt không nhận cookie thì đặt false (Swagger dùng Bearer nên không cần) |
 | `LCA_LOGIN_MAX_FAILURES` | 5 | |
 | `LCA_LOGIN_LOCK_MINUTES` | 15 | |
+| `LCA_LOGIN_IP_MAX_FAILURES` | 20 | Số lần sai từ một IP trong cửa sổ thì chặn IP đó |
+| `LCA_LOGIN_IP_WINDOW_MINUTES` | 15 | |
+| `LCA_TRUSTED_PROXY_HOPS` | 0 | Số proxy phía trước: 1 trên Cloud Run, 2 khi qua Vercel |

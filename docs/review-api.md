@@ -118,14 +118,15 @@ Bảng `review_runs` (một dòng mỗi lần) và `findings` (một dòng mỗi
 
 ## Việc cho 2.7 (triển khai)
 
-Bộ công cụ rà soát đọc `data/knowledge`, `data/contracts` (có trong git), `data/processed/legal`
-(kho luật, tạo bằng `legal-agent corpus crawl`), bộ nhớ đệm vector
-`data/processed/contracts/embeddings/`, và kết nối Qdrant (collection `template_clauses`, việc 2.6 —
-trên cloud là Qdrant Cloud, nạp bằng `legal-agent index templates`) — image hiện tại chưa có các thư
-mục này. Build image phải
-đóng chúng vào (đổi build context ra thư mục gốc repo, hoặc chép vào `backend/` lúc build). Thiếu thì
-`/health` báo `loi`, đăng nhập / upload vẫn chạy, rà soát trả 503. Bộ nhớ đệm vector nên đóng sẵn:
-nhúng lại mọi Điều mẫu trên 1 vCPU mất vài phút.
+Bộ công cụ rà soát đọc `data/knowledge`, `data/contracts` (mẫu và thử), `data/processed/legal` (kho
+luật, tạo bằng `legal-agent corpus crawl`), bộ nhớ đệm vector `data/processed/contracts/embeddings/`,
+và kết nối Qdrant (collection `template_clauses` — trên cloud là Qdrant Cloud, nạp bằng
+`legal-agent index templates`). Thiếu thì `/health` báo `loi`, đăng nhập / upload vẫn chạy, rà soát
+trả 503.
+
+✅ 30/11/2026: image đã đóng đủ dữ liệu này (build từ thư mục gốc repo) — đã kiểm dựng bộ công cụ chỉ
+từ dữ liệu trong image: 0,6 giây, không phải nhúng lại câu nào ([deploy.md](deploy.md)). Còn lại:
+Qdrant Cloud.
 
 Thời gian trên Cloud Run: bước `plan` (nhúng từng đoạn của hợp đồng) mất 9 giây trên máy phát triển,
 1 vCPU chậm hơn ~3 lần → ~30 giây; cả lần rà soát ước ~2 phút, trong timeout 15 phút.

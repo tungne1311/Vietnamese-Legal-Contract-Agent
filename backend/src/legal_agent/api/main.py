@@ -25,6 +25,7 @@ from sqlalchemy import Engine
 
 from legal_agent.api import auth, contracts, decisions, reviews, users
 from legal_agent.api.deps import current_user
+from legal_agent.api.ratelimit import SlidingWindow
 from legal_agent.api.warmup import NotReady, ToolkitLoader, Warmup
 from legal_agent.config import REPO_ROOT, Settings, get_settings
 from legal_agent.contract_reader import OcrEngine
@@ -146,6 +147,10 @@ def create_app(
     app.state.llm_factory = llm_factory or (lambda: make_llm(settings))
     # Số lần rà soát chạy cùng lúc trên một máy (1 vCPU): quá thì trả 429
     app.state.review_slots = threading.BoundedSemaphore(settings.review_max_concurrent)
+    # Đăng nhập sai theo địa chỉ IP (api/ratelimit.py)
+    app.state.login_ip_limiter = SlidingWindow(
+        settings.login_ip_max_failures, settings.login_ip_window_minutes * 60
+    )
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(contracts.router)

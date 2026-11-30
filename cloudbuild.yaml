@@ -1,0 +1,14 @@
+# Build image backend trên Cloud Build — docs/deploy.md.
+# Chạy ở thư mục gốc repo (cần cả backend/ và data/; danh sách file tải lên: .gcloudignore):
+#   gcloud builds submit . --config cloudbuild.yaml --substitutions=_TAG=<phiên bản>
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-f", "backend/Dockerfile", "-t", "${_IMAGE}:${_TAG}", "."]
+images: ["${_IMAGE}:${_TAG}"]
+substitutions:
+  _IMAGE: asia-southeast1-docker.pkg.dev/${PROJECT_ID}/legal-agent/api
+  _TAG: dev
+options:
+  dynamicSubstitutions: true
+timeout: 3600s

@@ -178,6 +178,44 @@ def test_wrong_password_and_unknown_email_look_the_same(
     assert wrong.headers["www-authenticate"] == "Bearer"
 
 
+def test_ip_is_blocked_after_too_many_failures(pg_engine: Engine) -> None:
+    """Thử MỘT mật khẩu trên NHIỀU email: khóa theo tài khoản không bắt được, theo IP thì có."""
+    settings = SETTINGS.model_copy(update={"login_ip_max_failures": 3, "trusted_proxy_hops": 1})
+    email = _create_user(pg_engine)
+    attacker = {"X-Forwarded-For": "6.6.6.6"}
+
+    def failed_logins() -> int:
+        with Session(pg_engine) as session:
+            rows = session.exec(select(AuditLog).where(AuditLog.action == "dang_nhap_sai")).all()
+            return len(rows)
+
+    with TestClient(create_app(FakeEmbedder, settings=settings, engine=pg_engine)) as client:
+        for n in range(3):
+            guess = {"email": f"nan-nhan-{n}@x.example", "password": "doan-mo-123456"}
+            assert client.post("/auth/login", json=guess, headers=attacker).status_code == 401
+        logged = failed_logins()
+
+        right = {"email": email, "password": PASSWORD}
+        blocked = client.post("/auth/login", json=right, headers=attacker)
+        assert blocked.status_code == 429 and "địa chỉ này" in blocked.json()["detail"]
+        assert 0 < int(blocked.headers["retry-after"]) <= 15 * 60
+        form = {"username": email, "password": PASSWORD}
+        assert client.post("/auth/token", data=form, headers=attacker).status_code == 429
+        assert failed_logins() == logged  # bị chặn trước khi chạm cơ sở dữ liệu: không ghi thêm
+
+        other = client.post("/auth/login", json=right, headers={"X-Forwarded-For": "7.7.7.7"})
+        assert other.status_code == 200  # IP khác không bị ảnh hưởng
+
+
+def test_successful_logins_do_not_count_against_the_ip(pg_engine: Engine) -> None:
+    settings = SETTINGS.model_copy(update={"login_ip_max_failures": 2})
+    email = _create_user(pg_engine)
+    with TestClient(create_app(FakeEmbedder, settings=settings, engine=pg_engine)) as client:
+        for _ in range(4):
+            response = client.post("/auth/login", json={"email": email, "password": PASSWORD})
+            assert response.status_code == 200
+
+
 def test_lockout_after_repeated_failures(client: TestClient, pg_engine: Engine) -> None:
     email = _create_user(pg_engine)
 

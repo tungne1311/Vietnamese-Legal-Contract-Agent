@@ -21,21 +21,45 @@ dùng service account riêng cho Cloud Build với quyền tối thiểu.
 
 ## Build và deploy
 
-Image gồm mã nguồn trong `backend/src` và mô hình embedding đã đóng sẵn (xem
-[backend/Dockerfile](../backend/Dockerfile)). `.dockerignore` / `.gcloudignore` loại `.env`,
-`secrets/`, `.venv`; trước khi build có thể xem chính xác file nào được tải lên:
+### Image chứa gì (cập nhật 30/11/2026, việc 2.7)
+
+Build từ **thư mục gốc repo** ([backend/Dockerfile](../backend/Dockerfile),
+[cloudbuild.yaml](../cloudbuild.yaml)), vì image cần cả mã nguồn lẫn dữ liệu cho bộ công cụ rà soát.
+[`.dockerignore`](../.dockerignore) và [`.gcloudignore`](../.gcloudignore) là danh sách **cho phép**:
+loại mọi thứ, chỉ mở đúng những gì cần.
+
+| Trong image | Vì sao |
+|---|---|
+| `backend/src`, `backend/pyproject.toml`, `backend/migrations` | Mã nguồn; `alembic upgrade head` chạy được bằng chính image |
+| Mô hình embedding (~2,3 GB) | Tải lúc build, máy mới bật không phải tải lại |
+| `data/knowledge` | Taxonomy, checklist 88 câu, danh mục văn bản luật |
+| `data/contracts/templates`, `data/contracts/test` | Bộ xếp loại Điều học từ các Điều đã gắn nhãn |
+| `data/processed/legal/*.json` (10 văn bản) | Nguyên văn căn cứ luật |
+| `data/processed/contracts/embeddings` | Vector các Điều mẫu — khỏi nhúng lại vài phút mỗi lần máy bật |
+
+**Không bao giờ** có trong image: `data/private` (hợp đồng thật, file upload), `data/contracts/real`
+(nhãn hợp đồng thật), `.env`, `backend/secrets`, mô hình trên máy, `node_modules`, test.
+`tests/test_deploy.py` đỏ nếu ai đó mở cửa cho các đường dẫn này.
+
+Đã kiểm (30/11/2026): Cloud Build tải lên 137 file, Docker nhận đúng các file đó; dựng bộ công cụ rà
+soát chỉ từ dữ liệu trong image mất 0,6 giây, không phải nhúng lại câu nào; 144/144 căn cứ luật
+trong checklist trích được nguyên văn.
+
+Xem trước chính xác file nào được tải lên Cloud Build:
 
 ```powershell
-cd backend
-gcloud meta list-files-for-upload .
+gcloud meta list-files-for-upload .     # ở thư mục gốc repo
 ```
+
+### Build và deploy
 
 Build trên Cloud Build (không cần Docker trên máy), rồi deploy:
 
 ```powershell
 $P = "legal-contract-agent"
-$IMG = "asia-southeast1-docker.pkg.dev/$P/legal-agent/api:<phiên bản>"
-gcloud builds submit . --tag $IMG --project $P --timeout=60m
+$TAG = "<phiên bản>"
+gcloud builds submit . --config cloudbuild.yaml --substitutions=_TAG=$TAG --project $P
+$IMG = "asia-southeast1-docker.pkg.dev/$P/legal-agent/api:$TAG"
 gcloud run deploy legal-agent-api --image $IMG --region asia-southeast1 `
   --service-account legal-agent-api@$P.iam.gserviceaccount.com `
   --cpu 1 --memory 4Gi --min-instances 0 --max-instances 1 --timeout 900 `

@@ -1,0 +1,20 @@
+# Ngữ cảnh build image backend = thư mục gốc repo (Dockerfile: backend/Dockerfile).
+# Danh sách CHO PHÉP: loại mọi thứ, rồi chỉ mở đúng những gì image cần. Mọi thứ khác — nhất là
+# data/private (hợp đồng thật, file upload), data/contracts/real, .env, backend/secrets, mô hình
+# 2,3 GB trên máy, node_modules — không bao giờ vào image. Giữ khớp với .gcloudignore.
+*
+
+!backend/pyproject.toml
+!backend/src
+!backend/migrations
+!data/knowledge
+!data/contracts/templates
+!data/contracts/test
+!data/processed/legal/*.json
+!data/processed/contracts/embeddings
+
+# Loại lại trong các thư mục đã mở
+**/__pycache__
+**/*.pyc
+data/processed/legal/_report.json
+data/processed/legal/retrieval_eval*.json

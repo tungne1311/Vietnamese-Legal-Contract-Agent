@@ -270,7 +270,8 @@ trước và làm mỗi request chậm thêm ~2 giây ([docs/templates.md](docs/
 Ngoài ra:
 
 - **Tài khoản:** argon2id; phiên lưu ở server (chỉ giữ mã băm token), hết hạn sau 30 phút không thao
-  tác hoặc 8 giờ; cookie `HttpOnly`, `Secure`, `SameSite=Lax`; khóa 15 phút sau 5 lần đăng nhập sai.
+  tác hoặc 8 giờ; cookie `HttpOnly`, `Secure`, `SameSite=Lax`; khóa tài khoản 15 phút sau 5 lần
+  đăng nhập sai; chặn địa chỉ IP sai 20 lần trong 15 phút (trước khi chạm cơ sở dữ liệu).
 - **Quyền:** chuyên viên chỉ thấy hợp đồng của mình (hợp đồng người khác trả `404`); trưởng phòng
   không quyết định thay từng đề xuất (`403`).
 - **Nhật ký:** quyết định và nhật ký hoạt động **chỉ thêm** — trigger PostgreSQL chặn `UPDATE`,
@@ -284,7 +285,7 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 310 test
+pytest                      # 320 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
@@ -355,7 +356,7 @@ Kế hoạch chi tiết và tiến độ từng việc: [docs/sprint-plan.md](do
 - Rủi ro **mức cao** trên bộ để dành đạt 78,9%, dưới mục tiêu 85%; phần sót chủ yếu ở câu so ngưỡng.
 - Bước nhận loại hợp đồng chưa nhận ra "HỢP ĐỒNG KINH TẾ" và hợp đồng vận chuyển — lý do chính khiến kết
   quả trên hợp đồng thật thấp hơn.
-- Chưa giới hạn tần suất theo địa chỉ IP (việc 4.5); hiện chỉ khóa theo tài khoản.
+- Giới hạn tần suất theo IP mới có cho đăng nhập; các API khác: việc 4.5.
 - Chất lượng lời văn của đoạn sửa chưa có đáp án để chấm tự động — cần luật sư đọc.
 
 Danh sách đầy đủ: [docs/review.md](docs/review.md#giới-hạn-đã-biết).

@@ -1,0 +1,33 @@
+# Tải lên Cloud Build (`gcloud builds submit .` ở thư mục gốc repo) CHỈ những gì image backend cần —
+# cùng danh sách với .dockerignore. Cú pháp như .gitignore: muốn mở một thư mục con thì phải mở thư
+# mục cha trước. Xem trước danh sách file: gcloud meta list-files-for-upload .
+/*
+!/.dockerignore
+
+!/backend/
+/backend/*
+!/backend/Dockerfile
+!/backend/pyproject.toml
+!/backend/src/
+!/backend/migrations/
+
+!/data/
+/data/*
+!/data/knowledge/
+!/data/contracts/
+/data/contracts/*
+!/data/contracts/templates/
+!/data/contracts/test/
+!/data/processed/
+/data/processed/*
+!/data/processed/legal/
+/data/processed/legal/*
+!/data/processed/legal/*.json
+/data/processed/legal/_report.json
+/data/processed/legal/retrieval_eval*.json
+!/data/processed/contracts/
+/data/processed/contracts/*
+!/data/processed/contracts/embeddings/
+
+__pycache__/
+*.pyc

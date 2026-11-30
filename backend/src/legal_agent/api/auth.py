@@ -4,7 +4,7 @@ import math
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session
@@ -20,6 +20,7 @@ from legal_agent.api.deps import (
     SettingsDep,
     unauthorized,
 )
+from legal_agent.api.ratelimit import SlidingWindow, client_ip
 from legal_agent.config import Settings
 
 router = APIRouter(prefix="/auth", tags=["đăng nhập"])
@@ -40,8 +41,25 @@ class TokenResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
 
 
-def _login(db: Session, email: str, password: str, settings: Settings) -> auth.LoginResult:
+def _login(
+    request: Request, db: Session, email: str, password: str, settings: Settings
+) -> auth.LoginResult:
+    # Chặn theo IP TRƯỚC khi chạm cơ sở dữ liệu: không băm mật khẩu, không ghi nhật ký
+    limiter: SlidingWindow = request.app.state.login_ip_limiter
+    ip = client_ip(request, settings.trusted_proxy_hops)
+    wait = limiter.blocked_for(ip)
+    if wait is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                "Đăng nhập sai quá nhiều lần từ địa chỉ này. "
+                f"Thử lại sau {math.ceil(wait / 60)} phút."
+            ),
+            headers={"Retry-After": str(wait)},
+        )
     result = auth.login(db, email, password, settings)
+    if result.status != "ok":
+        limiter.hit(ip)
     if result.status == "bi_khoa":
         assert result.locked_until is not None
         seconds = max(1, math.ceil((result.locked_until - datetime.now(UTC)).total_seconds()))
@@ -60,9 +78,11 @@ def _login(db: Session, email: str, password: str, settings: Settings) -> auth.L
 
 
 @router.post("/login")
-def login(body: LoginRequest, response: Response, db: DbDep, settings: SettingsDep) -> CurrentUser:
+def login(
+    body: LoginRequest, request: Request, response: Response, db: DbDep, settings: SettingsDep
+) -> CurrentUser:
     """Đăng nhập cho trình duyệt: đặt cookie httpOnly chứa phiên đăng nhập."""
-    result = _login(db, body.email, body.password, settings)
+    result = _login(request, db, body.email, body.password, settings)
     assert result.token is not None
     response.set_cookie(
         SESSION_COOKIE,
@@ -78,13 +98,16 @@ def login(body: LoginRequest, response: Response, db: DbDep, settings: SettingsD
 
 @router.post("/token")
 def login_for_token(
-    form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbDep, settings: SettingsDep
+    form: Annotated[OAuth2PasswordRequestForm, Depends()],
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
 ) -> TokenResponse:
     """Đăng nhập cho Swagger / script: trả token để gửi trong header `Authorization: Bearer`."""
     # Cùng giới hạn độ dài với LoginRequest (form OAuth2 không khai báo được max_length)
     if len(form.username) > MAX_EMAIL_LENGTH or len(form.password) > auth.MAX_PASSWORD_LENGTH:
         raise unauthorized(WRONG_CREDENTIALS)
-    result = _login(db, form.username, form.password, settings)
+    result = _login(request, db, form.username, form.password, settings)
     assert result.token is not None
     return TokenResponse(access_token=result.token)
 

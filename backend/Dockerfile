@@ -1,11 +1,14 @@
-# Backend API cho Cloud Run (việc 2.0, Sprint 2).
+# Backend API cho Cloud Run — docs/deploy.md.
 #
-# Mô hình embedding (~2,3 GB) được tải lúc build và đóng sẵn trong image: instance mới khởi động
-# không phải tải lại từ Hugging Face. Không có .env, secrets/, dữ liệu hợp đồng trong image
-# (xem .dockerignore); khóa bí mật được truyền lúc chạy qua Secret Manager.
+# Ngữ cảnh build là THƯ MỤC GỐC repo (cần cả backend/ và data/); chỉ những đường dẫn được cho phép
+# trong .dockerignore / .gcloudignore ở thư mục gốc mới vào image. KHÔNG BAO GIỜ có: data/private
+# (hợp đồng thật, file upload), data/contracts/real, .env, backend/secrets, mô hình trên máy.
 #
-# Build trên Cloud Build:  gcloud builds submit backend --tag <image>
-# Chạy thử trên máy:       docker build -t legal-agent-api backend && docker run -p 8080:8080 legal-agent-api
+# Mô hình embedding (~2,3 GB) tải lúc build, đóng sẵn trong image: máy mới bật không phải tải lại.
+# Khóa bí mật truyền lúc chạy qua Secret Manager.
+#
+# Build trên Cloud Build:  gcloud builds submit . --config cloudbuild.yaml   (ở thư mục gốc repo)
+# Build trên máy:          docker build -f backend/Dockerfile -t legal-agent-api .
 
 FROM python:3.12-slim
 
@@ -15,16 +18,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     LCA_DATA_DIR=/app/data
 
+# Người dùng chạy ứng dụng (không phải root); tạo trước để gán quyền cho thư mục dữ liệu
+RUN useradd --create-home --uid 10001 app
+
 WORKDIR /app/backend
 
 # torch bản CPU: bản mặc định trên PyPI cho Linux kèm CUDA, nặng thêm vài GB mà Cloud Run không dùng
 RUN pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.14.1"
 
-COPY pyproject.toml ./
-COPY src ./src
+COPY backend/pyproject.toml ./
+COPY backend/src ./src
 RUN pip install ".[api]"
-# Migration cơ sở dữ liệu: `alembic upgrade head` chạy được bằng chính image này (docs/database.md)
-COPY migrations ./migrations
 
 # Tải mô hình đúng commit đã ghim trong config.py vào /app/data/models
 RUN python -c "from legal_agent.api.main import _load_embedder; _load_embedder()"
@@ -33,7 +37,19 @@ RUN python -c "from legal_agent.api.main import _load_embedder; _load_embedder()
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
 
-RUN useradd --create-home --uid 10001 app
+# Migration cơ sở dữ liệu: `alembic upgrade head` chạy được bằng chính image này (Cloud Run Job)
+COPY backend/migrations ./migrations
+
+# Dữ liệu cho bộ công cụ rà soát — đúng những thư mục được đọc lúc chạy (docs/review-api.md):
+# checklist + taxonomy, hợp đồng mẫu + hợp đồng thử có nhãn (bộ xếp loại Điều học từ đây), kho
+# luật đã tách cấu trúc (nguyên văn căn cứ), vector các Điều mẫu (khỏi nhúng lại vài phút mỗi
+# lần máy bật). Người dùng `app` ghi được: bộ nhớ đệm vector tự bổ sung nếu nhãn thay đổi.
+COPY --chown=app:app data/knowledge /app/data/knowledge
+COPY --chown=app:app data/contracts/templates /app/data/contracts/templates
+COPY --chown=app:app data/contracts/test /app/data/contracts/test
+COPY --chown=app:app data/processed/legal /app/data/processed/legal
+COPY --chown=app:app data/processed/contracts/embeddings /app/data/processed/contracts/embeddings
+
 USER app
 
 EXPOSE 8080
