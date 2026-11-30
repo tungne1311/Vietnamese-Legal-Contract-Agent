@@ -11,8 +11,9 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any, Literal, get_args
 
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine, func, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col
@@ -47,8 +48,89 @@ STEP_LABELS = {
     "finalize": "Sắp xếp đề xuất theo mức độ",
 }
 
-# emit(tên sự kiện, dữ liệu): "step" (bắt đầu / xong một bước), "done", "error"
-Emit = Callable[[str, dict[str, Any]], None]
+Step = Literal[
+    "nap_mo_hinh",
+    "plan",
+    "prepare",
+    "digest",
+    "assign",
+    "ask",
+    "verify",
+    "ask_again",
+    "verify_again",
+    "propose",
+    "finalize",
+]
+assert set(get_args(Step)) == set(STEP_LABELS)
+
+
+# --- Sự kiện gửi về trình duyệt (SSE) ----------------------------------------------------
+# Mỗi sự kiện là một dòng `data: {json}`; trường `type` cho biết loại. OpenAPI mô tả đủ các loại
+# (oneOf + discriminator) → giao diện có kiểu TypeScript sinh tự động (việc 2.8).
+
+
+class _Event(BaseModel):
+    # Trường có giá trị mặc định (vd `type`) luôn có mặt khi gửi đi → ghi là bắt buộc trong
+    # OpenAPI, để TypeScript phân biệt được loại sự kiện theo `type`
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+class RunEvent(_Event):
+    """Gửi ngay khi lần rà soát bắt đầu."""
+
+    type: Literal["run"] = "run"
+    run_id: int
+
+
+class PlanSummary(_Event):
+    """Kết quả bước plan — không có nội dung hợp đồng."""
+
+    contract_type: str | None  # mua_ban_hang_hoa | dich_vu | lao_dong; None: chưa nhận ra
+    x_role: str | None  # ben_mua | ben_ban | nsdld
+    condition: Literal["thuong_mai", "dan_su"] | None
+    articles: int  # số Điều
+    missing: int  # số rủi ro kiểu "thiếu" tìm được ngay ở bước này
+
+
+class StepEvent(_Event):
+    """Một bước của Agent bắt đầu hoặc xong."""
+
+    type: Literal["step"] = "step"
+    step: Step
+    label: str  # tên tiếng Việt để hiển thị
+    status: Literal["bat_dau", "xong"]
+    plan: PlanSummary | None = None  # chỉ khi bước plan xong
+    findings_so_far: int | None = None  # chỉ khi bước verify / verify_again xong
+
+
+class DoneEvent(_Event):
+    """Lần rà soát xong, kết quả đã lưu — xem chi tiết ở GET /reviews/{run_id}."""
+
+    type: Literal["done"] = "done"
+    run_id: int
+    findings: int  # số rủi ro
+    needs_review: int  # số chỗ cần xem xét
+    with_proposal: int  # số đề xuất có đoạn sửa riêng
+    errors: int  # số lỗi (lần gọi LLM lỗi, câu không được trả lời)
+    cost_usd: float | None
+    seconds: float
+
+
+class ErrorEvent(_Event):
+    """Lần rà soát lỗi, không có kết quả."""
+
+    type: Literal["error"] = "error"
+    run_id: int
+    message: str
+
+
+AnyReviewEvent = RunEvent | StepEvent | DoneEvent | ErrorEvent
+ReviewEvent = Annotated[AnyReviewEvent, Field(discriminator="type")]
+Emit = Callable[[AnyReviewEvent], None]
+
+
+def step_event(step: Step, status: Literal["bat_dau", "xong"], **details: Any) -> StepEvent:
+    return StepEvent(step=step, label=STEP_LABELS[step], status=status, **details)
 
 
 class RunAlreadyActive(Exception):
@@ -159,20 +241,20 @@ def mark_failed(engine: Engine, run_id: int, message: str = FAILED_MESSAGE) -> N
 
 def save_result(
     engine: Engine, run_id: int, base: ReviewResult, result: AgentReview, seconds: float
-) -> dict[str, Any]:
-    """Lưu đề xuất + hồ sơ của lần rà soát (một giao dịch). Trả về tóm tắt cho sự kiện "done"."""
+) -> DoneEvent:
+    """Lưu đề xuất + hồ sơ của lần rà soát (một giao dịch). Trả về sự kiện "done"."""
     usage = dict(result.usage)
     cost = usage.pop("cost_usd", None)
     findings = sum(f.outcome == "finding" for f in result.findings)
-    summary = {
-        "run_id": run_id,
-        "findings": findings,
-        "needs_review": len(result.findings) - findings,
-        "with_proposal": sum(f.proposal is not None for f in result.findings),
-        "errors": len(result.errors),
-        "cost_usd": cost,
-        "seconds": round(seconds, 1),
-    }
+    summary = DoneEvent(
+        run_id=run_id,
+        findings=findings,
+        needs_review=len(result.findings) - findings,
+        with_proposal=sum(f.proposal is not None for f in result.findings),
+        errors=len(result.errors),
+        cost_usd=cost,
+        seconds=round(seconds, 1),
+    )
     with Session(engine) as session:
         run = session.get_one(ReviewRun, run_id)
         for position, finding in enumerate(result.findings):
@@ -209,7 +291,7 @@ def save_result(
             "rejected": [r.model_dump(mode="json") for r in result.rejected],
             "proposals_rejected": [r.model_dump(mode="json") for r in result.proposals_rejected],
             "retried": list(result.retried),
-            "seconds": summary["seconds"],
+            "seconds": summary.seconds,
         }
         run.usage = usage
         run.cost_usd = Decimal(str(cost)) if cost is not None else None
@@ -220,8 +302,8 @@ def save_result(
             "ra_soat_xong",
             _contract_id(session, run),
             run_id=run_id,
-            de_xuat=summary["findings"],
-            can_xem_xet=summary["needs_review"],
+            de_xuat=summary.findings,
+            can_xem_xet=summary.needs_review,
             chi_phi_usd=cost,
         )
         session.commit()
@@ -232,13 +314,14 @@ def _step_details(step: str, update: dict[str, Any]) -> dict[str, Any]:
     """Vài con số cho giao diện khi một bước xong — không có nội dung hợp đồng."""
     if step == "plan" and "base" in update:
         base: ReviewResult = update["base"]
-        return {
-            "contract_type": base.profile.contract_type,
-            "x_role": base.profile.x_role,
-            "condition": base.profile.condition,
-            "articles": len(base.articles),
-            "missing": len(base.findings),
-        }
+        plan = PlanSummary(
+            contract_type=base.profile.contract_type,
+            x_role=base.profile.x_role,
+            condition=base.profile.condition,
+            articles=len(base.articles),
+            missing=len(base.findings),
+        )
+        return {"plan": plan}
     if step in ("verify", "verify_again") and "findings" in update:
         return {"findings_so_far": len(update["findings"])}
     return {}
@@ -260,17 +343,13 @@ def execute_run(
         state: dict[str, Any] = {}
         for task in graph.stream({"contract": contract}, stream_mode="tasks"):
             step = task["name"]
-            label = STEP_LABELS.get(step, step)
             if "result" not in task:  # bước bắt đầu
                 set_step(engine, run_id, step)
-                emit("step", {"step": step, "label": label, "status": "bat_dau"})
+                emit(step_event(step, "bat_dau"))
                 continue
             update_ = task["result"] or {}
             state.update(update_)
-            emit(
-                "step",
-                {"step": step, "label": label, "status": "xong", **_step_details(step, update_)},
-            )
+            emit(step_event(step, "xong", **_step_details(step, update_)))
         summary = save_result(
             engine, run_id, state["base"], state["result"], time.monotonic() - started
         )
@@ -278,6 +357,6 @@ def execute_run(
         # Chỉ log loại lỗi: thông điệp lỗi có thể chứa nội dung hợp đồng (vd lỗi kiểm tra dữ liệu)
         logger.warning("Rà soát %s lỗi: %s", run_id, type(exc).__name__)
         mark_failed(engine, run_id)
-        emit("error", {"run_id": run_id, "message": FAILED_MESSAGE})
+        emit(ErrorEvent(run_id=run_id, message=FAILED_MESSAGE))
         return
-    emit("done", summary)
+    emit(summary)

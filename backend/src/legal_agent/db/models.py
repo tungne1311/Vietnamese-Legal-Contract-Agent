@@ -15,7 +15,7 @@ Model ở đây và migration trong `backend/migrations` phải khớp nhau — 
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal, get_args
 
 from sqlalchemy import (
     BigInteger,
@@ -42,26 +42,44 @@ SQLModel.metadata.naming_convention = {
 }
 
 # --- Tập giá trị cho phép (CHECK) --------------------------------------------------------
+# Kiểu Literal là nguồn duy nhất: CHECK trong cơ sở dữ liệu dùng tuple suy ra từ đây, API dùng
+# chính kiểu này → OpenAPI ghi rõ tập giá trị → giao diện có kiểu TypeScript dạng hợp ("a" | "b").
 
-ROLES = ("chuyen_vien", "truong_phong")
+Role = Literal["chuyen_vien", "truong_phong"]
+ROLES: tuple[str, ...] = get_args(Role)
 # Quy trình duyệt (Sprint 4): đang rà soát → đã trình → đã duyệt / trả lại
-CONTRACT_STATUSES = ("dang_ra_soat", "da_trinh", "da_duyet", "tra_lai")
+ContractStatus = Literal["dang_ra_soat", "da_trinh", "da_duyet", "tra_lai"]
+CONTRACT_STATUSES: tuple[str, ...] = get_args(ContractStatus)
 # upload: người dùng tải lên; ap_dung: sinh ra từ các đề xuất đã chấp nhận (Sprint 4.3)
-VERSION_ORIGINS = ("upload", "ap_dung")
+VersionOrigin = Literal["upload", "ap_dung"]
+VERSION_ORIGINS: tuple[str, ...] = get_args(VersionOrigin)
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_MIME = "application/pdf"
-MIME_TYPES = (DOCX_MIME, PDF_MIME)
+MimeType = Literal[
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/pdf"
+]
+MIME_TYPES: tuple[str, ...] = get_args(MimeType)
 # can_dong_y_ocr: bản scan, chờ người dùng đồng ý gửi lên Google Document AI
 # dang_doc: đang gửi OCR (migration 0003) — chặn bấm "Đồng ý" hai lần thành gửi hai lần
-READ_STATUSES = ("da_doc", "can_dong_y_ocr", "dang_doc", "loi_doc")
-SOURCE_FORMATS = ("docx", "pdf", "ocr")  # = ParsedContract.source_format
-RUN_STATUSES = ("dang_chay", "xong", "loi")
-OUTCOMES = ("finding", "needs_review")  # = Finding.outcome
-CHECK_METHODS = ("missing", "rule", "llm")  # = review.models.CheckMethod
-SEVERITIES = ("cao", "trung_binh", "thap")  # mức độ trong checklist.yaml
-PROPOSAL_KINDS = ("thay", "chen")  # = Proposal.kind
-DECISION_ACTIONS = ("chap_nhan", "tu_choi", "sua_chap_nhan")
-APPROVAL_ACTIONS = ("trinh", "duyet", "tra_lai")
+ReadStatus = Literal["da_doc", "can_dong_y_ocr", "dang_doc", "loi_doc"]
+READ_STATUSES: tuple[str, ...] = get_args(ReadStatus)
+SourceFormat = Literal["docx", "pdf", "ocr"]  # = ParsedContract.source_format
+SOURCE_FORMATS: tuple[str, ...] = get_args(SourceFormat)
+RunStatus = Literal["dang_chay", "xong", "loi"]
+RUN_STATUSES: tuple[str, ...] = get_args(RunStatus)
+Outcome = Literal["finding", "needs_review"]  # = review.models.Finding.outcome
+OUTCOMES: tuple[str, ...] = get_args(Outcome)
+CheckMethod = Literal["missing", "rule", "llm"]  # = review.models.CheckMethod
+CHECK_METHODS: tuple[str, ...] = get_args(CheckMethod)
+Severity = Literal["cao", "trung_binh", "thap"]  # mức độ trong checklist.yaml
+SEVERITIES: tuple[str, ...] = get_args(Severity)
+ProposalKind = Literal["thay", "chen"]  # = review.models.Proposal.kind
+PROPOSAL_KINDS: tuple[str, ...] = get_args(ProposalKind)
+DecisionAction = Literal["chap_nhan", "tu_choi", "sua_chap_nhan"]
+DECISION_ACTIONS: tuple[str, ...] = get_args(DecisionAction)
+ApprovalAction = Literal["trinh", "duyet", "tra_lai"]
+APPROVAL_ACTIONS: tuple[str, ...] = get_args(ApprovalAction)
+assert (DOCX_MIME, PDF_MIME) == MIME_TYPES
 
 
 def _one_of(column: str, values: tuple[str, ...]) -> CheckConstraint:

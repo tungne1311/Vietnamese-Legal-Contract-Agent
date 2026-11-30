@@ -9,22 +9,24 @@ Chạy production: fastapi run --host 0.0.0.0 --port $PORT
 """
 
 import functools
+import json
 import logging
 import sys
 import threading
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from legal_agent.api import auth, contracts, decisions, reviews, users
 from legal_agent.api.deps import current_user
 from legal_agent.api.warmup import NotReady, ToolkitLoader, Warmup
-from legal_agent.config import Settings, get_settings
+from legal_agent.config import REPO_ROOT, Settings, get_settings
 from legal_agent.contract_reader import OcrEngine
 from legal_agent.contract_reader.ocr import ocr_from_settings
 from legal_agent.db import make_engine
@@ -39,7 +41,7 @@ EMBEDDER_WAIT_SECONDS = 60  # /health/embedding chờ mô hình tối đa ngần
 
 
 class Health(BaseModel):
-    status: str  # dang_khoi_dong (đang nạp mô hình) | san_sang | loi
+    status: Literal["dang_khoi_dong", "san_sang", "loi"]  # dang_khoi_dong: đang nạp mô hình
     # Loại lỗi khi status = loi, vd "QdrantUnavailableError", "TemplateStoreError". Chỉ tên loại:
     # /health công khai, chi tiết (địa chỉ dịch vụ…) chỉ ghi vào log máy chủ
     error: str | None
@@ -91,6 +93,10 @@ def _load_embedder() -> Embedder:
     )
 
 
+def _operation_id(route: APIRoute) -> str:
+    return route.name
+
+
 def create_app(
     load_embedder: Callable[[], Embedder] = _load_embedder,
     *,
@@ -128,6 +134,9 @@ def create_app(
         lifespan=lifespan,
         # Mặc định mọi request tối đa 1 MiB; riêng upload hợp đồng nâng lên (api/contracts.py)
         max_body_size=1024 * 1024,
+        # operationId = tên hàm ("upload_contract" thay cho "upload_contract_contracts_post") →
+        # tên gọn trong OpenAPI và trong kiểu TypeScript sinh ra (docs/api-client.md)
+        generate_unique_id_function=_operation_id,
     )
     app.state.settings = settings
     app.state.engine = engine
@@ -185,3 +194,13 @@ def create_app(
 
 
 app = create_app(load_toolkit=load_review_toolkit)
+
+OPENAPI_PATH = REPO_ROOT / "backend" / "openapi.json"
+
+
+def openapi_document() -> str:
+    """OpenAPI của API dạng JSON — nguồn để sinh kiểu TypeScript cho giao diện (docs/api-client.md).
+
+    Lưu ở backend/openapi.json và commit; test_api.py kiểm tra file luôn khớp với code.
+    """
+    return json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n"

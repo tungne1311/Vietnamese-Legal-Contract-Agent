@@ -6,7 +6,6 @@ một luồng riêng: trình duyệt ngắt kết nối giữa chừng thì lầ
 xem lại bằng `GET /reviews/{id}`.
 """
 
-import itertools
 import logging
 import queue
 import threading
@@ -17,7 +16,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
-from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi.sse import EventSourceResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import defer
@@ -28,7 +27,17 @@ from legal_agent.api.decisions import DecisionOut, decision_out, user_names
 from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep
 from legal_agent.api.warmup import NotReady, Warmup
 from legal_agent.contract_reader import ParsedContract
-from legal_agent.db.models import DECISION_ACTIONS, Contract, ContractVersion, ReviewRun
+from legal_agent.db.models import (
+    DECISION_ACTIONS,
+    CheckMethod,
+    Contract,
+    ContractVersion,
+    Outcome,
+    ProposalKind,
+    ReviewRun,
+    RunStatus,
+    Severity,
+)
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.llm import StructuredLlm
 from legal_agent.review import decisions, runs
@@ -49,7 +58,7 @@ class ReviewRequest(BaseModel):
 
 
 class ProposalOut(BaseModel):
-    kind: str  # thay | chen
+    kind: ProposalKind  # thay: thay câu đang có | chen: chèn điều khoản còn thiếu
     before: str | None  # thay: nguyên văn trong hợp đồng; chen: null
     after: str
     note: str | None
@@ -60,9 +69,9 @@ class FindingOut(BaseModel):
     position: int
     item: str  # mã item checklist
     article: str | None  # số Điều; null: thiếu điều khoản / cả hợp đồng
-    outcome: str  # finding (rủi ro) | needs_review (cần xem xét)
-    method: str  # missing | rule | llm
-    severity: str | None  # cao | trung_binh | thap
+    outcome: Outcome  # finding (rủi ro) | needs_review (cần xem xét)
+    method: CheckMethod  # missing (thiếu) | rule (so ngưỡng) | llm (đọc hiểu)
+    severity: Severity | None
     explanation: str
     quote: str | None  # nguyên văn trong hợp đồng, đã kiểm tra
     legal_basis: list[str]  # "LTM2005#D301"
@@ -75,8 +84,8 @@ class ReviewSummary(BaseModel):
     id: int
     contract_id: int
     version_no: int
-    status: str  # dang_chay | xong | loi
-    current_step: str | None
+    status: RunStatus
+    current_step: runs.Step | None
     current_step_label: str | None
     started_by: int
     started_at: datetime
@@ -106,7 +115,7 @@ class ReviewDetail(ReviewSummary):
 @dataclass(frozen=True)
 class StartedReview:
     run_id: int
-    events: "queue.Queue[tuple[str, dict[str, Any]] | None]"
+    events: "queue.Queue[runs.AnyReviewEvent | None]"
 
 
 def _work(
@@ -114,28 +123,24 @@ def _work(
     run_id: int,
     contract: ParsedContract,
     llm: StructuredLlm,
-    events: "queue.Queue[tuple[str, dict[str, Any]] | None]",
+    events: "queue.Queue[runs.AnyReviewEvent | None]",
 ) -> None:
     """Chạy trong luồng riêng: chờ mô hình nếu máy chủ vừa khởi động, rồi chạy đồ thị."""
-
-    def emit(event: str, data: dict[str, Any]) -> None:
-        events.put((event, data))
-
+    emit = events.put
     try:
         warmup: Warmup = state.warmup
         waiting = not warmup.toolkit_ready()
-        step = {"step": "nap_mo_hinh", "label": runs.STEP_LABELS["nap_mo_hinh"]}
         if waiting:
             runs.set_step(state.engine, run_id, "nap_mo_hinh")
-            emit("step", {**step, "status": "bat_dau"})
+            emit(runs.step_event("nap_mo_hinh", "bat_dau"))
         try:
             toolkit = warmup.wait_toolkit(TOOLKIT_WAIT_SECONDS)
         except NotReady:
             runs.mark_failed(state.engine, run_id, NOT_READY_MESSAGE)
-            emit("error", {"run_id": run_id, "message": NOT_READY_MESSAGE})
+            emit(runs.ErrorEvent(run_id=run_id, message=NOT_READY_MESSAGE))
             return
         if waiting:
-            emit("step", {**step, "status": "xong"})
+            emit(runs.step_event("nap_mo_hinh", "xong"))
         runs.execute_run(state.engine, run_id, contract, toolkit, llm, emit)
     except Exception as exc:  # lỗi ngoài đồ thị (cơ sở dữ liệu…) — không để luồng chết im lặng
         logger.warning("Rà soát %s lỗi: %s", run_id, type(exc).__name__)
@@ -143,7 +148,7 @@ def _work(
             runs.mark_failed(state.engine, run_id)
         except Exception:
             logger.exception("Không ghi được trạng thái lỗi cho lần rà soát %s", run_id)
-        emit("error", {"run_id": run_id, "message": runs.FAILED_MESSAGE})
+        emit(runs.ErrorEvent(run_id=run_id, message=runs.FAILED_MESSAGE))
     finally:
         state.review_slots.release()
         events.put(None)  # báo cho luồng SSE là đã hết sự kiện
@@ -213,7 +218,7 @@ def start_review(
     if x_party is not None:
         parsed = parsed.with_x_party(x_party)
     assert run.id is not None
-    events: queue.Queue[tuple[str, dict[str, Any]] | None] = queue.Queue()
+    events: queue.Queue[runs.AnyReviewEvent | None] = queue.Queue()
     threading.Thread(
         target=_work,
         args=(state, run.id, parsed, llm, events),
@@ -228,26 +233,24 @@ def start_review(
 )
 def run_review(
     started: Annotated[StartedReview, Depends(start_review)],
-) -> Iterable[ServerSentEvent]:
-    """Rà soát một phiên bản; tiến độ đẩy về bằng **Server-Sent Events**:
+) -> Iterable[runs.ReviewEvent]:
+    """Rà soát một phiên bản; tiến độ đẩy về bằng **Server-Sent Events**.
+
+    Mỗi sự kiện là một dòng `data: {json}`, trường `type` cho biết loại:
 
     - `run`: `{run_id}` — ngay khi bắt đầu
-    - `step`: `{step, label, status: bat_dau | xong, …}` — mỗi bước của Agent
-      (plan, prepare, digest, assign, ask, verify, [ask_again, verify_again], propose, finalize;
-      `nap_mo_hinh` nếu máy chủ vừa khởi động)
+    - `step`: `{step, label, status: bat_dau | xong, plan?, findings_so_far?}` — mỗi bước của
+      Agent (plan, prepare, digest, assign, ask, verify, [ask_again, verify_again], propose,
+      finalize; `nap_mo_hinh` nếu máy chủ vừa khởi động)
     - `done`: `{run_id, findings, needs_review, with_proposal, errors, cost_usd, seconds}`
     - `error`: `{run_id, message}`
 
     Ngắt kết nối giữa chừng thì lần rà soát vẫn chạy tiếp; xem kết quả ở `GET /reviews/{run_id}`.
     Trên Swagger kết quả chỉ hiện khi đã xong; giao diện web đọc từng sự kiện.
     """
-    yield ServerSentEvent(event="run", data={"run_id": started.run_id}, id="0")
-    for number in itertools.count(1):
-        item = started.events.get()
-        if item is None:
-            return
-        event, data = item
-        yield ServerSentEvent(event=event, data=data, id=str(number))
+    yield runs.RunEvent(run_id=started.run_id)
+    while (item := started.events.get()) is not None:
+        yield item
 
 
 # --- Xem lại -------------------------------------------------------------------------

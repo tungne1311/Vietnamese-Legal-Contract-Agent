@@ -103,6 +103,35 @@ def main(
     logging.getLogger("httpx").setLevel(logging.INFO if verbose else logging.WARNING)
 
 
+@app.command("openapi")
+def openapi(
+    check: Annotated[
+        bool, typer.Option("--check", help="Chỉ kiểm tra file đã khớp với code, không ghi.")
+    ] = False,
+) -> None:
+    """Xuất OpenAPI của API ra backend/openapi.json — nguồn sinh kiểu TypeScript cho giao diện.
+
+    Đổi API (endpoint, model) xong thì chạy lệnh này, rồi `npm run gen:api` trong frontend/.
+    Xem docs/api-client.md.
+    """
+    from legal_agent.api.main import OPENAPI_PATH, openapi_document
+
+    document = openapi_document()
+    current = OPENAPI_PATH.read_text(encoding="utf-8") if OPENAPI_PATH.exists() else ""
+    shown = OPENAPI_PATH.relative_to(OPENAPI_PATH.parents[1]).as_posix()
+    if check:
+        if current != document:
+            console.print(f"[red]{shown} chưa khớp với code[/red] — chạy: legal-agent openapi")
+            raise typer.Exit(1)
+        console.print(f"[green]OK[/green] — {shown} khớp với code")
+        return
+    if current == document:
+        console.print(f"{shown} không đổi")
+        return
+    OPENAPI_PATH.write_text(document, encoding="utf-8", newline="\n")
+    console.print(f"[green]Đã ghi[/green] {shown} — tiếp theo: cd frontend; npm run gen:api")
+
+
 @knowledge_app.command("validate")
 def knowledge_validate() -> None:
     """Kiểm tra taxonomy.yaml, checklist.yaml, legal_sources.yaml có khớp nhau không."""

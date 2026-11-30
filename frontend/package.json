@@ -1,0 +1,24 @@
+{
+  "name": "legal-contract-agent-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Giao diện web của Legal Contract Agent (Next.js — Sprint 3). Kiểu dữ liệu API sinh từ backend/openapi.json.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "gen:api": "openapi-typescript ../backend/openapi.json --output src/lib/api/schema.d.ts",
+    "check:api": "openapi-typescript ../backend/openapi.json --output src/lib/api/schema.d.ts --check",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

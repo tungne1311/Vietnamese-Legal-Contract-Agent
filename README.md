@@ -149,7 +149,7 @@ Nguyên tắc thiết kế:
 | Dữ liệu | PostgreSQL 18, SQLModel, Alembic, psycopg 3 |
 | Bảo mật | argon2-cffi, phiên lưu ở server, Secret Manager |
 | Hạ tầng | Docker Compose (phát triển); Google Cloud Run, Cloud SQL, Cloud Storage, Artifact Registry, Cloud Build |
-| Giao diện (Sprint 3) | Next.js trên Vercel |
+| Giao diện | TypeScript 5.9; kiểu API sinh từ OpenAPI (`openapi-typescript`, `openapi-fetch`); Next.js trên Vercel (Sprint 3) |
 
 ## Bắt đầu nhanh
 
@@ -210,15 +210,18 @@ nhập, đều cần đăng nhập — có test gọi lần lượt mọi endpoi
 | Quản trị | `GET /users` (trưởng phòng) | [auth.md](docs/auth.md) |
 | Vận hành | `GET /health` · `GET /health/embedding` | [review-api.md](docs/review-api.md) |
 
-Ví dụ luồng sự kiện của một lần rà soát:
+Ví dụ luồng sự kiện của một lần rà soát (mỗi sự kiện một dòng `data:`, loại nằm ở trường `type`):
 
 ```
-event: run    data: {"run_id": 1}
-event: step   data: {"step": "plan", "status": "xong", "contract_type": "dich_vu", "x_role": "ben_mua", …}
-event: step   data: {"step": "ask", "label": "Hỏi LLM theo từng Điều", "status": "bat_dau"}
+data: {"type": "run", "run_id": 1}
+data: {"type": "step", "step": "plan", "status": "xong", "plan": {"contract_type": "dich_vu", "x_role": "ben_mua", …}}
+data: {"type": "step", "step": "ask", "label": "Hỏi LLM theo từng Điều", "status": "bat_dau"}
 : ping
-event: done   data: {"findings": 9, "needs_review": 1, "with_proposal": 6, "cost_usd": 0.029, …}
+data: {"type": "done", "findings": 9, "needs_review": 1, "with_proposal": 6, "cost_usd": 0.029, …}
 ```
+
+OpenAPI đầy đủ nằm ở [`backend/openapi.json`](backend/openapi.json) (xuất bằng `legal-agent openapi`);
+giao diện dùng kiểu TypeScript sinh từ file này — [docs/api-client.md](docs/api-client.md).
 
 ## Dòng lệnh
 
@@ -281,9 +284,14 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 306 test
+pytest                      # 310 test
 ruff check src tests migrations
 ruff format --check src tests migrations
+legal-agent openapi --check  # backend/openapi.json còn khớp với code
+
+cd ..rontend
+npm test                    # tách luồng SSE
+npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 ```
 
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,
@@ -320,6 +328,7 @@ lời ngay khi máy vừa bật. Hướng dẫn: [docs/deploy.md](docs/deploy.md
 │   ├── migrations/           # Alembic
 │   ├── tests/                # pytest
 │   └── Dockerfile            # image Cloud Run
+├── frontend/                 # giao diện (Next.js, Sprint 3); hiện có client API sinh từ OpenAPI
 ├── data/                     # tri thức, hợp đồng mẫu / thử (trong git); dữ liệu sinh ra (ngoài git)
 ├── docs/                     # tài liệu sản phẩm, thiết kế, số đo
 └── docker-compose.yml        # PostgreSQL + Qdrant cho môi trường phát triển
@@ -332,7 +341,7 @@ Bố cục dữ liệu: [data/README.md](data/README.md).
 | Sprint | Thời gian | Nội dung | Trạng thái |
 |---|---|---|---|
 | 1 | 16–22/11/2026 | Agent rà soát có LLM, chạy bằng dòng lệnh; số đo trên bộ có đáp án | ✅ Xong |
-| 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | 🚧 7/9 việc — còn triển khai đầy đủ, sinh kiểu TypeScript |
+| 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | 🚧 8/9 việc — còn triển khai đầy đủ trên Google Cloud |
 | 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | ⏳ |
 | 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ⏳ |
 | 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ⏳ |

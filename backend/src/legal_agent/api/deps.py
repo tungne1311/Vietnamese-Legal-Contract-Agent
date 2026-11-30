@@ -16,6 +16,7 @@ from sqlmodel import Session
 from legal_agent.auth import resolve_session
 from legal_agent.config import Settings
 from legal_agent.contract_reader import OcrEngine
+from legal_agent.db.models import Role
 from legal_agent.storage import Storage
 
 SESSION_COOKIE = "lca_session"
@@ -31,7 +32,7 @@ class CurrentUser(BaseModel):
     id: int
     email: str
     full_name: str
-    role: str
+    role: Role
 
 
 class UserSummary(CurrentUser):

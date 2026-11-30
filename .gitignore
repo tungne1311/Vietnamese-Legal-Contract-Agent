@@ -24,3 +24,7 @@ data/private/
 # Hệ điều hành
 .DS_Store
 Thumbs.db
+
+# Node (frontend/)
+node_modules/
+.next/

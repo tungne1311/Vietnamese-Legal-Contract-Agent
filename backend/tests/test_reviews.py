@@ -90,13 +90,13 @@ def _auth(token: str) -> dict[str, str]:
 
 
 def sse(text: str) -> list[tuple[str, dict]]:
-    """Tách luồng SSE thành (event, data); bỏ dòng ping."""
+    """Tách luồng SSE thành (loại sự kiện, dữ liệu); bỏ dòng ping (": ping")."""
     events = []
     for block in text.replace("\r\n", "\n").split("\n\n"):
-        lines = [line for line in block.split("\n") if line and not line.startswith(":")]
-        fields = dict(line.split(": ", 1) for line in lines if ": " in line)
-        if "event" in fields:
-            events.append((fields["event"], json.loads(fields["data"])))
+        data = [line[len("data: ") :] for line in block.split("\n") if line.startswith("data: ")]
+        if data:
+            payload = json.loads("\n".join(data))
+            events.append((payload["type"], payload))
     return events
 
 
@@ -163,7 +163,7 @@ def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03) -> None:
     plan = next(
         d for n, d in events if n == "step" and d["step"] == "plan" and d["status"] == "xong"
     )
-    assert plan["contract_type"] == "dich_vu" and plan["articles"] > 0
+    assert plan["plan"]["contract_type"] == "dich_vu" and plan["plan"]["articles"] > 0
     assert plan["label"].startswith("Xác định loại hợp đồng")
     name, done = events[-1]
     assert name == "done" and done["run_id"] == run_id
@@ -333,7 +333,11 @@ def test_failure_is_recorded_and_frees_the_slot(pg_engine, tmp_path, kb, hd_dv_0
             events = sse(env.review(token, contract_id).text)
             assert events[-1] == (
                 "error",
-                {"run_id": events[0][1]["run_id"], "message": runs.FAILED_MESSAGE},
+                {
+                    "type": "error",
+                    "run_id": events[0][1]["run_id"],
+                    "message": runs.FAILED_MESSAGE,
+                },
             )
         run_id = events[0][1]["run_id"]
         detail = client.get(f"/reviews/{run_id}", headers=_auth(token)).json()

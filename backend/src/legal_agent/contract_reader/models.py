@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # --- Đầu vào của bộ tách cấu trúc: dòng chữ và bảng, theo đúng thứ tự trong file ---------
 
@@ -24,12 +24,18 @@ Block = Line | TableBlock
 # --- Kết quả --------------------------------------------------------------------------
 
 
-class ParsedPoint(BaseModel):
+class _Parsed(BaseModel):
+    # Trường có mặc định luôn có mặt khi API trả về → OpenAPI ghi là bắt buộc (kiểu TypeScript
+    # sinh cho giao diện không phải đoán trường nào có thể thiếu — docs/api-client.md)
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+class ParsedPoint(_Parsed):
     label: str  # "a", "b", "đ"
     text: str
 
 
-class ParsedClause(BaseModel):
+class ParsedClause(_Parsed):
     """Một khoản. Đoạn không đánh số (vd câu dẫn trước các điểm) là khoản có label None."""
 
     label: str | None  # số khoản: "2" cho cả "2." lẫn "9.2."
@@ -38,7 +44,7 @@ class ParsedClause(BaseModel):
     points: list[ParsedPoint] = Field(default_factory=list)
 
 
-class ParsedArticle(BaseModel):
+class ParsedArticle(_Parsed):
     number: str
     title: str
     lines: list[str]  # nguyên văn mọi đoạn của Điều (không gồm dòng tiêu đề), đúng thứ tự
@@ -50,7 +56,7 @@ class ParsedArticle(BaseModel):
         return "\n".join(self.lines)
 
 
-class ParsedParty(BaseModel):
+class ParsedParty(_Parsed):
     role: Literal["A", "B"]
     label: str
     name: str
@@ -58,13 +64,13 @@ class ParsedParty(BaseModel):
     is_x: bool = False  # bên này là X (theo mã số thuế hoặc tên)
 
 
-class ParsedAppendix(BaseModel):
+class ParsedAppendix(_Parsed):
     title: str
     lines: list[str] = Field(default_factory=list)
     tables: list[list[list[str]]] = Field(default_factory=list)
 
 
-class ParsedContract(BaseModel):
+class ParsedContract(_Parsed):
     source: str  # tên file
     source_format: Literal["docx", "pdf", "ocr"]
     title: str | None = None

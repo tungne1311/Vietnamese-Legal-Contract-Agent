@@ -13,7 +13,16 @@ from sqlmodel import Session, col, select
 
 from legal_agent.api.contracts import can_see, load_contract
 from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep
-from legal_agent.db.models import Contract, ContractVersion, Decision, ReviewRun, User
+from legal_agent.db.models import (
+    Contract,
+    ContractVersion,
+    Decision,
+    DecisionAction,
+    Outcome,
+    ReviewRun,
+    Severity,
+    User,
+)
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.review import decisions
 from legal_agent.review.decisions import Action
@@ -51,7 +60,7 @@ class DecisionRequest(BaseModel):
 class DecisionOut(BaseModel):
     id: int
     finding_id: int
-    action: str  # chap_nhan | tu_choi | sua_chap_nhan
+    action: DecisionAction
     reason: str | None
     edited_text: str | None
     decided_by: int
@@ -66,8 +75,8 @@ class ContractDecisionOut(DecisionOut):
     version_no: int
     item: str
     article: str | None
-    outcome: str
-    severity: str | None
+    outcome: Outcome
+    severity: Severity | None
     is_current: bool  # là quyết định hiện hành của đề xuất (chưa bị quyết định sau thay thế)
 
 

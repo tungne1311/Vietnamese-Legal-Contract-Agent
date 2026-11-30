@@ -42,20 +42,37 @@ Một lần rà soát thật (hợp đồng thử HD-DV-01, 23 Điều, Claude H
  87,4 s  done     {findings: 9, needs_review: 1, with_proposal: 6, errors: 0, cost_usd: 0.0295, seconds: 87.3}
 ```
 
-| Sự kiện | Dữ liệu |
+Định dạng trên dây: mỗi sự kiện là một dòng `data: {json}` rồi một dòng trống; trường `type` cho biết
+loại sự kiện. Dòng bắt đầu bằng `:` là ping giữ kết nối.
+
+```
+data: {"type":"run","run_id":1}
+
+data: {"type":"step","step":"plan","label":"Xác định loại hợp đồng, …","status":"xong","plan":{"contract_type":"dich_vu","x_role":"ben_mua","condition":"thuong_mai","articles":23,"missing":0},"findings_so_far":null}
+
+: ping
+
+data: {"type":"done","run_id":1,"findings":9,"needs_review":1,"with_proposal":6,"errors":0,"cost_usd":0.0295,"seconds":87.3}
+```
+
+| `type` | Dữ liệu (model trong OpenAPI) |
 |---|---|
-| `run` | `{run_id}` — gửi ngay khi bắt đầu |
-| `step` | `{step, label, status: bat_dau \| xong, …}` — mỗi bước. Bước `plan` xong kèm loại hợp đồng, vai trò của X, số Điều, số rủi ro "thiếu" |
-| `done` | `{run_id, findings, needs_review, with_proposal, errors, cost_usd, seconds}` |
-| `error` | `{run_id, message}` |
+| `run` | `RunEvent`: `run_id` — gửi ngay khi bắt đầu |
+| `step` | `StepEvent`: `step`, `label`, `status` (`bat_dau` \| `xong`); `plan` (khi bước plan xong: loại hợp đồng, vai trò của X, thương mại / dân sự, số Điều, số rủi ro "thiếu"); `findings_so_far` (khi bước verify xong) |
+| `done` | `DoneEvent`: `run_id`, `findings`, `needs_review`, `with_proposal`, `errors`, `cost_usd`, `seconds` |
+| `error` | `ErrorEvent`: `run_id`, `message` |
+
+OpenAPI mô tả đủ 4 loại (oneOf + discriminator theo `type`), nên giao diện có kiểu TypeScript sinh tự
+động cho từng loại — [api-client.md](api-client.md). *(Đổi 30/11/2026, việc 2.8: trước đó tên sự
+kiện nằm ở dòng `event:` của SSE; chuyển vào `type` để OpenAPI mô tả được dữ liệu của từng loại.)*
 
 Các bước: `nap_mo_hinh` (chỉ khi máy chủ vừa khởi động) → `plan` → `prepare` → `digest` → `assign` →
 `ask` → `verify` → [`ask_again` → `verify_again`] → `propose` → `finalize`. `label` là tên tiếng
 Việt để hiển thị. Sự kiện không chứa nội dung hợp đồng.
 
-Trên Swagger, kết quả chỉ hiện khi đã xong (Swagger không đọc luồng). Giao diện web (Sprint 3) đọc
-từng sự kiện bằng `fetch` + đọc luồng; không dùng được `EventSource` của trình duyệt vì nó chỉ gửi
-`GET` và không gửi header.
+Trên Swagger, kết quả chỉ hiện khi đã xong (Swagger không đọc luồng). Giao diện web đọc từng sự kiện
+bằng `fetch` + đọc luồng — hàm `streamReview` trong `frontend/src/lib/api/review-stream.ts`; không
+dùng được `EventSource` của trình duyệt vì nó chỉ gửi `GET` và không gửi thân yêu cầu.
 
 ## Chạy ở đâu, ngắt kết nối thì sao
 

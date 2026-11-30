@@ -31,7 +31,15 @@ from legal_agent.api.deps import (
 from legal_agent.config import Settings
 from legal_agent.contract_reader import ParsedContract, ScannedDocumentError
 from legal_agent.contract_reader.ocr import OcrError
-from legal_agent.db.models import CONTRACT_STATUSES, AuditLog, Contract, ContractVersion
+from legal_agent.db.models import (
+    AuditLog,
+    Contract,
+    ContractStatus,
+    ContractVersion,
+    MimeType,
+    ReadStatus,
+    SourceFormat,
+)
 from legal_agent.storage import StorageError, new_contract_key
 
 logger = logging.getLogger("uvicorn.error")
@@ -48,17 +56,15 @@ REJECTED_STATUS = {
 # OCR "đang đọc" lâu hơn thế này (máy chủ tắt giữa chừng) thì cho gửi lại
 STALE_OCR = timedelta(minutes=15)
 
-ContractStatus = Literal[CONTRACT_STATUSES]  # type: ignore[valid-type]
-
 
 class VersionInfo(BaseModel):
     version_no: int
     file_name: str
-    mime_type: str
+    mime_type: MimeType
     size_bytes: int
     # da_doc | can_dong_y_ocr (bản scan, chờ đồng ý) | dang_doc (đang OCR) | loi_doc
-    read_status: str
-    source_format: str | None  # docx | pdf | ocr
+    read_status: ReadStatus
+    source_format: SourceFormat | None
     read_error: str | None
     # Chỉ có khi read_status = can_dong_y_ocr: dữ liệu nào sẽ được gửi đi đâu
     ocr_notice: str | None
@@ -70,14 +76,14 @@ class VersionInfo(BaseModel):
 class VersionDetail(VersionInfo):
     parsed_title: str | None  # tiêu đề đọc được trong file
     article_count: int | None
-    x_party: str | None  # X là Bên "A" hay "B"; None: chưa nhận ra
+    x_party: Literal["A", "B"] | None  # X là Bên nào; None: chưa nhận ra
     warnings: list[str]  # cảnh báo của bộ đọc (thiếu phần các bên…)
 
 
 class _ContractBase(BaseModel):
     id: int
     title: str
-    status: str
+    status: ContractStatus
     created_by: int
     created_at: datetime
     updated_at: datetime
