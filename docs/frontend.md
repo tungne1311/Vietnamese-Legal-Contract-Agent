@@ -179,13 +179,30 @@ Trang `/contracts/{id}` (`src/app/(app)/contracts/[id]/`), mở từ tên hợp 
 - Backend: `GET /reviews/{id}` thêm cho mỗi đề xuất `question`, `clause_type`, `clause_type_label`,
   `citations` (nguyên văn từ kho luật `data/processed/legal`, đọc một lần mỗi tiến trình).
 
-Việc 3.4 thay khối "Đề xuất" bằng track-changes đỏ / xanh và nút Chấp nhận / Từ chối / Sửa.
+## Track-changes và quyết định (việc 3.4)
+
+- **Đoạn sửa kiểu track-changes:** so câu gốc với câu đề xuất theo từng từ (thư viện `diff` 9.0.0,
+  `src/lib/track-changes.ts`): chữ bị xóa đỏ gạch ngang, chữ thêm xanh. Sửa nhỏ thì chỉ đánh dấu đúng
+  chỗ đổi ("trong ~~01~~ 03 năm"). Câu viết lại nhiều thì gộp thành cụm ("~~cam kết sử dụng dữ liệu~~
+  chỉ xử lý dữ liệu cá nhân") thay vì xen kẽ từng chữ; gần như viết lại cả câu (phần giữ nguyên dưới
+  25%) thì câu cũ gạch đỏ ở trên, câu mới xanh ở dưới. Đề xuất "chèn" là điều khoản mới, toàn bộ xanh.
+  Trình đọc màn hình nghe "xóa: …", "thêm: …".
+- **Chấp nhận / Từ chối / Sửa** (chỉ chuyên viên phụ trách, trên lần rà soát mới nhất, hợp đồng chưa
+  trình hoặc đã bị trả lại): Chấp nhận một chạm; Từ chối mở ô lý do (bắt buộc, nút gửi khóa tới khi có
+  lý do, trưởng phòng xem được); Sửa mở ô soạn có sẵn đoạn sửa đề xuất (hoặc câu đã sửa lần trước, hoặc
+  câu gốc), kèm ghi chú tùy chọn. Nút của quyết định hiện hành được tô đậm (`aria-pressed`); đổi ý là
+  thêm quyết định mới, bấm lại đúng quyết định cũ thì backend không ghi thêm ([decisions.md](decisions.md)).
+- Sau khi quyết định: nhãn trên thẻ, dòng "Chấp nhận bởi …, giờ", lý do / ghi chú; "Sửa" hiện thêm
+  "Bản chuyên viên đã sửa" (track-changes so với câu gốc). Đầu trang: "Đã quyết định 3/8: chấp nhận 1,
+  sửa rồi chấp nhận 1, từ chối 1".
+- Trưởng phòng xem toàn bộ quyết định, lý do, bản đã sửa; không có nút. Hợp đồng đã trình / đã duyệt
+  thì chuyên viên thấy lời báo không đổi quyết định được.
 
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 37 test: ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
+npm test            # 42 test: track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -210,6 +227,7 @@ npm run build       # build production
 | Màn rà soát HĐ đã rà soát | 10 đề xuất: "Rủi ro (8)", "Cần xem xét (2)"; "Xem Điều 2" tô đúng câu "Bên B không bảo đảm kết quả cụ thể của Dịch vụ."; mở "Điều 79, Luật Thương mại" ra 551 ký tự nguyên văn; nhãn tư vấn ở cả 10 đề xuất |
 | Bấm "Rà soát hợp đồng" (HD-DV-02, Haiku) | Các bước hiện lần lượt ở giây 1, 8, 34, 67; xong sau 86 giây, trang tự hiện 6 rủi ro, 2 cần xem xét, chi phí 0,026 USD |
 | Trưởng phòng mở màn rà soát | Xem kết quả, không có nút rà soát; điện thoại không tràn ngang |
+| Chấp nhận / Từ chối / Sửa (HD-DV-02) | 5 đề xuất hiện track-changes; Chấp nhận → "Đã quyết định 1/8"; Từ chối: nút gửi khóa tới khi có lý do, lý do hiện trên thẻ; Sửa: ô soạn có sẵn đoạn sửa, lưu xong hiện "Bản chuyên viên đã sửa" với phần thêm tô xanh; bấm lại Chấp nhận: vẫn 3 dòng quyết định; trưởng phòng thấy "3/8" và lý do, không có nút |
 
 Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines)
 (skill `web-design-guidelines`) và sửa: đưa con trỏ về ô lỗi, câu báo lỗi có cách xử lý,
@@ -217,7 +235,8 @@ Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/verc
 
 ## Chưa làm
 
-- Track-changes và Chấp nhận / Từ chối / Sửa: 3.4. Rủi ro kiểu "thiếu" hiện như đề xuất chèn: 3.5.
+- Rủi ro kiểu "thiếu" chưa có đoạn chèn riêng thì hiện như đề xuất chèn điều khoản: 3.5.
+- Áp dụng các quyết định thành phiên bản mới, xuất `.docx`: 4.3.
 - Test đầu-cuối tự động (Playwright): việc 3.7.
 
 ## Trên Cloud Run

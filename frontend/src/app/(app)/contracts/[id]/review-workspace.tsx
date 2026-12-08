@@ -35,12 +35,15 @@ export function ReviewWorkspace({
   document: contractDocument,
   findings,
   reviewed,
+  canDecide,
   header,
 }: {
   document: React.ReactNode;
   findings: readonly Finding[];
   /** Đã có lần rà soát xong; false: chưa rà soát hoặc đang chạy. */
   reviewed: boolean;
+  /** Hiện nút Chấp nhận / Từ chối / Sửa (backend vẫn kiểm tra lại). */
+  canDecide: boolean;
   header: React.ReactNode;
 }) {
   const documentRef = useRef<HTMLDivElement>(null);
@@ -96,12 +99,13 @@ export function ReviewWorkspace({
               Không thấy rủi ro nào theo checklist. Vẫn nên đọc lại các điều khoản quan trọng.
             </p>
           ) : null}
-          <FindingGroup title="Rủi ro" findings={risks} selected={selected} onLocate={locate} />
+          <FindingGroup title="Rủi ro" findings={risks} selected={selected} canDecide={canDecide} onLocate={locate} />
           <FindingGroup
             title="Cần xem xét"
             description="Agent chưa đủ chắc để kết luận — chuyên viên đọc và tự đánh giá."
             findings={toCheck}
             selected={selected}
+            canDecide={canDecide}
             onLocate={locate}
           />
         </section>
@@ -123,12 +127,14 @@ function FindingGroup({
   description,
   findings,
   selected,
+  canDecide,
   onLocate,
 }: {
   title: string;
   description?: string;
   findings: Finding[];
   selected: number | null;
+  canDecide: boolean;
   onLocate: (finding: Finding) => void;
 }) {
   if (findings.length === 0) return null;
@@ -145,6 +151,7 @@ function FindingGroup({
           key={finding.id}
           finding={finding}
           selected={selected === finding.id}
+          canDecide={canDecide}
           onLocate={() => onLocate(finding)}
         />
       ))}

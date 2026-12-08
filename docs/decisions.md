@@ -45,6 +45,11 @@ hiện hành để sinh phiên bản mới: không có Chấp nhận thì nội 
 - Mỗi quyết định thêm một dòng `audit_log` (`quyet_dinh`: mã đề xuất, lần rà soát, item, hành động).
   Lý do và câu đã sửa là nội dung hợp đồng nên chỉ nằm trong bảng `decisions`, không vào nhật ký.
 
+## Giao diện
+
+Việc 3.4 (08/12/2026): nút Chấp nhận / Từ chối / Sửa trên từng đề xuất ở màn rà soát, đoạn sửa hiện
+kiểu track-changes — [frontend.md](frontend.md#track-changes-và-quyết-định-việc-34).
+
 ## Để sau
 
 - Trình / duyệt / trả lại cả hợp đồng, hàng chờ của trưởng phòng: Sprint 4 (4.1, 4.2), bảng

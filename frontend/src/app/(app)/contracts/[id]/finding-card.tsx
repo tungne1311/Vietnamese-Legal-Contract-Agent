@@ -7,8 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Schemas } from "@/lib/api/client";
 import { DECISION_LABELS, PROPOSAL_KIND_LABELS, SEVERITY_LABELS } from "@/lib/api/labels";
+import { formatDateTime } from "@/lib/format";
 import { articleLabel, type Finding } from "@/lib/review";
+import { originalText } from "@/lib/track-changes";
 import { cn } from "@/lib/utils";
+
+import { DecisionPanel } from "./decision-panel";
+import { TrackChanges } from "./track-changes";
 
 const SEVERITY_STYLE: Record<NonNullable<Finding["severity"]>, string> = {
   cao: "bg-destructive/10 text-destructive",
@@ -19,10 +24,13 @@ const SEVERITY_STYLE: Record<NonNullable<Finding["severity"]>, string> = {
 export function FindingCard({
   finding,
   selected,
+  canDecide,
   onLocate,
 }: {
   finding: Finding;
   selected: boolean;
+  /** Chuyên viên phụ trách, trên lần rà soát mới nhất, hợp đồng chưa trình. */
+  canDecide: boolean;
   onLocate: () => void;
 }) {
   const title = finding.clause_type_label ?? finding.item;
@@ -43,7 +51,7 @@ export function FindingCard({
         </h3>
         <span className="text-xs text-muted-foreground">{finding.item}</span>
         {finding.decision ? (
-          <Badge variant="outline" className="ml-auto">
+          <Badge variant={finding.decision.action === "tu_choi" ? "outline" : "secondary"} className="ml-auto">
             {DECISION_LABELS[finding.decision.action]}
           </Badge>
         ) : null}
@@ -70,6 +78,20 @@ export function FindingCard({
 
       {finding.proposal ? <Proposal proposal={finding.proposal} /> : null}
 
+      {finding.decision?.action === "sua_chap_nhan" && finding.decision.edited_text ? (
+        <div className="flex flex-col gap-1 rounded-lg border border-dashed p-3">
+          <p className="text-xs font-medium text-muted-foreground">Bản chuyên viên đã sửa</p>
+          <TrackChanges before={originalText(finding)} after={finding.decision.edited_text} />
+        </div>
+      ) : null}
+
+      {finding.decision || canDecide ? (
+        <div className="flex flex-col gap-2 border-t pt-3">
+          {finding.decision ? <DecisionNote decision={finding.decision} /> : null}
+          {canDecide ? <DecisionPanel finding={finding} /> : null}
+        </div>
+      ) : null}
+
       {finding.fix ? (
         <div className="flex flex-col gap-0.5">
           <p className="text-xs font-medium text-muted-foreground">Hướng sửa chung</p>
@@ -95,15 +117,34 @@ export function FindingCard({
   );
 }
 
-/** Đoạn sửa đề xuất — việc 3.4 thay bằng hiển thị track-changes và nút Chấp nhận / Từ chối / Sửa. */
+/** Đoạn sửa đề xuất kiểu track-changes: "thay" so với câu gốc; "chèn" là điều khoản mới hoàn toàn. */
 function Proposal({ proposal }: { proposal: Schemas["ProposalOut"] }) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg bg-muted/60 p-3">
+    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/60 p-3">
       <p className="text-xs font-medium text-muted-foreground">
         Đề xuất: {PROPOSAL_KIND_LABELS[proposal.kind].toLowerCase()}
       </p>
-      <p className="font-serif whitespace-pre-line">{proposal.after}</p>
+      <TrackChanges before={proposal.kind === "thay" ? proposal.before : null} after={proposal.after} />
       {proposal.note ? <p className="text-xs text-muted-foreground">{proposal.note}</p> : null}
+    </div>
+  );
+}
+
+function DecisionNote({ decision }: { decision: NonNullable<Finding["decision"]> }) {
+  return (
+    <div className="flex flex-col gap-0.5 text-xs">
+      <p>
+        <span className="font-medium">{DECISION_LABELS[decision.action]}</span>
+        <span className="text-muted-foreground">
+          {" "}
+          bởi {decision.decided_by_name}, {formatDateTime(decision.created_at)}
+        </span>
+      </p>
+      {decision.reason ? (
+        <p className="text-muted-foreground">
+          {decision.action === "tu_choi" ? "Lý do" : "Ghi chú"}: {decision.reason}
+        </p>
+      ) : null}
     </div>
   );
 }

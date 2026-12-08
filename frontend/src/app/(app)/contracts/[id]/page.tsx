@@ -90,10 +90,19 @@ export default async function ContractReviewPage({ params }: Params) {
   }
 
   const running = latest?.status === "dang_chay";
+  // Quyết định chỉ trên lần rà soát mới nhất, hợp đồng chưa trình / bị trả lại (backend kiểm tra lại)
+  const editable = contract.status === "dang_ra_soat" || contract.status === "tra_lai";
+  const canDecide = isOwner && editable && detail !== null && shown?.id === latest?.id;
   const header = (
     <div className="flex flex-col gap-4">
       {meta}
-      <ReviewStatus latest={latest} shown={shown} />
+      <ReviewStatus latest={latest} shown={shown} detail={detail} />
+      {isOwner && detail && !editable ? (
+        <p className="text-sm text-muted-foreground">
+          Hợp đồng đã {contract.status === "da_duyet" ? "được duyệt" : "trình trưởng phòng"} nên không đổi
+          quyết định được.
+        </p>
+      ) : null}
       {running ? (
         <p className="flex items-center gap-2 text-sm">
           <Spinner />
@@ -118,6 +127,7 @@ export default async function ContractReviewPage({ params }: Params) {
       header={header}
       findings={detail?.findings ?? []}
       reviewed={detail !== null}
+      canDecide={canDecide}
       document={<ContractDocument parsed={content.data} />}
     />
   );
@@ -156,9 +166,11 @@ function ContractMeta({
 function ReviewStatus({
   latest,
   shown,
+  detail,
 }: {
   latest: Schemas["ReviewSummary"] | null;
   shown: Schemas["ReviewSummary"] | null;
+  detail: Schemas["ReviewDetail"] | null;
 }) {
   if (!latest) return null;
   return (
@@ -184,6 +196,28 @@ function ReviewStatus({
           </span>
         </p>
       ) : null}
+      {detail && detail.findings.length > 0 ? <DecisionProgress detail={detail} /> : null}
     </div>
+  );
+}
+
+/** "Đã quyết định 3/8: chấp nhận 2, từ chối 1" — chuyên viên biết còn bao nhiêu việc. */
+function DecisionProgress({ detail }: { detail: Schemas["ReviewDetail"] }) {
+  const counts = detail.decision_counts;
+  const total = detail.findings.length;
+  const decided = total - (counts.chua_quyet_dinh ?? 0);
+  const parts = [
+    counts.chap_nhan ? `chấp nhận ${counts.chap_nhan}` : null,
+    counts.sua_chap_nhan ? `sửa rồi chấp nhận ${counts.sua_chap_nhan}` : null,
+    counts.tu_choi ? `từ chối ${counts.tu_choi}` : null,
+  ].filter(Boolean);
+  return (
+    <p className="text-sm">
+      Đã quyết định{" "}
+      <span className="font-medium tabular-nums">
+        {decided}/{total}
+      </span>
+      {parts.length > 0 ? <span className="text-muted-foreground">: {parts.join(", ")}</span> : null}
+    </p>
   );
 }
