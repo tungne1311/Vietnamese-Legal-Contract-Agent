@@ -3,9 +3,9 @@
  * trang. Chỉ xem cookie CÓ hay không (không hỏi backend): cookie hết hạn vẫn lọt qua đây và bị chặn
  * ở src/lib/server/session.ts.
  *
- * Không chạy cho `/api/*`: những request đó đi thẳng tới backend qua rewrites (backend tự kiểm tra
- * quyền). Nếu proxy chạy cho `/api/*`, Next.js còn đệm thân request trong bộ nhớ và cắt ở 10 MB —
- * hỏng upload hợp đồng 20 MB.
+ * Không chạy cho `/api/*`: những request đó đi thẳng tới backend qua app/api/[...path] (backend tự
+ * kiểm tra quyền). Nếu proxy chạy cho `/api/*`, Next.js còn đệm thân request trong bộ nhớ và cắt ở
+ * 10 MB — hỏng upload hợp đồng 20 MB.
  */
 import { NextResponse, type NextRequest } from "next/server";
 

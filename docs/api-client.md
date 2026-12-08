@@ -108,7 +108,7 @@ Việc 3.1 (08/12/2026) dựng Next.js trong chính `frontend/` — [frontend.md
 
 | Gọi từ | Dùng | Đi đâu |
 |---|---|---|
-| Trình duyệt (Client Component) | `api` trong `client.ts` | `/api/*` → rewrites của Next.js → backend; cookie phiên tự đi kèm |
+| Trình duyệt (Client Component) | `api` trong `client.ts` | `/api/*` → Route Handler `app/api/[...path]` chuyển tiếp tới backend; cookie phiên tự đi kèm |
 | Server Component | `serverApi()` trong `src/lib/server/session.ts` | Thẳng tới `LCA_API_ORIGIN`, kèm token phiên của người đang xem trang (`Authorization: Bearer`) |
 
 `ApiError` và `errorMessage` tách sang `errors.ts` để test được bằng `node --test` (Node chạy thẳng

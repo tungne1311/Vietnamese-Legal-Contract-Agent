@@ -70,8 +70,8 @@ phiên bản và cảnh báo điều khoản trái luật.
 ## 6. Công nghệ
 
 Claude Haiku 5.5 (Anthropic) điều phối bằng LangGraph · Qdrant (kho luật, kho điều khoản mẫu) · Google Document
-AI (đọc bản scan) · FastAPI + PostgreSQL · Next.js · triển khai trên Vercel (giao diện) và Google Cloud
-(Cloud Run, Cloud SQL, Cloud Storage).
+AI (đọc bản scan) · FastAPI + PostgreSQL · Next.js · triển khai trên Google Cloud
+(Cloud Run cho giao diện và API, Cloud SQL, Cloud Storage).
 
 ## 7. Hiện trạng (23/11/2026)
 

@@ -234,7 +234,7 @@ nội bộ.
 ## 10. Kiến trúc và công nghệ
 
 ```
-Next.js (Vercel) ──► FastAPI (Cloud Run) ──► Cloud SQL (PostgreSQL)
+Next.js (Cloud Run) ► FastAPI (Cloud Run) ──► Cloud SQL (PostgreSQL)
   đăng nhập            xác thực, phân quyền      người dùng, hợp đồng, phiên bản,
   tải lên              việc chạy nền             đề xuất, quyết định, nhật ký
   so sánh thay đổi       │
@@ -253,7 +253,7 @@ Next.js (Vercel) ──► FastAPI (Cloud Run) ──► Cloud SQL (PostgreSQL)
 | Đọc bản scan | Google Document AI | |
 | Backend | FastAPI, PostgreSQL | Chưa làm |
 | Frontend | Next.js, thư viện so sánh văn bản | Chưa làm |
-| Triển khai | Vercel (giao diện); Google Cloud: Cloud Run, Cloud SQL, Cloud Storage, Secret Manager; Qdrant Cloud | Chốt 23/11/2026 thay Render: mô hình nhúng cần ~2,3 GB RAM; Cloud Run cấp đủ RAM, tự tắt khi không dùng |
+| Triển khai | Google Cloud: Cloud Run (giao diện và API), Cloud SQL, Cloud Storage, Secret Manager; Qdrant Cloud | Chốt 23/11/2026 thay Render: mô hình nhúng cần ~2,3 GB RAM; Cloud Run cấp đủ RAM, tự tắt khi không dùng. 08/12/2026: giao diện cũng chạy trên Cloud Run thay cho Vercel (một nền tảng, một nơi quản lý secret và ngân sách) |
 
 ## 11. Chỉ số thành công
 
@@ -315,7 +315,7 @@ Chi tiết từng việc và thứ tự cắt phạm vi khi thiếu thời gian 
 
 - API của Anthropic (khóa hiện tại hết hạn 16/12/2026, cần gia hạn trước mốc MVP).
 - Google Document AI cho bản scan.
-- Dịch vụ triển khai: Vercel, Google Cloud (project `legal-contract-agent`), Qdrant Cloud.
+- Dịch vụ triển khai: Google Cloud (project `legal-contract-agent`), Qdrant Cloud.
 
 **Câu hỏi mở**
 

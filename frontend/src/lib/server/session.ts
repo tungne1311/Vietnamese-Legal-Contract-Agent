@@ -24,7 +24,7 @@ async function sessionToken(): Promise<string | undefined> {
 }
 
 /**
- * Client gọi thẳng backend từ server (không qua `/api` rewrites), kèm token phiên của người đang
+ * Client gọi thẳng backend từ server (không qua `/api/*`), kèm token phiên của người đang
  * xem trang dưới dạng `Authorization: Bearer` — backend nhận cả cookie lẫn Bearer.
  */
 export async function serverApi() {

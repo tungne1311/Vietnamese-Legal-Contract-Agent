@@ -1,14 +1,21 @@
-# Triển khai backend trên Google Cloud
+# Triển khai trên Google Cloud
 
-Backend FastAPI chạy trên **Cloud Run**, dữ liệu trên Cloud SQL, file hợp đồng trên Cloud Storage,
-kho điều khoản mẫu trên Qdrant Cloud ([sprint-plan.md](sprint-plan.md), quyết định 6). Tài liệu ghi
-những gì đã tạo, cách build / deploy lại, và các số đo.
+Giao diện Next.js và backend FastAPI chạy trên **Cloud Run**, dữ liệu trên Cloud SQL, file hợp đồng
+trên Cloud Storage, kho điều khoản mẫu trên Qdrant Cloud ([sprint-plan.md](sprint-plan.md), quyết
+định 6 và 9). Tài liệu ghi những gì đã tạo, cách build / deploy lại, và các số đo.
 
-**Địa chỉ:** <https://legal-agent-api-731357655986.asia-southeast1.run.app> — Swagger ở `/docs`.
-Công khai; mọi endpoint trừ `/health` và đăng nhập đều cần tài khoản ([auth.md](auth.md)).
+**Địa chỉ:**
+
+- Giao diện: <https://legal-agent-web-731357655986.asia-southeast1.run.app>
+- API: <https://legal-agent-api-731357655986.asia-southeast1.run.app> — Swagger ở `/docs`.
+
+Cả hai công khai; mọi trang / endpoint trừ đăng nhập và `/health` đều cần tài khoản ([auth.md](auth.md)).
 
 ```
-Trình duyệt / Swagger ──HTTPS──► Cloud Run legal-agent-api (1 vCPU, 4 GiB, CPU luôn được cấp)
+Trình duyệt ──HTTPS──► Cloud Run legal-agent-web (Next.js, 1 vCPU, 512 MiB)
+                         │  /api/* chuyển tiếp, kèm IP người dùng + mã bí mật dùng chung
+                         ▼
+Swagger, script ─────► Cloud Run legal-agent-api (1 vCPU, 4 GiB, CPU luôn được cấp)
                                    │  service account legal-agent-api (quyền tối thiểu)
                                    ├──► Cloud SQL legal-agent-db (PostgreSQL 18)  qua socket nội bộ
                                    ├──► Cloud Storage gs://legal-contract-agent-contracts
@@ -24,13 +31,14 @@ Project `legal-contract-agent`, vùng `asia-southeast1` (Singapore), trừ Docum
 
 | Tài nguyên | Tên | Cấu hình |
 |---|---|---|
+| Cloud Run (dịch vụ) | `legal-agent-web` | Giao diện Next.js: 1 vCPU, 512 MiB, CPU chỉ cấp khi có request (mặc định), tối thiểu 0 / tối đa 2 máy, timeout 15 phút (luồng rà soát dài), startup CPU boost, công khai |
 | Cloud Run (dịch vụ) | `legal-agent-api` | 1 vCPU, 4 GiB, **CPU luôn được cấp** (`--no-cpu-throttling`), tối thiểu 0 / tối đa 1 máy, timeout 15 phút, startup CPU boost, gen2, công khai |
 | Cloud Run (job) | `legal-agent-migrate` | Chạy `alembic upgrade head` bằng chính image |
 | Cloud SQL | `legal-agent-db` | PostgreSQL 18, `db-f1-micro`, SSD 10 GB tự tăng, sao lưu hằng ngày 01:00 giờ VN, **chỉ nhận kết nối mã hóa**, không mạng nào được truy cập trực tiếp, chống xóa nhầm. Database và người dùng `legal_agent` |
 | Cloud Storage | `gs://legal-contract-agent-contracts` | Riêng tư: chặn truy cập công khai, quyền thống nhất theo bucket. File đã xóa còn khôi phục được 7 ngày (mặc định của Google) — lưu ý cho việc xóa dữ liệu theo yêu cầu (4.5) |
-| Secret Manager | `lca-database-url`, `lca-anthropic-api-key`, `lca-qdrant-api-key` | Lưu ở Singapore |
+| Secret Manager | `lca-database-url`, `lca-anthropic-api-key`, `lca-qdrant-api-key`, `lca-trusted-proxy-secret` | Lưu ở Singapore. `lca-trusted-proxy-secret`: mã ngẫu nhiên 64 ký tự dùng chung giữa giao diện và API ([auth.md](auth.md)) |
 | Qdrant Cloud | cluster gói miễn phí, collection `template_clauses` | 56 Điều mẫu. Địa chỉ và khóa ở `backend/secrets/qdrant-cloud.env` (gitignore) |
-| Artifact Registry | `legal-agent` | Image `api:<commit>` |
+| Artifact Registry | `legal-agent` | Image `api:<commit>`, `web:<commit>` |
 | Cảnh báo ngân sách | `legal-contract-agent canh bao chi tieu` | Email ở 50%, 90%, 100% và khi dự báo vượt; tính chi phí **trước khi trừ credit** (để cảnh báo còn có tác dụng khi credit dùng thử đang trả) |
 
 **Quyền của service account** `legal-agent-api@legal-contract-agent.iam.gserviceaccount.com`:
@@ -40,7 +48,11 @@ Project `legal-contract-agent`, vùng `asia-southeast1` (Singapore), trừ Docum
 | `roles/cloudsql.client` | project |
 | `roles/documentai.apiUser` | project |
 | `roles/storage.objectAdmin` | **chỉ** bucket hợp đồng |
-| `roles/secretmanager.secretAccessor` | **chỉ** 3 secret trên |
+| `roles/secretmanager.secretAccessor` | **chỉ** 4 secret trên |
+
+Service account `legal-agent-web@legal-contract-agent.iam.gserviceaccount.com` (giao diện) **không có
+quyền nào trên project**; chỉ được đọc secret `lca-trusted-proxy-secret`. Giao diện không chạm cơ sở
+dữ liệu hay bucket: mọi dữ liệu đi qua API.
 
 **Cấu hình Cloud Run:**
 
@@ -51,6 +63,15 @@ Project `legal-contract-agent`, vùng `asia-southeast1` (Singapore), trừ Docum
 | `LCA_QDRANT_URL` | Địa chỉ cluster Qdrant Cloud |
 | `LCA_DOCAI_PROJECT_ID` · `LCA_DOCAI_LOCATION` · `LCA_DOCAI_PROCESSOR_ID` | Như trên máy; xác thực bằng service account, không dùng file khóa |
 | `LCA_TRUSTED_PROXY_HOPS` | `1` (đã kiểm, xem dưới) |
+| `LCA_TRUSTED_PROXY_SECRET` | Từ Secret Manager (`lca-trusted-proxy-secret`) |
+
+**Cấu hình Cloud Run của giao diện** (đọc lúc chạy, không có gì trong image):
+
+| Biến | Giá trị |
+|---|---|
+| `LCA_API_ORIGIN` | `https://legal-agent-api-731357655986.asia-southeast1.run.app` |
+| `LCA_TRUSTED_PROXY_HOPS` | `1` |
+| `LCA_TRUSTED_PROXY_SECRET` | Từ Secret Manager (`lca-trusted-proxy-secret`) |
 
 Việc để Sprint 4 (bảo mật): tài khoản build mặc định `<số project>-compute@developer.gserviceaccount.com`
 đang có quyền `Editor` trên cả project — nên dùng service account riêng cho Cloud Build.
@@ -79,6 +100,16 @@ loại mọi thứ, chỉ mở đúng những gì cần.
 soát chỉ từ dữ liệu trong image mất 0,6 giây, không phải nhúng lại câu nào; 144/144 căn cứ luật
 trong checklist trích được nguyên văn. Xem trước file sẽ tải lên: `gcloud meta list-files-for-upload .`
 
+### Image giao diện
+
+Build từ thư mục `frontend/` ([frontend/Dockerfile](../frontend/Dockerfile),
+[frontend/cloudbuild.yaml](../frontend/cloudbuild.yaml)); `frontend/.dockerignore` và
+`frontend/.gcloudignore` cũng là danh sách cho phép (mã nguồn, `package.json`, `package-lock.json`,
+cấu hình; không có `node_modules`, `.env.local`, test). Next.js build dạng `standalone`: image chỉ có
+`server.js` và đúng các gói cần dùng, chạy bằng user `node`, **381 MB**. Font tải từ Google Fonts lúc
+build, đóng sẵn trong image. Không biến môi trường nào được đọc lúc build: cùng một image chạy được
+ở mọi môi trường.
+
 ## Cập nhật bản đang chạy
 
 ```powershell
@@ -94,6 +125,11 @@ gcloud run jobs execute legal-agent-migrate --region asia-southeast1 --project $
 
 # 3. Deploy — mọi cấu hình khác (biến, secret, Cloud SQL, CPU) giữ nguyên từ revision trước
 gcloud run deploy legal-agent-api --image $IMG --region asia-southeast1 --project $P
+
+# Giao diện (~1 phút build)
+gcloud builds submit frontend --config frontend/cloudbuild.yaml --substitutions=_TAG=$TAG --project $P
+gcloud run deploy legal-agent-web --image asia-southeast1-docker.pkg.dev/$P/legal-agent/web:$TAG `
+  --region asia-southeast1 --project $P
 ```
 
 Tạo lại từ đầu (đủ cờ):
@@ -105,8 +141,18 @@ gcloud run deploy legal-agent-api --image $IMG --region asia-southeast1 --projec
   --cpu-boost --execution-environment gen2 --allow-unauthenticated `
   --add-cloudsql-instances "$P`:asia-southeast1:legal-agent-db" `
   --set-env-vars "^@^LCA_STORAGE_BACKEND=gcs@LCA_GCS_BUCKET=$P-contracts@LCA_QDRANT_URL=<địa chỉ Qdrant Cloud>@LCA_TRUSTED_PROXY_HOPS=1@LCA_DOCAI_PROJECT_ID=<…>@LCA_DOCAI_LOCATION=us@LCA_DOCAI_PROCESSOR_ID=<…>" `
-  --set-secrets "LCA_DATABASE_URL=lca-database-url:latest,LCA_ANTHROPIC_API_KEY=lca-anthropic-api-key:latest,LCA_QDRANT_API_KEY=lca-qdrant-api-key:latest"
+  --set-secrets "LCA_DATABASE_URL=lca-database-url:latest,LCA_ANTHROPIC_API_KEY=lca-anthropic-api-key:latest,LCA_QDRANT_API_KEY=lca-qdrant-api-key:latest,LCA_TRUSTED_PROXY_SECRET=lca-trusted-proxy-secret:latest"
+
+gcloud run deploy legal-agent-web --image asia-southeast1-docker.pkg.dev/$P/legal-agent/web:$TAG `
+  --region asia-southeast1 --project $P --service-account legal-agent-web@$P.iam.gserviceaccount.com `
+  --cpu 1 --memory 512Mi --min-instances 0 --max-instances 2 --timeout 900 --cpu-boost `
+  --allow-unauthenticated --port 8080 `
+  --set-env-vars "LCA_API_ORIGIN=https://legal-agent-api-731357655986.asia-southeast1.run.app,LCA_TRUSTED_PROXY_HOPS=1" `
+  --set-secrets "LCA_TRUSTED_PROXY_SECRET=lca-trusted-proxy-secret:latest"
 ```
+
+Đổi mã bí mật dùng chung: thêm phiên bản mới cho `lca-trusted-proxy-secret` (sinh ngẫu nhiên, đưa vào
+qua `--data-file=-`, không in ra), rồi deploy lại **cả hai** service để cùng đọc phiên bản mới.
 
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
@@ -125,6 +171,25 @@ Hai tài khoản mẫu trên cloud tạo ngày 30/11/2026, mật khẩu ở `bac
 (khác mật khẩu bản trên máy).
 
 ## Số đo
+
+### Giao diện trên Cloud Run (08/12/2026)
+
+Revision `legal-agent-web-00001`, API `legal-agent-api-00005` (image `7c0d410`). Chạy thử trọn luồng
+**qua giao diện** bằng script và Chrome không giao diện, hợp đồng thử HD-DV-01:
+
+| Bước | Kết quả |
+|---|---|
+| Build image giao diện trên Cloud Build | 1 phút 9 giây; image 381 MB |
+| Mở `/contracts` chưa đăng nhập | Chuyển tới `/login`; font, CSS, JS tải đủ, không request lỗi |
+| Đăng nhập chuyên viên / trưởng phòng | 200, cookie phiên đặt trên tên miền giao diện |
+| Chuyên viên mở `/users` | Trang "Không có quyền"; `/api/users` → 403 |
+| Upload `.docx` qua `/api/contracts` | 201 trong 0,6 giây; tải lại file gốc khớp từng byte |
+| Rà soát qua `/api/…/reviews` (SSE) | 164 giây, 8 đề xuất, 0,027 USD. Sự kiện tới **ngay từng bước** (ping mỗi 15 giây), phản hồi không bị nén (`Cache-Control: no-cache, no-transform`) |
+| Quyết định | Chuyên viên chấp nhận → 201; trưởng phòng quyết định thay → 403; trưởng phòng xem quyết định → 200 |
+| Đăng xuất | 204; gọi lại `/api/auth/me` → 401 |
+| Chặn đăng nhập sai theo IP, qua giao diện | 20 lần sai → lần 21 trả 429. Gọi thẳng API từ cùng máy cũng 429 (giao diện báo đúng IP thật, không phải IP của giao diện). Tự điền `X-Forwarded-For`, `x-lca-client-ip`, mã giả — qua giao diện hay gọi thẳng — vẫn 429 |
+
+Sau bài thử, API được khởi động lại (revision mới) để xóa bộ đếm IP trong bộ nhớ.
 
 ### Bản đầy đủ (việc 2.7, 30/11–01/12/2026)
 
@@ -180,7 +245,9 @@ nhật ký "đăng nhập sai" của bài thử giới hạn IP.
 ## Việc để sau
 
 - Sprint 4: service account riêng cho Cloud Build; giới hạn tần suất chung cho các API (4.5).
-- Xóa bớt image cũ trong Artifact Registry (mỗi bản ~2,4 GB).
+- Xóa bớt image cũ trong Artifact Registry (mỗi bản API ~2,4 GB).
+- API vẫn công khai (Swagger, script). Khi không cần nữa: chuyển API sang chỉ nhận request có xác thực
+  của Google (IAM) và để giao diện gọi bằng token của service account `legal-agent-web`.
 - Gói miễn phí của Qdrant Cloud có thể bị tạm dừng khi lâu không dùng — kiểm tra trên trang Qdrant
   trước buổi demo.
 - Tài khoản Google Cloud dùng thử hết hạn 21/01/2027 ([sprint-plan.md](sprint-plan.md), mục rủi ro).

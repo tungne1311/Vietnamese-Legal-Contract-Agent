@@ -1,7 +1,8 @@
 # Frontend — Legal Contract Agent
 
 Giao diện web: Next.js 16 (App Router), shadcn/ui, Tailwind CSS 4. Gọi backend FastAPI qua `/api/*`
-(rewrites của Next.js), kiểu dữ liệu sinh từ OpenAPI của backend.
+(`src/app/api/[...path]/route.ts` chuyển tiếp), kiểu dữ liệu sinh từ OpenAPI của backend. Chạy trên
+Cloud Run — [docs/deploy.md](../docs/deploy.md).
 
 ```powershell
 npm install

@@ -70,7 +70,7 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký không chứa nội dung hợp đồng |
 
 **Đang làm / kế tiếp:** các màn hình còn lại của giao diện Next.js (danh sách hợp đồng, upload; bên
-trái hợp đồng, bên phải đề xuất, so sánh đỏ/xanh), đưa giao diện lên Vercel, quy trình trình – duyệt,
+trái hợp đồng, bên phải đề xuất, so sánh đỏ/xanh), quy trình trình – duyệt,
 xuất `.docx` đã áp dụng thay đổi. Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -105,8 +105,8 @@ hit@5 **86,3%**, recall@10 77,4%, MRR 0,750.
 
 ```mermaid
 flowchart LR
-    U["Chuyên viên / Trưởng phòng"] -->|HTTPS| FE["Next.js · Vercel<br/>(Sprint 3)"]
-    FE -->|"/api/* · cookie httpOnly"| API["FastAPI · Cloud Run"]
+    U["Chuyên viên / Trưởng phòng"] -->|HTTPS| FE["Next.js · Cloud Run"]
+    FE -->|"/api/* · cookie httpOnly · IP người dùng"| API["FastAPI · Cloud Run"]
     API --> DB[("PostgreSQL<br/>Cloud SQL")]
     API --> GCS[("Cloud Storage<br/>file gốc")]
     API -->|chỉ bộ lọc| Q[("Qdrant<br/>điều khoản mẫu · kho luật")]
@@ -149,7 +149,7 @@ Nguyên tắc thiết kế:
 | Dữ liệu | PostgreSQL 18, SQLModel, Alembic, psycopg 3 |
 | Bảo mật | argon2-cffi, phiên lưu ở server, Secret Manager |
 | Hạ tầng | Docker Compose (phát triển); Google Cloud Run, Cloud SQL, Cloud Storage, Artifact Registry, Cloud Build |
-| Giao diện | Next.js 16 (App Router), React 19, shadcn/ui (Base UI), Tailwind CSS 4, TypeScript 5.9; kiểu API sinh từ OpenAPI (`openapi-typescript`, `openapi-fetch`); Vercel (sắp tới) |
+| Giao diện | Next.js 16 (App Router), React 19, shadcn/ui (Base UI), Tailwind CSS 4, TypeScript 5.9; kiểu API sinh từ OpenAPI (`openapi-typescript`, `openapi-fetch`); chạy trên Cloud Run |
 
 ## Bắt đầu nhanh
 
@@ -293,13 +293,13 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 320 test
+pytest                      # 324 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 20 test: tách luồng SSE, ?next= an toàn, bảng quyền, định dạng
+npm test                    # 27 test: tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build
@@ -315,14 +315,17 @@ npm run build
 
 ## Triển khai
 
-Backend đang chạy trên **Google Cloud Run** (1 vCPU, 4 GiB, CPU luôn được cấp, tự tắt khi không
-dùng) với Cloud SQL (PostgreSQL 18), Cloud Storage riêng tư, Secret Manager và Qdrant Cloud; service
-account chỉ có quyền tối thiểu. Image đóng sẵn mô hình embedding và dữ liệu rà soát, build bằng Cloud
+Giao diện và backend đang chạy trên **Google Cloud Run**: giao diện Next.js
+(<https://legal-agent-web-731357655986.asia-southeast1.run.app>, 512 MiB) chuyển tiếp `/api/*` tới
+backend (1 vCPU, 4 GiB, CPU luôn được cấp); cả hai tự tắt khi không dùng. Kèm Cloud SQL (PostgreSQL
+18), Cloud Storage riêng tư, Secret Manager và Qdrant Cloud; mỗi service account chỉ có quyền tối
+thiểu. Image đóng sẵn mô hình embedding và dữ liệu rà soát, build bằng Cloud
 Build (không cần Docker trên máy); migration chạy bằng Cloud Run Job.
 
 Đo trên bản triển khai (01/12/2026): máy vừa bật trả lời đăng nhập sau ~2 giây, sẵn sàng rà soát
 sau 52 giây; một lần rà soát 150 giây trên 1 vCPU; RAM đỉnh 2,24 GB. Hướng dẫn và số đo đầy đủ:
-[docs/deploy.md](docs/deploy.md).
+[docs/deploy.md](docs/deploy.md). Qua giao diện (08/12/2026): upload 0,6 giây, rà soát 164 giây với
+tiến độ tới từng bước, chặn đăng nhập sai theo IP thật của người dùng.
 
 ## Cấu trúc repo
 

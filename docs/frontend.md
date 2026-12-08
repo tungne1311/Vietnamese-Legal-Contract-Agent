@@ -24,9 +24,11 @@ npm run dev                          # http://localhost:3000
   `backend/secrets/demo-accounts.txt` (không vào git).
 - Chỉ đăng nhập, xem trang thì không cần mô hình hay khóa Anthropic: backend nạp mô hình ở luồng nền.
 
-| Biến môi trường | Mặc định | |
+| Biến môi trường (đọc lúc chạy) | Mặc định | |
 |---|---|---|
-| `LCA_API_ORIGIN` | `http://127.0.0.1:8000` | Địa chỉ backend, không có `/` ở cuối. Trên Vercel: URL Cloud Run. Sai định dạng thì báo lỗi ngay khi chạy |
+| `LCA_API_ORIGIN` | `http://127.0.0.1:8000` | Địa chỉ backend, không có `/` ở cuối. Trên Cloud Run: URL service API. Sai định dạng thì báo lỗi ngay |
+| `LCA_TRUSTED_PROXY_HOPS` | `0` | Số proxy phía trước giao diện thêm IP vào `X-Forwarded-For`: 1 trên Cloud Run |
+| `LCA_TRUSTED_PROXY_SECRET` | trống | Mã bí mật dùng chung với backend, để báo backend IP thật của người dùng ([auth.md](auth.md#theo-địa-chỉ-ip-việc-27-30112026)). Trên máy để trống |
 
 Dùng `127.0.0.1` thay cho `localhost` khi giao diện gọi backend: trên Windows `localhost` thử IPv6
 trước, chậm ~2 giây mỗi lần gọi.
@@ -35,10 +37,12 @@ trước, chậm ~2 giây mỗi lần gọi.
 
 ```text
 frontend/
-├── next.config.ts              # rewrites /api/* → backend
+├── next.config.ts              # output "standalone" cho image Docker
+├── Dockerfile · cloudbuild.yaml · .dockerignore · .gcloudignore   # image Cloud Run (docs/deploy.md)
 ├── src/
 │   ├── proxy.ts                # chưa có cookie phiên → /login?next=…
 │   ├── app/
+│   │   ├── api/[...path]/      # chuyển tiếp /api/* tới backend
 │   │   ├── layout.tsx          # font, màu, tiêu đề
 │   │   ├── login/              # trang đăng nhập + form
 │   │   ├── (app)/              # các trang sau đăng nhập: thanh trên cùng, loading, error
@@ -61,8 +65,8 @@ Phiên đăng nhập vẫn do backend quản lý ([auth.md](auth.md)). Giao di�
 không tự giải mã phiên: mọi câu hỏi "ai đang đăng nhập, vai trò gì" đều hỏi backend.
 
 ```text
-Trình duyệt ── POST /api/auth/login ──► Next.js (rewrites) ──► FastAPI /auth/login
-           ◄── Set-Cookie: lca_session (HttpOnly, Secure, SameSite=Lax) ──────────┘
+Trình duyệt ── POST /api/auth/login ──► Next.js (app/api/[...path]) ──► FastAPI /auth/login
+           ◄── Set-Cookie: lca_session (HttpOnly, Secure, SameSite=Lax) ──────────────────┘
 
 Trình duyệt ── GET /users ──► proxy.ts: có cookie? ── không ──► 307 /login?next=%2Fusers
                                    │ có
@@ -84,9 +88,15 @@ trang chỉ dành cho trưởng phòng thì sửa một chỗ.
 
 Vài lựa chọn và lý do:
 
-- **Form đăng nhập gửi thẳng từ trình duyệt**, không qua Server Action. Qua Server Action thì backend
-  thấy mọi lần đăng nhập đến từ IP của máy chủ Next.js: chặn theo IP (20 lần sai / 15 phút) sẽ khóa
-  nhầm tất cả mọi người.
+- **`/api/*` đi qua Route Handler `app/api/[...path]/route.ts`, không dùng `rewrites`** (đổi
+  08/12/2026, khi đưa lên Cloud Run). `rewrites` của Next.js cắt request im lặng quá 30 giây (upload
+  rồi chờ backend đọc file, lúc API vừa khởi động), đọc địa chỉ backend lúc build, và không báo được
+  IP thật của người dùng cho backend. Route Handler chuyển thân request / phản hồi dạng luồng (upload
+  20 MB, SSE của rà soát), giữ từng cookie, bỏ header tự điền của trình duyệt, chặn trước file lớn hơn
+  20 MB (413 "File lớn hơn 20 MB"), backend không trả lời → 502 kèm câu tiếng Việt.
+- **IP thật cho chặn đăng nhập sai:** giao diện gửi IP người dùng cho backend kèm mã bí mật dùng chung
+  ([auth.md](auth.md)). Vì vậy form đăng nhập gửi từ trình duyệt qua `/api`, không qua Server Action
+  (Server Action gọi backend bằng code riêng, không đi qua bước gắn IP này).
 - **Proxy không chạy cho `/api/*`.** Request `/api/*` đi thẳng tới backend. Nếu proxy chạy cho chúng,
   Next.js đệm thân request trong bộ nhớ và cắt ở 10 MB, làm hỏng upload hợp đồng 20 MB (việc 3.2).
 - **Chống chuyển hướng ra ngoài:** `?next=` chỉ nhận đường dẫn trong trang (`/users`), bỏ
@@ -116,7 +126,7 @@ Vài lựa chọn và lý do:
 
 ```powershell
 cd frontend
-npm test            # 20 test: ?next= an toàn, bảng quyền, câu báo lỗi, định dạng ngày giờ, cấu hình
+npm test            # 27 test: ?next= an toàn, bảng quyền, chuyển tiếp /api, câu báo lỗi, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -142,6 +152,10 @@ Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/verc
 ## Chưa làm
 
 - Danh sách hợp đồng, upload: việc 3.2. Màn rà soát, track-changes: 3.3–3.6.
-- Đưa lên Vercel: đặt `LCA_API_ORIGIN` = URL Cloud Run và đổi backend sang
-  `LCA_TRUSTED_PROXY_HOPS=2` ([auth.md](auth.md)). Cần kiểm trên Vercel: upload 20 MB và luồng SSE
-  dài 2–3 phút khi đi qua rewrites.
+- Test đầu-cuối tự động (Playwright): việc 3.7.
+
+## Trên Cloud Run
+
+Từ 08/12/2026 giao diện chạy ở <https://legal-agent-web-731357655986.asia-southeast1.run.app>
+(service `legal-agent-web`, thay cho Vercel — quyết định 9 trong [sprint-plan.md](sprint-plan.md)).
+Build, cấu hình, quyền, số đo: [deploy.md](deploy.md).

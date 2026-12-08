@@ -2,7 +2,7 @@
  * Client gọi API backend. Kiểu dữ liệu lấy từ `schema.d.ts` — file SINH TỰ ĐỘNG từ
  * backend/openapi.json bằng `npm run gen:api`, không sửa tay (docs/api-client.md).
  *
- * Giao diện gọi API qua cùng tên miền: `/api/*` được Next.js chuyển tới Cloud Run (quyết định 8
+ * Giao diện gọi API qua cùng tên miền: `/api/*` được giao diện chuyển tới API (quyết định 8
  * trong docs/sprint-plan.md), nên cookie phiên đăng nhập (httpOnly, SameSite=Lax) tự đi kèm.
  *
  * Ví dụ:
@@ -22,7 +22,7 @@ export type Schemas = components["schemas"];
 
 export { ApiError, errorMessage } from "./errors";
 
-/** Tiền tố đường dẫn tới backend (Next.js rewrites `/api/*` → Cloud Run). */
+/** Tiền tố đường dẫn tới backend: `/api/*` của giao diện chuyển tiếp tới API (app/api/[...path]). */
 export const API_BASE = "/api";
 
 /**

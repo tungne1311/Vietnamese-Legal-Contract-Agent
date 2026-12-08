@@ -86,12 +86,13 @@ Mình chưa biết ba điều sau, nên đã tự chọn. Sai điều nào thì 
 | 5 | Rà soát chạy thế nào | Chạy trong request và đẩy tiến độ từng bước về trình duyệt (Server-Sent Events); lưu kết quả vào cơ sở dữ liệu *(đổi 23/11/2026)* | Một lần rà soát ~70 giây (trên Cloud Run 1 vCPU: 150 giây). Không chạy job ngầm tách khỏi request. *Bổ sung 01/12/2026:* Cloud Run đặt CPU luôn được cấp, vì mô hình nạp ở luồng nền và lần rà soát bị ngắt kết nối vẫn chạy nốt — xem `docs/deploy.md` |
 | 6 | Deploy backend | **Google Cloud**: Cloud Run + Cloud SQL + Cloud Storage; thử ngay đầu Sprint 2 *(chốt 23/11/2026, thay Render)* | Mô hình embedding cần ~2,3 GB RAM: Cloud Run cấp đủ RAM và tự tắt khi không dùng. Dữ liệu ở cùng nơi với Document AI đang dùng |
 | 7 | Track-changes | Diff theo từ trên từng khoản, hiển thị đỏ/xanh trên web; xuất `.docx` bản đã áp dụng thay đổi | Tracked-changes thật của Word tốn công, để làm thêm nếu còn thời gian |
-| 8 | Phiên đăng nhập | Token ngẫu nhiên lưu ở server (bảng `user_sessions`, chỉ giữ mã băm), không dùng JWT; giao diện gọi API qua rewrites của Next.js (cùng tên miền) *(chốt 24/11/2026)* | Đăng xuất / khóa tài khoản có hiệu lực ngay, không phải giữ khóa ký. Cùng tên miền thì cookie `SameSite=Lax` hoạt động, không thành cookie bên thứ ba. Chi tiết: `docs/auth.md` |
+| 8 | Phiên đăng nhập | Token ngẫu nhiên lưu ở server (bảng `user_sessions`, chỉ giữ mã băm), không dùng JWT; giao diện gọi API qua `/api/*` của chính nó (cùng tên miền) *(chốt 24/11/2026; 08/12: chuyển tiếp bằng Route Handler thay cho rewrites)* | Đăng xuất / khóa tài khoản có hiệu lực ngay, không phải giữ khóa ký. Cùng tên miền thì cookie `SameSite=Lax` hoạt động, không thành cookie bên thứ ba. Chi tiết: `docs/auth.md` |
+| 9 | Deploy giao diện | **Cloud Run** cùng project với API (`legal-agent-web`), thay cho Vercel *(chốt 08/12/2026)* | Một nền tảng, một nơi quản lý secret, quyền và ngân sách (trừ vào credit Google Cloud). Giao diện đứng giữa trình duyệt và API: báo IP thật của người dùng cho API bằng mã bí mật dùng chung (`docs/auth.md`). Chi tiết: `docs/deploy.md` |
 
 ## 5. Kiến trúc đích
 
 ```
-Next.js (Vercel) ──► FastAPI (Cloud Run) ──► Cloud SQL (PostgreSQL): người dùng, hợp đồng,
+Next.js (Cloud Run) ► FastAPI (Cloud Run) ──► Cloud SQL (PostgreSQL): người dùng, hợp đồng,
   đăng nhập            xác thực, phân quyền      phiên bản, lần rà soát, đề xuất, quyết định, nhật ký
   upload               tiến độ rà soát (SSE)  ─► Cloud Storage: file hợp đồng gốc
                                               ─► Secret Manager · Document AI (bản scan)
@@ -240,10 +241,11 @@ chuyển (dời từ Sprint 1).
 | Việc | Trạng thái |
 |---|---|
 | 3.1 Khung Next.js, đăng nhập | ✅ 08/12: Next.js 16.5 (App Router) + shadcn/ui (Base UI) trong `frontend/`; `/api/*` chuyển tới backend bằng rewrites (cookie cùng tên miền). Trang đăng nhập gửi thẳng từ trình duyệt (đếm sai theo IP thật); proxy chặn nhanh khi chưa có cookie, trang hỏi backend `/auth/me` để biết phiên còn hiệu lực và vai trò; chuyên viên mở trang tài khoản thì thấy "không có quyền" (backend vẫn trả 403). Chống chuyển hướng ra ngoài qua `?next=`. Đã thử trên máy với backend thật bằng `curl` và Chrome (sáng/tối, máy tính/điện thoại). Chi tiết: `docs/frontend.md` |
+| Triển khai giao diện | ✅ 08/12: service Cloud Run `legal-agent-web` (thay Vercel, quyết định 9). `/api/*` chuyển tiếp bằng Route Handler (thay rewrites: rewrites cắt request im lặng quá 30 giây và không báo được IP thật). Giao diện gửi IP người dùng cho API kèm mã bí mật dùng chung, API chỉ tin khi mã khớp. Đo qua giao diện: upload 0,6 giây, rà soát 164 giây (tiến độ từng bước, ping mỗi 15 giây), chuyên viên chấp nhận 201, trưởng phòng quyết định thay 403; chặn IP: 20 lần sai → 429, gọi thẳng API từ cùng máy cũng 429, IP / mã tự điền không lách được. Chi tiết: `docs/deploy.md` |
 
 ### Sprint 4 (07–13/12): Quy trình duyệt, bảo mật, phát hành MVP
 
-**Mục tiêu:** đủ 4 tính năng MVP và 4 ràng buộc của đề bài, chạy trên Vercel + Google Cloud.
+**Mục tiêu:** đủ 4 tính năng MVP và 4 ràng buộc của đề bài, chạy trên Google Cloud (giao diện và API, quyết định 9).
 
 | # | Việc | Ghi chú |
 |---|---|---|

@@ -66,10 +66,10 @@ Chi phí đọc thêm không đáng kể: request nào cũng đọc cơ sở d�
 phiên), `Secure` (chỉ gửi qua HTTPS), `SameSite=Lax` (trang web khác không gửi kèm cookie khi gọi
 `POST` tới API → chống CSRF), sống tối đa 8 giờ.
 
-**Hệ quả cho Sprint 3** (đã làm ở việc 3.1, 08/12/2026 — [frontend.md](frontend.md#đăng-nhập-và-phân-quyền)):
-giao diện trên Vercel phải gọi API qua cùng tên miền (rewrites của Next.js:
-`/api/*` → Cloud Run), không gọi thẳng địa chỉ `run.app` từ trình duyệt. Gọi thẳng khác tên miền thì
-cookie thành cookie bên thứ ba, bị Safari / Chrome chặn và `SameSite=Lax` không còn tác dụng.
+**Hệ quả cho giao diện** (đã làm ở việc 3.1, 08/12/2026 — [frontend.md](frontend.md#đăng-nhập-và-phân-quyền)):
+trình duyệt gọi API qua cùng tên miền với giao diện (`/api/*` của giao diện chuyển tiếp tới API),
+không gọi thẳng địa chỉ `run.app` của API. Gọi thẳng khác tên miền thì cookie thành cookie bên thứ
+ba, bị Safari / Chrome chặn và `SameSite=Lax` không còn tác dụng.
 
 ## Đăng nhập sai nhiều lần
 
@@ -99,13 +99,27 @@ IP vào **cuối** tiêu đề; phần bên trái do người gửi tự điền
 | Chạy | `LCA_TRUSTED_PROXY_HOPS` | IP người dùng là |
 |---|---|---|
 | Trên máy | `0` | Địa chỉ kết nối |
-| Cloud Run, gọi thẳng | `1` | Phần tử cuối của `X-Forwarded-For` |
-| Vercel → Cloud Run (Sprint 3) | `2` | Phần tử áp chót |
+| Cloud Run, gọi thẳng API (Swagger, script) | `1` | Phần tử cuối của `X-Forwarded-For` |
 
 Đặt sai số này thì mọi người dùng chung một bộ đếm (chặn nhầm) hoặc kẻ tấn công tự đổi được IP.
 Đã kiểm trên Cloud Run (01/12/2026, `LCA_TRUSTED_PROXY_HOPS=1`): 20 lần sai → lần 21 trả 429; gửi
 kèm tiêu đề giả `X-Forwarded-For: 1.2.3.4` vẫn 429 — Cloud Run thêm IP thật vào cuối tiêu đề, ứng
 dụng lấy đúng IP đó.
+
+**Qua giao diện** (`LCA_TRUSTED_PROXY_SECRET`, 08/12/2026): giao diện Next.js đứng giữa trình duyệt và
+API, nên API chỉ thấy IP của giao diện ở cuối `X-Forwarded-For` — mọi người dùng chung một bộ đếm.
+Không thể chỉ đổi số proxy thành 2: API vẫn công khai, ai gọi thẳng API kèm tiêu đề giả sẽ được tính
+theo IP tự điền. Cách làm:
+
+1. Giao diện lấy IP người dùng từ `X-Forwarded-For` của chính nó (Cloud Run thêm vào cuối) và gửi
+   cho API trong header `x-lca-client-ip`, kèm `x-lca-proxy-secret` = mã bí mật dùng chung (secret
+   `lca-trusted-proxy-secret`, chỉ 2 service account đọc được). Header cùng tên do trình duyệt gửi bị
+   giao diện bỏ đi.
+2. API chỉ tin `x-lca-client-ip` khi mã khớp (so sánh thời gian hằng) và giá trị là một địa chỉ IP.
+   Còn lại tính như bảng trên.
+
+Mã ngắn hơn 32 ký tự thì backend không khởi động. Trên máy để trống: không tin header của giao diện.
+Có test cho cả hai phía (`backend/tests/test_ratelimit.py`, `frontend/src/lib/api/forwarding.test.ts`).
 
 Giới hạn tần suất chung cho các API khác: việc 4.5.
 
@@ -153,4 +167,5 @@ Thử bằng Swagger: `fastapi dev` → mở `http://127.0.0.1:8000/docs` → **
 | `LCA_LOGIN_LOCK_MINUTES` | 15 | |
 | `LCA_LOGIN_IP_MAX_FAILURES` | 20 | Số lần sai từ một IP trong cửa sổ thì chặn IP đó |
 | `LCA_LOGIN_IP_WINDOW_MINUTES` | 15 | |
-| `LCA_TRUSTED_PROXY_HOPS` | 0 | Số proxy phía trước: 1 trên Cloud Run, 2 khi qua Vercel |
+| `LCA_TRUSTED_PROXY_HOPS` | 0 | Số proxy phía trước: 1 trên Cloud Run |
+| `LCA_TRUSTED_PROXY_SECRET` | trống | Mã bí mật dùng chung với giao diện (≥ 32 ký tự) để tin IP người dùng do giao diện gửi |
