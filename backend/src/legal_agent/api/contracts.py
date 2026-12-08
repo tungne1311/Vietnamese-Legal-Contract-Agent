@@ -28,6 +28,8 @@ from legal_agent.api.deps import (
     SettingsDep,
     StorageDep,
 )
+from legal_agent.api.review_summary import ReviewSummary, expire_stale, latest_reviews
+from legal_agent.auth import user_names
 from legal_agent.config import Settings
 from legal_agent.contract_reader import ParsedContract, ScannedDocumentError
 from legal_agent.contract_reader.ocr import OcrError
@@ -90,7 +92,10 @@ class _ContractBase(BaseModel):
 
 
 class ContractSummary(_ContractBase):
+    owner_name: str  # người tải lên (người phụ trách)
     latest_version: VersionInfo
+    # Lần rà soát mới nhất của phiên bản mới nhất; None: chưa rà soát lần nào
+    latest_review: ReviewSummary | None
 
 
 class ContractDetail(_ContractBase):
@@ -298,7 +303,8 @@ def list_contracts(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[ContractSummary]:
-    """Hợp đồng mới cập nhật trước. Chuyên viên: của mình; trưởng phòng: tất cả."""
+    """Hợp đồng mới cập nhật trước, kèm lần rà soát gần nhất. Chuyên viên: của mình; trưởng
+    phòng: tất cả."""
     query = select(Contract)
     if user.role != "truong_phong":
         query = query.where(Contract.created_by == user.id)
@@ -320,10 +326,15 @@ def list_contracts(
             .order_by(col(ContractVersion.contract_id), col(ContractVersion.version_no).desc())
         ).all()
     }
+    expire_stale(db)
+    reviews = latest_reviews(db, latest.values())
+    names = user_names(db, {contract.created_by for contract in contracts})
     return [
         ContractSummary(
             **_contract_fields(contract),
+            owner_name=names.get(contract.created_by, ""),
             latest_version=_version_info(latest[contract.id], settings),
+            latest_review=reviews.get(latest[contract.id].id or 0),
         )
         for contract in contracts
         if contract.id in latest

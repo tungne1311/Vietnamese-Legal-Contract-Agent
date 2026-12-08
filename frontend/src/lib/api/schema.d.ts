@@ -110,7 +110,8 @@ export interface paths {
         };
         /**
          * List Contracts
-         * @description Hợp đồng mới cập nhật trước. Chuyên viên: của mình; trưởng phòng: tất cả.
+         * @description Hợp đồng mới cập nhật trước, kèm lần rà soát gần nhất. Chuyên viên: của mình; trưởng
+         *     phòng: tất cả.
          */
         get: operations["list_contracts"];
         put?: never;
@@ -491,7 +492,10 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Owner Name */
+            owner_name: string;
             latest_version: components["schemas"]["VersionInfo"];
+            latest_review: components["schemas"]["ReviewSummary"] | null;
         };
         /**
          * CurrentUser

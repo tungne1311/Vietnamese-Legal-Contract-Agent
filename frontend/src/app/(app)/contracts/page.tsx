@@ -1,6 +1,7 @@
 import { FileTextIcon } from "lucide-react";
 import type { Metadata } from "next";
 
+import { AutoRefresh } from "@/components/auto-refresh";
 import {
   Empty,
   EmptyDescription,
@@ -8,35 +9,59 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { requireAccess } from "@/lib/server/session";
+import { hasWorkInProgress } from "@/lib/contracts";
+import { requireAccess, serverApi } from "@/lib/server/session";
+
+import { ContractTable } from "./contract-table";
+import { UploadContract } from "./upload-contract";
 
 export const metadata: Metadata = { title: "Hợp đồng" };
 
-// Việc 3.2 thay phần này bằng danh sách hợp đồng và ô tải hợp đồng lên.
+// Hiện tối đa ngần này hợp đồng (mới cập nhật trước). Phân trang khi một phòng có nhiều hơn.
+const PAGE_SIZE = 100;
+
 export default async function ContractsPage() {
   const { user } = await requireAccess("/contracts");
   const manager = user.role === "truong_phong";
+
+  const { data, response } = await (await serverApi()).GET("/contracts", {
+    params: { query: { limit: PAGE_SIZE } },
+    cache: "no-store",
+  });
+  if (!data) throw new Error(`GET /contracts trả mã ${response.status}`);
+
   return (
     <>
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Hợp đồng</h1>
         <p className="text-sm text-muted-foreground">
           {manager
-            ? "Hợp đồng của mọi chuyên viên trong phòng."
-            : "Hợp đồng bạn đã tải lên để rà soát."}
+            ? "Hợp đồng của mọi chuyên viên trong phòng, mới cập nhật trước."
+            : "Hợp đồng bạn đã tải lên, mới cập nhật trước."}
         </p>
       </div>
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FileTextIcon />
-          </EmptyMedia>
-          <EmptyTitle>Danh sách hợp đồng đang được xây dựng</EmptyTitle>
-          <EmptyDescription>
-            Tải hợp đồng lên và xem trạng thái rà soát sẽ có ở đây trong bản tiếp theo.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+
+      <UploadContract />
+
+      {data.length > 0 ? (
+        <ContractTable contracts={data} showOwner={manager} />
+      ) : (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FileTextIcon />
+            </EmptyMedia>
+            <EmptyTitle>Chưa có hợp đồng nào</EmptyTitle>
+            <EmptyDescription>
+              {manager
+                ? "Hợp đồng chuyên viên tải lên sẽ hiện ở đây."
+                : "Tải hợp đồng đầu tiên lên ở ô phía trên để bắt đầu rà soát."}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      )}
+
+      <AutoRefresh active={hasWorkInProgress(data)} />
     </>
   );
 }

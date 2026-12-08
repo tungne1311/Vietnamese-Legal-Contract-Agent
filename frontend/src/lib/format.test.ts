@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatDateTime, initials } from "./format.ts";
+import { formatBytes, formatDateTime, initials } from "./format.ts";
+
+test("dung lượng file kiểu Việt Nam", () => {
+  assert.equal(formatBytes(850), "850 B");
+  assert.equal(formatBytes(43_785), "42,8 KB");
+  assert.equal(formatBytes(2.4 * 1024 * 1024), "2,4 MB");
+  assert.equal(formatBytes(20 * 1024 * 1024), "20 MB");
+});
 
 test("giờ theo múi giờ Việt Nam", () => {
   // 07:05 UTC = 14:05 giờ Việt Nam

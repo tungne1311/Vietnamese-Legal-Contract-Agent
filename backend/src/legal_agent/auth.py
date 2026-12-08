@@ -78,6 +78,14 @@ def find_user(session: Session, email: str) -> User | None:
     return session.exec(select(User).where(User.email == normalize_email(email))).first()
 
 
+def user_names(session: Session, user_ids: set[int]) -> dict[int, str]:
+    """Họ tên theo mã người dùng (hiển thị "ai tải lên", "ai quyết định")."""
+    if not user_ids:
+        return {}
+    rows = session.exec(select(User.id, User.full_name).where(col(User.id).in_(user_ids))).all()
+    return dict(rows)
+
+
 def create_user(session: Session, *, email: str, full_name: str, role: str, password: str) -> User:
     """Tạo tài khoản (chưa commit). Email trùng → IntegrityError lúc commit."""
     if role not in ROLES:

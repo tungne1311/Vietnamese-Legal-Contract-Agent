@@ -23,6 +23,15 @@ export function formatDateTime(iso: string): string {
   return `${part.day}/${part.month}/${part.year} ${part.hour}:${part.minute}`;
 }
 
+const DECIMAL = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+
+/** Dung lượng file: "850 B", "43,8 KB", "2,4 MB" (dấu phẩy thập phân kiểu Việt Nam). */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${DECIMAL.format(bytes / 1024)} KB`;
+  return `${DECIMAL.format(bytes / (1024 * 1024))} MB`;
+}
+
 /**
  * Chữ cái đầu của họ và tên để hiện trong ảnh đại diện: "Nguyễn Văn An" → "NA".
  * Bỏ phần trong ngoặc ("Trưởng phòng (mẫu)") và ký tự không phải chữ.

@@ -132,11 +132,33 @@ Vài lựa chọn và lý do:
   08/12/2026: 37 giây). Gọi sớm thì máy khởi động trong lúc người dùng gõ email, mật khẩu.
 - Trang tiếng Việt viết hoa chữ đầu câu, không viết hoa mọi chữ đầu từ như tiếng Anh.
 
+## Danh sách hợp đồng và tải lên (việc 3.2)
+
+Trang `/contracts` (`src/app/(app)/contracts/`):
+
+- **Ô tải lên:** kéo thả hoặc "Chọn file". Kiểm tra ngay trên trình duyệt (chỉ `.docx` / `.pdf`, tối đa
+  20 MB, `.doc` được hướng dẫn lưu lại thành `.docx`) để không phải gửi 20 MB mới biết sai; backend
+  vẫn kiểm tra lại nội dung file ([upload.md](upload.md)). Gửi bằng `XMLHttpRequest` vì `fetch` không
+  báo được tiến độ tải lên: thanh tiến độ "Đang tải lên… 45%", hết 100% thì "Đang đọc hợp đồng…" (thanh
+  chạy không xác định) tới khi backend đọc xong; hủy được khi đang gửi. Xong thì báo tên hợp đồng, số
+  Điều đọc được, X là bên nào; danh sách tự cập nhật.
+- **Bản scan:** tải lên xong thì hộp xác nhận tự mở, hiện nguyên văn lời báo của backend (dữ liệu đi
+  đâu). "Để sau" thì hợp đồng nằm trong danh sách với nút "Đồng ý đọc bản scan"; đọc lỗi thì có nút
+  "Đọc lại bản scan".
+- **Bảng:** tên hợp đồng (kèm tên file, dung lượng, trạng thái đọc nếu chưa đọc xong), người phụ trách
+  (chỉ trưởng phòng thấy), lần rà soát gần nhất ("Chưa rà soát", "Đang rà soát" kèm bước đang chạy, "6
+  rủi ro, 2 cần xem xét · đã quyết định 3/8", "Rà soát lỗi"), quy trình (Chưa trình / Đã trình / Đã
+  duyệt / Trả lại), ngày cập nhật. Màn hình hẹp chỉ giữ cột tên và rà soát.
+- **Tự cập nhật:** còn lần rà soát hay bản scan đang chạy thì trang tải lại dữ liệu mỗi 10 giây (dừng
+  khi tab bị ẩn).
+- Backend thêm vào `GET /contracts` hai trường cho màn này: `owner_name` và `latest_review` (lần rà soát
+  mới nhất của phiên bản mới nhất, một câu truy vấn cho cả danh sách).
+
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 29 test: ?next= an toàn, bảng quyền, chuyển tiếp /api, bảng màu, câu báo lỗi, định dạng, cấu hình
+npm test            # 33 test: ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, bảng màu, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -154,6 +176,10 @@ npm run build       # build production
 | Cookie giả | Về trang đăng nhập |
 | `/login?next=//trang-khac.example` khi đã đăng nhập | Chuyển tới `/contracts`, không ra ngoài |
 | Màn hình 390 px, giao diện tối | Không tràn ngang; điều hướng xuống hàng riêng |
+| Tải lên `.png` | Báo "Chỉ nhận file .docx hoặc .pdf." ngay, không gửi đi |
+| Tải lên `.docx` (HD-DV-02) | Tiến độ rồi "Đang đọc hợp đồng…"; báo "Đã đọc 21 Điều; Tập đoàn X là Bên A"; hợp đồng hiện đầu danh sách |
+| Tải lên bản scan PDF | Hộp đồng ý tự mở với lời báo của backend; "Để sau" → nút "Đồng ý đọc bản scan" trong bảng |
+| Trưởng phòng | Có cột người phụ trách; bảng vừa khung ở 1344, 1024 và 390 px |
 
 Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines)
 (skill `web-design-guidelines`) và sửa: đưa con trỏ về ô lỗi, câu báo lỗi có cách xử lý,
@@ -161,7 +187,7 @@ Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/verc
 
 ## Chưa làm
 
-- Danh sách hợp đồng, upload: việc 3.2. Màn rà soát, track-changes: 3.3–3.6.
+- Màn rà soát, track-changes: 3.3–3.6. Bấm vào một hợp đồng trong danh sách sẽ mở màn này (3.3).
 - Test đầu-cuối tự động (Playwright): việc 3.7.
 
 ## Trên Cloud Run

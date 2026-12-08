@@ -190,8 +190,8 @@ npm install
 npm run dev
 ```
 
-Mở <http://localhost:3000>, đăng nhập bằng tài khoản mẫu ở bước 5 (giao diện mới có đăng nhập và
-danh sách tài khoản; các màn hình khác đang làm ở Sprint 3 — [docs/frontend.md](docs/frontend.md)).
+Mở <http://localhost:3000>, đăng nhập bằng tài khoản mẫu ở bước 5, tải hợp đồng lên ở trang Hợp đồng
+(màn rà soát đang làm ở Sprint 3 — [docs/frontend.md](docs/frontend.md)).
 
 Hoặc dùng thẳng API: mở <http://127.0.0.1:8000/docs> → **Authorize** (email ở ô `username`) → `POST /contracts` tải một
 hợp đồng → `POST /contracts/{id}/versions/1/reviews` để rà soát. Lần khởi động đầu, máy chủ nhúng các
@@ -293,13 +293,13 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 324 test
+pytest                      # 325 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 29 test: tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api
+npm test                    # 33 test: tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build

@@ -15,7 +15,8 @@ export const ROLE_LABELS: Record<Schemas["CurrentUser"]["role"], string> = {
 };
 
 export const CONTRACT_STATUS_LABELS: Record<Schemas["ContractSummary"]["status"], string> = {
-  dang_ra_soat: "Đang rà soát",
+  // Trước khi trình trưởng phòng; "đang rà soát" dễ nhầm với lần rà soát đang chạy
+  dang_ra_soat: "Chưa trình",
   da_trinh: "Đã trình",
   da_duyet: "Đã duyệt",
   tra_lai: "Trả lại",

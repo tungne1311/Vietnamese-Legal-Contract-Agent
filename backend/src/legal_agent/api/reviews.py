@@ -12,19 +12,24 @@ import threading
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
 from fastapi.sse import EventSourceResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func
-from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
 from legal_agent.api.contracts import can_see, load_contract, load_version
 from legal_agent.api.decisions import DecisionOut, decision_out, user_names
 from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep
+from legal_agent.api.review_summary import (
+    ReviewSummary,
+    expire_stale,
+    finding_counts,
+    runs_of_version,
+    summarize_runs,
+    summary_fields,
+)
 from legal_agent.api.warmup import NotReady, Warmup
 from legal_agent.contract_reader import ParsedContract
 from legal_agent.db.models import (
@@ -35,7 +40,6 @@ from legal_agent.db.models import (
     Outcome,
     ProposalKind,
     ReviewRun,
-    RunStatus,
     Severity,
 )
 from legal_agent.db.models import Finding as FindingRow
@@ -78,24 +82,6 @@ class FindingOut(BaseModel):
     fix: str | None  # hướng sửa chung của checklist
     proposal: ProposalOut | None  # đoạn sửa riêng cho hợp đồng này
     decision: DecisionOut | None  # quyết định hiện hành của luật sư; null: chưa quyết định
-
-
-class ReviewSummary(BaseModel):
-    id: int
-    contract_id: int
-    version_no: int
-    status: RunStatus
-    current_step: runs.Step | None
-    current_step_label: str | None
-    started_by: int
-    started_at: datetime
-    finished_at: datetime | None
-    llm_model: str | None
-    cost_usd: float | None
-    finding_count: int
-    needs_review_count: int
-    decided_count: int  # số đề xuất đã có quyết định
-    errors: list[str]
 
 
 class ReviewDetail(ReviewSummary):
@@ -256,42 +242,6 @@ def run_review(
 # --- Xem lại -------------------------------------------------------------------------
 
 
-def _counts(db: Session, run_ids: list[int]) -> dict[tuple[int, str], int]:
-    rows = db.exec(
-        select(FindingRow.run_id, FindingRow.outcome, func.count())
-        .where(col(FindingRow.run_id).in_(run_ids))
-        .group_by(col(FindingRow.run_id), col(FindingRow.outcome))
-    ).all()
-    return {(run_id, outcome): count for run_id, outcome, count in rows}
-
-
-def _summary(
-    run: ReviewRun,
-    contract_id: int,
-    version_no: int,
-    counts: dict[tuple[int, str], int],
-    decided: dict[int, int],
-) -> dict[str, Any]:
-    assert run.id is not None
-    return {
-        "id": run.id,
-        "contract_id": contract_id,
-        "version_no": version_no,
-        "status": run.status,
-        "current_step": run.current_step,
-        "current_step_label": runs.STEP_LABELS.get(run.current_step or "", run.current_step),
-        "started_by": run.started_by,
-        "started_at": run.started_at,
-        "finished_at": run.finished_at,
-        "llm_model": run.llm_model,
-        "cost_usd": float(run.cost_usd) if run.cost_usd is not None else None,
-        "finding_count": counts.get((run.id, "finding"), 0),
-        "needs_review_count": counts.get((run.id, "needs_review"), 0),
-        "decided_count": decided.get(run.id, 0),
-        "errors": list(run.errors),
-    }
-
-
 def _finding_out(row: FindingRow, decision: DecisionOut | None) -> FindingOut:
     proposal = (
         ProposalOut(
@@ -321,11 +271,6 @@ def _finding_out(row: FindingRow, decision: DecisionOut | None) -> FindingOut:
     )
 
 
-def _expire_stale(db: Session) -> None:
-    if runs.expire_stale_runs(db):
-        db.commit()
-
-
 @router.get("/contracts/{contract_id}/versions/{version_no}/reviews")
 def list_reviews(
     contract_id: int, version_no: int, user: CurrentUserDep, db: DbDep
@@ -333,20 +278,10 @@ def list_reviews(
     """Các lần rà soát của một phiên bản, mới nhất trước."""
     contract = load_contract(db, contract_id, user)
     version = load_version(db, contract, version_no)
-    _expire_stale(db)
-    rows = db.exec(
-        select(ReviewRun)
-        .options(*(defer(c) for c in (ReviewRun.profile, ReviewRun.articles, ReviewRun.digest)))  # type: ignore[arg-type]
-        .where(ReviewRun.version_id == version.id)
-        .order_by(col(ReviewRun.id).desc())
-    ).all()
-    run_ids = [run.id for run in rows if run.id is not None]
-    counts, decided = _counts(db, run_ids), decisions.decided_counts(db, run_ids)
-    assert contract.id is not None
-    return [
-        ReviewSummary(**_summary(run, contract.id, version.version_no, counts, decided))
-        for run in rows
-    ]
+    expire_stale(db)
+    assert contract.id is not None and version.id is not None
+    rows = runs_of_version(db, version.id)
+    return summarize_runs(db, rows, {version.id: (contract.id, version.version_no)})
 
 
 def _load_run(db: Session, run_id: int, user: CurrentUser) -> tuple[ReviewRun, Contract, int]:
@@ -363,7 +298,7 @@ def _load_run(db: Session, run_id: int, user: CurrentUser) -> tuple[ReviewRun, C
 def get_review(run_id: int, user: CurrentUserDep, db: DbDep) -> ReviewDetail:
     """Kết quả một lần rà soát: hồ sơ Plan, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, chi phí."""
     _load_run(db, run_id, user)  # kiểm quyền trước khi làm gì khác
-    _expire_stale(db)
+    expire_stale(db)
     run, contract, version_no = _load_run(db, run_id, user)
     findings = db.exec(
         select(FindingRow).where(FindingRow.run_id == run_id).order_by(col(FindingRow.position))
@@ -375,11 +310,11 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep) -> ReviewDetail:
     decision_counts["chua_quyet_dinh"] = len(findings) - len(current)
     assert contract.id is not None
     return ReviewDetail(
-        **_summary(
+        **summary_fields(
             run,
             contract.id,
             version_no,
-            _counts(db, [run_id]),
+            finding_counts(db, [run_id]),
             decisions.decided_counts(db, [run_id]),
         ),
         x_party_override=run.diagnostics.get("x_party_override"),

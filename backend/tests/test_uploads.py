@@ -27,7 +27,7 @@ from legal_agent.api.main import create_app
 from legal_agent.config import Settings
 from legal_agent.contract_reader import ScannedDocumentError
 from legal_agent.contract_reader.ocr import OcrError
-from legal_agent.db.models import AuditLog, Contract, ContractVersion
+from legal_agent.db.models import AuditLog, Contract, ContractVersion, Finding, ReviewRun
 from legal_agent.storage import GcsStorage, LocalStorage, StorageError, new_contract_key
 
 CONTRACT_LINES = [
@@ -511,6 +511,59 @@ def test_staff_only_see_their_own_contracts(env: Env) -> None:
     summary = env.client.get("/contracts", headers=_auth(bob)).json()[0]
     assert summary["latest_version"]["read_status"] == "can_dong_y_ocr"
     assert "article_count" not in summary["latest_version"]  # danh sách không tải toàn văn
+
+
+def test_list_shows_owner_and_latest_review(env: Env) -> None:
+    """Danh sách cho biết ai tải lên và lần rà soát gần nhất (giao diện việc 3.2)."""
+    alice = _token(env.client, env.engine)
+    manager = _token(env.client, env.engine, "truong_phong")
+    contract_id = _upload(env.client, alice, FILE_NAME, DOCX_DATA).json()["id"]
+
+    def summary(token: str) -> dict:
+        rows = env.client.get("/contracts", headers=_auth(token)).json()
+        return next(row for row in rows if row["id"] == contract_id)
+
+    first = summary(alice)
+    assert first["owner_name"] == "Người thử"
+    assert first["latest_review"] is None  # chưa rà soát lần nào
+
+    with Session(env.engine) as session:
+        version = session.exec(
+            select(ContractVersion).where(ContractVersion.contract_id == contract_id)
+        ).one()
+        assert version.id is not None
+        done = datetime.now(UTC)
+        older = ReviewRun(
+            version_id=version.id, started_by=version.uploaded_by, status="loi", finished_at=done
+        )
+        session.add(older)
+        session.flush()
+        newer = ReviewRun(
+            version_id=version.id, started_by=version.uploaded_by, status="xong", finished_at=done
+        )
+        session.add(newer)
+        session.flush()
+        assert newer.id is not None
+        for position, outcome in enumerate(["finding", "finding", "needs_review"]):
+            session.add(
+                Finding(
+                    run_id=newer.id,
+                    position=position,
+                    item="DV-01",
+                    outcome=outcome,
+                    method="llm",
+                    explanation="Thử",
+                )
+            )
+        session.commit()
+        newer_id = newer.id
+
+    for token in (alice, manager):
+        review = summary(token)["latest_review"]
+        assert review["id"] == newer_id and review["status"] == "xong"  # lần mới nhất
+        assert (review["finding_count"], review["needs_review_count"]) == (2, 1)
+        assert review["decided_count"] == 0
+    assert summary(manager)["owner_name"] == "Người thử"
 
 
 def test_contract_rows_survive_restart(env: Env) -> None:

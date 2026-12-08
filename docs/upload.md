@@ -33,7 +33,7 @@ của cùng hợp đồng → không gửi gì đi, trả về `can_dong_y_ocr` 
 | Endpoint | Làm gì |
 |---|---|
 | `POST /contracts` (multipart: `file`, `title` tùy chọn) | Tải lên hợp đồng mới (phiên bản 1). Trả 201 kèm thông tin phiên bản |
-| `GET /contracts?status=&limit=&offset=` | Danh sách, mới cập nhật trước (không tải toàn văn) |
+| `GET /contracts?status=&limit=&offset=` | Danh sách, mới cập nhật trước (không tải toàn văn), kèm người tải lên (`owner_name`) và lần rà soát gần nhất (`latest_review`, việc 3.2) |
 | `GET /contracts/{id}` | Thông tin hợp đồng và các phiên bản: số Điều, X là bên nào, cảnh báo của bộ đọc |
 | `GET /contracts/{id}/versions/{no}/content` | Toàn văn đã đọc thành cấu trúc: các bên, Điều, khoản, điểm, phụ lục, khối ký tên |
 | `GET /contracts/{id}/versions/{no}/file` | Tải file gốc |

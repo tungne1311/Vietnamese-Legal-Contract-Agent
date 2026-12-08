@@ -229,7 +229,7 @@
           "hợp đồng"
         ],
         "summary": "List Contracts",
-        "description": "Hợp đồng mới cập nhật trước. Chuyên viên: của mình; trưởng phòng: tất cả.",
+        "description": "Hợp đồng mới cập nhật trước, kèm lần rà soát gần nhất. Chuyên viên: của mình; trưởng\nphòng: tất cả.",
         "operationId": "list_contracts",
         "security": [
           {
@@ -1322,8 +1322,22 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "owner_name": {
+            "type": "string",
+            "title": "Owner Name"
+          },
           "latest_version": {
             "$ref": "#/components/schemas/VersionInfo"
+          },
+          "latest_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1334,7 +1348,9 @@
           "created_by",
           "created_at",
           "updated_at",
-          "latest_version"
+          "owner_name",
+          "latest_version",
+          "latest_review"
         ],
         "title": "ContractSummary"
       },
