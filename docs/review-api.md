@@ -13,7 +13,7 @@ Các bước của Agent: [review.md](review.md), sơ đồ ở đầu `review/g
 |---|---|
 | `POST /contracts/{id}/versions/{no}/reviews` (JSON tùy chọn `{"x_party": "A"\|"B"}`) | Chạy rà soát; trả **Server-Sent Events** báo tiến độ từng bước |
 | `GET /contracts/{id}/versions/{no}/reviews` | Các lần rà soát của một phiên bản, mới nhất trước |
-| `GET /reviews/{run_id}` | Kết quả: hồ sơ Plan, loại điều khoản từng Điều, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, token, chi phí |
+| `GET /reviews/{run_id}` | Kết quả: hồ sơ Plan, loại điều khoản từng Điều, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, token, chi phí. Mỗi đề xuất kèm câu hỏi kiểm tra, tên loại điều khoản và **nguyên văn căn cứ luật** (`citations`, việc 3.3) |
 
 `x_party`: chỉ định X là Bên A hay B khi hệ thống không tự nhận ra (vd hợp đồng thật không có Tập
 đoàn X) — giống `--x-party` của CLI.
@@ -135,7 +135,5 @@ hơn thì tăng 2 vCPU. Mô hình nạp ở luồng nền chỉ chạy được 
 
 ## Chưa làm
 
-- Nguyên văn căn cứ luật cho từng đề xuất (giao diện cần, việc 3.3): đề xuất hiện chỉ có mã
-  `LTM2005#D301`; thêm endpoint tra nguyên văn từ kho luật.
 - Chạy lại chỉ các Điều đã đổi giữa hai phiên bản: Sprint 5.2 (cột `base_run_id`, `carried_from_id`
   đã có sẵn).

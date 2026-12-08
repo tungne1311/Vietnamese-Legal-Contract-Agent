@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { anchorFor, locateQuote, sortFindings, type Finding } from "@/lib/review";
+
+import { FindingCard } from "./finding-card";
+
+const HIGHLIGHT = "finding-quote";
+
+/** Range bao đoạn trích trong một Điều; null nếu không tìm thấy nguyên văn. */
+function rangeForQuote(container: HTMLElement, quote: string): Range | null {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  const found = locateQuote(
+    nodes.map((node) => node.data),
+    quote,
+  );
+  const start = found ? nodes[found.start.segment] : undefined;
+  const end = found ? nodes[found.end.segment] : undefined;
+  if (!found || !start || !end) return null;
+  const range = document.createRange();
+  range.setStart(start, found.start.offset);
+  range.setEnd(end, found.end.offset);
+  return range;
+}
+
+/**
+ * Hai cột: trái là toàn văn hợp đồng (render ở server, truyền vào qua `document`), phải là các đề
+ * xuất. Bấm "Xem Điều …" thì cuộn tới Điều đó và tô đoạn trích bằng CSS Custom Highlight API — không
+ * phải dựng lại toàn văn.
+ */
+export function ReviewWorkspace({
+  document: contractDocument,
+  findings,
+  reviewed,
+  header,
+}: {
+  document: React.ReactNode;
+  findings: readonly Finding[];
+  /** Đã có lần rà soát xong; false: chưa rà soát hoặc đang chạy. */
+  reviewed: boolean;
+  header: React.ReactNode;
+}) {
+  const documentRef = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const sorted = sortFindings(findings);
+  const risks = sorted.filter((finding) => finding.outcome === "finding");
+  const toCheck = sorted.filter((finding) => finding.outcome === "needs_review");
+
+  // Rời trang thì bỏ phần tô
+  useEffect(
+    () => () => {
+      CSS.highlights?.delete(HIGHLIGHT);
+    },
+    [],
+  );
+
+  function locate(finding: Finding) {
+    setSelected(finding.id);
+    const container = documentRef.current;
+    const anchor = anchorFor(finding.article);
+    const section = anchor ? container?.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`) : null;
+    container?.querySelectorAll("[data-active]").forEach((element) => element.removeAttribute("data-active"));
+    CSS.highlights?.delete(HIGHLIGHT);
+    if (!section) return;
+
+    const range = finding.quote ? rangeForQuote(section, finding.quote) : null;
+    if (range && typeof Highlight !== "undefined" && CSS.highlights) {
+      CSS.highlights.set(HIGHLIGHT, new Highlight(range));
+    } else {
+      section.setAttribute("data-active", ""); // không tìm thấy nguyên văn: tô cả Điều
+    }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = range?.startContainer.parentElement ?? section;
+    target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {header}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        {/* Đề xuất: trên điện thoại hiện trước toàn văn */}
+        <section
+          aria-label="Đề xuất"
+          className="order-1 flex flex-col gap-3 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1"
+        >
+          {!reviewed ? (
+            <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+              Kết quả rà soát sẽ hiện ở đây: rủi ro xếp theo mức độ, đoạn trích, căn cứ pháp lý và đề xuất
+              sửa.
+            </p>
+          ) : findings.length === 0 ? (
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+              Không thấy rủi ro nào theo checklist. Vẫn nên đọc lại các điều khoản quan trọng.
+            </p>
+          ) : null}
+          <FindingGroup title="Rủi ro" findings={risks} selected={selected} onLocate={locate} />
+          <FindingGroup
+            title="Cần xem xét"
+            description="Agent chưa đủ chắc để kết luận — chuyên viên đọc và tự đánh giá."
+            findings={toCheck}
+            selected={selected}
+            onLocate={locate}
+          />
+        </section>
+
+        <section
+          aria-label="Toàn văn hợp đồng"
+          ref={documentRef}
+          className="order-2 rounded-xl border bg-card px-5 py-6 lg:sticky lg:top-20 lg:order-1 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+        >
+          {contractDocument}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function FindingGroup({
+  title,
+  description,
+  findings,
+  selected,
+  onLocate,
+}: {
+  title: string;
+  description?: string;
+  findings: Finding[];
+  selected: number | null;
+  onLocate: (finding: Finding) => void;
+}) {
+  if (findings.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5 pt-1">
+        <h2 className="font-semibold">
+          {title} <span className="font-normal text-muted-foreground tabular-nums">({findings.length})</span>
+        </h2>
+        {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
+      </div>
+      {findings.map((finding) => (
+        <FindingCard
+          key={finding.id}
+          finding={finding}
+          selected={selected === finding.id}
+          onLocate={() => onLocate(finding)}
+        />
+      ))}
+    </div>
+  );
+}

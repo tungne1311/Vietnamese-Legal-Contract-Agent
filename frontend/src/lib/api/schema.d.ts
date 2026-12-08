@@ -399,6 +399,22 @@ export interface components {
             title?: string | null;
         };
         /**
+         * CitationOut
+         * @description Một căn cứ pháp lý kèm nguyên văn từ kho luật (data/processed/legal).
+         */
+        CitationOut: {
+            /** Ref */
+            ref: string;
+            /** Label */
+            label: string;
+            /** Document */
+            document: string | null;
+            /** Document Number */
+            document_number: string | null;
+            /** Text */
+            text: string | null;
+        };
+        /**
          * ContractDecisionOut
          * @description Một quyết định kèm đề xuất mà nó áp vào — cho màn hình của trưởng phòng.
          */
@@ -612,6 +628,12 @@ export interface components {
             position: number;
             /** Item */
             item: string;
+            /** Question */
+            question: string | null;
+            /** Clause Type */
+            clause_type: string | null;
+            /** Clause Type Label */
+            clause_type_label: string | null;
             /** Article */
             article: string | null;
             /**
@@ -632,6 +654,8 @@ export interface components {
             quote: string | null;
             /** Legal Basis */
             legal_basis: string[];
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
             /** Fix */
             fix: string | null;
             proposal: components["schemas"]["ProposalOut"] | null;

@@ -148,7 +148,7 @@ def _audit(engine: Engine, contract_id: int) -> list[str]:
         )
 
 
-def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03) -> None:
+def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03, kb) -> None:
     token = env.token()
     contract_id = env.upload(token, hd_dv_03[0])
     response = env.review(token, contract_id)
@@ -179,10 +179,23 @@ def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03) -> None:
     assert detail["finding_count"] == done["findings"]
     assert len(detail["findings"]) == done["findings"] + done["needs_review"]
     ch23 = next(f for f in detail["findings"] if f["item"] == "CH-23")
-    assert ch23 | {"id": 0, "position": 0, "explanation": "", "legal_basis": [], "fix": None} == {
+    item = next(i for i in kb.checklist.items if i.id == "CH-23")
+    clause_name = next(c.name for c in kb.taxonomy.clause_types if c.code == item.clause_type)
+    blank = {
+        "id": 0,
+        "position": 0,
+        "explanation": "",
+        "legal_basis": [],
+        "citations": [],
+        "fix": None,
+    }
+    assert ch23 | blank == {
         "id": 0,
         "position": 0,
         "item": "CH-23",
+        "question": item.question,  # giao diện hiện câu hỏi kiểm tra thay cho mã item
+        "clause_type": item.clause_type,
+        "clause_type_label": clause_name,
         "article": env.ch23.article,
         "outcome": "finding",
         "method": "llm",
@@ -190,10 +203,14 @@ def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03) -> None:
         "explanation": "",
         "quote": env.ch23.quote,
         "legal_basis": [],
+        "citations": [],
         "fix": None,
         "proposal": None,
         "decision": None,  # chưa ai quyết định
     }
+    # Mỗi căn cứ luật đi kèm nguyên văn, cùng thứ tự với legal_basis
+    for finding in detail["findings"]:
+        assert [c["ref"] for c in finding["citations"]] == finding["legal_basis"]
     assert [f["position"] for f in detail["findings"]] == list(range(len(detail["findings"])))
     assert detail["decided_count"] == 0
     assert detail["decision_counts"] == {
@@ -419,3 +436,25 @@ def test_findings_rows_match_the_saved_count(env: Env, hd_dv_03) -> None:
     assert len(rows) == done["findings"] + done["needs_review"]
     assert run.diagnostics["seconds"] >= 0 and "present_types" in run.diagnostics
     assert "cost_usd" not in run.usage  # chi phí nằm ở cột cost_usd (NUMERIC)
+
+
+@pytest.mark.skipif(
+    not (REPO_ROOT / "data" / "processed" / "legal" / "LTM2005.json").exists(),
+    reason="Chưa có kho luật (legal-agent corpus crawl)",
+)
+def test_citations_carry_the_verbatim_legal_text() -> None:
+    from legal_agent.api.reviews import _Reference
+
+    reference = _Reference.load(SETTINGS)
+    penalty = reference.citation("LTM2005#D301")
+    assert (penalty.label, penalty.document) == ("Điều 301", "Luật Thương mại")
+    assert penalty.document_number == "36/2005/QH11"
+    assert penalty.text is not None and "8%" in penalty.text
+    clause = reference.citation("BLLD2019#D21.1")
+    assert clause.label == "khoản 1 Điều 21" and clause.document == "Bộ luật Lao động"
+    assert clause.text is not None
+    # Chưa xác định Điều / văn bản lạ: vẫn trả về, không có nguyên văn
+    unknown_article = reference.citation("LBVDLCN2025#?")
+    assert unknown_article.label == "chưa xác định Điều" and unknown_article.text is None
+    unknown_document = reference.citation("KHONGCO#D1")
+    assert unknown_document.document is None and unknown_document.text is None

@@ -12,6 +12,8 @@ import threading
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
@@ -21,7 +23,7 @@ from sqlmodel import Session, col, select
 
 from legal_agent.api.contracts import can_see, load_contract, load_version
 from legal_agent.api.decisions import DecisionOut, decision_out, user_names
-from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep
+from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep, SettingsDep
 from legal_agent.api.review_summary import (
     ReviewSummary,
     expire_stale,
@@ -31,6 +33,7 @@ from legal_agent.api.review_summary import (
     summary_fields,
 )
 from legal_agent.api.warmup import NotReady, Warmup
+from legal_agent.config import Settings
 from legal_agent.contract_reader import ParsedContract
 from legal_agent.db.models import (
     DECISION_ACTIONS,
@@ -43,6 +46,9 @@ from legal_agent.db.models import (
     Severity,
 )
 from legal_agent.db.models import Finding as FindingRow
+from legal_agent.knowledge import KnowledgeBase, load_knowledge
+from legal_agent.knowledge.models import ChecklistItem, LegalSource
+from legal_agent.legal_corpus.citations import CitationError, LegalCorpus, LegalRef
 from legal_agent.llm import StructuredLlm
 from legal_agent.review import decisions, runs
 
@@ -68,10 +74,23 @@ class ProposalOut(BaseModel):
     note: str | None
 
 
+class CitationOut(BaseModel):
+    """Một căn cứ pháp lý kèm nguyên văn từ kho luật (data/processed/legal)."""
+
+    ref: str  # "BLLD2019#D21.1"
+    label: str  # "khoản 1 Điều 21"
+    document: str | None  # "Bộ luật Lao động"; None: mã văn bản lạ
+    document_number: str | None  # "45/2019/QH14"
+    text: str | None  # nguyên văn; None: kho luật chưa có (chưa crawl) hoặc chưa xác định Điều
+
+
 class FindingOut(BaseModel):
     id: int
     position: int
     item: str  # mã item checklist
+    question: str | None  # câu hỏi kiểm tra của item; None: item không còn trong checklist
+    clause_type: str | None  # loại điều khoản, vd "phat_vi_pham"
+    clause_type_label: str | None  # "Phạt vi phạm"
     article: str | None  # số Điều; null: thiếu điều khoản / cả hợp đồng
     outcome: Outcome  # finding (rủi ro) | needs_review (cần xem xét)
     method: CheckMethod  # missing (thiếu) | rule (so ngưỡng) | llm (đọc hiểu)
@@ -79,6 +98,7 @@ class FindingOut(BaseModel):
     explanation: str
     quote: str | None  # nguyên văn trong hợp đồng, đã kiểm tra
     legal_basis: list[str]  # "LTM2005#D301"
+    citations: list[CitationOut]  # cùng thứ tự legal_basis, kèm nguyên văn
     fix: str | None  # hướng sửa chung của checklist
     proposal: ProposalOut | None  # đoạn sửa riêng cho hợp đồng này
     decision: DecisionOut | None  # quyết định hiện hành của luật sư; null: chưa quyết định
@@ -242,7 +262,60 @@ def run_review(
 # --- Xem lại -------------------------------------------------------------------------
 
 
-def _finding_out(row: FindingRow, decision: DecisionOut | None) -> FindingOut:
+@cache
+def _knowledge(knowledge_dir: Path) -> KnowledgeBase:
+    """Checklist, taxonomy, danh mục văn bản luật — đọc một lần cho mỗi tiến trình."""
+    return load_knowledge(knowledge_dir)
+
+
+@cache
+def _corpus(legal_dir: Path) -> LegalCorpus:
+    """Kho toàn văn luật; mỗi văn bản chỉ đọc file JSON lần đầu được trích."""
+    return LegalCorpus(legal_dir)
+
+
+@dataclass(frozen=True)
+class _Reference:
+    """Tra câu hỏi checklist, tên loại điều khoản, nguyên văn luật cho các đề xuất."""
+
+    items: dict[str, ChecklistItem]
+    clause_types: dict[str, str]
+    sources: dict[str, LegalSource]
+    corpus: LegalCorpus
+
+    @classmethod
+    def load(cls, settings: Settings) -> "_Reference":
+        kb = _knowledge(settings.knowledge_dir)
+        return cls(
+            items={item.id: item for item in kb.checklist.items},
+            clause_types={ct.code: ct.name for ct in kb.taxonomy.clause_types},
+            sources=kb.legal_sources.sources,
+            corpus=_corpus(settings.processed_dir / "legal"),
+        )
+
+    def citation(self, ref: str) -> CitationOut:
+        code = ref.split("#", 1)[0]
+        source = self.sources.get(code)
+        try:
+            parsed = LegalRef.parse(ref)
+            # "khoản 1 Điều 21 (BLLD2019)" → bỏ mã văn bản, giao diện ghi tên văn bản riêng
+            label = str(parsed).removesuffix(f" ({parsed.code})")
+            text: str | None = self.corpus.cite(ref)
+        except CitationError:
+            label = "chưa xác định Điều" if ref.endswith("#?") else ref
+            text = None
+        return CitationOut(
+            ref=ref,
+            label=label,
+            document=source.title if source else None,
+            document_number=source.number if source else None,
+            text=text,
+        )
+
+
+def _finding_out(
+    row: FindingRow, decision: DecisionOut | None, reference: _Reference
+) -> FindingOut:
     proposal = (
         ProposalOut(
             kind=row.proposal_kind,
@@ -254,10 +327,14 @@ def _finding_out(row: FindingRow, decision: DecisionOut | None) -> FindingOut:
         else None
     )
     assert row.id is not None
+    item = reference.items.get(row.item)
     return FindingOut(
         id=row.id,
         position=row.position,
         item=row.item,
+        question=item.question if item else None,
+        clause_type=item.clause_type if item else None,
+        clause_type_label=reference.clause_types.get(item.clause_type) if item else None,
         article=row.article,
         outcome=row.outcome,
         method=row.method,
@@ -265,6 +342,7 @@ def _finding_out(row: FindingRow, decision: DecisionOut | None) -> FindingOut:
         explanation=row.explanation,
         quote=row.quote,
         legal_basis=list(row.legal_basis),
+        citations=[reference.citation(ref) for ref in row.legal_basis],
         fix=row.fix,
         proposal=proposal,
         decision=decision,
@@ -295,10 +373,11 @@ def _load_run(db: Session, run_id: int, user: CurrentUser) -> tuple[ReviewRun, C
 
 
 @router.get("/reviews/{run_id}")
-def get_review(run_id: int, user: CurrentUserDep, db: DbDep) -> ReviewDetail:
+def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsDep) -> ReviewDetail:
     """Kết quả một lần rà soát: hồ sơ Plan, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, chi phí."""
     _load_run(db, run_id, user)  # kiểm quyền trước khi làm gì khác
     expire_stale(db)
+    reference = _Reference.load(settings)
     run, contract, version_no = _load_run(db, run_id, user)
     findings = db.exec(
         select(FindingRow).where(FindingRow.run_id == run_id).order_by(col(FindingRow.position))
@@ -327,6 +406,7 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep) -> ReviewDetail:
             _finding_out(
                 row,
                 decision_out(current[row.id], names) if row.id in current else None,
+                reference,
             )
             for row in findings
         ],

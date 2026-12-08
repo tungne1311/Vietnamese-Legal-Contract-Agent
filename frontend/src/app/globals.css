@@ -53,6 +53,9 @@
   --color-background: var(--background);
   /* Liên kết chữ: ở giao diện tối sáng hơn màu nút để đủ tương phản trên nền tối. */
   --color-link: var(--link);
+  /* Mức độ "trung bình" của rủi ro (cao dùng destructive) */
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   /* Track-changes (việc 3.4): chữ bị xóa đỏ gạch ngang, chữ thêm xanh. */
   --color-diff-delete: var(--diff-delete);
   --color-diff-delete-bg: var(--diff-delete-bg);
@@ -92,6 +95,9 @@
   --input: oklch(0.88 0.01 255);
   --ring: oklch(0.55 0.12 262);
   --link: oklch(0.42 0.12 262);
+  --warning: oklch(0.8 0.15 80);
+  --warning-foreground: oklch(0.45 0.11 60);
+  --highlight: oklch(0.93 0.11 95);
   --diff-delete: oklch(0.5 0.19 27);
   --diff-delete-bg: oklch(0.95 0.03 27);
   --diff-insert: oklch(0.45 0.12 150);
@@ -140,6 +146,9 @@
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.62 0.17 263);
     --link: oklch(0.74 0.12 262);
+    --warning: oklch(0.78 0.14 80);
+    --warning-foreground: oklch(0.86 0.12 85);
+    --highlight: oklch(0.5 0.1 95);
     --diff-delete: oklch(0.75 0.15 25);
     --diff-delete-bg: oklch(0.3 0.07 25);
     --diff-insert: oklch(0.78 0.13 150);
@@ -176,6 +185,9 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.62 0.17 263);
   --link: oklch(0.74 0.12 262);
+  --warning: oklch(0.78 0.14 80);
+  --warning-foreground: oklch(0.86 0.12 85);
+  --highlight: oklch(0.5 0.1 95);
   --diff-delete: oklch(0.75 0.15 25);
   --diff-delete-bg: oklch(0.3 0.07 25);
   --diff-insert: oklch(0.78 0.13 150);
@@ -204,4 +216,10 @@
     /* Nút, liên kết đã có trạng thái nhấn riêng — không cần ô xám mặc định của WebKit. */
     -webkit-tap-highlight-color: transparent;
   }
+}
+
+/* Đoạn trích của đề xuất đang chọn trong toàn văn hợp đồng (màn rà soát, CSS Custom Highlight API) */
+::highlight(finding-quote) {
+  background-color: var(--highlight);
+  color: var(--foreground);
 }

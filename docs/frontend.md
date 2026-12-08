@@ -156,11 +156,36 @@ Trang `/contracts` (`src/app/(app)/contracts/`):
 - Backend thêm vào `GET /contracts` hai trường cho màn này: `owner_name` và `latest_review` (lần rà soát
   mới nhất của phiên bản mới nhất, một câu truy vấn cho cả danh sách).
 
+## Màn rà soát (việc 3.3)
+
+Trang `/contracts/{id}` (`src/app/(app)/contracts/[id]/`), mở từ tên hợp đồng trong danh sách:
+
+- **Đầu trang:** tên hợp đồng, file, số Điều, X là bên nào; lần rà soát gần nhất (giờ, số rủi ro / cần
+  xem xét, chi phí). Lần mới nhất lỗi thì báo lỗi và vẫn hiện kết quả của lần xong trước đó.
+- **Rà soát / Rà soát lại** (chỉ chuyên viên phụ trách): tiến độ từng bước hiện ngay qua SSE (hàm
+  `streamReview`) kèm số giây; xong thì trang tự hiện kết quả. Chưa nhận ra X là bên nào thì phải chọn
+  "X là Bên A / B" trước. "Rà soát lại" hỏi xác nhận (tốn chi phí, đề xuất mới phải quyết định lại).
+  Lần rà soát đang chạy từ nơi khác: trang tự cập nhật mỗi 10 giây.
+- **Trái: toàn văn** theo đúng từng dòng của bản gốc (chữ có chân), các bên (đánh dấu Tập đoàn X), từng
+  Điều, phụ lục, bảng, phần ký. Mỗi Điều / phụ lục có neo `dieu-15`, `phu-luc-1`.
+- **Phải: đề xuất**, nhóm "Rủi ro" trước "Cần xem xét", trong nhóm mức độ cao trước. Mỗi đề xuất: mức
+  độ, loại điều khoản (thay cho mã item), giải thích, đoạn trích, nút **"Xem Điều …"**, đoạn sửa đề
+  xuất, hướng sửa chung, **căn cứ pháp lý mở ra xem nguyên văn** (vd "Điều 79, Luật Thương mại
+  (36/2005/QH11)"), câu hỏi kiểm tra, và nhãn **"Tư vấn, không phải ý kiến pháp lý."**
+- **"Xem Điều …"** cuộn toàn văn tới Điều đó và tô đúng đoạn trích bằng CSS Custom Highlight API (không
+  dựng lại toàn văn). So khớp bỏ qua khác biệt khoảng trắng, đoạn trích vắt qua nhiều phần tử vẫn tìm
+  được; không thấy nguyên văn thì tô cả Điều. Tôn trọng "giảm chuyển động" của hệ điều hành.
+- Màn hình rộng: hai cột cuộn riêng. Điện thoại: đề xuất trước, toàn văn sau.
+- Backend: `GET /reviews/{id}` thêm cho mỗi đề xuất `question`, `clause_type`, `clause_type_label`,
+  `citations` (nguyên văn từ kho luật `data/processed/legal`, đọc một lần mỗi tiến trình).
+
+Việc 3.4 thay khối "Đề xuất" bằng track-changes đỏ / xanh và nút Chấp nhận / Từ chối / Sửa.
+
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 33 test: ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, bảng màu, định dạng, cấu hình
+npm test            # 37 test: ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -182,6 +207,9 @@ npm run build       # build production
 | Tải lên `.docx` (HD-DV-02) | Tiến độ rồi "Đang đọc hợp đồng…"; báo "Đã đọc 21 Điều; Tập đoàn X là Bên A"; hợp đồng hiện đầu danh sách |
 | Tải lên bản scan PDF | Hộp đồng ý tự mở với lời báo của backend; "Để sau" → nút "Đồng ý đọc bản scan" trong bảng |
 | Trưởng phòng | Có cột người phụ trách; bảng vừa khung ở 1344, 1024 và 390 px |
+| Màn rà soát HĐ đã rà soát | 10 đề xuất: "Rủi ro (8)", "Cần xem xét (2)"; "Xem Điều 2" tô đúng câu "Bên B không bảo đảm kết quả cụ thể của Dịch vụ."; mở "Điều 79, Luật Thương mại" ra 551 ký tự nguyên văn; nhãn tư vấn ở cả 10 đề xuất |
+| Bấm "Rà soát hợp đồng" (HD-DV-02, Haiku) | Các bước hiện lần lượt ở giây 1, 8, 34, 67; xong sau 86 giây, trang tự hiện 6 rủi ro, 2 cần xem xét, chi phí 0,026 USD |
+| Trưởng phòng mở màn rà soát | Xem kết quả, không có nút rà soát; điện thoại không tràn ngang |
 
 Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines)
 (skill `web-design-guidelines`) và sửa: đưa con trỏ về ô lỗi, câu báo lỗi có cách xử lý,
@@ -189,7 +217,7 @@ Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/verc
 
 ## Chưa làm
 
-- Màn rà soát, track-changes: 3.3–3.6. Bấm vào một hợp đồng trong danh sách sẽ mở màn này (3.3).
+- Track-changes và Chấp nhận / Từ chối / Sửa: 3.4. Rủi ro kiểu "thiếu" hiện như đề xuất chèn: 3.5.
 - Test đầu-cuối tự động (Playwright): việc 3.7.
 
 ## Trên Cloud Run

@@ -1,0 +1,189 @@
+import { AlertCircleIcon, ArrowLeftIcon } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { AutoRefresh } from "@/components/auto-refresh";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
+import type { Schemas } from "@/lib/api/client";
+import { READ_STATUS_LABELS } from "@/lib/api/labels";
+import { formatDateTime } from "@/lib/format";
+import { requireAccess, serverApi } from "@/lib/server/session";
+
+import { OcrConsent } from "../ocr-consent";
+import { ContractDocument } from "./contract-document";
+import { ReviewWorkspace } from "./review-workspace";
+import { RunReview } from "./run-review";
+
+export const metadata: Metadata = { title: "Rà soát hợp đồng" };
+
+type Params = { params: Promise<{ id: string }> };
+
+const USD = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "USD", maximumFractionDigits: 3 });
+
+export default async function ContractReviewPage({ params }: Params) {
+  const { id } = await params;
+  const contractId = Number(id);
+  if (!Number.isSafeInteger(contractId) || contractId <= 0) notFound();
+  const { user } = await requireAccess(`/contracts/${contractId}`);
+  const api = await serverApi();
+
+  const { data: contract, response } = await api.GET("/contracts/{contract_id}", {
+    params: { path: { contract_id: contractId } },
+    cache: "no-store",
+  });
+  if (response.status === 404) notFound(); // không có, hoặc hợp đồng của chuyên viên khác
+  if (!contract) throw new Error(`GET /contracts/${contractId} trả mã ${response.status}`);
+
+  const version = contract.versions.toSorted((a, b) => b.version_no - a.version_no)[0];
+  if (!version) notFound();
+  const isOwner = contract.created_by === user.id;
+  const path = { contract_id: contractId, version_no: version.version_no };
+
+  const meta = (
+    <ContractMeta contract={contract} version={version} />
+  );
+
+  if (version.read_status !== "da_doc") {
+    return (
+      <div className="flex flex-col gap-6">
+        {meta}
+        <Alert variant={version.read_status === "loi_doc" ? "destructive" : "default"}>
+          <AlertCircleIcon />
+          <AlertTitle>{READ_STATUS_LABELS[version.read_status]}</AlertTitle>
+          <AlertDescription className="flex flex-col items-start gap-2">
+            <span>{version.read_error ?? "Hợp đồng chưa đọc xong nên chưa rà soát được."}</span>
+            {version.read_status === "can_dong_y_ocr" || version.read_status === "loi_doc" ? (
+              <OcrConsent
+                contractId={contractId}
+                versionNo={version.version_no}
+                notice={version.ocr_notice}
+                retry={version.read_status === "loi_doc"}
+              />
+            ) : null}
+          </AlertDescription>
+        </Alert>
+        <AutoRefresh active={version.read_status === "dang_doc"} />
+      </div>
+    );
+  }
+
+  // Toàn văn và các lần rà soát không phụ thuộc nhau → gọi song song
+  const [content, runs] = await Promise.all([
+    api.GET("/contracts/{contract_id}/versions/{version_no}/content", { params: { path }, cache: "no-store" }),
+    api.GET("/contracts/{contract_id}/versions/{version_no}/reviews", { params: { path }, cache: "no-store" }),
+  ]);
+  if (!content.data) throw new Error(`GET content trả mã ${content.response.status}`);
+  if (!runs.data) throw new Error(`GET reviews trả mã ${runs.response.status}`);
+
+  const latest = runs.data[0] ?? null;
+  const shown = runs.data.find((run) => run.status === "xong") ?? null;
+  let detail: Schemas["ReviewDetail"] | null = null;
+  if (shown) {
+    const result = await api.GET("/reviews/{run_id}", {
+      params: { path: { run_id: shown.id } },
+      cache: "no-store",
+    });
+    if (!result.data) throw new Error(`GET /reviews/${shown.id} trả mã ${result.response.status}`);
+    detail = result.data;
+  }
+
+  const running = latest?.status === "dang_chay";
+  const header = (
+    <div className="flex flex-col gap-4">
+      {meta}
+      <ReviewStatus latest={latest} shown={shown} />
+      {running ? (
+        <p className="flex items-center gap-2 text-sm">
+          <Spinner />
+          Đang rà soát{latest?.current_step_label ? `: ${latest.current_step_label}` : ""}… Trang tự cập nhật.
+        </p>
+      ) : isOwner ? (
+        <RunReview
+          contractId={contractId}
+          versionNo={version.version_no}
+          xParty={version.x_party}
+          rerun={shown !== null}
+        />
+      ) : !shown ? (
+        <p className="text-sm text-muted-foreground">Chuyên viên phụ trách chưa rà soát hợp đồng này.</p>
+      ) : null}
+      <AutoRefresh active={running} />
+    </div>
+  );
+
+  return (
+    <ReviewWorkspace
+      header={header}
+      findings={detail?.findings ?? []}
+      reviewed={detail !== null}
+      document={<ContractDocument parsed={content.data} />}
+    />
+  );
+}
+
+function ContractMeta({
+  contract,
+  version,
+}: {
+  contract: Schemas["ContractDetail"];
+  version: Schemas["VersionDetail"];
+}) {
+  const facts = [
+    version.file_name,
+    version.article_count !== null ? `${version.article_count} Điều` : null,
+    version.x_party ? `Tập đoàn X là Bên ${version.x_party}` : "Chưa nhận ra Tập đoàn X là bên nào",
+  ].filter(Boolean);
+  return (
+    <div className="flex flex-col gap-2">
+      <Link
+        href="/contracts"
+        className="inline-flex w-fit items-center gap-1 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <ArrowLeftIcon className="size-4" aria-hidden="true" />
+        Danh sách hợp đồng
+      </Link>
+      <h1 className="text-2xl font-semibold text-balance">{contract.title}</h1>
+      <p className="text-sm text-muted-foreground">{facts.join(" · ")}</p>
+      {version.warnings.length > 0 ? (
+        <p className="text-sm text-muted-foreground">Lưu ý khi đọc file: {version.warnings.join("; ")}.</p>
+      ) : null}
+    </div>
+  );
+}
+
+function ReviewStatus({
+  latest,
+  shown,
+}: {
+  latest: Schemas["ReviewSummary"] | null;
+  shown: Schemas["ReviewSummary"] | null;
+}) {
+  if (!latest) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {latest.status === "loi" ? (
+        <Alert variant="destructive">
+          <AlertCircleIcon />
+          <AlertTitle>Lần rà soát lúc {formatDateTime(latest.started_at)} bị lỗi</AlertTitle>
+          <AlertDescription>
+            {latest.errors[0] ?? "Không rõ nguyên nhân."} Thử rà soát lại
+            {shown ? "; bên dưới là kết quả của lần rà soát trước." : "."}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {shown ? (
+        <p className="text-sm">
+          Rà soát lúc {formatDateTime(shown.finished_at ?? shown.started_at)}:{" "}
+          <span className="font-medium">
+            {shown.finding_count} rủi ro, {shown.needs_review_count} cần xem xét
+          </span>
+          <span className="text-muted-foreground">
+            {shown.cost_usd !== null ? ` · chi phí ${USD.format(shown.cost_usd)}` : ""}
+          </span>
+        </p>
+      ) : null}
+    </div>
+  );
+}

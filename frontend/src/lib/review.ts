@@ -1,0 +1,77 @@
+/**
+ * Logic của màn rà soát (việc 3.3), tách khỏi component để test bằng `node --test`.
+ */
+import type { Schemas } from "./api/client.ts";
+
+export type Finding = Schemas["FindingOut"];
+
+const APPENDIX_RE = /^PL(\d+)$/i;
+
+/** Mã neo trong trang cho một Điều / phụ lục: "15" → "dieu-15", "PL2" → "phu-luc-2". */
+export function anchorFor(article: string | null): string | null {
+  if (!article) return null;
+  const appendix = APPENDIX_RE.exec(article.trim());
+  if (appendix) return `phu-luc-${appendix[1]}`;
+  const slug = article.trim().toLowerCase().replace(/[^0-9a-zđ]+/g, "-").replace(/^-|-$/g, "");
+  return slug ? `dieu-${slug}` : null;
+}
+
+/** Tên hiển thị: "15" → "Điều 15", "PL2" → "Phụ lục 2", null → "Toàn hợp đồng". */
+export function articleLabel(article: string | null): string {
+  if (!article) return "Toàn hợp đồng";
+  const appendix = APPENDIX_RE.exec(article.trim());
+  return appendix ? `Phụ lục ${appendix[1]}` : `Điều ${article.trim()}`;
+}
+
+const SEVERITY_RANK: Record<string, number> = { cao: 0, trung_binh: 1, thap: 2 };
+
+/** Rủi ro trước "cần xem xét"; trong mỗi nhóm mức độ cao trước, rồi theo thứ tự của Agent. */
+export function sortFindings(findings: readonly Finding[]): Finding[] {
+  return findings.toSorted(
+    (a, b) =>
+      Number(a.outcome !== "finding") - Number(b.outcome !== "finding") ||
+      (SEVERITY_RANK[a.severity ?? ""] ?? 3) - (SEVERITY_RANK[b.severity ?? ""] ?? 3) ||
+      a.position - b.position,
+  );
+}
+
+export type QuoteLocation = {
+  start: { segment: number; offset: number };
+  end: { segment: number; offset: number };
+};
+
+/**
+ * Vị trí của đoạn trích trong văn bản đã chia thành nhiều đoạn (mỗi đoạn là một text node của
+ * trang). So khớp bỏ qua khác biệt khoảng trắng (xuống dòng, nhiều dấu cách) vì trang hiển thị và
+ * đoạn trích có thể ngắt dòng khác nhau. Không thấy cả câu thì thử 60 ký tự đầu. Trả `end` là vị trí
+ * ngay sau ký tự cuối (như Range.setEnd).
+ */
+export function locateQuote(segments: readonly string[], quote: string): QuoteLocation | null {
+  // Văn bản đã gộp khoảng trắng + vị trí gốc (đoạn, ký tự) của từng ký tự
+  let text = "";
+  const origin: { segment: number; offset: number }[] = [];
+  segments.forEach((segment, segmentIndex) => {
+    for (let offset = 0; offset < segment.length; offset++) {
+      const char = segment[offset] ?? "";
+      if (/\s/.test(char)) {
+        if (text.length === 0 || text.endsWith(" ")) continue;
+        text += " ";
+      } else {
+        text += char;
+      }
+      origin.push({ segment: segmentIndex, offset });
+    }
+  });
+
+  const wanted = quote.replace(/\s+/g, " ").trim();
+  if (!wanted) return null;
+  for (const needle of [wanted, wanted.slice(0, 60).trim()]) {
+    const at = text.indexOf(needle);
+    if (at === -1) continue;
+    const first = origin[at];
+    const last = origin[at + needle.length - 1];
+    if (!first || !last) return null;
+    return { start: first, end: { segment: last.segment, offset: last.offset + 1 } };
+  }
+  return null;
+}

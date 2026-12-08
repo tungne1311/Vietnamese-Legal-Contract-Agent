@@ -1,4 +1,5 @@
 import { AlertCircleIcon } from "lucide-react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -47,9 +48,13 @@ export function ContractTable({
               <TableCell>
                 {/* Giới hạn độ rộng ở khối bên trong: bảng tự giãn ô theo nội dung, bỏ qua max-w của ô */}
                 <div className="flex max-w-48 min-w-0 flex-col items-start gap-1 sm:max-w-80">
-                  <span className="max-w-full truncate font-medium" title={contract.title}>
+                  <Link
+                    href={`/contracts/${contract.id}`}
+                    className="max-w-full truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    title={contract.title}
+                  >
                     {contract.title}
-                  </span>
+                  </Link>
                   <span
                     className="max-w-full truncate text-xs text-muted-foreground"
                     title={contract.latest_version.file_name}

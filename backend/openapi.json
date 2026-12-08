@@ -1107,6 +1107,61 @@
         ],
         "title": "Body_upload_contract"
       },
+      "CitationOut": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document"
+          },
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "label",
+          "document",
+          "document_number",
+          "text"
+        ],
+        "title": "CitationOut",
+        "description": "Một căn cứ pháp lý kèm nguyên văn từ kho luật (data/processed/legal)."
+      },
       "ContractDecisionOut": {
         "properties": {
           "id": {
@@ -1615,6 +1670,39 @@
             "type": "string",
             "title": "Item"
           },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "clause_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clause Type"
+          },
+          "clause_type_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clause Type Label"
+          },
           "article": {
             "anyOf": [
               {
@@ -1681,6 +1769,13 @@
             "type": "array",
             "title": "Legal Basis"
           },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
           "fix": {
             "anyOf": [
               {
@@ -1718,6 +1813,9 @@
           "id",
           "position",
           "item",
+          "question",
+          "clause_type",
+          "clause_type_label",
           "article",
           "outcome",
           "method",
@@ -1725,6 +1823,7 @@
           "explanation",
           "quote",
           "legal_basis",
+          "citations",
           "fix",
           "proposal",
           "decision"
