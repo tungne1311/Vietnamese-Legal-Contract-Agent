@@ -236,7 +236,7 @@ chuyển (dời từ Sprint 1).
 
 **Xong khi:** demo được trên máy với một hợp đồng thử, từ upload đến Accept.
 
-**Tiến độ:** bắt đầu 08/12/2026, chậm khoảng một tuần so với lịch vì việc 2.7 làm trong tuần 30/11.
+**Tiến độ:** bắt đầu và xong 08/12/2026 — chậm khoảng một tuần so với lịch vì việc 2.7 làm trong tuần 30/11. Đạt "xong khi": demo được trên máy và trên Cloud Run, từ upload đến Accept; luồng này có test đầu-cuối (3.7).
 
 | Việc | Trạng thái |
 |---|---|
@@ -246,6 +246,7 @@ chuyển (dời từ Sprint 1).
 | 3.4 Track-changes, quyết định | ✅ 08/12: đoạn sửa so theo từng từ (thư viện `diff`): chữ xóa đỏ gạch ngang, chữ thêm xanh; câu viết lại nhiều được gộp thành cụm, viết lại cả câu thì cũ / mới thành hai đoạn. Chấp nhận / Từ chối (bắt buộc lý do) / Sửa (ô soạn có sẵn đoạn sửa) ngay trên thẻ, chỉ chuyên viên phụ trách trên lần rà soát mới nhất; đầu trang đếm "đã quyết định x/y"; trưởng phòng xem quyết định kèm lý do. Đã thử trên máy: bấm lại cùng quyết định không ghi trùng. Chi tiết: `docs/frontend.md` |
 | 3.5 Rủi ro "thiếu" thành đề xuất chèn | ✅ 08/12: điều khoản đề xuất chèn hiện ngay trong toàn văn (khối xanh viền đứt) theo số Điều mà đoạn chèn tự đánh, nút "Xem vị trí chèn"; quyết định phản ánh trong toàn văn (từ chối thì mờ, sửa thì hiện câu đã sửa); chỗ trống "[…]" được nhắc điền; rủi ro thiếu không có đoạn chèn vẫn là đề xuất chèn với hướng sửa của checklist, "Sửa" để tự soạn. Thử trên máy với HD-DV-08 (4 điều khoản thiếu). Chi tiết: `docs/frontend.md` |
 | 3.6 "Cần xem xét" hiện riêng | ✅ 08/12 (cùng màn rà soát, việc 3.3): nhóm "Cần xem xét" tách khỏi "Rủi ro", có lời giải thích "Agent chưa đủ chắc để kết luận"; đầu trang đếm riêng hai loại |
+| 3.7 Test đầu-cuối | ✅ 08/12: Playwright 1.65.1, 4 test cho luồng chính (đăng nhập, tải lên, rà soát, xem đề xuất, tô đoạn trích, khối chèn, chấp nhận / từ chối, phân quyền trưởng phòng, đăng xuất). Chạy trên giao diện bản production và API thật với LLM giả (`backend/tests/e2e_server.py`, database tạm): không tốn tiền, kết quả ổn định, ~20 giây. Chi tiết: `docs/frontend.md` |
 | Triển khai giao diện | ✅ 08/12: service Cloud Run `legal-agent-web` (thay Vercel, quyết định 9). `/api/*` chuyển tiếp bằng Route Handler (thay rewrites: rewrites cắt request im lặng quá 30 giây và không báo được IP thật). Giao diện gửi IP người dùng cho API kèm mã bí mật dùng chung, API chỉ tin khi mã khớp. Đo qua giao diện: upload 0,6 giây, rà soát 164 giây (tiến độ từng bước, ping mỗi 15 giây), chuyên viên chấp nhận 201, trưởng phòng quyết định thay 403; chặn IP: 20 lần sai → 429, gọi thẳng API từ cùng máy cũng 429, IP / mã tự điền không lách được. Chi tiết: `docs/deploy.md` |
 
 ### Sprint 4 (07–13/12): Quy trình duyệt, bảo mật, phát hành MVP

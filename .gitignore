@@ -33,3 +33,7 @@ next-env.d.ts
 *.tsbuildinfo
 # Biến môi trường riêng của máy (Next.js đọc .env.local) — chỉ commit .env.example
 .env*.local
+# Test đầu-cuối (frontend/e2e): file thử sinh ra, kết quả, báo cáo
+frontend/e2e/.fixtures/
+frontend/e2e/.results/
+frontend/e2e/.report/

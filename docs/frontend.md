@@ -222,7 +222,40 @@ npm test            # 44 test: vị trí chèn, track-changes, ?next= an toàn, 
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
+npm run test:e2e    # test đầu-cuối (Playwright), xem dưới
 ```
+
+### Test đầu-cuối (việc 3.7)
+
+```powershell
+docker compose up -d postgres       # một lần
+cd frontend
+npx playwright install chromium     # một lần
+npm run test:e2e                    # ~20 giây sau khi build; báo cáo HTML ở e2e/.report
+```
+
+Playwright tự bật hai máy chủ (`playwright.config.ts`):
+
+- **API thật với LLM giả** — `backend/tests/e2e_server.py`, cổng 8001: FastAPI, PostgreSQL, Agent rà
+  soát thật, nhưng LLM, mô hình nhúng và kho luật cho Agent là bản giả của test backend. Không gọi
+  Anthropic, không tải mô hình 2,3 GB, mỗi lần rà soát cho cùng một kết quả trong 0,1 giây. Database tạm
+  `legal_agent_e2e_*` tạo mới mỗi lần chạy (lần sau tự dọn database của lần trước), hai tài khoản thử
+  chỉ có trong database đó. Ghi hợp đồng thử HD-DV-03 ra `e2e/.fixtures/` để tải lên. Kịch bản LLM giả:
+  CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay"; NB-08 (thiếu cam kết
+  chống hối lộ) kèm điều khoản chèn "Điều 19".
+- **Giao diện bản production**, cổng 3100: `npm run build` rồi `node .next/standalone/server.js` — đúng
+  bản chạy trong image Cloud Run (`e2e/start-web.mjs`).
+
+`e2e/main-flow.spec.ts` — 4 test chạy lần lượt trên cùng database:
+
+| Test | Kiểm tra |
+|---|---|
+| Chưa đăng nhập, đăng nhập sai | Bị đưa về `/login`; sai mật khẩu báo lỗi, giữ email, con trỏ về ô mật khẩu |
+| Chuyên viên, luồng chính | File `.png` bị chặn ngay; tải `.docx` → "Đã đọc N Điều"; danh sách "Chưa rà soát" → màn rà soát → "Rà soát hợp đồng" → "2 rủi ro, 0 cần xem xét"; CH-23 có track-changes và nhãn tư vấn, "Xem Điều 17" tô đúng đoạn trích; NB-08: khối chèn "Điều 19" nằm ngay sau Điều 18, "Xem vị trí chèn" tô khối đó; Chấp nhận → "1/2"; Từ chối khóa nút tới khi có lý do → "2/2", khối chèn chuyển "Từ chối"; chuyên viên mở `/users` → "Không có quyền" |
+| Trưởng phòng | `/users` → đăng nhập → quay lại `/users`; danh sách có cột người phụ trách và "2 rủi ro"; màn rà soát thấy "2/2" và lý do, không có nút quyết định hay rà soát |
+| Đăng xuất | Menu tài khoản → Đăng xuất → về `/login`; mở lại `/contracts` vẫn phải đăng nhập |
+
+Kết quả 08/12/2026: 4/4 qua, chạy hai lần liên tiếp đều qua (18 giây không tính build).
 
 Đã thử ngày 08/12/2026 trên máy, backend và PostgreSQL thật, bằng `curl` và Chrome không giao diện:
 
@@ -248,12 +281,11 @@ npm run build       # build production
 
 Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines)
 (skill `web-design-guidelines`) và sửa: đưa con trỏ về ô lỗi, câu báo lỗi có cách xử lý,
-`theme-color`, `touch-action`, trạng thái hover. Chưa có test đầu-cuối tự động: việc 3.7.
+`theme-color`, `touch-action`, trạng thái hover. Test đầu-cuối tự động: xem trên.
 
 ## Chưa làm
 
 - Áp dụng các quyết định thành phiên bản mới, xuất `.docx`: 4.3.
-- Test đầu-cuối tự động (Playwright): việc 3.7.
 
 ## Trên Cloud Run
 

@@ -69,9 +69,8 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint; giao diện web đăng nhập, ẩn và chặn trang theo vai trò |
 | Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký không chứa nội dung hợp đồng |
 
-**Đang làm / kế tiếp:** các màn hình còn lại của giao diện Next.js (danh sách hợp đồng, upload; bên
-trái hợp đồng, bên phải đề xuất, so sánh đỏ/xanh), quy trình trình – duyệt,
-xuất `.docx` đã áp dụng thay đổi. Xem [Lộ trình](#lộ-trình).
+**Đang làm / kế tiếp:** quy trình trình – duyệt cho trưởng phòng, áp dụng các thay đổi đã chấp nhận
+và xuất `.docx`, bảo mật (Sprint 4). Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
 
@@ -303,6 +302,7 @@ npm test                    # 44 test: vị trí chèn, track-changes, tách lu�
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build
+npm run test:e2e            # 4 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
 ```
 
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,
@@ -360,7 +360,7 @@ Bố cục dữ liệu: [data/README.md](data/README.md).
 |---|---|---|---|
 | 1 | 16–22/11/2026 | Agent rà soát có LLM, chạy bằng dòng lệnh; số đo trên bộ có đáp án | ✅ Xong |
 | 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | ✅ Xong (01/12) — chạy trọn luồng trên Cloud Run |
-| 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | 🚧 Bắt đầu 08/12: khung Next.js, đăng nhập, chặn trang theo vai trò đã xong |
+| 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | ✅ Xong (08/12) — chạy trên Cloud Run, có test đầu-cuối Playwright |
 | 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ⏳ |
 | 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ⏳ |
 | 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ |
