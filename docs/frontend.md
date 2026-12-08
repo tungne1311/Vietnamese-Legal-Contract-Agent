@@ -129,7 +129,9 @@ Vài lựa chọn và lý do:
   nhập ở dưới.
 - **Đánh thức API:** trang đăng nhập vừa mở là gọi `/api/health` một lần, không chờ kết quả. Trên
   Cloud Run, API tự tắt sau ~15 phút không dùng; lần đăng nhập đầu sau đó phải chờ máy khởi động (đo
-  08/12/2026: 37 giây). Gọi sớm thì máy khởi động trong lúc người dùng gõ email, mật khẩu.
+  08/12/2026: 37 giây). Gọi sớm thì máy khởi động trong lúc người dùng gõ email, mật khẩu. Đo lại sau
+  21 phút API không ai dùng: lệnh đánh thức gửi ở giây thứ 3, API khởi động mất 36 giây; bấm "Đăng
+  nhập" ở giây thứ 33 thì chỉ còn chờ **6,5 giây** (trước đây ~37 giây).
 - Trang tiếng Việt viết hoa chữ đầu câu, không viết hoa mọi chữ đầu từ như tiếng Anh.
 
 ## Danh sách hợp đồng và tải lên (việc 3.2)
