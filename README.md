@@ -14,7 +14,7 @@ phòng duyệt.
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 ![Qdrant](https://img.shields.io/badge/Qdrant-1.19-DC244C)
 ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Cloud%20Run-4285F4?logo=googlecloud&logoColor=white)
-![Trạng thái](https://img.shields.io/badge/tr%E1%BA%A1ng%20th%C3%A1i-Sprint%202-orange)
+![Trạng thái](https://img.shields.io/badge/tr%E1%BA%A1ng%20th%C3%A1i-Sprint%203-orange)
 
 > Đơn vị sử dụng **Tập đoàn X** và mọi hợp đồng mẫu, chính sách nội bộ (`NB-xx`) trong repo là **giả
 > định**. Kết quả rà soát mang tính tư vấn, **không phải ý kiến pháp lý**.
@@ -305,10 +305,14 @@ npm run typecheck           # giao diện còn khớp với API (kiểu sinh t�
 
 ## Triển khai
 
-Backend chạy trên **Google Cloud Run** (1 vCPU, 4 GiB, tự tắt khi không dùng), mô hình embedding đóng
-sẵn trong image; Cloud SQL `db-f1-micro`, Cloud Storage, Secret Manager. Build bằng Cloud Build, không
-cần Docker trên máy. Số đo: RAM đỉnh ~2,0 GB, image 2,4 GB; mô hình nạp ở luồng nền nên đăng nhập trả
-lời ngay khi máy vừa bật. Hướng dẫn: [docs/deploy.md](docs/deploy.md).
+Backend đang chạy trên **Google Cloud Run** (1 vCPU, 4 GiB, CPU luôn được cấp, tự tắt khi không
+dùng) với Cloud SQL (PostgreSQL 18), Cloud Storage riêng tư, Secret Manager và Qdrant Cloud; service
+account chỉ có quyền tối thiểu. Image đóng sẵn mô hình embedding và dữ liệu rà soát, build bằng Cloud
+Build (không cần Docker trên máy); migration chạy bằng Cloud Run Job.
+
+Đo trên bản triển khai (01/12/2026): máy vừa bật trả lời đăng nhập sau ~2 giây, sẵn sàng rà soát
+sau 52 giây; một lần rà soát 150 giây trên 1 vCPU; RAM đỉnh 2,24 GB. Hướng dẫn và số đo đầy đủ:
+[docs/deploy.md](docs/deploy.md).
 
 ## Cấu trúc repo
 
@@ -342,8 +346,8 @@ Bố cục dữ liệu: [data/README.md](data/README.md).
 | Sprint | Thời gian | Nội dung | Trạng thái |
 |---|---|---|---|
 | 1 | 16–22/11/2026 | Agent rà soát có LLM, chạy bằng dòng lệnh; số đo trên bộ có đáp án | ✅ Xong |
-| 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | 🚧 8/9 việc — còn triển khai đầy đủ trên Google Cloud |
-| 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | ⏳ |
+| 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | ✅ Xong (01/12) — chạy trọn luồng trên Cloud Run |
+| 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | 🚧 Kiểu API cho giao diện đã có |
 | 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ⏳ |
 | 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ⏳ |
 | 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ |

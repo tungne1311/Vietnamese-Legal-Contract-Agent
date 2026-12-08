@@ -1,27 +1,61 @@
 # Triển khai backend trên Google Cloud
 
-Quyết định 23/11/2026 (xem [sprint-plan.md](sprint-plan.md), quyết định 6): backend FastAPI chạy trên
-**Cloud Run**, cùng project với Document AI. Tài liệu này ghi những gì đã tạo, cách build và
-deploy lại, và các số đo.
+Backend FastAPI chạy trên **Cloud Run**, dữ liệu trên Cloud SQL, file hợp đồng trên Cloud Storage,
+kho điều khoản mẫu trên Qdrant Cloud ([sprint-plan.md](sprint-plan.md), quyết định 6). Tài liệu ghi
+những gì đã tạo, cách build / deploy lại, và các số đo.
 
-## Đã tạo (việc 2.0, 23/11/2026)
+**Địa chỉ:** <https://legal-agent-api-731357655986.asia-southeast1.run.app> — Swagger ở `/docs`.
+Công khai; mọi endpoint trừ `/health` và đăng nhập đều cần tài khoản ([auth.md](auth.md)).
 
-Project `legal-contract-agent`, vùng `asia-southeast1` (Singapore).
+```
+Trình duyệt / Swagger ──HTTPS──► Cloud Run legal-agent-api (1 vCPU, 4 GiB, CPU luôn được cấp)
+                                   │  service account legal-agent-api (quyền tối thiểu)
+                                   ├──► Cloud SQL legal-agent-db (PostgreSQL 18)  qua socket nội bộ
+                                   ├──► Cloud Storage gs://legal-contract-agent-contracts
+                                   ├──► Secret Manager (3 khóa)
+                                   ├──► Qdrant Cloud (template_clauses) — chỉ nhận bộ lọc
+                                   ├──► Document AI (vùng us) — bản scan, khi được đồng ý
+                                   └──► Anthropic API — nội dung đã ẩn danh hóa
+```
 
-| Tài nguyên | Tên | Ghi chú |
+## Đã tạo
+
+Project `legal-contract-agent`, vùng `asia-southeast1` (Singapore), trừ Document AI (vùng `us`).
+
+| Tài nguyên | Tên | Cấu hình |
 |---|---|---|
-| API đã bật | Cloud Run, Cloud Build, Artifact Registry | Document AI bật từ trước |
-| Kho image | `legal-agent` (Artifact Registry, Docker) | |
-| Service account chạy API | `legal-agent-api@legal-contract-agent.iam.gserviceaccount.com` | **Chưa có quyền nào**; cấp dần khi thêm Cloud SQL, Cloud Storage, Secret Manager (việc 2.7) |
-| Dịch vụ Cloud Run | `legal-agent-api` | 1 vCPU, 4 GiB, tối thiểu 0 / tối đa 1 instance, timeout 15 phút, startup CPU boost, **không công khai** |
+| Cloud Run (dịch vụ) | `legal-agent-api` | 1 vCPU, 4 GiB, **CPU luôn được cấp** (`--no-cpu-throttling`), tối thiểu 0 / tối đa 1 máy, timeout 15 phút, startup CPU boost, gen2, công khai |
+| Cloud Run (job) | `legal-agent-migrate` | Chạy `alembic upgrade head` bằng chính image |
+| Cloud SQL | `legal-agent-db` | PostgreSQL 18, `db-f1-micro`, SSD 10 GB tự tăng, sao lưu hằng ngày 01:00 giờ VN, **chỉ nhận kết nối mã hóa**, không mạng nào được truy cập trực tiếp, chống xóa nhầm. Database và người dùng `legal_agent` |
+| Cloud Storage | `gs://legal-contract-agent-contracts` | Riêng tư: chặn truy cập công khai, quyền thống nhất theo bucket. File đã xóa còn khôi phục được 7 ngày (mặc định của Google) — lưu ý cho việc xóa dữ liệu theo yêu cầu (4.5) |
+| Secret Manager | `lca-database-url`, `lca-anthropic-api-key`, `lca-qdrant-api-key` | Lưu ở Singapore |
+| Qdrant Cloud | cluster gói miễn phí, collection `template_clauses` | 56 Điều mẫu. Địa chỉ và khóa ở `backend/secrets/qdrant-cloud.env` (gitignore) |
+| Artifact Registry | `legal-agent` | Image `api:<commit>` |
+| Cảnh báo ngân sách | `legal-contract-agent canh bao chi tieu` | Email ở 50%, 90%, 100% và khi dự báo vượt; tính chi phí **trước khi trừ credit** (để cảnh báo còn có tác dụng khi credit dùng thử đang trả) |
 
-Việc cần làm sau (Sprint 4, bảo mật): tài khoản build mặc định
-`<số project>-compute@developer.gserviceaccount.com` đang có quyền `Editor` trên cả project — nên
-dùng service account riêng cho Cloud Build với quyền tối thiểu.
+**Quyền của service account** `legal-agent-api@legal-contract-agent.iam.gserviceaccount.com`:
 
-## Build và deploy
+| Quyền | Trên |
+|---|---|
+| `roles/cloudsql.client` | project |
+| `roles/documentai.apiUser` | project |
+| `roles/storage.objectAdmin` | **chỉ** bucket hợp đồng |
+| `roles/secretmanager.secretAccessor` | **chỉ** 3 secret trên |
 
-### Image chứa gì (cập nhật 30/11/2026, việc 2.7)
+**Cấu hình Cloud Run:**
+
+| Biến | Giá trị |
+|---|---|
+| `LCA_DATABASE_URL`, `LCA_ANTHROPIC_API_KEY`, `LCA_QDRANT_API_KEY` | Từ Secret Manager |
+| `LCA_STORAGE_BACKEND` · `LCA_GCS_BUCKET` | `gcs` · `legal-contract-agent-contracts` |
+| `LCA_QDRANT_URL` | Địa chỉ cluster Qdrant Cloud |
+| `LCA_DOCAI_PROJECT_ID` · `LCA_DOCAI_LOCATION` · `LCA_DOCAI_PROCESSOR_ID` | Như trên máy; xác thực bằng service account, không dùng file khóa |
+| `LCA_TRUSTED_PROXY_HOPS` | `1` (đã kiểm, xem dưới) |
+
+Việc để Sprint 4 (bảo mật): tài khoản build mặc định `<số project>-compute@developer.gserviceaccount.com`
+đang có quyền `Editor` trên cả project — nên dùng service account riêng cho Cloud Build.
+
+## Image
 
 Build từ **thư mục gốc repo** ([backend/Dockerfile](../backend/Dockerfile),
 [cloudbuild.yaml](../cloudbuild.yaml)), vì image cần cả mã nguồn lẫn dữ liệu cho bộ công cụ rà soát.
@@ -30,7 +64,7 @@ loại mọi thứ, chỉ mở đúng những gì cần.
 
 | Trong image | Vì sao |
 |---|---|
-| `backend/src`, `backend/pyproject.toml`, `backend/migrations` | Mã nguồn; `alembic upgrade head` chạy được bằng chính image |
+| `backend/src`, `backend/pyproject.toml`, `backend/migrations` | Mã nguồn; migration chạy được bằng chính image |
 | Mô hình embedding (~2,3 GB) | Tải lúc build, máy mới bật không phải tải lại |
 | `data/knowledge` | Taxonomy, checklist 88 câu, danh mục văn bản luật |
 | `data/contracts/templates`, `data/contracts/test` | Bộ xếp loại Điều học từ các Điều đã gắn nhãn |
@@ -43,65 +77,110 @@ loại mọi thứ, chỉ mở đúng những gì cần.
 
 Đã kiểm (30/11/2026): Cloud Build tải lên 137 file, Docker nhận đúng các file đó; dựng bộ công cụ rà
 soát chỉ từ dữ liệu trong image mất 0,6 giây, không phải nhúng lại câu nào; 144/144 căn cứ luật
-trong checklist trích được nguyên văn.
+trong checklist trích được nguyên văn. Xem trước file sẽ tải lên: `gcloud meta list-files-for-upload .`
 
-Xem trước chính xác file nào được tải lên Cloud Build:
-
-```powershell
-gcloud meta list-files-for-upload .     # ở thư mục gốc repo
-```
-
-### Build và deploy
-
-Build trên Cloud Build (không cần Docker trên máy), rồi deploy:
+## Cập nhật bản đang chạy
 
 ```powershell
-$P = "legal-contract-agent"
-$TAG = "<phiên bản>"
-gcloud builds submit . --config cloudbuild.yaml --substitutions=_TAG=$TAG --project $P
+$P = "legal-contract-agent"; $TAG = "<commit>"
 $IMG = "asia-southeast1-docker.pkg.dev/$P/legal-agent/api:$TAG"
-gcloud run deploy legal-agent-api --image $IMG --region asia-southeast1 `
-  --service-account legal-agent-api@$P.iam.gserviceaccount.com `
-  --cpu 1 --memory 4Gi --min-instances 0 --max-instances 1 --timeout 900 `
-  --cpu-boost --execution-environment gen2 --no-allow-unauthenticated --project $P
+
+# 1. Build (ở thư mục gốc repo, ~7 phút, không cần Docker trên máy)
+gcloud builds submit . --config cloudbuild.yaml --substitutions=_TAG=$TAG --project $P
+
+# 2. Có migration mới thì chạy trước khi deploy
+gcloud run jobs update legal-agent-migrate --image $IMG --region asia-southeast1 --project $P
+gcloud run jobs execute legal-agent-migrate --region asia-southeast1 --project $P --wait
+
+# 3. Deploy — mọi cấu hình khác (biến, secret, Cloud SQL, CPU) giữ nguyên từ revision trước
+gcloud run deploy legal-agent-api --image $IMG --region asia-southeast1 --project $P
 ```
 
-Dịch vụ không công khai: gọi kèm token của tài khoản Google đang đăng nhập.
+Tạo lại từ đầu (đủ cờ):
 
 ```powershell
-$URL = "https://legal-agent-api-731357655986.asia-southeast1.run.app"
-curl.exe -H "Authorization: Bearer $(gcloud auth print-identity-token)" "$URL/health"
+gcloud run deploy legal-agent-api --image $IMG --region asia-southeast1 --project $P `
+  --service-account legal-agent-api@$P.iam.gserviceaccount.com `
+  --cpu 1 --memory 4Gi --no-cpu-throttling --min-instances 0 --max-instances 1 --timeout 900 `
+  --cpu-boost --execution-environment gen2 --allow-unauthenticated `
+  --add-cloudsql-instances "$P`:asia-southeast1:legal-agent-db" `
+  --set-env-vars "^@^LCA_STORAGE_BACKEND=gcs@LCA_GCS_BUCKET=$P-contracts@LCA_QDRANT_URL=<địa chỉ Qdrant Cloud>@LCA_TRUSTED_PROXY_HOPS=1@LCA_DOCAI_PROJECT_ID=<…>@LCA_DOCAI_LOCATION=us@LCA_DOCAI_PROCESSOR_ID=<…>" `
+  --set-secrets "LCA_DATABASE_URL=lca-database-url:latest,LCA_ANTHROPIC_API_KEY=lca-anthropic-api-key:latest,LCA_QDRANT_API_KEY=lca-qdrant-api-key:latest"
 ```
 
-Hoặc mở cổng trên máy rồi dùng trình duyệt (Swagger ở `/docs`):
-`gcloud run services proxy legal-agent-api --region asia-southeast1 --project legal-contract-agent`.
+**Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
+`LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
+`legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
 
-## Số đo (việc 2.0, 23/11/2026)
+**Tài khoản trên Cloud SQL** — qua Cloud SQL Auth Proxy, từ máy (mật khẩu không vào log của Google):
+
+```powershell
+gcloud components install cloud-sql-proxy        # một lần
+cloud-sql-proxy --gcloud-auth --address 127.0.0.1 --port 5433 legal-contract-agent:asia-southeast1:legal-agent-db
+# cửa sổ khác: LCA_DATABASE_URL = địa chỉ trong secret lca-database-url, đổi host thành 127.0.0.1:5433
+legal-agent users list
+```
+
+Hai tài khoản mẫu trên cloud tạo ngày 30/11/2026, mật khẩu ở `backend/secrets/demo-accounts-cloud.txt`
+(khác mật khẩu bản trên máy).
+
+## Số đo
+
+### Bản đầy đủ (việc 2.7, 30/11–01/12/2026)
+
+Chạy thử trọn luồng trên Cloud Run bằng hợp đồng thử HD-DV-01 (PDF có chữ, 23 Điều), Claude Haiku 5.5:
+
+| Bước | Kết quả |
+|---|---|
+| Build image (Cloud Build) | 6 phút 38 giây; image 2,42 GB |
+| Job migration (0001 → 0003) | 75 giây |
+| Deploy / cập nhật revision | ~34 giây |
+| Đăng nhập, upload (đọc 21 Điều, nhận ra X là Bên A) | ~1 giây mỗi bước |
+| **Một lần rà soát** | **150 giây**: plan 83 giây, tóm tắt 13, hỏi LLM 41, đề xuất sửa 13 — 7 rủi ro, 4 cần xem xét, 6 đoạn sửa riêng, 0 lỗi |
+| Chấp nhận đề xuất / trưởng phòng quyết định thay | 201 / **403** (đúng) |
+| Tải lại file gốc từ Cloud Storage | Khớp từng byte |
+| RAM đỉnh sau lần rà soát | 2.240 MB — 4 GiB đủ |
+
+**Máy mới bật — vì sao cần "CPU luôn được cấp":**
+
+| | CPU chỉ cấp khi có request (mặc định) | CPU luôn được cấp |
+|---|---|---|
+| `/health` đầu tiên trả lời | ~1 giây | 2 giây |
+| Nạp mô hình (luồng nền) | **292,8 giây** | **48,5 giây** |
+| Sẵn sàng rà soát kể từ lúc máy bật | ~296 giây | **52 giây** |
+
+Mặc định Cloud Run chỉ cấp CPU khi đang xử lý request. Mô hình nạp ở luồng nền (để đăng nhập không
+phải chờ — [review-api.md](review-api.md)), nên giữa các request gần như không chạy được. Bật CPU
+luôn được cấp thì luồng nền chạy bình thường; lần rà soát bị ngắt kết nối giữa chừng cũng chạy nốt
+với đủ CPU. Đổi lại Cloud Run tính CPU cho cả thời gian máy còn bật (máy tự tắt sau ~15 phút không
+dùng).
+
+**Bước plan chậm trên 1 vCPU** (83 giây so với 9 giây trên máy phát triển): bước này nhúng từng đoạn
+của hợp đồng. Cả lần rà soát vẫn trong timeout 15 phút; nếu cần nhanh hơn thì tăng lên 2 vCPU.
+
+**Giới hạn đăng nhập theo IP đã kiểm trên Cloud Run:** 20 lần sai → lần 21 trả 429; gửi kèm tiêu đề
+giả `X-Forwarded-For: 1.2.3.4` vẫn 429 — Cloud Run thêm IP thật vào cuối tiêu đề, `LCA_TRUSTED_PROXY_HOPS=1`
+lấy đúng IP đó. Sau bài thử đã tạo revision mới để xóa bộ đếm.
+
+Dữ liệu thử còn trên Cloud SQL: hợp đồng thử HD-DV-01, một lần rà soát, một quyết định, khoảng 20 dòng
+nhật ký "đăng nhập sai" của bài thử giới hạn IP.
+
+### Bản thử đầu (việc 2.0, 23/11/2026)
 
 | Chỉ số | Cloud Run (1 vCPU, 4 GiB) | Máy phát triển |
 |---|---|---|
 | Kích thước image (nén) | 2,4 GB | — |
 | Thời gian build trên Cloud Build | 6 phút 34 giây | — |
-| Deploy bản đầu (tạo revision, nhập image) | ~2,5 phút | — |
-| Nạp mô hình khi khởi động | 30,2 giây | 25,2 giây |
-| RAM đỉnh sau khi nạp mô hình | **2.009 MB** | — |
+| Nạp mô hình khi khởi động (chặn request, có startup CPU boost) | 30,2 giây | 25,2 giây |
+| RAM đỉnh sau khi nạp mô hình | 2.009 MB | — |
 | Nhúng một câu (mô hình đã nạp) | 0,6–0,85 giây | 0,22 giây |
-| Gọi `/health` khi máy đang chạy | 0,3 giây | — |
+| Lần gọi nguội (máy đã tắt) | 43,8 giây | — |
 | Máy tự tắt khi không ai gọi | sau ~15 phút | — |
-| **Lần gọi nguội** (máy đã tắt, phải khởi động lại) | **43,8 giây** = ~8 giây bật container + 36 giây nạp mô hình | — |
-| Gọi không có token | HTTP 403 (đúng) | — |
 
-Đánh giá:
+## Việc để sau
 
-- **4 GiB đủ**: RAM đỉnh ~2 GB lúc chỉ nạp mô hình. Giữ 4 GiB cho tới khi đo được một lần rà soát
-  thật (việc 2.4) — đọc hợp đồng, LangGraph, nhúng từng đoạn sẽ dùng thêm RAM. 2 GiB thì quá sát.
-- **Cập nhật việc 2.4:** mô hình giờ nạp ở luồng nền — đăng nhập, upload trả lời ngay khi máy vừa
-  bật; chỉ rà soát chờ mô hình (sự kiện `nap_mo_hinh`). Image phải thêm dữ liệu cho bộ công cụ rà
-  soát — xem [review-api.md](review-api.md), mục "Việc cho 2.7".
-- **Lần gọi nguội mất ~44 giây**, gần như toàn bộ là nạp mô hình. Hướng xử lý: (1) nạp mô hình
-  chạy song song sau khi máy đã nhận request, để đăng nhập, xem danh sách hợp đồng trả lời ngay,
-  chỉ bước rà soát phải chờ mô hình — làm ở việc 2.4; (2) trước buổi demo gọi trước một lần, hoặc
-  đặt tối thiểu 1 instance trong thời gian demo.
-- **Nhúng chậm hơn máy phát triển ~3 lần** vì chỉ có 1 vCPU. Bước nhận chủ đề theo từng đoạn nhúng
-  mọi đoạn của hợp đồng, nên cần đo thời gian một lần rà soát thật ở việc 2.4; nếu quá chậm thì
-  tăng lên 2 vCPU.
+- Sprint 4: service account riêng cho Cloud Build; giới hạn tần suất chung cho các API (4.5).
+- Xóa bớt image cũ trong Artifact Registry (mỗi bản ~2,4 GB).
+- Gói miễn phí của Qdrant Cloud có thể bị tạm dừng khi lâu không dùng — kiểm tra trên trang Qdrant
+  trước buổi demo.
+- Tài khoản Google Cloud dùng thử hết hạn 21/01/2027 ([sprint-plan.md](sprint-plan.md), mục rủi ro).

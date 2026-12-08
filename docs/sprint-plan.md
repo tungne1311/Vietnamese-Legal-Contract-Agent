@@ -3,6 +3,22 @@
 Lập ngày 14/11/2026, dựa trên commit `61ac81f` (22/10/2026). Số liệu "đã đo" lấy từ các file trong
 `docs/`; mọi con số ở phần sprint là **mục tiêu đề xuất**, chỉnh lại sau khi có số đo đầu tiên.
 
+> **Cập nhật 01/12/2026 — Sprint 1 và Sprint 2 đã xong.** Backend chạy trọn luồng trên Google Cloud:
+> đăng nhập → upload → rà soát (tiến độ từng bước) → Chấp nhận / Từ chối. Mục 1–2 dưới đây là ảnh
+> chụp ngày 14/11, giữ nguyên để đối chiếu; tiến độ từng việc ở mục 6.
+>
+> | Yêu cầu đề tài | 14/11 | 01/12 |
+> |---|---|---|
+> | Đăng nhập 2 vai trò | Chưa có | ✅ API, phân quyền ở server (giao diện: Sprint 3) |
+> | Upload hợp đồng | Một phần | ✅ API, Cloud Storage, bản scan cần đồng ý trước khi OCR |
+> | Quét rủi ro, mức độ, phương án sửa | 22/88 item | ✅ 88/88 item, trích dẫn nguyên văn, đoạn sửa riêng |
+> | Chấp nhận / Từ chối | Chưa có | ✅ API, lịch sử chỉ thêm (trình – duyệt: Sprint 4) |
+> | Tự nhận loại hợp đồng, lập kế hoạch | Gần xong | ✅ Bước plan trong đồ thị LangGraph |
+> | Trích dẫn nguyên văn, chunking + tóm tắt | Một phần | ✅ |
+> | Bảo mật | Một phần | Phần lớn: ẩn danh hóa, phân quyền, secret, chặn đăng nhập sai. Còn: giới hạn tần suất chung, xóa dữ liệu theo yêu cầu (Sprint 4) |
+> | Stack | Qdrant, OCR | ✅ LangGraph, FastAPI, PostgreSQL, Qdrant (kho luật + kho mẫu), OCR, Google Cloud. Còn: Next.js, diff, Vercel (Sprint 3) |
+> | Bộ nhớ tổ chức, soạn dự thảo, so sánh phiên bản | Chưa có | Sprint 5–6 |
+
 ## 1. Tóm tắt
 
 - **Nền dữ liệu và các tầng không cần LLM đã chắc**: kho luật, checklist 88 item, tìm căn cứ luật,
@@ -67,7 +83,7 @@ Mình chưa biết ba điều sau, nên đã tự chọn. Sai điều nào thì 
 | 2 | Mô hình | Đề bài ghi Claude 3.5 "hoặc tương đương"; dùng thế hệ hiện tại: `claude-sonnet-5-5` cho Review/Propose, `claude-haiku-5-5` cho trích giá trị và tóm tắt. So với `claude-opus-5-5` trên bộ thử rồi mới chốt | Chọn theo số đo chất lượng và chi phí, không chọn theo cảm tính |
 | 3 | Cách gọi LLM | LangGraph điều phối; trong mỗi node gọi thẳng SDK `anthropic` với structured output (schema Pydantic) và prompt caching cho phần cố định (hướng dẫn + checklist) | Các mô hình mới từ chối `temperature` và ép `tool_choice`; gọi trực tiếp thì kiểm soát được tham số và cache |
 | 4 | HITL đặt ở đâu | Ở tầng ứng dụng: trạng thái của từng đề xuất lưu trong PostgreSQL, không dùng `interrupt` của LangGraph | Người duyệt quyết định sau nhiều giờ, qua 2 vai trò; cần nhật ký kiểm toán được |
-| 5 | Rà soát chạy thế nào | Chạy trong request và đẩy tiến độ từng bước về trình duyệt (Server-Sent Events); lưu kết quả vào cơ sở dữ liệu *(đổi 23/11/2026)* | Một lần rà soát ~70 giây. Cloud Run chỉ cấp CPU khi đang xử lý request, nên không chạy job ngầm sau khi đã trả lời |
+| 5 | Rà soát chạy thế nào | Chạy trong request và đẩy tiến độ từng bước về trình duyệt (Server-Sent Events); lưu kết quả vào cơ sở dữ liệu *(đổi 23/11/2026)* | Một lần rà soát ~70 giây (trên Cloud Run 1 vCPU: 150 giây). Không chạy job ngầm tách khỏi request. *Bổ sung 01/12/2026:* Cloud Run đặt CPU luôn được cấp, vì mô hình nạp ở luồng nền và lần rà soát bị ngắt kết nối vẫn chạy nốt — xem `docs/deploy.md` |
 | 6 | Deploy backend | **Google Cloud**: Cloud Run + Cloud SQL + Cloud Storage; thử ngay đầu Sprint 2 *(chốt 23/11/2026, thay Render)* | Mô hình embedding cần ~2,3 GB RAM: Cloud Run cấp đủ RAM và tự tắt khi không dùng. Dữ liệu ở cùng nơi với Document AI đang dùng |
 | 7 | Track-changes | Diff theo từ trên từng khoản, hiển thị đỏ/xanh trên web; xuất `.docx` bản đã áp dụng thay đổi | Tracked-changes thật của Word tốn công, để làm thêm nếu còn thời gian |
 | 8 | Phiên đăng nhập | Token ngẫu nhiên lưu ở server (bảng `user_sessions`, chỉ giữ mã băm), không dùng JWT; giao diện gọi API qua rewrites của Next.js (cùng tên miền) *(chốt 24/11/2026)* | Đăng xuất / khóa tài khoản có hiệu lực ngay, không phải giữ khóa ký. Cùng tên miền thì cookie `SameSite=Lax` hoạt động, không thành cookie bên thứ ba. Chi tiết: `docs/auth.md` |
@@ -159,7 +175,7 @@ từng bước) → xem đề xuất kèm đoạn sửa → Chấp nhận / Từ
 
 | Thành phần | Dịch vụ | Cấu hình |
 |---|---|---|
-| Backend FastAPI | Cloud Run | 1 vCPU, 4 GiB RAM, tối thiểu 0 / tối đa 2 instance, timeout 15 phút; mô hình embedding đóng sẵn trong image |
+| Backend FastAPI | Cloud Run | 1 vCPU, 4 GiB RAM, CPU luôn được cấp, tối thiểu 0 / tối đa 1 instance, timeout 15 phút; mô hình embedding và dữ liệu rà soát đóng sẵn trong image |
 | PostgreSQL | Cloud SQL | `db-f1-micro` (gói nhỏ nhất), PostgreSQL bản mới nhất |
 | File hợp đồng gốc | Cloud Storage | Bucket riêng tư, không công khai |
 | Khóa bí mật | Secret Manager | Khóa Anthropic, mật khẩu cơ sở dữ liệu (phiên đăng nhập lưu ở server nên không cần khóa ký — quyết định 8) |
@@ -200,7 +216,7 @@ chuyển (dời từ Sprint 1).
 | 2.4 Rà soát | ✅ 25/11: `POST …/reviews` chạy đồ thị LangGraph, đẩy tiến độ từng bước bằng SSE (ping mỗi 15 giây khi bước chạy lâu); trình duyệt ngắt giữa chừng thì vẫn chạy nốt và lưu; mỗi lần một client LLM riêng; tối đa 2 lần cùng lúc; lần kẹt quá 15 phút tự thành lỗi. Mô hình nạp ở luồng nền: đăng nhập không phải chờ. Đo thật (HD-DV-01, Haiku): 87 giây, 32 lần gọi, 0,029 USD, 9 rủi ro + 1 cần xem xét, 6 có đoạn sửa. Chi tiết: `docs/review-api.md` |
 | 2.5 Quyết định | ✅ 25/11: `POST /findings/{id}/decisions` Chấp nhận / Từ chối (bắt buộc lý do) / Sửa rồi chấp nhận (bắt buộc câu sửa); đổi ý là thêm dòng mới, bảng chỉ-thêm có trigger chặn sửa/xóa; bấm hai lần không ghi hai dòng. Chỉ người phụ trách được quyết định (trưởng phòng gọi API → 403), chỉ trên lần rà soát mới nhất, khóa khi hợp đồng đã trình/duyệt. Trưởng phòng xem mọi quyết định kèm lý do (`GET /contracts/{id}/decisions`). Chi tiết: `docs/decisions.md` |
 | 2.6 Điều khoản mẫu trong Qdrant | ✅ 25/11: `legal-agent index templates` nạp 56 Điều của 3 hợp đồng mẫu vào collection `template_clauses`; bước đề xuất sửa lọc theo loại hợp đồng + loại điều khoản. Khi hai Điều cùng khớp ("quyền và nghĩa vụ" của từng bên) xếp hạng theo ý nghĩa ngay trên máy chủ và đưa cả hai cho LLM — nội dung hợp đồng không gửi tới Qdrant. Sửa kèm: địa chỉ Qdrant mặc định đổi sang 127.0.0.1 (localhost chậm ~2 giây mỗi request trên Windows). Chi tiết: `docs/templates.md` |
-| 2.7 Triển khai đầy đủ | 🚧 30/11: xong phần làm trên máy — image build từ thư mục gốc repo, đóng đủ dữ liệu cho rà soát (danh sách cho phép trong `.dockerignore` / `.gcloudignore`, test canh không cho hợp đồng thật, khóa lọt vào image); chặn đăng nhập sai theo IP. Còn: Qdrant Cloud, Cloud SQL, bucket, Secret Manager, quyền service account, deploy, chạy thử trọn luồng |
+| 2.7 Triển khai đầy đủ | ✅ 01/12: chạy trọn luồng trên Cloud Run (công khai): Cloud SQL PostgreSQL 18 `db-f1-micro`, bucket riêng tư, 3 secret, service account quyền tối thiểu, Qdrant Cloud (56 Điều mẫu), job migration, cảnh báo ngân sách. Image đóng đủ dữ liệu rà soát (test canh không cho hợp đồng thật, khóa lọt vào); chặn đăng nhập sai theo IP (đã kiểm không qua mặt được bằng tiêu đề giả). Đo: rà soát 150 giây trên 1 vCPU, RAM đỉnh 2,24 GB, máy bật sẵn sàng sau 52 giây (đổi sang CPU luôn được cấp; trước đó 296 giây). Chi tiết: `docs/deploy.md` |
 | 2.8 Kiểu TypeScript | ✅ 30/11: `legal-agent openapi` xuất `backend/openapi.json` (commit; test đỏ nếu quên xuất lại); `frontend/` sinh `schema.d.ts` bằng `openapi-typescript`, gọi API bằng `openapi-fetch`, đọc luồng rà soát bằng `streamReview`. Backend sửa để OpenAPI mô tả đúng: tên thao tác gọn, trạng thái là tập giá trị cố định, sự kiện SSE là model phân biệt bằng `type` (định dạng SSE đổi theo). Chi tiết: `docs/api-client.md` |
 
 ### Sprint 3 (30/11–06/12): Giao diện MVP

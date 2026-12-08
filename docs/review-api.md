@@ -128,8 +128,10 @@ trả 503.
 từ dữ liệu trong image: 0,6 giây, không phải nhúng lại câu nào ([deploy.md](deploy.md)). Còn lại:
 Qdrant Cloud.
 
-Thời gian trên Cloud Run: bước `plan` (nhúng từng đoạn của hợp đồng) mất 9 giây trên máy phát triển,
-1 vCPU chậm hơn ~3 lần → ~30 giây; cả lần rà soát ước ~2 phút, trong timeout 15 phút.
+Đo trên Cloud Run (01/12/2026, HD-DV-01, 1 vCPU): cả lần rà soát **150 giây**; bước `plan` (nhúng
+từng đoạn của hợp đồng) 83 giây so với 9 giây trên máy phát triển — trong timeout 15 phút; cần nhanh
+hơn thì tăng 2 vCPU. Mô hình nạp ở luồng nền chỉ chạy được khi Cloud Run để CPU luôn được cấp — xem
+[deploy.md](deploy.md).
 
 ## Chưa làm
 

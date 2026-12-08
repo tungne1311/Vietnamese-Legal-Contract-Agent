@@ -102,7 +102,9 @@ IP vào **cuối** tiêu đề; phần bên trái do người gửi tự điền
 | Vercel → Cloud Run (Sprint 3) | `2` | Phần tử áp chót |
 
 Đặt sai số này thì mọi người dùng chung một bộ đếm (chặn nhầm) hoặc kẻ tấn công tự đổi được IP.
-Kiểm lại trên Cloud Run thật ở bước chạy thử trọn luồng của việc 2.7.
+Đã kiểm trên Cloud Run (01/12/2026, `LCA_TRUSTED_PROXY_HOPS=1`): 20 lần sai → lần 21 trả 429; gửi
+kèm tiêu đề giả `X-Forwarded-For: 1.2.3.4` vẫn 429 — Cloud Run thêm IP thật vào cuối tiêu đề, ứng
+dụng lấy đúng IP đó.
 
 Giới hạn tần suất chung cho các API khác: việc 4.5.
 
