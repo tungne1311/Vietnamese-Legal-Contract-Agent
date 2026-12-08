@@ -1,37 +1,69 @@
 {
-  "version": 2,
   "skills": {
     "cloud-run-basics": {
-      "source": "google/skills",
       "commit": "22afb84b8e1afc7bf13dd8854c452fd0a747a01a",
-      "sourceType": "github",
-      "skillPath": "skills/cloud/cloud-run-basics/SKILL.md",
       "computedHash": "83f13114e493276c91dae5462494c1334f0a2456a049aebd0c5ff0be93898fac",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "skills/cloud/cloud-run-basics/SKILL.md",
+      "source": "google/skills",
+      "sourceType": "github"
     },
     "cloud-sql-basics": {
-      "source": "google/skills",
       "commit": "22afb84b8e1afc7bf13dd8854c452fd0a747a01a",
-      "sourceType": "github",
-      "skillPath": "skills/cloud/cloud-sql-basics/SKILL.md",
       "computedHash": "d7d13c246ad0aeca180941ffa84b43ae63360cc7a0553b98fc703e0e89e3a96e",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "skills/cloud/cloud-sql-basics/SKILL.md",
+      "source": "google/skills",
+      "sourceType": "github"
     },
     "fastapi": {
-      "source": "fastapi/fastapi",
       "commit": "05e6df7e906c3decba377c37548019973f40bf15",
-      "sourceType": "github",
-      "skillPath": "fastapi/.agents/skills/fastapi/SKILL.md",
       "computedHash": "141f0146e357365d518029ccc74e5b0a256f9a352573c65856780995d1bea52c",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "fastapi/.agents/skills/fastapi/SKILL.md",
+      "source": "fastapi/fastapi",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
     },
     "postgresql-table-design": {
-      "source": "wshobson/agents",
       "commit": "51b9ae3ac68d9c236549a9b57f5dca7e6c0c168c",
-      "sourceType": "github",
-      "skillPath": "plugins/database-design/skills/postgresql-table-design/SKILL.md",
       "computedHash": "c2d9f4b5037b4320be0cc2489eeb287d3147477ae1f48b33f5f897e2c562ed06",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "plugins/database-design/skills/postgresql-table-design/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "installMode": "copy",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "installMode": "copy",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

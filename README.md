@@ -376,9 +376,10 @@ Crawler tôn trọng `robots.txt`, tự khai danh tính, giãn cách request —
 
 ### Phát triển với Claude Code
 
-`.claude/skills/` chứa các skill Claude Code dùng khi làm việc trong repo (`fastapi`,
-`postgresql-table-design`, `cloud-run-basics`, `cloud-sql-basics`), phiên bản ghim trong
-`skills-lock.json`; cài lại bằng `npx skills experimental_install`. Dự án không gắn nhãn thống kê
+`.claude/skills/` chứa các skill Claude Code dùng khi làm việc trong repo: backend (`fastapi`,
+`postgresql-table-design`), Google Cloud (`cloud-run-basics`, `cloud-sql-basics`), giao diện
+(`shadcn`, `vercel-react-best-practices`, `frontend-design`, `web-design-guidelines`). Phiên bản ghim
+trong `skills-lock.json`; cài lại bằng `npx skills install`. Dự án không gắn nhãn thống kê
 `agent-skills` vào lệnh `gcloud` và dùng Cloud SQL `db-f1-micro` thay cho cấu hình mẫu của skill.
 
 ---

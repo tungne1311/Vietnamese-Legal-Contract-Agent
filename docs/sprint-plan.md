@@ -209,7 +209,7 @@ chuyển (dời từ Sprint 1).
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| 3.1 | Khung Next.js, trang đăng nhập, chặn trang theo vai trò | |
+| 3.1 | Khung Next.js, trang đăng nhập, chặn trang theo vai trò | Skill `shadcn`, `vercel-react-best-practices`, `frontend-design`. Mỗi màn hình xong thì rà bằng `web-design-guidelines` (truy cập bằng bàn phím, form, focus) |
 | 3.2 | Danh sách hợp đồng kèm trạng thái; upload có tiến độ | |
 | 3.3 | Màn hình rà soát: bên trái là hợp đồng theo từng Điều, bên phải là danh sách đề xuất xếp theo mức độ. Bấm vào đề xuất thì cuộn tới và tô đoạn trích | Mỗi đề xuất hiện nguyên văn căn cứ luật và nhãn "tư vấn, không phải ý kiến pháp lý" |
 | 3.4 | Track-changes: chữ bị xóa màu đỏ gạch ngang, chữ thêm màu xanh; nút Accept, Reject, Sửa | Thư viện `diff` hoặc `diff-match-patch` |
