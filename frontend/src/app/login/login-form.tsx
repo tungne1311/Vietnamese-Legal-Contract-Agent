@@ -1,13 +1,19 @@
 "use client";
 
-import { AlertCircleIcon } from "lucide-react";
+import { AlertCircleIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/client";
 import { loginErrorMessage, NETWORK_ERROR } from "@/lib/auth/login-error";
@@ -17,13 +23,20 @@ type State = { error: string | null; email: string; signedIn: boolean };
 const INITIAL: State = { error: null, email: "", signedIn: false };
 
 /**
- * Form gửi thẳng từ trình duyệt tới `/api/auth/login` (không qua Server Action): backend đặt cookie
- * phiên cho trình duyệt, và đếm lần đăng nhập sai theo IP thật của người dùng — qua Server Action
- * thì mọi người dùng chung IP của máy chủ Next.js.
+ * Form gửi từ trình duyệt tới `/api/auth/login` (không qua Server Action): backend đặt cookie phiên
+ * cho trình duyệt, và giao diện báo backend IP thật của người dùng để chặn đăng nhập sai theo IP.
  */
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const passwordRef = useRef<HTMLInputElement>(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Đánh thức API ngay khi trang mở: trên Cloud Run, API tự tắt sau ~15 phút không dùng và khởi động
+  // lại mất ~40 giây. Gọi /health (công khai, không chạm cơ sở dữ liệu) để máy khởi động trong lúc
+  // người dùng gõ email, mật khẩu — bấm "Đăng nhập" thì máy đã gần sẵn sàng. Không chờ kết quả.
+  useEffect(() => {
+    api.GET("/health", { cache: "no-store" }).catch(() => {});
+  }, []);
 
   const [state, formAction, pending] = useActionState<State, FormData>(
     async (_previous, formData) => {
@@ -74,21 +87,34 @@ export function LoginForm({ next }: { next: string }) {
             defaultValue={state.email}
             aria-invalid={invalid}
             placeholder="ten@x.example"
+            className="h-10"
           />
         </Field>
         <Field data-invalid={invalid}>
           <FieldLabel htmlFor="password">Mật khẩu</FieldLabel>
-          <Input
-            ref={passwordRef}
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            aria-invalid={invalid}
-          />
+          <InputGroup className="h-10">
+            <InputGroupInput
+              ref={passwordRef}
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              aria-invalid={invalid}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((shown) => !shown)}
+              >
+                {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+              </InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
         </Field>
-        <Button type="submit" size="lg" disabled={busy}>
+        <Button type="submit" size="lg" className="h-10" disabled={busy}>
           {busy ? <Spinner data-icon="inline-start" /> : null}
           {busy ? "Đang đăng nhập…" : "Đăng nhập"}
         </Button>

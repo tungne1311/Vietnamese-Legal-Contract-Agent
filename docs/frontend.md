@@ -113,20 +113,30 @@ Vài lựa chọn và lý do:
 - **Bộ component:** shadcn/ui, kiểu `base-nova`, dựng trên Base UI; component nằm trong
   `src/components/ui/` dưới dạng mã nguồn (thêm bằng `npx shadcn@4.24.1 add <tên>`). Biểu tượng:
   `lucide-react`.
-- **Màu:** nền giấy hơi lạnh, chữ màu mực, màu chính xanh mực ký. Đỏ và xanh lá để dành cho
-  track-changes (`--diff-delete`, `--diff-insert`, dùng ở việc 3.4) và mức độ rủi ro, nên không dùng
-  làm màu nhấn. Sáng / tối theo cài đặt của hệ điều hành.
+- **Màu:** giao diện sáng nền giấy hơi lạnh, chữ màu mực, màu chính xanh mực ký; giao diện tối nền
+  xanh đen, màu chính xanh dương đậm (chữ trắng trên nút đủ tương phản), liên kết chữ dùng `--link`
+  sáng hơn. Đỏ và xanh lá để dành cho track-changes (`--diff-delete`, `--diff-insert`, việc 3.4) và
+  mức độ rủi ro, nên không dùng làm màu nhấn.
+- **Sáng / tối** theo cài đặt của hệ điều hành; một vùng có thể ép giao diện tối bằng class `dark`.
+  Bảng màu tối vì thế khai báo hai lần trong `globals.css`; test `src/app/theme.test.ts` canh hai khối
+  luôn giống nhau.
 - **Chữ:** Be Vietnam Pro cho giao diện (thiết kế cho tiếng Việt, dấu chồng rõ ở cỡ nhỏ), Noto Serif
   cho nguyên văn hợp đồng.
-- **Trang đăng nhập** cho người mới thấy công cụ làm gì bằng một đề xuất thật: câu phạt vi phạm 12%
-  sửa thành 8% theo Điều 301 Luật Thương mại 2005. Trên điện thoại chỉ còn form.
+- **Trang đăng nhập** (thiết kế lại 08/12/2026 theo bản mẫu của nhóm): luôn tối; bên trái tiêu đề
+  "Trợ lý rà soát hợp đồng" và hình minh họa trợ lý (`src/app/login/legal-assistant.webp`, nền trong
+  suốt, 306 KB, Next.js tự thu nhỏ theo màn hình); bên phải thẻ đăng nhập có nút hiện / ẩn mật khẩu. Không
+  có "Quên mật khẩu": tài khoản do quản trị cấp và đặt lại. Trên điện thoại: hình nhỏ ở trên, thẻ đăng
+  nhập ở dưới.
+- **Đánh thức API:** trang đăng nhập vừa mở là gọi `/api/health` một lần, không chờ kết quả. Trên
+  Cloud Run, API tự tắt sau ~15 phút không dùng; lần đăng nhập đầu sau đó phải chờ máy khởi động (đo
+  08/12/2026: 37 giây). Gọi sớm thì máy khởi động trong lúc người dùng gõ email, mật khẩu.
 - Trang tiếng Việt viết hoa chữ đầu câu, không viết hoa mọi chữ đầu từ như tiếng Anh.
 
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 27 test: ?next= an toàn, bảng quyền, chuyển tiếp /api, câu báo lỗi, định dạng, cấu hình
+npm test            # 29 test: ?next= an toàn, bảng quyền, chuyển tiếp /api, bảng màu, câu báo lỗi, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
