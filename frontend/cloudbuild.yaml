@@ -1,0 +1,14 @@
+# Build image giao diện trên Cloud Build — docs/deploy.md.
+# Chạy ở thư mục gốc repo (danh sách file tải lên: frontend/.gcloudignore):
+#   gcloud builds submit frontend --config frontend/cloudbuild.yaml --substitutions=_TAG=<phiên bản>
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-t", "${_IMAGE}:${_TAG}", "."]
+images: ["${_IMAGE}:${_TAG}"]
+substitutions:
+  _IMAGE: asia-southeast1-docker.pkg.dev/${PROJECT_ID}/legal-agent/web
+  _TAG: dev
+options:
+  dynamicSubstitutions: true
+timeout: 1800s

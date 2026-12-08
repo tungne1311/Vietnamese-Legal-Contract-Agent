@@ -1,0 +1,12 @@
+# Danh sách CHO PHÉP: loại mọi thứ, chỉ mở những gì cần để build. .env.local, node_modules, .next
+# trên máy không bao giờ vào image. Giữ khớp với .gcloudignore.
+*
+
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!postcss.config.mjs
+!src
+
+src/**/*.test.ts

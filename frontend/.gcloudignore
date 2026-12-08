@@ -1,0 +1,14 @@
+# Tải lên Cloud Build (`gcloud builds submit frontend --config frontend/cloudbuild.yaml` ở thư mục
+# gốc repo) CHỈ những gì image giao diện cần — cùng danh sách với .dockerignore.
+# Xem trước: gcloud meta list-files-for-upload frontend
+/*
+!/Dockerfile
+!/.dockerignore
+!/package.json
+!/package-lock.json
+!/next.config.ts
+!/tsconfig.json
+!/postcss.config.mjs
+!/src/
+
+*.test.ts

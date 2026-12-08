@@ -2,9 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/src/legal_agent/config.py → parents[3] là thư mục gốc của repo
@@ -85,9 +85,12 @@ class Settings(BaseSettings):
     # Một địa chỉ IP sai bấy nhiêu lần trong cửa sổ thì bị chặn đăng nhập (mọi tài khoản)
     login_ip_max_failures: int = 20
     login_ip_window_minutes: int = 15
-    # Số proxy phía trước thêm IP vào X-Forwarded-For: 0 = chạy trên máy, 1 = Cloud Run,
-    # 2 = Vercel → Cloud Run (Sprint 3). Sai số này thì mọi người dùng chung một bộ đếm
+    # Số proxy phía trước thêm IP vào X-Forwarded-For: 0 = chạy trên máy, 1 = Cloud Run.
+    # Sai số này thì mọi người dùng chung một bộ đếm, hoặc kẻ tấn công tự đổi được IP
     trusted_proxy_hops: int = 0
+    # Mã bí mật dùng chung với giao diện Next.js: request kèm đúng mã thì tin IP người dùng do giao
+    # diện gửi (header x-lca-client-ip). Trống = không tin header đó (chạy trên máy)
+    trusted_proxy_secret: Annotated[SecretStr, Field(min_length=32)] | None = None
 
     # File hợp đồng upload (việc 2.3) — docs/upload.md. "local": data/private/uploads (gitignore);
     # "gcs": bucket Cloud Storage riêng tư (Cloud Run)

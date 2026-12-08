@@ -46,7 +46,10 @@ def _login(
 ) -> auth.LoginResult:
     # Chặn theo IP TRƯỚC khi chạm cơ sở dữ liệu: không băm mật khẩu, không ghi nhật ký
     limiter: SlidingWindow = request.app.state.login_ip_limiter
-    ip = client_ip(request, settings.trusted_proxy_hops)
+    secret = settings.trusted_proxy_secret
+    ip = client_ip(
+        request, settings.trusted_proxy_hops, secret.get_secret_value() if secret else None
+    )
     wait = limiter.blocked_for(ip)
     if wait is not None:
         raise HTTPException(

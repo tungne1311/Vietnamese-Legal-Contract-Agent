@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fake_retrieval import FakeEmbedder
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine, create_engine, update
 from sqlmodel import Session, col, select
 from typer.testing import CliRunner
@@ -390,3 +391,50 @@ def test_cli_lists_users(pg_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> 
     with Session(pg_engine) as session:
         user = session.exec(select(User).where(User.email == email)).one()
     assert user.failed_logins == 0
+
+
+def test_ip_limit_uses_the_ip_sent_by_the_frontend(pg_engine: Engine) -> None:
+    """Qua giao diện: đếm theo IP giao diện gửi kèm mã bí mật; gọi thẳng API không giả được."""
+    secret = "m" * 40
+    settings = SETTINGS.model_copy(
+        update={
+            "login_ip_max_failures": 2,
+            "trusted_proxy_hops": 1,
+            "trusted_proxy_secret": SecretStr(secret),
+        }
+    )
+    email = _create_user(pg_engine)
+    right = {"email": email, "password": PASSWORD}
+    wrong = {"email": email, "password": "sai-mat-khau-roi"}
+
+    def via_frontend(ip: str) -> dict[str, str]:
+        # X-Forwarded-For: Cloud Run thêm IP của giao diện — mọi người dùng như nhau
+        return {"X-Forwarded-For": "35.0.0.9", "X-LCA-Client-IP": ip, "X-LCA-Proxy-Secret": secret}
+
+    with TestClient(create_app(FakeEmbedder, settings=settings, engine=pg_engine)) as client:
+        for _ in range(2):
+            assert (
+                client.post("/auth/login", json=wrong, headers=via_frontend("6.6.6.6")).status_code
+                == 401
+            )
+        assert (
+            client.post("/auth/login", json=right, headers=via_frontend("6.6.6.6")).status_code
+            == 429
+        )
+        # Người dùng khác cùng đi qua giao diện không bị chặn lây
+        assert (
+            client.post("/auth/login", json=right, headers=via_frontend("7.7.7.7")).status_code
+            == 200
+        )
+        # Gọi thẳng API kèm IP tự điền nhưng sai mã → vẫn bị đếm theo IP thật (35.0.0.9 ở đây)
+        spoof = {
+            "X-Forwarded-For": "6.6.6.6",
+            "X-LCA-Client-IP": "8.8.8.8",
+            "X-LCA-Proxy-Secret": "x" * 40,
+        }
+        assert client.post("/auth/login", json=right, headers=spoof).status_code == 429
+
+
+def test_trusted_proxy_secret_must_be_long() -> None:
+    with pytest.raises(ValueError, match="at least 32"):
+        Settings(trusted_proxy_secret="ngan-qua")

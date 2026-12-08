@@ -8,6 +8,8 @@ xóa. Giới hạn theo IP chặn trước khi chạm tới cơ sở dữ liệu
 động lại thì bộ đếm về 0.
 """
 
+import hmac
+import ipaddress
 import math
 import threading
 import time
@@ -15,6 +17,11 @@ from collections import deque
 from collections.abc import Callable
 
 from fastapi import Request
+
+# Giao diện Next.js (Cloud Run) chuyển tiếp /api/* tới backend và cho biết IP thật của người dùng
+# qua CLIENT_IP_HEADER, kèm mã bí mật dùng chung — docs/auth.md, docs/frontend.md.
+CLIENT_IP_HEADER = "x-lca-client-ip"
+PROXY_SECRET_HEADER = "x-lca-proxy-secret"
 
 
 class SlidingWindow:
@@ -70,13 +77,33 @@ class SlidingWindow:
             hits.append(now)
 
 
-def client_ip(request: Request, trusted_proxy_hops: int) -> str:
+def _from_trusted_proxy(request: Request, proxy_secret: str | None) -> str | None:
+    """IP do giao diện gửi kèm, chỉ khi mã bí mật khớp (so sánh thời gian hằng)."""
+    if not proxy_secret:
+        return None
+    sent = request.headers.get(PROXY_SECRET_HEADER)
+    if sent is None or not hmac.compare_digest(sent.encode(), proxy_secret.encode()):
+        return None
+    try:
+        return str(ipaddress.ip_address((request.headers.get(CLIENT_IP_HEADER) or "").strip()))
+    except ValueError:
+        return None
+
+
+def client_ip(request: Request, trusted_proxy_hops: int, proxy_secret: str | None = None) -> str:
     """Địa chỉ IP của người dùng.
 
-    trusted_proxy_hops: số proxy phía trước có thêm IP vào X-Forwarded-For. 0: không có proxy
-    (chạy trên máy) → địa chỉ kết nối. 1: Cloud Run → phần tử cuối của X-Forwarded-For. 2: Vercel →
-    Cloud Run → phần tử áp chót. Các phần tử bên trái do người gửi tự điền được nên không tin.
+    Request do giao diện chuyển tiếp (kèm `proxy_secret` đúng) → IP giao diện ghi trong
+    `x-lca-client-ip`. Giao diện đứng giữa nên X-Forwarded-For không còn phân biệt được người gọi
+    qua giao diện với người gọi thẳng API và tự điền tiêu đề giả; mã bí mật thì chỉ giao diện có.
+
+    Còn lại (gọi thẳng API, Swagger): trusted_proxy_hops = số proxy phía trước có thêm IP vào
+    X-Forwarded-For. 0: không có proxy (chạy trên máy) → địa chỉ kết nối. 1: Cloud Run → phần tử
+    cuối của X-Forwarded-For. Các phần tử bên trái do người gửi tự điền được nên không tin.
     """
+    forwarded_by_frontend = _from_trusted_proxy(request, proxy_secret)
+    if forwarded_by_frontend is not None:
+        return forwarded_by_frontend
     peer = request.client.host if request.client else "unknown"
     if trusted_proxy_hops <= 0:
         return peer
