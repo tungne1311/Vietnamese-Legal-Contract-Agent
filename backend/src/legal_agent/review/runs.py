@@ -23,6 +23,7 @@ from legal_agent.db.models import AuditLog, Contract, ContractVersion, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.llm import StructuredLlm
 from legal_agent.review.agent import AgentReview
+from legal_agent.review.approvals import lock_contract, locked_note
 from legal_agent.review.models import ReviewResult
 from legal_agent.review.service import ReviewToolkit
 
@@ -137,6 +138,10 @@ class RunAlreadyActive(Exception):
     """Phiên bản này đang được rà soát (index uq_review_runs_running_version)."""
 
 
+class ContractLocked(Exception):
+    """Hợp đồng đã trình / đã duyệt — không rà soát lại được (review/approvals.py)."""
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -181,11 +186,16 @@ def start_run(
 ) -> ReviewRun:
     """Tạo lần rà soát ở trạng thái đang chạy (đã commit).
 
-    Phiên bản đang có lần khác chạy → RunAlreadyActive.
+    Phiên bản đang có lần khác chạy → RunAlreadyActive; hợp đồng đã trình / đã duyệt →
+    ContractLocked (kiểm tra trong khi khóa dòng hợp đồng, nên không chen được với lúc trình).
     """
     expire_stale_runs(session)
     session.commit()
     assert version.id is not None and contract.id is not None
+    lock_contract(session, contract)
+    if (note := locked_note(contract)) is not None:
+        session.rollback()
+        raise ContractLocked(note)
     run = ReviewRun(
         version_id=version.id,
         started_by=user_id,

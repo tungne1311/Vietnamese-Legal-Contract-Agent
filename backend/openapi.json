@@ -965,6 +965,120 @@
         }
       }
     },
+    "/contracts/{contract_id}/approvals": {
+      "post": {
+        "tags": [
+          "trình duyệt"
+        ],
+        "summary": "Change Status",
+        "description": "Chuyển trạng thái hợp đồng:\n\n- `trinh` — chuyên viên phụ trách; hợp đồng chưa trình hoặc bị trả lại; phiên bản mới nhất đã\n  rà soát xong và **mọi** đề xuất đã có quyết định → `da_trinh`. Từ lúc này quyết định bị khóa.\n- `duyet` — trưởng phòng; hợp đồng đang `da_trinh` → `da_duyet`.\n- `tra_lai` — trưởng phòng, **bắt buộc** `comment`; `da_trinh` → `tra_lai`: chuyên viên sửa\n  quyết định (hoặc rà soát lại) rồi trình lại.\n\nSai người: 403. Sai trạng thái (kể cả bấm hai lần) hoặc chưa đủ điều kiện trình: 409.",
+        "operationId": "change_status",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "trình duyệt"
+        ],
+        "summary": "Approval History",
+        "description": "Các lần trình / duyệt / trả lại, cũ trước — dòng cuối khớp trạng thái hiện tại.",
+        "operationId": "approval_history",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalOut"
+                  },
+                  "title": "Response Approval History"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -1020,6 +1134,121 @@
   },
   "components": {
     "schemas": {
+      "ApprovalOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "contract_id": {
+            "type": "integer",
+            "title": "Contract Id"
+          },
+          "version_no": {
+            "type": "integer",
+            "title": "Version No"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "trinh",
+              "duyet",
+              "tra_lai"
+            ],
+            "title": "Action"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "actor_id": {
+            "type": "integer",
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "contract_id",
+          "version_no",
+          "action",
+          "comment",
+          "actor_id",
+          "actor_name",
+          "created_at"
+        ],
+        "title": "ApprovalOut"
+      },
+      "ApprovalRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "trinh",
+              "duyet",
+              "tra_lai"
+            ],
+            "title": "Action"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment",
+            "description": "Bắt buộc khi trả lại; ghi chú khi trình hoặc duyệt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "ApprovalRequest"
+      },
+      "ApprovalResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "dang_ra_soat",
+              "da_trinh",
+              "da_duyet",
+              "tra_lai"
+            ],
+            "title": "Status"
+          },
+          "approval": {
+            "$ref": "#/components/schemas/ApprovalOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "approval"
+        ],
+        "title": "ApprovalResult"
+      },
       "Body_login_for_token": {
         "properties": {
           "grant_type": {

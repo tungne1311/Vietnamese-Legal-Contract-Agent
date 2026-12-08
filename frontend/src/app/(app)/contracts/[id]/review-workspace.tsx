@@ -84,7 +84,7 @@ export function ReviewWorkspace({
   return (
     <div className="flex flex-col gap-6">
       {header}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* Đề xuất: trên điện thoại hiện trước toàn văn */}
         <section
           aria-label="Đề xuất"

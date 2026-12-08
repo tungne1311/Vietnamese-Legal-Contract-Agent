@@ -50,7 +50,7 @@ from legal_agent.knowledge import KnowledgeBase, load_knowledge
 from legal_agent.knowledge.models import ChecklistItem, LegalSource
 from legal_agent.legal_corpus.citations import CitationError, LegalCorpus, LegalRef
 from legal_agent.llm import StructuredLlm
-from legal_agent.review import decisions, runs
+from legal_agent.review import approvals, decisions, runs
 
 logger = logging.getLogger("uvicorn.error")
 router = APIRouter(tags=["rà soát"])
@@ -177,6 +177,8 @@ def start_review(
             status.HTTP_409_CONFLICT,
             "Hợp đồng chưa đọc xong (bản scan cần đồng ý OCR trước khi rà soát)",
         )
+    if (note := approvals.locked_note(contract)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{note} — không rà soát lại được")
     warmup: Warmup = state.warmup
     if not warmup.reviews_enabled:
         raise HTTPException(
@@ -217,6 +219,9 @@ def start_review(
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Phiên bản này đang được rà soát, chờ lần đó xong"
         ) from None
+    except runs.ContractLocked as exc:
+        state.review_slots.release()
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{exc} — không rà soát lại được") from None
     except BaseException:
         state.review_slots.release()
         raise

@@ -117,7 +117,8 @@ export function RunReview({
   }
 
   const button = (
-    <Button disabled={needsParty} onClick={rerun ? undefined : start}>
+    // Đã có kết quả thì việc chính là quyết định rồi trình; rà soát lại là việc phụ
+    <Button variant={rerun ? "outline" : "default"} disabled={needsParty} onClick={rerun ? undefined : start}>
       {rerun ? <RotateCcwIcon data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
       {rerun ? "Rà soát lại" : "Rà soát hợp đồng"}
     </Button>

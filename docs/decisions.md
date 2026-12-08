@@ -32,7 +32,7 @@ hiện hành để sinh phiên bản mới: không có Chấp nhận thì nội 
 |---|---|---|
 | Chỉ **người phụ trách** hợp đồng (người tải lên) | 403 với trưởng phòng; 404 với chuyên viên khác (không thấy hợp đồng) | PRD: chuyên viên quyết định từng đề xuất, trưởng phòng duyệt / trả lại cả hợp đồng. Trưởng phòng không làm thay được, kể cả gọi thẳng API |
 | Chỉ trên **lần rà soát mới nhất** của **phiên bản mới nhất** | 409 | Đã rà soát lại thì quyết định trên kết quả cũ gây nhầm |
-| Hợp đồng **đã trình / đã duyệt** thì khóa; **trả lại** thì sửa tiếp được | 409 | Chuẩn bị cho quy trình duyệt (Sprint 4) |
+| Hợp đồng **đã trình / đã duyệt** thì khóa; **trả lại** thì sửa tiếp được | 409 | Quy trình trình – duyệt: [approvals.md](approvals.md). Kiểm tra trong lúc khóa dòng hợp đồng nên không chen được với lúc trình |
 | Từ chối không lý do, sửa không có câu sửa, gửi câu sửa với hành động khác | 422 | Cơ sở dữ liệu cũng chặn (CHECK), API báo lỗi rõ hơn |
 
 ## Chỉ thêm, không sửa
@@ -52,8 +52,8 @@ kiểu track-changes — [frontend.md](frontend.md#track-changes-và-quyết-đ�
 
 ## Để sau
 
-- Trình / duyệt / trả lại cả hợp đồng, hàng chờ của trưởng phòng: Sprint 4 (4.1, 4.2), bảng
-  `approvals` đã có.
+- Màn hình của trưởng phòng (hàng chờ, duyệt / trả lại): 4.2. Trình / duyệt / trả lại qua API đã có
+  (4.1, [approvals.md](approvals.md)).
 - Áp dụng các quyết định thành phiên bản mới, xuất `.docx`: Sprint 4.3.
 - Giữ quyết định cũ cho các Điều không đổi khi có phiên bản mới: Sprint 5.2 (cột `carried_from_id`).
 - Học từ lý do Từ chối (FR-43): sau MVP.

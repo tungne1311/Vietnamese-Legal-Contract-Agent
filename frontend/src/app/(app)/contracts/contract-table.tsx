@@ -1,6 +1,7 @@
 import { AlertCircleIcon } from "lucide-react";
 import Link from "next/link";
 
+import { ContractStatusBadge } from "@/components/contract-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -12,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CONTRACT_STATUS_LABELS, READ_STATUS_LABELS } from "@/lib/api/labels";
+import { READ_STATUS_LABELS } from "@/lib/api/labels";
 import { reviewState, type ContractSummary } from "@/lib/contracts";
 import { formatBytes, formatDateTime } from "@/lib/format";
 
@@ -72,9 +73,7 @@ export function ContractTable({
                 <LatestReview contract={contract} />
               </TableCell>
               <TableCell className="hidden sm:table-cell">
-                <Badge variant={contract.status === "tra_lai" ? "destructive" : "secondary"}>
-                  {CONTRACT_STATUS_LABELS[contract.status]}
-                </Badge>
+                <ContractStatusBadge status={contract.status} />
               </TableCell>
               <TableCell className="hidden text-right text-muted-foreground tabular-nums md:table-cell">
                 {formatDateTime(contract.updated_at)}

@@ -22,6 +22,12 @@ export const CONTRACT_STATUS_LABELS: Record<Schemas["ContractSummary"]["status"]
   tra_lai: "Trả lại",
 };
 
+export const APPROVAL_ACTION_LABELS: Record<Schemas["ApprovalOut"]["action"], string> = {
+  trinh: "trình trưởng phòng",
+  duyet: "duyệt",
+  tra_lai: "trả lại",
+};
+
 export const READ_STATUS_LABELS: Record<Schemas["VersionInfo"]["read_status"], string> = {
   da_doc: "Đã đọc",
   can_dong_y_ocr: "Bản scan — cần đồng ý gửi OCR",

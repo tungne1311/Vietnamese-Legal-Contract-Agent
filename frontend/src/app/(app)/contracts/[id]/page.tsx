@@ -4,19 +4,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { ContractStatusBadge } from "@/components/contract-status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import type { Schemas } from "@/lib/api/client";
 import { READ_STATUS_LABELS } from "@/lib/api/labels";
+import { isEditable, submitBlocker } from "@/lib/approvals";
 import { formatDateTime } from "@/lib/format";
 import { insertAfter, isInsertion } from "@/lib/review";
 import { requireAccess, serverApi } from "@/lib/server/session";
 import { decidedText } from "@/lib/track-changes";
 
 import { OcrConsent } from "../ocr-consent";
+import { ApprovalStatus } from "./approval-status";
 import { ContractDocument, type Insertion } from "./contract-document";
 import { ReviewWorkspace } from "./review-workspace";
 import { RunReview } from "./run-review";
+import { SubmitForApproval } from "./submit-for-approval";
 
 export const metadata: Metadata = { title: "Rà soát hợp đồng" };
 
@@ -71,13 +75,15 @@ export default async function ContractReviewPage({ params }: Params) {
     );
   }
 
-  // Toàn văn và các lần rà soát không phụ thuộc nhau → gọi song song
-  const [content, runs] = await Promise.all([
+  // Toàn văn, các lần rà soát và lịch sử trình duyệt không phụ thuộc nhau → gọi song song
+  const [content, runs, approvals] = await Promise.all([
     api.GET("/contracts/{contract_id}/versions/{version_no}/content", { params: { path }, cache: "no-store" }),
     api.GET("/contracts/{contract_id}/versions/{version_no}/reviews", { params: { path }, cache: "no-store" }),
+    api.GET("/contracts/{contract_id}/approvals", { params: { path: { contract_id: contractId } }, cache: "no-store" }),
   ]);
   if (!content.data) throw new Error(`GET content trả mã ${content.response.status}`);
   if (!runs.data) throw new Error(`GET reviews trả mã ${runs.response.status}`);
+  if (!approvals.data) throw new Error(`GET approvals trả mã ${approvals.response.status}`);
 
   const latest = runs.data[0] ?? null;
   const shown = runs.data.find((run) => run.status === "xong") ?? null;
@@ -93,31 +99,44 @@ export default async function ContractReviewPage({ params }: Params) {
 
   const running = latest?.status === "dang_chay";
   // Quyết định chỉ trên lần rà soát mới nhất, hợp đồng chưa trình / bị trả lại (backend kiểm tra lại)
-  const editable = contract.status === "dang_ra_soat" || contract.status === "tra_lai";
+  const editable = isEditable(contract.status);
   const canDecide = isOwner && editable && detail !== null && shown?.id === latest?.id;
+  const blocker = submitBlocker({ running, findings: detail?.findings ?? null });
   const header = (
     <div className="flex flex-col gap-4">
       {meta}
+      <ApprovalStatus status={contract.status} history={approvals.data} isOwner={isOwner} />
       <ReviewStatus latest={latest} shown={shown} detail={detail} />
-      {isOwner && detail && !editable ? (
-        <p className="text-sm text-muted-foreground">
-          Hợp đồng đã {contract.status === "da_duyet" ? "được duyệt" : "trình trưởng phòng"} nên không đổi
-          quyết định được.
-        </p>
-      ) : null}
       {running ? (
         <p className="flex items-center gap-2 text-sm">
           <Spinner />
           Đang rà soát{latest?.current_step_label ? `: ${latest.current_step_label}` : ""}… Trang tự cập nhật.
         </p>
-      ) : isOwner ? (
-        <RunReview
-          contractId={contractId}
-          versionNo={version.version_no}
-          xParty={version.x_party}
-          rerun={shown !== null}
-        />
-      ) : !shown ? (
+      ) : isOwner && editable ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-start gap-2">
+            {detail ? (
+              <SubmitForApproval
+                contractId={contractId}
+                disabled={blocker !== null}
+                describedBy={blocker ? "submit-blocker" : undefined}
+                resubmit={contract.status === "tra_lai"}
+              />
+            ) : null}
+            <RunReview
+              contractId={contractId}
+              versionNo={version.version_no}
+              xParty={version.x_party}
+              rerun={shown !== null}
+            />
+          </div>
+          {detail && blocker ? (
+            <p id="submit-blocker" className="text-sm text-muted-foreground">
+              {blocker} Quyết định hết rồi mới trình được.
+            </p>
+          ) : null}
+        </div>
+      ) : !isOwner && !shown ? (
         <p className="text-sm text-muted-foreground">Chuyên viên phụ trách chưa rà soát hợp đồng này.</p>
       ) : null}
       <AutoRefresh active={running} />
@@ -156,7 +175,10 @@ function ContractMeta({
         <ArrowLeftIcon className="size-4" aria-hidden="true" />
         Danh sách hợp đồng
       </Link>
-      <h1 className="text-2xl font-semibold text-balance">{contract.title}</h1>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="text-2xl font-semibold text-balance">{contract.title}</h1>
+        <ContractStatusBadge status={contract.status} />
+      </div>
       <p className="text-sm text-muted-foreground">{facts.join(" · ")}</p>
       {version.warnings.length > 0 ? (
         <p className="text-sm text-muted-foreground">Lưu ý khi đọc file: {version.warnings.join("; ")}.</p>

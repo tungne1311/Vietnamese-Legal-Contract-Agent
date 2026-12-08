@@ -214,11 +214,25 @@ không đạt kiểm tra (vd con số không rõ nguồn) thì bị bỏ ([revie
 - **Không có đoạn chèn soạn sẵn:** thẻ vẫn là "Đề xuất: chèn điều khoản" với hướng sửa của checklist;
   "Sửa" mở ô "Điều khoản sẽ chèn" (gợi ý bằng hướng sửa) để chuyên viên tự soạn.
 
+## Trình trưởng phòng (việc 4.1)
+
+Quy tắc và API: [approvals.md](approvals.md). Trên màn rà soát:
+
+- Nhãn trạng thái cạnh tiêu đề (`ContractStatusBadge`, dùng chung với danh sách).
+- Chuyên viên phụ trách: nút **"Trình trưởng phòng"** (hộp xác nhận có ô ghi chú). Chưa quyết định hết
+  thì nút tắt, dòng bên dưới nói còn bao nhiêu đề xuất (`submitBlocker` trong `src/lib/approvals.ts`, có
+  test); máy chủ kiểm tra lại. "Rà soát lại" thành nút phụ khi đã có kết quả.
+- Khung trạng thái: đã trình (ai, lúc nào, ghi chú), trả lại (khung vàng, **nhận xét** của trưởng
+  phòng, nút thành "Trình lại trưởng phòng"), đã duyệt. "Lịch sử trình duyệt (N)" mở ra xem mọi lần.
+- Đã trình / đã duyệt: không còn nút quyết định và rà soát lại.
+- Sửa kèm: trên điện thoại màn rà soát bị tràn ngang (cột lưới co theo bảng rộng nhất trong hợp đồng);
+  cột giờ là `minmax(0,1fr)`, bảng tự cuộn ngang trong khung của nó.
+
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 44 test: vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
+npm test            # 47 test: điều kiện trình, vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -246,16 +260,17 @@ Playwright tự bật hai máy chủ (`playwright.config.ts`):
 - **Giao diện bản production**, cổng 3100: `npm run build` rồi `node .next/standalone/server.js` — đúng
   bản chạy trong image Cloud Run (`e2e/start-web.mjs`).
 
-`e2e/main-flow.spec.ts` — 4 test chạy lần lượt trên cùng database:
+`e2e/main-flow.spec.ts` — 5 test chạy lần lượt trên cùng database:
 
 | Test | Kiểm tra |
 |---|---|
 | Chưa đăng nhập, đăng nhập sai | Bị đưa về `/login`; sai mật khẩu báo lỗi, giữ email, con trỏ về ô mật khẩu |
-| Chuyên viên, luồng chính | File `.png` bị chặn ngay; tải `.docx` → "Đã đọc N Điều"; danh sách "Chưa rà soát" → màn rà soát → "Rà soát hợp đồng" → "2 rủi ro, 0 cần xem xét"; CH-23 có track-changes và nhãn tư vấn, "Xem Điều 17" tô đúng đoạn trích; NB-08: khối chèn "Điều 19" nằm ngay sau Điều 18, "Xem vị trí chèn" tô khối đó; Chấp nhận → "1/2"; Từ chối khóa nút tới khi có lý do → "2/2", khối chèn chuyển "Từ chối"; chuyên viên mở `/users` → "Không có quyền" |
-| Trưởng phòng | `/users` → đăng nhập → quay lại `/users`; danh sách có cột người phụ trách và "2 rủi ro"; màn rà soát thấy "2/2" và lý do, không có nút quyết định hay rà soát |
+| Chuyên viên, luồng chính | File `.png` bị chặn ngay; tải `.docx` → "Đã đọc N Điều"; danh sách "Chưa rà soát" → màn rà soát → "Rà soát hợp đồng" → "2 rủi ro, 0 cần xem xét"; CH-23 có track-changes và nhãn tư vấn, "Xem Điều 17" tô đúng đoạn trích; NB-08: khối chèn "Điều 19" nằm ngay sau Điều 18, "Xem vị trí chèn" tô khối đó; Chấp nhận → "1/2", nút "Trình trưởng phòng" tắt kèm "Còn 1 đề xuất chưa quyết định."; Từ chối khóa nút tới khi có lý do → "2/2", khối chèn chuyển "Từ chối"; trình kèm ghi chú → nhãn "Đã trình", hết nút quyết định / rà soát lại; chuyên viên mở `/users` → "Không có quyền" |
+| Trưởng phòng | `/users` → đăng nhập → quay lại `/users`; danh sách có cột người phụ trách, "2 rủi ro", "Đã trình"; màn rà soát thấy ghi chú khi trình, "2/2" và lý do, không có nút quyết định, rà soát hay trình; trả lại kèm nhận xét (gọi `/api/…/approvals` bằng phiên đang đăng nhập — màn duyệt là 4.2) |
+| Bị trả lại | Danh sách "Trả lại"; màn rà soát hiện nhận xét, lịch sử 2 lần; đổi NB-08 sang Chấp nhận → "Trình lại trưởng phòng" → "Đã trình", lịch sử 3 lần |
 | Đăng xuất | Menu tài khoản → Đăng xuất → về `/login`; mở lại `/contracts` vẫn phải đăng nhập |
 
-Kết quả 08/12/2026: 4/4 qua, chạy hai lần liên tiếp đều qua (18 giây không tính build).
+Kết quả 08/12/2026: 4/4 qua, chạy hai lần liên tiếp đều qua (18 giây không tính build). 09/12/2026 (thêm 4.1): 5/5 qua, chạy năm lần đều qua (~22 giây).
 
 Đã thử ngày 08/12/2026 trên máy, backend và PostgreSQL thật, bằng `curl` và Chrome không giao diện:
 
@@ -285,6 +300,7 @@ Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/verc
 
 ## Chưa làm
 
+- Màn hình của trưởng phòng (hàng chờ, nút duyệt / trả lại): 4.2.
 - Áp dụng các quyết định thành phiên bản mới, xuất `.docx`: 4.3.
 
 ## Trên Cloud Run

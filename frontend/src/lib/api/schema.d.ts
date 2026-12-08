@@ -317,6 +317,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contracts/{contract_id}/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approval History
+         * @description Các lần trình / duyệt / trả lại, cũ trước — dòng cuối khớp trạng thái hiện tại.
+         */
+        get: operations["approval_history"];
+        put?: never;
+        /**
+         * Change Status
+         * @description Chuyển trạng thái hợp đồng:
+         *
+         *     - `trinh` — chuyên viên phụ trách; hợp đồng chưa trình hoặc bị trả lại; phiên bản mới nhất đã
+         *       rà soát xong và **mọi** đề xuất đã có quyết định → `da_trinh`. Từ lúc này quyết định bị khóa.
+         *     - `duyet` — trưởng phòng; hợp đồng đang `da_trinh` → `da_duyet`.
+         *     - `tra_lai` — trưởng phòng, **bắt buộc** `comment`; `da_trinh` → `tra_lai`: chuyên viên sửa
+         *       quyết định (hoặc rà soát lại) rồi trình lại.
+         *
+         *     Sai người: 403. Sai trạng thái (kể cả bấm hai lần) hoặc chưa đủ điều kiện trình: 409.
+         */
+        post: operations["change_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -361,6 +393,53 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ApprovalOut */
+        ApprovalOut: {
+            /** Id */
+            id: number;
+            /** Contract Id */
+            contract_id: number;
+            /** Version No */
+            version_no: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "trinh" | "duyet" | "tra_lai";
+            /** Comment */
+            comment: string | null;
+            /** Actor Id */
+            actor_id: number;
+            /** Actor Name */
+            actor_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ApprovalRequest */
+        ApprovalRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "trinh" | "duyet" | "tra_lai";
+            /**
+             * Comment
+             * @description Bắt buộc khi trả lại; ghi chú khi trình hoặc duyệt
+             */
+            comment?: string | null;
+        };
+        /** ApprovalResult */
+        ApprovalResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "dang_ra_soat" | "da_trinh" | "da_duyet" | "tra_lai";
+            approval: components["schemas"]["ApprovalOut"];
+        };
         /** Body_login_for_token */
         Body_login_for_token: {
             /** Grant Type */
@@ -1601,6 +1680,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContractDecisionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approval_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalResult"];
                 };
             };
             /** @description Validation Error */

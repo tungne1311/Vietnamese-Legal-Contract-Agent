@@ -14,9 +14,8 @@ from sqlmodel import Session, col, select
 
 from legal_agent.db.models import AuditLog, Contract, ContractVersion, Decision, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
+from legal_agent.review.approvals import lock_contract, locked_note
 
-# Trạng thái hợp đồng còn được quyết định / đổi quyết định (Sprint 4: đã trình, đã duyệt → khóa)
-EDITABLE_STATUSES = ("dang_ra_soat", "tra_lai")
 Action = Literal["chap_nhan", "tu_choi", "sua_chap_nhan"]
 
 
@@ -32,16 +31,16 @@ class DecisionRejected(Exception):
 def check_can_decide(
     session: Session, user_id: int, contract: Contract, version: ContractVersion, run: ReviewRun
 ) -> None:
+    # Khóa dòng hợp đồng tới khi ghi xong quyết định: không chen được với lúc trình (approvals.py)
+    lock_contract(session, contract)
     if contract.created_by != user_id:
         raise DecisionRejected(
             "Chỉ chuyên viên phụ trách hợp đồng mới quyết định từng đề xuất; "
             "trưởng phòng duyệt hoặc trả lại cả hợp đồng",
             "khong_phai_nguoi_phu_trach",
         )
-    if contract.status not in EDITABLE_STATUSES:
-        raise DecisionRejected(
-            "Hợp đồng đã trình hoặc đã duyệt — không đổi quyết định được", "khoa"
-        )
+    if (note := locked_note(contract)) is not None:
+        raise DecisionRejected(f"{note} — không đổi quyết định được", "khoa")
     latest_version = session.exec(
         select(func.max(ContractVersion.version_no)).where(
             ContractVersion.contract_id == contract.id

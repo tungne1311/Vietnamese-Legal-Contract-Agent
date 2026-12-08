@@ -1,6 +1,6 @@
 /**
- * Luồng chính (việc 3.7): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết định, và
- * phân quyền giữa chuyên viên / trưởng phòng. Backend là máy chủ thử với LLM giả
+ * Luồng chính (việc 3.7, 4.1): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết định →
+ * trình trưởng phòng → bị trả lại, và phân quyền giữa chuyên viên / trưởng phòng. Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -9,6 +9,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { CONTRACT_FILE, MANAGER, PASSWORD, SPECIALIST } from "./accounts";
+
+const SUBMIT_NOTE = "Đã trao đổi với đối tác về Điều 17.";
+const RETURN_NOTE = "Điều khoản chống hối lộ nên giữ lại trong hợp đồng.";
 
 test.describe.configure({ mode: "serial" });
 
@@ -21,6 +24,7 @@ async function login(page: Page, email: string, password = PASSWORD) {
 const findings = (page: Page) => page.getByRole("region", { name: "Đề xuất" });
 const contractText = (page: Page) => page.getByRole("region", { name: "Toàn văn hợp đồng" });
 const finding = (page: Page, item: string) => findings(page).locator("article").filter({ hasText: item });
+const submitButton = (page: Page) => page.getByRole("button", { name: /^Trình (lại )?trưởng phòng$/ });
 
 test("chưa đăng nhập thì về trang đăng nhập; đăng nhập sai báo lỗi và giữ email", async ({ page }) => {
   await page.goto("/contracts");
@@ -33,7 +37,7 @@ test("chưa đăng nhập thì về trang đăng nhập; đăng nhập sai báo 
   await expect(page.getByLabel("Mật khẩu", { exact: true })).toBeFocused();
 });
 
-test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận và từ chối", async ({ page }) => {
+test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận, từ chối rồi trình trưởng phòng", async ({ page }) => {
   await page.goto("/contracts");
   await login(page, SPECIALIST);
   await expect(page).toHaveURL(/\/contracts$/);
@@ -89,6 +93,9 @@ test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận và 
   await ch23.getByRole("button", { name: "Chấp nhận" }).click();
   await expect(page.getByText(/^Đã quyết định/)).toContainText("1/2");
   await expect(ch23.getByRole("button", { name: "Chấp nhận" })).toHaveAttribute("aria-pressed", "true");
+  // Chưa quyết định hết thì chưa trình được
+  await expect(submitButton(page)).toBeDisabled();
+  await expect(page.getByText("Còn 1 đề xuất chưa quyết định.")).toBeVisible();
 
   // Từ chối NB-08: bắt buộc lý do; khối chèn trong toàn văn chuyển sang "Từ chối"
   await nb08.getByRole("button", { name: "Từ chối" }).click();
@@ -100,12 +107,25 @@ test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận và 
   await expect(nb08).toContainText("Lý do: Đã có quy chế chống hối lộ riêng ký kèm hợp đồng.");
   await expect(insertion).toContainText("Từ chối");
 
+  // Trình trưởng phòng (việc 4.1): kèm ghi chú; sau đó khóa quyết định và rà soát lại
+  await submitButton(page).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Ghi chú cho trưởng phòng (không bắt buộc)").fill(SUBMIT_NOTE);
+  await dialog.getByRole("button", { name: "Trình", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Đã trình", { exact: true })).toBeVisible(); // nhãn trạng thái
+  await expect(page.getByText(/đã trình trưởng phòng lúc/)).toBeVisible();
+  await expect(page.getByText(`Ghi chú khi trình: ${SUBMIT_NOTE}`)).toBeVisible();
+  await expect(findings(page).getByRole("button", { name: "Chấp nhận" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Rà soát lại" })).toHaveCount(0);
+  await expect(submitButton(page)).toHaveCount(0);
+
   // Chuyên viên không mở được trang của trưởng phòng
   await page.goto("/users");
   await expect(page.getByText("Không có quyền xem danh sách tài khoản")).toBeVisible();
 });
 
-test("trưởng phòng xem quyết định kèm lý do nhưng không quyết định thay", async ({ page }) => {
+test("trưởng phòng xem quyết định kèm lý do, không quyết định thay; trả lại kèm nhận xét", async ({ page }) => {
   await page.goto("/users");
   await expect(page).toHaveURL(/\/login\?next=%2Fusers$/);
   await login(page, MANAGER);
@@ -116,12 +136,46 @@ test("trưởng phòng xem quyết định kèm lý do nhưng không quyết đ�
   const row = page.getByRole("row").filter({ hasText: "HD-DV-03.docx" });
   await expect(row).toContainText("Chuyên viên thử"); // cột người phụ trách
   await expect(row).toContainText("2 rủi ro");
+  await expect(row).toContainText("Đã trình");
   await row.getByRole("link").click();
 
+  await expect(page.getByText("Đang chờ trưởng phòng duyệt hoặc trả lại.")).toBeVisible();
+  await expect(page.getByText(`Ghi chú khi trình: ${SUBMIT_NOTE}`)).toBeVisible();
   await expect(page.getByText(/^Đã quyết định/)).toContainText("2/2");
   await expect(findings(page)).toContainText("Lý do: Đã có quy chế chống hối lộ riêng");
   await expect(findings(page).getByRole("button", { name: "Chấp nhận" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Rà soát/ })).toHaveCount(0);
+  await expect(submitButton(page)).toHaveCount(0);
+
+  // Màn duyệt của trưởng phòng là việc 4.2; ở đây trả lại thẳng qua API, bằng phiên đang đăng nhập
+  const contractId = page.url().split("/").at(-1);
+  const returned = await page.request.post(`/api/contracts/${contractId}/approvals`, {
+    data: { action: "tra_lai", comment: RETURN_NOTE },
+  });
+  expect(returned.status()).toBe(201);
+});
+
+test("chuyên viên thấy nhận xét khi bị trả lại, sửa quyết định rồi trình lại", async ({ page }) => {
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  const row = page.getByRole("row").filter({ hasText: "HD-DV-03.docx" });
+  await expect(row).toContainText("Trả lại");
+  await row.getByRole("link").click();
+
+  await expect(page.getByText(/trả lại lúc/)).toBeVisible();
+  await expect(page.getByText(`Nhận xét: ${RETURN_NOTE}`)).toBeVisible();
+  await page.getByRole("button", { name: "Lịch sử trình duyệt (2)" }).click();
+  await expect(page.getByText(SUBMIT_NOTE, { exact: true })).toBeVisible();
+
+  // Mở lại quyết định: đổi NB-08 sang Chấp nhận rồi trình lại
+  const nb08 = finding(page, "NB-08");
+  await nb08.getByRole("button", { name: "Chấp nhận" }).click();
+  await expect(nb08.getByRole("button", { name: "Chấp nhận" })).toHaveAttribute("aria-pressed", "true");
+  await expect(submitButton(page)).toHaveText("Trình lại trưởng phòng");
+  await submitButton(page).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Trình", exact: true }).click();
+  await expect(page.getByText("Đã trình", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lịch sử trình duyệt (3)" })).toBeVisible();
 });
 
 test("đăng xuất thu hồi phiên", async ({ page }) => {
