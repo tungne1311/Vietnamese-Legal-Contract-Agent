@@ -66,7 +66,8 @@ Chi phí đọc thêm không đáng kể: request nào cũng đọc cơ sở d�
 phiên), `Secure` (chỉ gửi qua HTTPS), `SameSite=Lax` (trang web khác không gửi kèm cookie khi gọi
 `POST` tới API → chống CSRF), sống tối đa 8 giờ.
 
-**Hệ quả cho Sprint 3:** giao diện trên Vercel phải gọi API qua cùng tên miền (rewrites của Next.js:
+**Hệ quả cho Sprint 3** (đã làm ở việc 3.1, 08/12/2026 — [frontend.md](frontend.md#đăng-nhập-và-phân-quyền)):
+giao diện trên Vercel phải gọi API qua cùng tên miền (rewrites của Next.js:
 `/api/*` → Cloud Run), không gọi thẳng địa chỉ `run.app` từ trình duyệt. Gọi thẳng khác tên miền thì
 cookie thành cookie bên thứ ba, bị Safari / Chrome chặn và `SameSite=Lax` không còn tác dụng.
 

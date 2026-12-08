@@ -28,3 +28,8 @@ Thumbs.db
 # Node (frontend/)
 node_modules/
 .next/
+# Next.js tự sinh lại mỗi lần chạy
+next-env.d.ts
+*.tsbuildinfo
+# Biến môi trường riêng của máy (Next.js đọc .env.local) — chỉ commit .env.example
+.env*.local

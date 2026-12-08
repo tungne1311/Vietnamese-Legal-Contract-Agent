@@ -1,0 +1,39 @@
+/** Định dạng hiển thị dùng chung. Giờ luôn theo giờ Việt Nam, kể cả khi máy chủ chạy giờ UTC. */
+
+const DATE_TIME = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+
+/**
+ * "08/12/2026 14:05" từ chuỗi ISO 8601 của API. Ghép từng phần thay vì dùng chuỗi định dạng sẵn
+ * của trình duyệt: thứ tự ngày / giờ của "vi-VN" khác nhau giữa các phiên bản ICU.
+ * Chuỗi không hợp lệ → trả lại nguyên văn.
+ */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const part: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
+  for (const { type, value } of DATE_TIME.formatToParts(date)) part[type] = value;
+  return `${part.day}/${part.month}/${part.year} ${part.hour}:${part.minute}`;
+}
+
+/**
+ * Chữ cái đầu của họ và tên để hiện trong ảnh đại diện: "Nguyễn Văn An" → "NA".
+ * Bỏ phần trong ngoặc ("Trưởng phòng (mẫu)") và ký tự không phải chữ.
+ */
+export function initials(fullName: string): string {
+  const letters = fullName
+    .replace(/\([^)]*\)/g, " ")
+    .split(/\s+/)
+    .map((word) => word.match(/\p{L}/u)?.[0])
+    .filter((letter): letter is string => letter !== undefined);
+  const first = letters[0] ?? "";
+  const last = letters.length > 1 ? (letters.at(-1) ?? "") : "";
+  return (first + last).toLocaleUpperCase("vi-VN") || "?";
+}

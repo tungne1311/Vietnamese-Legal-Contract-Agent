@@ -20,35 +20,18 @@ export type { components, paths };
 /** Các model của API: `Schemas["ContractDetail"]`, `Schemas["FindingOut"]`… */
 export type Schemas = components["schemas"];
 
+export { ApiError, errorMessage } from "./errors";
+
 /** Tiền tố đường dẫn tới backend (Next.js rewrites `/api/*` → Cloud Run). */
 export const API_BASE = "/api";
 
-export function createApiClient(baseUrl: string = API_BASE) {
-  return createClient<paths>({ baseUrl, credentials: "include" });
+/**
+ * Trình duyệt: `createApiClient()` — gọi `/api/*`, cookie phiên tự đi kèm.
+ * Server Components: `serverApi()` trong src/lib/server/session.ts — gọi thẳng backend, kèm phiên
+ * của người đang xem trang.
+ */
+export function createApiClient(baseUrl: string = API_BASE, headers?: Record<string, string>) {
+  return createClient<paths>({ baseUrl, credentials: "include", headers });
 }
 
 export const api = createApiClient();
-
-/** Lỗi trả về từ API: mã HTTP + câu báo lỗi tiếng Việt của backend (`detail`). */
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
-
-/** Lấy câu báo lỗi từ thân phản hồi lỗi của FastAPI: `{"detail": "…"}` hoặc lỗi kiểm tra dữ liệu. */
-export function errorMessage(status: number, body: unknown): string {
-  if (body && typeof body === "object" && "detail" in body) {
-    const { detail } = body as { detail: unknown };
-    if (typeof detail === "string") return detail;
-    if (Array.isArray(detail) && detail.length > 0) {
-      const first = detail[0] as { msg?: unknown };
-      if (typeof first?.msg === "string") return first.msg;
-    }
-  }
-  return `Lỗi ${status}`;
-}

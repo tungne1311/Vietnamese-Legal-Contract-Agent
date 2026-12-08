@@ -16,6 +16,7 @@ backend/openapi.json ── (commit) ── "hợp đồng" giữa backend và g
 frontend/src/lib/api/schema.d.ts ── SINH TỰ ĐỘNG, không sửa tay
    │
    ├─ client.ts         api.GET / api.POST… có kiểu (openapi-fetch), gửi kèm cookie
+   ├─ errors.ts         ApiError, errorMessage() — câu báo lỗi tiếng Việt của backend
    ├─ review-stream.ts  streamReview(): đọc luồng SSE của rà soát, kiểu từng sự kiện
    ├─ sse.ts            tách luồng SSE thành sự kiện (có test)
    └─ labels.ts         nhãn tiếng Việt cho mọi trạng thái, đủ từng giá trị
@@ -101,7 +102,15 @@ liệu — [review-api.md](review-api.md#sự-kiện-sse).
 Phiên bản ghim chính xác trong `frontend/package.json`, khóa trong `package-lock.json`. Test của
 `sse.ts` chạy bằng trình test có sẵn của Node 24 (`npm test`), không cần thêm thư viện.
 
-## Sprint 3
+## Dùng trong Next.js
 
-`frontend/` hiện chỉ có phần API. Việc 3.1 dựng Next.js trong chính thư mục này (thêm `next`,
-`react` vào `package.json`), cấu hình rewrites `/api/*` → địa chỉ backend, alias `@/` → `src/`.
+Việc 3.1 (08/12/2026) dựng Next.js trong chính `frontend/` — [frontend.md](frontend.md).
+
+| Gọi từ | Dùng | Đi đâu |
+|---|---|---|
+| Trình duyệt (Client Component) | `api` trong `client.ts` | `/api/*` → rewrites của Next.js → backend; cookie phiên tự đi kèm |
+| Server Component | `serverApi()` trong `src/lib/server/session.ts` | Thẳng tới `LCA_API_ORIGIN`, kèm token phiên của người đang xem trang (`Authorization: Bearer`) |
+
+`ApiError` và `errorMessage` tách sang `errors.ts` để test được bằng `node --test` (Node chạy thẳng
+TypeScript nhưng không hiểu cú pháp tham số-thuộc-tính `constructor(readonly status…)`);
+`client.ts` xuất lại cả hai nên chỗ dùng cũ không đổi.

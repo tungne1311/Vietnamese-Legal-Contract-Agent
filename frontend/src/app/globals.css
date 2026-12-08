@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Giao diện sáng / tối theo cài đặt của hệ điều hành (không có nút chuyển). */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+  /* Chữ có chân cho nguyên văn hợp đồng (màn rà soát, đoạn sửa). */
+  --font-serif: var(--font-serif);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  /* Track-changes (việc 3.4): chữ bị xóa đỏ gạch ngang, chữ thêm xanh. */
+  --color-diff-delete: var(--diff-delete);
+  --color-diff-delete-bg: var(--diff-delete-bg);
+  --color-diff-insert: var(--diff-insert);
+  --color-diff-insert-bg: var(--diff-insert-bg);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Bảng màu: nền giấy hơi lạnh, chữ màu mực, màu chính là xanh mực ký. Đỏ và xanh lá để dành cho
+ * track-changes và mức độ rủi ro, nên không dùng làm màu nhấn của giao diện.
+ */
+:root {
+  color-scheme: light;
+  --background: oklch(0.985 0.002 250);
+  --foreground: oklch(0.21 0.02 258);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 258);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 258);
+  --primary: oklch(0.42 0.12 262);
+  --primary-foreground: oklch(0.985 0.002 250);
+  --secondary: oklch(0.955 0.006 255);
+  --secondary-foreground: oklch(0.25 0.02 258);
+  --muted: oklch(0.955 0.006 255);
+  --muted-foreground: oklch(0.48 0.015 258);
+  --accent: oklch(0.94 0.02 262);
+  --accent-foreground: oklch(0.3 0.08 262);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.9 0.008 255);
+  --input: oklch(0.88 0.01 255);
+  --ring: oklch(0.55 0.12 262);
+  --diff-delete: oklch(0.5 0.19 27);
+  --diff-delete-bg: oklch(0.95 0.03 27);
+  --diff-insert: oklch(0.45 0.12 150);
+  --diff-insert-bg: oklch(0.95 0.04 150);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.97 0.004 255);
+  --sidebar-foreground: oklch(0.21 0.02 258);
+  --sidebar-primary: oklch(0.42 0.12 262);
+  --sidebar-primary-foreground: oklch(0.985 0.002 250);
+  --sidebar-accent: oklch(0.94 0.02 262);
+  --sidebar-accent-foreground: oklch(0.3 0.08 262);
+  --sidebar-border: oklch(0.9 0.008 255);
+  --sidebar-ring: oklch(0.55 0.12 262);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: oklch(0.17 0.012 258);
+    --foreground: oklch(0.95 0.005 250);
+    --card: oklch(0.21 0.014 258);
+    --card-foreground: oklch(0.95 0.005 250);
+    --popover: oklch(0.21 0.014 258);
+    --popover-foreground: oklch(0.95 0.005 250);
+    --primary: oklch(0.75 0.11 262);
+    --primary-foreground: oklch(0.18 0.03 262);
+    --secondary: oklch(0.26 0.015 258);
+    --secondary-foreground: oklch(0.95 0.005 250);
+    --muted: oklch(0.26 0.015 258);
+    --muted-foreground: oklch(0.72 0.012 255);
+    --accent: oklch(0.28 0.04 262);
+    --accent-foreground: oklch(0.92 0.03 262);
+    --destructive: oklch(0.7 0.18 22);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.62 0.1 262);
+    --diff-delete: oklch(0.75 0.15 25);
+    --diff-delete-bg: oklch(0.3 0.07 25);
+    --diff-insert: oklch(0.78 0.13 150);
+    --diff-insert-bg: oklch(0.3 0.06 150);
+    --sidebar: oklch(0.21 0.014 258);
+    --sidebar-foreground: oklch(0.95 0.005 250);
+    --sidebar-primary: oklch(0.75 0.11 262);
+    --sidebar-primary-foreground: oklch(0.18 0.03 262);
+    --sidebar-accent: oklch(0.28 0.04 262);
+    --sidebar-accent-foreground: oklch(0.92 0.03 262);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.62 0.1 262);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  html {
+    @apply font-sans;
+    /* Bỏ độ trễ chạm-hai-lần trên điện thoại; vẫn phóng to bằng hai ngón được. */
+    touch-action: manipulation;
+    /* Nút, liên kết đã có trạng thái nhấn riêng — không cần ô xám mặc định của WebKit. */
+    -webkit-tap-highlight-color: transparent;
+  }
+}

@@ -66,12 +66,12 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Căn cứ pháp lý | Kho 11 văn bản luật crawl từ Công báo, tình trạng hiệu lực từ vbpl.vn; trích nguyên văn theo mã `LTM2005#D301`; tìm kiếm hybrid (vector + BM25) trên Qdrant |
 | Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
 | Quyết định | Chấp nhận / Từ chối / Sửa; lịch sử **chỉ thêm**, cơ sở dữ liệu chặn sửa, xóa bằng trigger |
-| Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint |
+| Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint; giao diện web đăng nhập, ẩn và chặn trang theo vai trò |
 | Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký không chứa nội dung hợp đồng |
 
-**Đang làm / kế tiếp:** triển khai đầy đủ trên Google Cloud, giao diện Next.js (bên trái hợp đồng,
-bên phải đề xuất, so sánh đỏ/xanh), quy trình trình – duyệt, xuất `.docx` đã áp dụng thay đổi. Xem
-[Lộ trình](#lộ-trình).
+**Đang làm / kế tiếp:** các màn hình còn lại của giao diện Next.js (danh sách hợp đồng, upload; bên
+trái hợp đồng, bên phải đề xuất, so sánh đỏ/xanh), đưa giao diện lên Vercel, quy trình trình – duyệt,
+xuất `.docx` đã áp dụng thay đổi. Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
 
@@ -149,14 +149,14 @@ Nguyên tắc thiết kế:
 | Dữ liệu | PostgreSQL 18, SQLModel, Alembic, psycopg 3 |
 | Bảo mật | argon2-cffi, phiên lưu ở server, Secret Manager |
 | Hạ tầng | Docker Compose (phát triển); Google Cloud Run, Cloud SQL, Cloud Storage, Artifact Registry, Cloud Build |
-| Giao diện | TypeScript 5.9; kiểu API sinh từ OpenAPI (`openapi-typescript`, `openapi-fetch`); Next.js trên Vercel (Sprint 3) |
+| Giao diện | Next.js 16 (App Router), React 19, shadcn/ui (Base UI), Tailwind CSS 4, TypeScript 5.9; kiểu API sinh từ OpenAPI (`openapi-typescript`, `openapi-fetch`); Vercel (sắp tới) |
 
 ## Bắt đầu nhanh
 
 Hướng dẫn cho Windows / PowerShell (macOS, Linux: đổi lệnh kích hoạt venv thành
 `source .venv/bin/activate`).
 
-**Cần có:** Python 3.12+, Docker Desktop, Git. Để rà soát có LLM: khóa API Anthropic. Để đọc bản scan
+**Cần có:** Python 3.12+, Node.js 20.9+ (giao diện), Docker Desktop, Git. Để rà soát có LLM: khóa API Anthropic. Để đọc bản scan
 (tùy chọn): processor Google Document AI — [docs/contract-reader.md](docs/contract-reader.md).
 
 ```powershell
@@ -183,9 +183,17 @@ legal-agent users seed-demo
 
 # 6. Chạy API
 fastapi dev
+
+# 7. Giao diện (cửa sổ PowerShell khác)
+cd frontend
+npm install
+npm run dev
 ```
 
-Mở <http://127.0.0.1:8000/docs> → **Authorize** (email ở ô `username`) → `POST /contracts` tải một
+Mở <http://localhost:3000>, đăng nhập bằng tài khoản mẫu ở bước 5 (giao diện mới có đăng nhập và
+danh sách tài khoản; các màn hình khác đang làm ở Sprint 3 — [docs/frontend.md](docs/frontend.md)).
+
+Hoặc dùng thẳng API: mở <http://127.0.0.1:8000/docs> → **Authorize** (email ở ô `username`) → `POST /contracts` tải một
 hợp đồng → `POST /contracts/{id}/versions/1/reviews` để rà soát. Lần khởi động đầu, máy chủ nhúng các
 Điều mẫu (vài phút); `GET /health` báo `san_sang` khi xong — đăng nhập, upload dùng được ngay từ đầu.
 
@@ -290,9 +298,11 @@ ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
-cd ..rontend
-npm test                    # tách luồng SSE
+cd ..\frontend
+npm test                    # 20 test: tách luồng SSE, ?next= an toàn, bảng quyền, định dạng
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
+npm run lint
+npm run build
 ```
 
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,
@@ -333,7 +343,7 @@ sau 52 giây; một lần rà soát 150 giây trên 1 vCPU; RAM đỉnh 2,24 GB.
 │   ├── migrations/           # Alembic
 │   ├── tests/                # pytest
 │   └── Dockerfile            # image Cloud Run
-├── frontend/                 # giao diện (Next.js, Sprint 3); hiện có client API sinh từ OpenAPI
+├── frontend/                 # giao diện Next.js + shadcn/ui; client API sinh từ OpenAPI
 ├── data/                     # tri thức, hợp đồng mẫu / thử (trong git); dữ liệu sinh ra (ngoài git)
 ├── docs/                     # tài liệu sản phẩm, thiết kế, số đo
 └── docker-compose.yml        # PostgreSQL + Qdrant cho môi trường phát triển
@@ -347,7 +357,7 @@ Bố cục dữ liệu: [data/README.md](data/README.md).
 |---|---|---|---|
 | 1 | 16–22/11/2026 | Agent rà soát có LLM, chạy bằng dòng lệnh; số đo trên bộ có đáp án | ✅ Xong |
 | 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | ✅ Xong (01/12) — chạy trọn luồng trên Cloud Run |
-| 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | 🚧 Kiểu API cho giao diện đã có |
+| 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | 🚧 Bắt đầu 08/12: khung Next.js, đăng nhập, chặn trang theo vai trò đã xong |
 | 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ⏳ |
 | 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ⏳ |
 | 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ |

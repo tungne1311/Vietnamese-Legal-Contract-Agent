@@ -235,6 +235,12 @@ chuyển (dời từ Sprint 1).
 
 **Xong khi:** demo được trên máy với một hợp đồng thử, từ upload đến Accept.
 
+**Tiến độ:** bắt đầu 08/12/2026, chậm khoảng một tuần so với lịch vì việc 2.7 làm trong tuần 30/11.
+
+| Việc | Trạng thái |
+|---|---|
+| 3.1 Khung Next.js, đăng nhập | ✅ 08/12: Next.js 16.5 (App Router) + shadcn/ui (Base UI) trong `frontend/`; `/api/*` chuyển tới backend bằng rewrites (cookie cùng tên miền). Trang đăng nhập gửi thẳng từ trình duyệt (đếm sai theo IP thật); proxy chặn nhanh khi chưa có cookie, trang hỏi backend `/auth/me` để biết phiên còn hiệu lực và vai trò; chuyên viên mở trang tài khoản thì thấy "không có quyền" (backend vẫn trả 403). Chống chuyển hướng ra ngoài qua `?next=`. Đã thử trên máy với backend thật bằng `curl` và Chrome (sáng/tối, máy tính/điện thoại). Chi tiết: `docs/frontend.md` |
+
 ### Sprint 4 (07–13/12): Quy trình duyệt, bảo mật, phát hành MVP
 
 **Mục tiêu:** đủ 4 tính năng MVP và 4 ràng buộc của đề bài, chạy trên Vercel + Google Cloud.
