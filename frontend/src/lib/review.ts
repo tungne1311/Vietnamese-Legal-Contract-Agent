@@ -23,6 +23,32 @@ export function articleLabel(article: string | null): string {
   return appendix ? `Phụ lục ${appendix[1]}` : `Điều ${article.trim()}`;
 }
 
+/** Rủi ro kiểu "thiếu điều khoản" hoặc đề xuất chèn điều khoản mới (việc 3.5). */
+export function isInsertion(finding: Finding): boolean {
+  return finding.method === "missing" || finding.proposal?.kind === "chen";
+}
+
+/** Neo của khối "đề xuất chèn" trong toàn văn. */
+export function insertionAnchor(findingId: number): string {
+  return `chen-${findingId}`;
+}
+
+const NEW_ARTICLE_RE = /^\s*Điều\s+(\d+)([a-zđ]?)\b/i;
+
+/**
+ * Đặt điều khoản đề xuất chèn sau Điều nào. Đoạn chèn thường tự đánh số: "Điều 20A" → sau Điều 20;
+ * "Điều 21" → sau Điều 20. Không đánh số / số không khớp → cuối phần các Điều. null: hợp đồng không
+ * có Điều nào.
+ */
+export function insertAfter(text: string | null, articleNumbers: readonly string[]): string | null {
+  const last = articleNumbers.at(-1) ?? null;
+  const match = NEW_ARTICLE_RE.exec(text ?? "");
+  if (!match?.[1]) return last;
+  const number = Number(match[1]);
+  const candidate = match[2] ? String(number) : String(number - 1);
+  return articleNumbers.includes(candidate) ? candidate : last;
+}
+
 const SEVERITY_RANK: Record<string, number> = { cao: 0, trung_binh: 1, thap: 2 };
 
 /** Rủi ro trước "cần xem xét"; trong mỗi nhóm mức độ cao trước, rồi theo thứ tự của Agent. */

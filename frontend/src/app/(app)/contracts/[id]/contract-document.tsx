@@ -1,6 +1,10 @@
+import { Fragment } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import type { Schemas } from "@/lib/api/client";
-import { anchorFor } from "@/lib/review";
+import { DECISION_LABELS } from "@/lib/api/labels";
+import { anchorFor, insertionAnchor } from "@/lib/review";
+import { cn } from "@/lib/utils";
 
 /**
  * Toàn văn như `GET …/content` trả về. `details` của mỗi bên là cặp (tên, giá trị); openapi-fetch
@@ -15,7 +19,26 @@ type Parsed = Omit<Schemas["ParsedContract"], "parties"> & {
  * đoạn trích của đề xuất khớp nguyên văn. Mỗi Điều / phụ lục có neo `dieu-15`, `phu-luc-1` — màn rà
  * soát cuộn tới và tô đoạn trích ở đây.
  */
-export function ContractDocument({ parsed }: { parsed: Parsed }) {
+/** Một điều khoản đề xuất chèn (rủi ro "thiếu", việc 3.5), hiện ngay trong toàn văn. */
+export type Insertion = {
+  findingId: number;
+  /** Chèn sau Điều số này; null = cuối phần các Điều. */
+  afterArticle: string | null;
+  title: string;
+  /** Câu sẽ chèn: đoạn sửa đề xuất, hoặc câu chuyên viên đã sửa; null = chưa có đoạn soạn sẵn. */
+  text: string | null;
+  /** Hướng sửa chung của checklist, khi chưa có đoạn soạn sẵn. */
+  guidance: string | null;
+  decision: Schemas["DecisionOut"]["action"] | null;
+};
+
+export function ContractDocument({ parsed, insertions = [] }: { parsed: Parsed; insertions?: Insertion[] }) {
+  const lastArticle = parsed.articles.at(-1)?.number ?? null;
+  const insertedAfter = (number: string | null) =>
+    insertions
+      .filter((insertion) => (insertion.afterArticle ?? lastArticle) === number)
+      .map((insertion) => <InsertionBlock key={insertion.findingId} insertion={insertion} />);
+
   return (
     <article className="flex flex-col gap-6 font-serif text-[0.95rem] leading-relaxed">
       <header className="flex flex-col items-center gap-1 text-center">
@@ -63,8 +86,8 @@ export function ContractDocument({ parsed }: { parsed: Parsed }) {
       {parsed.lead_in ? <p>{parsed.lead_in}</p> : null}
 
       {parsed.articles.map((article) => (
+        <Fragment key={article.number}>
         <section
-          key={article.number}
           id={anchorFor(article.number) ?? undefined}
           className="-mx-3 flex scroll-mt-4 flex-col gap-1.5 rounded-lg px-3 py-2 transition-colors data-active:bg-accent/60"
         >
@@ -78,7 +101,10 @@ export function ContractDocument({ parsed }: { parsed: Parsed }) {
             <DocumentTable key={index} rows={table} />
           ))}
         </section>
+        {insertedAfter(article.number)}
+        </Fragment>
       ))}
+      {parsed.articles.length === 0 ? insertedAfter(null) : null}
 
       {parsed.appendices.map((appendix, index) => (
         <section
@@ -126,5 +152,48 @@ function DocumentTable({ rows }: { rows: string[][] }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * Khối "đề xuất chèn" trong toàn văn, kiểu track-changes: chữ xanh, viền đứt. Từ chối thì mờ đi và
+ * gạch ngang — hợp đồng giữ nguyên.
+ */
+function InsertionBlock({ insertion }: { insertion: Insertion }) {
+  const rejected = insertion.decision === "tu_choi";
+  return (
+    <aside
+      id={insertionAnchor(insertion.findingId)}
+      aria-label={`Đề xuất chèn: ${insertion.title}`}
+      className={cn(
+        "-mx-3 flex scroll-mt-4 flex-col gap-1.5 rounded-lg border-2 border-dashed border-diff-insert/50 px-3 py-2 transition-colors data-active:bg-accent/60",
+        rejected && "opacity-60",
+      )}
+    >
+      <p className="flex flex-wrap items-center gap-2 font-sans text-xs font-medium text-diff-insert">
+        Đề xuất chèn điều khoản: {insertion.title}
+        {insertion.decision ? (
+          <Badge variant="outline" className="font-normal">
+            {DECISION_LABELS[insertion.decision]}
+          </Badge>
+        ) : null}
+      </p>
+      {insertion.text ? (
+        <ins
+          className={cn(
+            "rounded-sm bg-diff-insert-bg text-diff-insert no-underline whitespace-pre-line",
+            rejected && "line-through",
+          )}
+        >
+          <span className="sr-only">thêm: </span>
+          {insertion.text}
+        </ins>
+      ) : (
+        <p className="font-sans text-sm text-muted-foreground">
+          Hợp đồng thiếu điều khoản này; chưa có đoạn soạn sẵn đạt kiểm tra.
+          {insertion.guidance ? ` Hướng sửa: ${insertion.guidance}` : ""}
+        </p>
+      )}
+    </aside>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { anchorFor, locateQuote, sortFindings, type Finding } from "@/lib/review";
+import { anchorFor, insertionAnchor, isInsertion, locateQuote, sortFindings, type Finding } from "@/lib/review";
 
 import { FindingCard } from "./finding-card";
 
@@ -63,13 +63,14 @@ export function ReviewWorkspace({
   function locate(finding: Finding) {
     setSelected(finding.id);
     const container = documentRef.current;
-    const anchor = anchorFor(finding.article);
+    // Rủi ro "thiếu": cuộn tới khối đề xuất chèn trong toàn văn; còn lại: tới Điều có đoạn trích
+    const anchor = isInsertion(finding) ? insertionAnchor(finding.id) : anchorFor(finding.article);
     const section = anchor ? container?.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`) : null;
     container?.querySelectorAll("[data-active]").forEach((element) => element.removeAttribute("data-active"));
     CSS.highlights?.delete(HIGHLIGHT);
     if (!section) return;
 
-    const range = finding.quote ? rangeForQuote(section, finding.quote) : null;
+    const range = finding.quote && !isInsertion(finding) ? rangeForQuote(section, finding.quote) : null;
     if (range && typeof Highlight !== "undefined" && CSS.highlights) {
       CSS.highlights.set(HIGHLIGHT, new Highlight(range));
     } else {

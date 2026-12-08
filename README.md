@@ -299,7 +299,7 @@ ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 42 test: track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, tìm đoạn trích
+npm test                    # 44 test: vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, tìm đoạn trích
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build

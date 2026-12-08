@@ -198,11 +198,27 @@ Trang `/contracts/{id}` (`src/app/(app)/contracts/[id]/`), mở từ tên hợp 
 - Trưởng phòng xem toàn bộ quyết định, lý do, bản đã sửa; không có nút. Hợp đồng đã trình / đã duyệt
   thì chuyên viên thấy lời báo không đổi quyết định được.
 
+## Rủi ro "thiếu điều khoản" thành đề xuất chèn (việc 3.5)
+
+Bước `propose` của backend soạn điều khoản để chèn (`kind = "chen"`) cho rủi ro "thiếu"; đoạn chèn
+không đạt kiểm tra (vd con số không rõ nguồn) thì bị bỏ ([review.md](review.md)). Giao diện:
+
+- **Trong toàn văn:** mỗi điều khoản đề xuất chèn là một khối viền đứt, chữ xanh (kiểu track-changes),
+  đặt theo số Điều mà đoạn chèn tự đánh: "Điều 15. …" → sau Điều 14; "Điều 20A" → sau Điều 20; không
+  đánh số → cuối phần các Điều, trước phụ lục (`insertAfter` trong `src/lib/review.ts`, có test). Khối
+  ghi quyết định hiện hành: chấp nhận / sửa thì hiện câu sẽ chèn (câu đã sửa nếu có), từ chối thì mờ và
+  gạch ngang.
+- **Trên thẻ:** "Hợp đồng thiếu điều khoản này" + nút **"Xem vị trí chèn"** (cuộn tới và tô khối chèn);
+  đoạn chèn toàn màu xanh. Đoạn có chỗ trống "[…]" (hệ thống không điền số liệu không rõ nguồn) thì
+  nhắc bấm "Sửa" để điền trước khi chấp nhận.
+- **Không có đoạn chèn soạn sẵn:** thẻ vẫn là "Đề xuất: chèn điều khoản" với hướng sửa của checklist;
+  "Sửa" mở ô "Điều khoản sẽ chèn" (gợi ý bằng hướng sửa) để chuyên viên tự soạn.
+
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 42 test: track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
+npm test            # 44 test: vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -227,6 +243,7 @@ npm run build       # build production
 | Màn rà soát HĐ đã rà soát | 10 đề xuất: "Rủi ro (8)", "Cần xem xét (2)"; "Xem Điều 2" tô đúng câu "Bên B không bảo đảm kết quả cụ thể của Dịch vụ."; mở "Điều 79, Luật Thương mại" ra 551 ký tự nguyên văn; nhãn tư vấn ở cả 10 đề xuất |
 | Bấm "Rà soát hợp đồng" (HD-DV-02, Haiku) | Các bước hiện lần lượt ở giây 1, 8, 34, 67; xong sau 86 giây, trang tự hiện 6 rủi ro, 2 cần xem xét, chi phí 0,026 USD |
 | Trưởng phòng mở màn rà soát | Xem kết quả, không có nút rà soát; điện thoại không tràn ngang |
+| Rủi ro "thiếu" (HD-DV-08, Haiku 70 giây, 0,017 USD) | 4 điều khoản đề xuất chèn (phạt vi phạm, bất khả kháng, bảo mật, luật áp dụng) hiện trong toàn văn sau Điều 14 theo thứ tự Điều 15 → 18; "Xem vị trí chèn" tô đúng khối; chấp nhận / từ chối (mờ, gạch ngang) / sửa (hiện câu đã sửa) phản ánh ngay trong toàn văn; đoạn có "[…]" được nhắc điền |
 | Chấp nhận / Từ chối / Sửa (HD-DV-02) | 5 đề xuất hiện track-changes; Chấp nhận → "Đã quyết định 1/8"; Từ chối: nút gửi khóa tới khi có lý do, lý do hiện trên thẻ; Sửa: ô soạn có sẵn đoạn sửa, lưu xong hiện "Bản chuyên viên đã sửa" với phần thêm tô xanh; bấm lại Chấp nhận: vẫn 3 dòng quyết định; trưởng phòng thấy "3/8" và lý do, không có nút |
 
 Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines)
@@ -235,7 +252,6 @@ Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/verc
 
 ## Chưa làm
 
-- Rủi ro kiểu "thiếu" chưa có đoạn chèn riêng thì hiện như đề xuất chèn điều khoản: 3.5.
 - Áp dụng các quyết định thành phiên bản mới, xuất `.docx`: 4.3.
 - Test đầu-cuối tự động (Playwright): việc 3.7.
 

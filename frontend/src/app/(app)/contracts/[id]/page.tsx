@@ -9,10 +9,12 @@ import { Spinner } from "@/components/ui/spinner";
 import type { Schemas } from "@/lib/api/client";
 import { READ_STATUS_LABELS } from "@/lib/api/labels";
 import { formatDateTime } from "@/lib/format";
+import { insertAfter, isInsertion } from "@/lib/review";
 import { requireAccess, serverApi } from "@/lib/server/session";
+import { decidedText } from "@/lib/track-changes";
 
 import { OcrConsent } from "../ocr-consent";
-import { ContractDocument } from "./contract-document";
+import { ContractDocument, type Insertion } from "./contract-document";
 import { ReviewWorkspace } from "./review-workspace";
 import { RunReview } from "./run-review";
 
@@ -128,7 +130,7 @@ export default async function ContractReviewPage({ params }: Params) {
       findings={detail?.findings ?? []}
       reviewed={detail !== null}
       canDecide={canDecide}
-      document={<ContractDocument parsed={content.data} />}
+      document={<ContractDocument parsed={content.data} insertions={insertions(detail, content.data.articles)} />}
     />
   );
 }
@@ -220,4 +222,30 @@ function DecisionProgress({ detail }: { detail: Schemas["ReviewDetail"] }) {
       {parts.length > 0 ? <span className="text-muted-foreground">: {parts.join(", ")}</span> : null}
     </p>
   );
+}
+
+/**
+ * Rủi ro "thiếu điều khoản" (việc 3.5) thành khối "đề xuất chèn" trong toàn văn, đặt theo số Điều mà
+ * đoạn chèn tự đánh ("Điều 15. …" → sau Điều 14), xếp theo thứ tự đó.
+ */
+function insertions(
+  detail: Schemas["ReviewDetail"] | null,
+  articles: readonly { number: string }[],
+): Insertion[] {
+  const numbers = articles.map((article) => article.number);
+  const order = (text: string | null) => Number(/^\s*Điều\s+(\d+)/i.exec(text ?? "")?.[1] ?? Number.MAX_SAFE_INTEGER);
+  return (detail?.findings ?? [])
+    .filter(isInsertion)
+    .map((finding) => {
+      const text = decidedText(finding) ?? finding.proposal?.after ?? null;
+      return {
+        findingId: finding.id,
+        afterArticle: insertAfter(text, numbers),
+        title: finding.clause_type_label ?? finding.item,
+        text,
+        guidance: finding.fix,
+        decision: finding.decision?.action ?? null,
+      };
+    })
+    .toSorted((a, b) => order(a.text) - order(b.text));
 }

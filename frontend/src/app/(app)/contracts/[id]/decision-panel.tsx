@@ -108,7 +108,9 @@ export function DecisionPanel({ finding }: { finding: Schemas["FindingOut"] }) {
           <FieldGroup className="gap-3">
             {mode === "edit" ? (
               <Field>
-                <FieldLabel htmlFor={`edit-${finding.id}`}>Câu / điều khoản sau khi sửa</FieldLabel>
+                <FieldLabel htmlFor={`edit-${finding.id}`}>
+                  {finding.method === "missing" ? "Điều khoản sẽ chèn" : "Câu / điều khoản sau khi sửa"}
+                </FieldLabel>
                 <Textarea
                   id={`edit-${finding.id}`}
                   value={edited}
@@ -116,6 +118,7 @@ export function DecisionPanel({ finding }: { finding: Schemas["FindingOut"] }) {
                   required
                   rows={5}
                   className="font-serif"
+                  placeholder={finding.method === "missing" && finding.fix ? `Soạn điều khoản sẽ chèn. Hướng sửa: ${finding.fix}` : undefined}
                   autoFocus
                 />
               </Field>

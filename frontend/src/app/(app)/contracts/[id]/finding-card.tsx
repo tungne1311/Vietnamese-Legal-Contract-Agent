@@ -8,7 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { Schemas } from "@/lib/api/client";
 import { DECISION_LABELS, PROPOSAL_KIND_LABELS, SEVERITY_LABELS } from "@/lib/api/labels";
 import { formatDateTime } from "@/lib/format";
-import { articleLabel, type Finding } from "@/lib/review";
+import { articleLabel, isInsertion, type Finding } from "@/lib/review";
 import { originalText } from "@/lib/track-changes";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +34,7 @@ export function FindingCard({
   onLocate: () => void;
 }) {
   const title = finding.clause_type_label ?? finding.item;
+  const insertion = isInsertion(finding);
   return (
     <article
       aria-labelledby={`finding-${finding.id}-title`}
@@ -64,19 +65,31 @@ export function FindingCard({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        {finding.article ? (
+        {insertion ? (
+          <>
+            <Button variant="outline" size="sm" onClick={onLocate}>
+              <LocateFixedIcon data-icon="inline-start" />
+              Xem vị trí chèn
+            </Button>
+            {finding.method === "missing" ? (
+              <span className="text-xs text-muted-foreground">Hợp đồng thiếu điều khoản này</span>
+            ) : null}
+          </>
+        ) : finding.article ? (
           <Button variant="outline" size="sm" onClick={onLocate}>
             <LocateFixedIcon data-icon="inline-start" />
             Xem {articleLabel(finding.article)}
           </Button>
         ) : (
-          <span className="text-xs text-muted-foreground">
-            {finding.method === "missing" ? "Hợp đồng thiếu điều khoản này" : articleLabel(null)}
-          </span>
+          <span className="text-xs text-muted-foreground">{articleLabel(null)}</span>
         )}
       </div>
 
-      {finding.proposal ? <Proposal proposal={finding.proposal} /> : null}
+      {finding.proposal ? (
+        <Proposal proposal={finding.proposal} />
+      ) : finding.method === "missing" ? (
+        <MissingClause guidance={finding.fix} canDecide={canDecide} />
+      ) : null}
 
       {finding.decision?.action === "sua_chap_nhan" && finding.decision.edited_text ? (
         <div className="flex flex-col gap-1 rounded-lg border border-dashed p-3">
@@ -92,7 +105,7 @@ export function FindingCard({
         </div>
       ) : null}
 
-      {finding.fix ? (
+      {finding.fix && !(finding.method === "missing" && !finding.proposal) ? (
         <div className="flex flex-col gap-0.5">
           <p className="text-xs font-medium text-muted-foreground">Hướng sửa chung</p>
           <p>{finding.fix}</p>
@@ -126,6 +139,33 @@ function Proposal({ proposal }: { proposal: Schemas["ProposalOut"] }) {
       </p>
       <TrackChanges before={proposal.kind === "thay" ? proposal.before : null} after={proposal.after} />
       {proposal.note ? <p className="text-xs text-muted-foreground">{proposal.note}</p> : null}
+      {hasBlank(proposal.after) ? (
+        <p className="text-xs font-medium text-warning-foreground">
+          Có chỗ trống “[…]” chưa có số liệu đủ căn cứ: bấm “Sửa” để điền trước khi chấp nhận.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Đoạn sửa có chỗ để trống — hệ thống không điền con số không rõ nguồn (docs/review.md). */
+function hasBlank(text: string): boolean {
+  return /\[(?:…|\.\.\.)\]/.test(text);
+}
+
+/**
+ * Rủi ro "thiếu" mà hệ thống chưa soạn được đoạn chèn đạt kiểm tra: vẫn là một đề xuất chèn điều
+ * khoản (việc 3.5), nội dung là hướng sửa của checklist; chuyên viên bấm "Sửa" để tự soạn.
+ */
+function MissingClause({ guidance, canDecide }: { guidance: string | null; canDecide: boolean }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg border border-dashed border-diff-insert/50 p-3">
+      <p className="text-xs font-medium text-muted-foreground">Đề xuất: chèn điều khoản</p>
+      {guidance ? <p>{guidance}</p> : null}
+      <p className="text-xs text-muted-foreground">
+        Chưa có đoạn chèn soạn sẵn đạt kiểm tra (vd con số không rõ nguồn).
+        {canDecide ? " Bấm “Sửa” để tự soạn điều khoản sẽ chèn." : ""}
+      </p>
     </div>
   );
 }

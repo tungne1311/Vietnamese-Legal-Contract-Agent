@@ -1,7 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { anchorFor, articleLabel, locateQuote, sortFindings, type Finding } from "./review.ts";
+import {
+  anchorFor,
+  articleLabel,
+  insertAfter,
+  isInsertion,
+  locateQuote,
+  sortFindings,
+  type Finding,
+} from "./review.ts";
+
+test("vị trí chèn điều khoản còn thiếu", () => {
+  const articles = ["1", "2", "19", "20", "21"];
+  assert.equal(insertAfter("Điều 20A. Bất khả kháng\n…", articles), "20"); // Điều bổ sung → sau Điều 20
+  assert.equal(insertAfter("điều 20a. Bất khả kháng", articles), "20");
+  assert.equal(insertAfter("Điều 22. Bảo mật", articles), "21"); // Điều mới cuối → sau Điều 21
+  assert.equal(insertAfter("Điều 20. Phạt vi phạm", articles), "19");
+  // Không đánh số, hoặc số không có trong hợp đồng → cuối phần các Điều
+  assert.equal(insertAfter("Bên B có nghĩa vụ bảo mật …", articles), "21");
+  assert.equal(insertAfter("Điều 40. Khác", articles), "21");
+  assert.equal(insertAfter(null, articles), "21");
+  assert.equal(insertAfter("Điều 5. X", []), null);
+});
 
 test("neo và tên của Điều / phụ lục", () => {
   assert.equal(anchorFor("15"), "dieu-15");
@@ -35,6 +56,15 @@ function finding(id: number, overrides: Partial<Finding>): Finding {
     ...overrides,
   };
 }
+
+test("rủi ro thiếu điều khoản và đề xuất chèn là phần chèn", () => {
+  assert.equal(isInsertion(finding(1, { method: "missing", article: null })), true);
+  assert.equal(
+    isInsertion(finding(2, { proposal: { kind: "chen", before: null, after: "Điều 9A. …", note: null } })),
+    true,
+  );
+  assert.equal(isInsertion(finding(3, {})), false);
+});
 
 test("rủi ro trước cần xem xét, mức độ cao trước, rồi theo thứ tự của Agent", () => {
   const sorted = sortFindings([
