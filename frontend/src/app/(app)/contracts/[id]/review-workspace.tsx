@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { anchorFor, insertionAnchor, isInsertion, locateQuote, sortFindings, type Finding } from "@/lib/review";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  anchorFor,
+  DECISION_FILTERS,
+  filterCounts,
+  filterFindings,
+  insertionAnchor,
+  isInsertion,
+  locateQuote,
+  sortFindings,
+  type DecisionFilter,
+  type Finding,
+} from "@/lib/review";
 
 import { FindingCard } from "./finding-card";
 
@@ -48,7 +60,12 @@ export function ReviewWorkspace({
 }) {
   const documentRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  const sorted = sortFindings(findings);
+  const [filter, setFilter] = useState<DecisionFilter>("tat_ca");
+  const counts = filterCounts(findings);
+  // Hết đề xuất thuộc bộ lọc đang chọn (vd vừa quyết định cái cuối cùng) thì quay về "Tất cả"
+  const active = counts[filter] > 0 ? filter : "tat_ca";
+  const options = DECISION_FILTERS.filter((option) => option.key === "tat_ca" || counts[option.key] > 0);
+  const sorted = sortFindings(filterFindings(findings, active));
   const risks = sorted.filter((finding) => finding.outcome === "finding");
   const toCheck = sorted.filter((finding) => finding.outcome === "needs_review");
 
@@ -99,6 +116,25 @@ export function ReviewWorkspace({
             <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
               Không thấy rủi ro nào theo checklist. Vẫn nên đọc lại các điều khoản quan trọng.
             </p>
+          ) : null}
+          {/* Chỉ lọc khi có ít nhất hai loại quyết định khác nhau */}
+          {options.length > 2 ? (
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              spacing={1}
+              className="flex-wrap"
+              value={[active]}
+              onValueChange={(value) => setFilter((value[0] as DecisionFilter | undefined) ?? "tat_ca")}
+              aria-label="Lọc đề xuất theo quyết định"
+            >
+              {options.map((option) => (
+                <ToggleGroupItem key={option.key} value={option.key}>
+                  {option.label}{" "}
+                  <span className="text-muted-foreground tabular-nums">{counts[option.key]}</span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           ) : null}
           <FindingGroup title="Rủi ro" findings={risks} selected={selected} canDecide={canDecide} onLocate={locate} />
           <FindingGroup

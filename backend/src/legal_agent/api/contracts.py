@@ -20,6 +20,7 @@ from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
 from legal_agent import uploads
+from legal_agent.api.approval_summary import ApprovalOut, latest_approvals
 from legal_agent.api.deps import (
     CurrentUser,
     CurrentUserDep,
@@ -96,6 +97,8 @@ class ContractSummary(_ContractBase):
     latest_version: VersionInfo
     # Lần rà soát mới nhất của phiên bản mới nhất; None: chưa rà soát lần nào
     latest_review: ReviewSummary | None
+    # Lần trình / duyệt / trả lại gần nhất (ai, lúc nào, ghi chú); None: chưa trình lần nào
+    last_approval: ApprovalOut | None
 
 
 class ContractDetail(_ContractBase):
@@ -329,12 +332,14 @@ def list_contracts(
     expire_stale(db)
     reviews = latest_reviews(db, latest.values())
     names = user_names(db, {contract.created_by for contract in contracts})
+    approvals = latest_approvals(db, [contract.id for contract in contracts if contract.id])
     return [
         ContractSummary(
             **_contract_fields(contract),
             owner_name=names.get(contract.created_by, ""),
             latest_version=_version_info(latest[contract.id], settings),
             latest_review=reviews.get(latest[contract.id].id or 0),
+            last_approval=approvals.get(contract.id),
         )
         for contract in contracts
         if contract.id in latest

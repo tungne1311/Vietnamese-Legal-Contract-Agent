@@ -256,7 +256,7 @@ chuyển (dời từ Sprint 1).
 | # | Việc | Ghi chú |
 |---|---|---|
 | 4.1 | Trạng thái hợp đồng: đang rà soát → đã trình → đã duyệt / trả lại | ✅ 09/12: `POST/GET /contracts/{id}/approvals`; chỉ người phụ trách trình, chỉ trưởng phòng duyệt / trả lại (bắt buộc nhận xét), kể cả gọi thẳng API; trình khi mọi đề xuất đã có quyết định; đã trình / đã duyệt thì khóa quyết định và rà soát lại; khóa dòng hợp đồng để không chen ngang. Giao diện: nhãn trạng thái, nút trình, nhận xét khi bị trả lại, lịch sử. Chi tiết: `docs/approvals.md` |
-| 4.2 | Màn hình trưởng phòng: hàng chờ, xem các quyết định của chuyên viên, duyệt hoặc trả lại kèm nhận xét | |
+| 4.2 | Màn hình trưởng phòng: hàng chờ, xem các quyết định của chuyên viên, duyệt hoặc trả lại kèm nhận xét | ✅ 09/12: hàng chờ "Chờ duyệt" đầu trang danh sách (ai trình, lúc nào, chuyên viên quyết định ra sao, ghi chú; trình sớm nhất lên trước); nút Duyệt / Trả lại (bắt buộc nhận xét) trên màn rà soát; lọc đề xuất theo quyết định (từ chối, đã sửa, chưa quyết định…). API danh sách thêm `last_approval` và `decision_counts`. Test đầu-cuối đi hết trình → trả lại → trình lại → duyệt. Chi tiết: `docs/approvals.md` |
 | 4.3 | Áp dụng các thay đổi đã Accept thành phiên bản mới; xuất `.docx` | Test: không có Accept thì nội dung không đổi |
 | 4.4 | Nhật ký: ai, lúc nào, quyết định gì; chỉ thêm, không sửa | |
 | 4.5 | Bảo mật: mã hóa file lưu trữ, không ghi nội dung hợp đồng vào log, giới hạn tần suất, CORS, quản lý khóa bí mật, xóa dữ liệu theo yêu cầu | Viết `docs/security.md`: dữ liệu nào rời hệ thống, đi đâu |

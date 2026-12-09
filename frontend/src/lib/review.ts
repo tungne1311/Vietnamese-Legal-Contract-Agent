@@ -101,3 +101,35 @@ export function locateQuote(segments: readonly string[], quote: string): QuoteLo
   }
   return null;
 }
+
+/** Lọc đề xuất theo quyết định hiện hành: trưởng phòng xem riêng phần bị từ chối / đã sửa, chuyên
+ * viên xem phần còn lại chưa quyết định. */
+export type DecisionFilter = "tat_ca" | "chua_quyet_dinh" | Schemas["DecisionOut"]["action"];
+
+export const DECISION_FILTERS: readonly { key: DecisionFilter; label: string }[] = [
+  { key: "tat_ca", label: "Tất cả" },
+  { key: "chua_quyet_dinh", label: "Chưa quyết định" },
+  { key: "chap_nhan", label: "Chấp nhận" },
+  { key: "sua_chap_nhan", label: "Đã sửa" },
+  { key: "tu_choi", label: "Từ chối" },
+];
+
+export function decisionOf(finding: Pick<Finding, "decision">): Exclude<DecisionFilter, "tat_ca"> {
+  return finding.decision?.action ?? "chua_quyet_dinh";
+}
+
+export function filterCounts(findings: readonly Pick<Finding, "decision">[]): Record<DecisionFilter, number> {
+  const counts: Record<DecisionFilter, number> = {
+    tat_ca: findings.length,
+    chua_quyet_dinh: 0,
+    chap_nhan: 0,
+    sua_chap_nhan: 0,
+    tu_choi: 0,
+  };
+  for (const finding of findings) counts[decisionOf(finding)] += 1;
+  return counts;
+}
+
+export function filterFindings<T extends Pick<Finding, "decision">>(findings: readonly T[], filter: DecisionFilter): T[] {
+  return filter === "tat_ca" ? [...findings] : findings.filter((finding) => decisionOf(finding) === filter);
+}

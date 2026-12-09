@@ -9,18 +9,18 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import type { Schemas } from "@/lib/api/client";
 import { READ_STATUS_LABELS } from "@/lib/api/labels";
-import { isEditable, submitBlocker } from "@/lib/approvals";
+import { decisionSummary, isEditable, submitBlocker } from "@/lib/approvals";
 import { formatDateTime } from "@/lib/format";
 import { insertAfter, isInsertion } from "@/lib/review";
 import { requireAccess, serverApi } from "@/lib/server/session";
 import { decidedText } from "@/lib/track-changes";
 
 import { OcrConsent } from "../ocr-consent";
+import { ApprovalAction } from "./approval-action";
 import { ApprovalStatus } from "./approval-status";
 import { ContractDocument, type Insertion } from "./contract-document";
 import { ReviewWorkspace } from "./review-workspace";
 import { RunReview } from "./run-review";
-import { SubmitForApproval } from "./submit-for-approval";
 
 export const metadata: Metadata = { title: "Rà soát hợp đồng" };
 
@@ -102,11 +102,24 @@ export default async function ContractReviewPage({ params }: Params) {
   const editable = isEditable(contract.status);
   const canDecide = isOwner && editable && detail !== null && shown?.id === latest?.id;
   const blocker = submitBlocker({ running, findings: detail?.findings ?? null });
+  // Duyệt / trả lại: trưởng phòng, khi hợp đồng đang chờ (backend kiểm tra lại)
+  const canApprove = user.role === "truong_phong" && contract.status === "da_trinh";
   const header = (
     <div className="flex flex-col gap-4">
       {meta}
-      <ApprovalStatus status={contract.status} history={approvals.data} isOwner={isOwner} />
+      <ApprovalStatus
+        status={contract.status}
+        history={approvals.data}
+        isOwner={isOwner}
+        canApprove={canApprove}
+      />
       <ReviewStatus latest={latest} shown={shown} detail={detail} />
+      {canApprove ? (
+        <div className="flex flex-wrap gap-2">
+          <ApprovalAction contractId={contractId} action="duyet" />
+          <ApprovalAction contractId={contractId} action="tra_lai" />
+        </div>
+      ) : null}
       {running ? (
         <p className="flex items-center gap-2 text-sm">
           <Spinner />
@@ -116,8 +129,9 @@ export default async function ContractReviewPage({ params }: Params) {
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-start gap-2">
             {detail ? (
-              <SubmitForApproval
+              <ApprovalAction
                 contractId={contractId}
+                action="trinh"
                 disabled={blocker !== null}
                 describedBy={blocker ? "submit-blocker" : undefined}
                 resubmit={contract.status === "tra_lai"}
@@ -230,18 +244,14 @@ function DecisionProgress({ detail }: { detail: Schemas["ReviewDetail"] }) {
   const counts = detail.decision_counts;
   const total = detail.findings.length;
   const decided = total - (counts.chua_quyet_dinh ?? 0);
-  const parts = [
-    counts.chap_nhan ? `chấp nhận ${counts.chap_nhan}` : null,
-    counts.sua_chap_nhan ? `sửa rồi chấp nhận ${counts.sua_chap_nhan}` : null,
-    counts.tu_choi ? `từ chối ${counts.tu_choi}` : null,
-  ].filter(Boolean);
+  const summary = decisionSummary(counts);
   return (
     <p className="text-sm">
       Đã quyết định{" "}
       <span className="font-medium tabular-nums">
         {decided}/{total}
       </span>
-      {parts.length > 0 ? <span className="text-muted-foreground">: {parts.join(", ")}</span> : null}
+      {summary ? <span className="text-muted-foreground">: {summary}</span> : null}
     </p>
   );
 }

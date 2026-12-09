@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { currentApproval, isEditable, submitBlocker, type Approval } from "./approvals.ts";
+import { currentApproval, decisionSummary, isEditable, queueOrder, submitBlocker, type Approval } from "./approvals.ts";
 
 test("chỉ sửa được khi chưa trình hoặc bị trả lại", () => {
   assert.equal(isEditable("dang_ra_soat"), true);
@@ -40,4 +40,16 @@ test("lần chuyển trạng thái hiện hành khớp với trạng thái hợp
   assert.equal(currentApproval("dang_ra_soat", []), null);
   // Lịch sử lệch trạng thái (không nên xảy ra) thì không đoán
   assert.equal(currentApproval("da_duyet", history), null);
+});
+
+test("hàng chờ: trình sớm nhất lên trước", () => {
+  const item = (id: number, at: string | null) => ({ id, last_approval: at ? { ...approval(id, "trinh"), created_at: at } : null });
+  const queue = [item(1, "2026-12-09T05:00:00Z"), item(2, "2026-12-09T03:00:00Z"), item(3, null), item(4, "2026-12-09T03:00:00Z")];
+  assert.deepEqual(queueOrder(queue).map((contract) => contract.id), [2, 4, 1, 3]);
+});
+
+test("tóm tắt quyết định bỏ loại bằng 0", () => {
+  assert.equal(decisionSummary({ chap_nhan: 5, sua_chap_nhan: 1, tu_choi: 2, chua_quyet_dinh: 0 }), "chấp nhận 5, sửa rồi chấp nhận 1, từ chối 2");
+  assert.equal(decisionSummary({ chap_nhan: 0, tu_choi: 3 }), "từ chối 3");
+  assert.equal(decisionSummary({}), "");
 });

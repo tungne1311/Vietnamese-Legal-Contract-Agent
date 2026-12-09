@@ -14,10 +14,13 @@ export function ApprovalStatus({
   status,
   history,
   isOwner,
+  canApprove,
 }: {
   status: ContractStatus;
   history: readonly Approval[];
   isOwner: boolean;
+  /** Trưởng phòng đang xem hợp đồng chờ duyệt: nút Duyệt / Trả lại nằm ngay dưới. */
+  canApprove: boolean;
 }) {
   const current = currentApproval(status, history);
   if (status === "dang_ra_soat" && history.length === 0) return null;
@@ -29,7 +32,11 @@ export function ApprovalStatus({
           <SendIcon />
           <AlertTitle>{current ? `${current.actor_name} đã trình trưởng phòng lúc ${formatDateTime(current.created_at)}` : "Đã trình trưởng phòng"}</AlertTitle>
           <AlertDescription className="text-pretty [&_p:not(:last-child)]:mb-1">
-            <p>Đang chờ trưởng phòng duyệt hoặc trả lại{isOwner ? "; quyết định với từng đề xuất tạm khóa" : ""}.</p>
+            <p>
+              {canApprove
+                ? "Xem các quyết định của chuyên viên bên dưới (lọc riêng phần đã sửa, từ chối) rồi duyệt hoặc trả lại kèm nhận xét."
+                : `Đang chờ trưởng phòng duyệt hoặc trả lại${isOwner ? "; quyết định với từng đề xuất tạm khóa" : ""}.`}
+            </p>
             <Comment approval={current} label="Ghi chú khi trình" />
           </AlertDescription>
         </Alert>

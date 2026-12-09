@@ -4,16 +4,16 @@ Chuyên viên phụ trách trình khi đã quyết định hết các đề xu�
 (kèm nhận xét) — kiểm tra ở máy chủ, gọi thẳng API cũng không lách được (FR-02).
 """
 
-from datetime import datetime
 from typing import Self
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field, model_validator
 
+from legal_agent.api.approval_summary import ApprovalOut, approval_out
 from legal_agent.api.contracts import load_contract
 from legal_agent.api.deps import CurrentUserDep, DbDep
 from legal_agent.auth import user_names
-from legal_agent.db.models import Approval, ApprovalAction, ContractStatus, ContractVersion
+from legal_agent.db.models import ApprovalAction, ContractStatus, ContractVersion
 from legal_agent.review import approvals
 
 router = APIRouter(tags=["trình duyệt"])
@@ -40,34 +40,9 @@ class ApprovalRequest(BaseModel):
         return self
 
 
-class ApprovalOut(BaseModel):
-    id: int
-    contract_id: int
-    version_no: int
-    action: ApprovalAction
-    comment: str | None
-    actor_id: int
-    actor_name: str
-    created_at: datetime
-
-
 class ApprovalResult(BaseModel):
     status: ContractStatus  # trạng thái hợp đồng sau khi chuyển
     approval: ApprovalOut
-
-
-def _out(approval: Approval, version_no: int, names: dict[int, str]) -> ApprovalOut:
-    assert approval.id is not None
-    return ApprovalOut(
-        id=approval.id,
-        contract_id=approval.contract_id,
-        version_no=version_no,
-        action=approval.action,
-        comment=approval.comment,
-        actor_id=approval.actor_id,
-        actor_name=names.get(approval.actor_id, ""),
-        created_at=approval.created_at,
-    )
 
 
 @router.post("/contracts/{contract_id}/approvals", status_code=status.HTTP_201_CREATED)
@@ -100,7 +75,7 @@ def change_status(
     version_no = db.get_one(ContractVersion, approval.version_id).version_no
     return ApprovalResult(
         status=contract.status,  # type: ignore[arg-type]
-        approval=_out(approval, version_no, {user.id: user.full_name}),
+        approval=approval_out(approval, version_no, {user.id: user.full_name}),
     )
 
 
@@ -111,4 +86,4 @@ def approval_history(contract_id: int, user: CurrentUserDep, db: DbDep) -> list[
     assert contract.id is not None
     rows = approvals.history(db, contract.id)
     names = user_names(db, {approval.actor_id for approval, _ in rows})
-    return [_out(approval, version_no, names) for approval, version_no in rows]
+    return [approval_out(approval, version_no, names) for approval, version_no in rows]

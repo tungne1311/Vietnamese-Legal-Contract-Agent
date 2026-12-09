@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
-from legal_agent.db.models import ContractVersion, ReviewRun, RunStatus
+from legal_agent.db.models import DECISION_ACTIONS, ContractVersion, ReviewRun, RunStatus
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.review import decisions, runs
 
@@ -32,6 +32,8 @@ class ReviewSummary(BaseModel):
     finding_count: int
     needs_review_count: int
     decided_count: int  # số đề xuất đã có quyết định
+    # quyết định hiện hành: {chap_nhan, tu_choi, sua_chap_nhan, chua_quyet_dinh: số đề xuất}
+    decision_counts: dict[str, int]
     errors: list[str]
 
 
@@ -54,9 +56,13 @@ def summary_fields(
     contract_id: int,
     version_no: int,
     counts: dict[tuple[int, str], int],
-    decided: dict[int, int],
+    decided: dict[int, dict[str, int]],
 ) -> dict[str, Any]:
+    """`decided`: kết quả của decisions.decision_counts."""
     assert run.id is not None
+    total = counts.get((run.id, "finding"), 0) + counts.get((run.id, "needs_review"), 0)
+    current = decided.get(run.id, {})
+    by_action = {action: current.get(action, 0) for action in DECISION_ACTIONS}
     return {
         "id": run.id,
         "contract_id": contract_id,
@@ -71,7 +77,8 @@ def summary_fields(
         "cost_usd": float(run.cost_usd) if run.cost_usd is not None else None,
         "finding_count": counts.get((run.id, "finding"), 0),
         "needs_review_count": counts.get((run.id, "needs_review"), 0),
-        "decided_count": decided.get(run.id, 0),
+        "decided_count": sum(current.values()),
+        "decision_counts": by_action | {"chua_quyet_dinh": total - sum(current.values())},
         "errors": list(run.errors),
     }
 
@@ -88,7 +95,7 @@ def summarize_runs(
     """`versions`: version_id → (contract_id, version_no)."""
     rows = list(rows)
     run_ids = [run.id for run in rows if run.id is not None]
-    counts, decided = finding_counts(db, run_ids), decisions.decided_counts(db, run_ids)
+    counts, decided = finding_counts(db, run_ids), decisions.decision_counts(db, run_ids)
     return [
         ReviewSummary(**summary_fields(run, *versions[run.version_id], counts, decided))
         for run in rows

@@ -13,10 +13,12 @@ UPDATE): quyết định từng đề xuất, bắt đầu rà soát và trình 
 không thao tác nào đọc phải trạng thái cũ. Không phụ thuộc FastAPI.
 """
 
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Literal
 
 from sqlalchemy import exists, func
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlmodel import Session, col, select
 
 from legal_agent.db.models import (
@@ -202,3 +204,19 @@ def history(session: Session, contract_id: int) -> list[tuple[Approval, int]]:
         .order_by(col(Approval.id))
     ).all()
     return [(approval, version_no) for approval, version_no in rows]
+
+
+def latest(session: Session, contract_ids: Iterable[int]) -> dict[int, tuple[Approval, int]]:
+    """Lần chuyển trạng thái gần nhất của mỗi hợp đồng, kèm số phiên bản — một câu truy vấn cho cả
+    danh sách (index ix_approvals_contract_id_id)."""
+    ids = list(contract_ids)
+    if not ids:
+        return {}
+    rows = session.exec(
+        select(Approval, ContractVersion.version_no)
+        .join(ContractVersion, col(ContractVersion.id) == col(Approval.version_id))
+        .where(col(Approval.contract_id).in_(ids))
+        .ext(distinct_on(col(Approval.contract_id)))
+        .order_by(col(Approval.contract_id), col(Approval.id).desc())
+    ).all()
+    return {approval.contract_id: (approval, version_no) for approval, version_no in rows}

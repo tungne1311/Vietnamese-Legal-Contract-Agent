@@ -4,6 +4,7 @@ Bảng `decisions` CHỈ THÊM (trigger trong migration 0001): đổi ý thì th
 lớn nhất) của mỗi đề xuất là quyết định hiện hành. Không phụ thuộc FastAPI.
 """
 
+from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Literal
@@ -132,15 +133,23 @@ def record_decision(
     return decision, True
 
 
-def decided_counts(session: Session, run_ids: Iterable[int]) -> dict[int, int]:
-    """Số đề xuất đã có quyết định, theo lần rà soát."""
+def decision_counts(session: Session, run_ids: Iterable[int]) -> dict[int, dict[str, int]]:
+    """Số đề xuất theo quyết định HIỆN HÀNH, cho từng lần rà soát: {run_id: {"chap_nhan": 5, …}}.
+
+    Chỉ có các hành động có ít nhất một đề xuất; đề xuất chưa quyết định không đếm ở đây.
+    """
     ids = list(run_ids)
     if not ids:
         return {}
     rows = session.exec(
-        select(FindingRow.run_id, func.count(func.distinct(Decision.finding_id)))
-        .join(Decision, col(Decision.finding_id) == col(FindingRow.id))
+        select(FindingRow.run_id, Decision.action)
+        .select_from(Decision)
+        .join(FindingRow, col(FindingRow.id) == col(Decision.finding_id))
         .where(col(FindingRow.run_id).in_(ids))
-        .group_by(col(FindingRow.run_id))
+        .ext(distinct_on(col(Decision.finding_id)))
+        .order_by(col(Decision.finding_id), col(Decision.id).desc())
     ).all()
-    return dict(rows)
+    counts: dict[int, Counter[str]] = {}
+    for run_id, action in rows:
+        counts.setdefault(run_id, Counter())[action] += 1
+    return {run_id: dict(counter) for run_id, counter in counts.items()}

@@ -1622,6 +1622,16 @@
                 "type": "null"
               }
             ]
+          },
+          "last_approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1634,7 +1644,8 @@
           "updated_at",
           "owner_name",
           "latest_version",
-          "latest_review"
+          "latest_review",
+          "last_approval"
         ],
         "title": "ContractSummary"
       },
@@ -2741,6 +2752,13 @@
             "type": "integer",
             "title": "Decided Count"
           },
+          "decision_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Decision Counts"
+          },
           "errors": {
             "items": {
               "type": "string"
@@ -2800,13 +2818,6 @@
             "type": "object",
             "title": "Usage"
           },
-          "decision_counts": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "title": "Decision Counts"
-          },
           "findings": {
             "items": {
               "$ref": "#/components/schemas/FindingOut"
@@ -2831,13 +2842,13 @@
           "finding_count",
           "needs_review_count",
           "decided_count",
+          "decision_counts",
           "errors",
           "x_party_override",
           "profile",
           "articles",
           "digest",
           "usage",
-          "decision_counts",
           "findings"
         ],
         "title": "ReviewDetail"
@@ -2977,6 +2988,13 @@
             "type": "integer",
             "title": "Decided Count"
           },
+          "decision_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Decision Counts"
+          },
           "errors": {
             "items": {
               "type": "string"
@@ -3001,6 +3019,7 @@
           "finding_count",
           "needs_review_count",
           "decided_count",
+          "decision_counts",
           "errors"
         ],
         "title": "ReviewSummary"

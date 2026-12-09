@@ -591,6 +591,7 @@ export interface components {
             owner_name: string;
             latest_version: components["schemas"]["VersionInfo"];
             latest_review: components["schemas"]["ReviewSummary"] | null;
+            last_approval: components["schemas"]["ApprovalOut"] | null;
         };
         /**
          * CurrentUser
@@ -939,6 +940,10 @@ export interface components {
             needs_review_count: number;
             /** Decided Count */
             decided_count: number;
+            /** Decision Counts */
+            decision_counts: {
+                [key: string]: number;
+            };
             /** Errors */
             errors: string[];
             /** X Party Override */
@@ -956,10 +961,6 @@ export interface components {
             /** Usage */
             usage: {
                 [key: string]: unknown;
-            };
-            /** Decision Counts */
-            decision_counts: {
-                [key: string]: number;
             };
             /** Findings */
             findings: components["schemas"]["FindingOut"][];
@@ -1008,6 +1009,10 @@ export interface components {
             needs_review_count: number;
             /** Decided Count */
             decided_count: number;
+            /** Decision Counts */
+            decision_counts: {
+                [key: string]: number;
+            };
             /** Errors */
             errors: string[];
         };

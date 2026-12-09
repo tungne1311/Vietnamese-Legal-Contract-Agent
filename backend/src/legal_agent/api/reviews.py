@@ -9,7 +9,6 @@ xem lại bằng `GET /reviews/{id}`.
 import logging
 import queue
 import threading
-from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
@@ -36,7 +35,6 @@ from legal_agent.api.warmup import NotReady, Warmup
 from legal_agent.config import Settings
 from legal_agent.contract_reader import ParsedContract
 from legal_agent.db.models import (
-    DECISION_ACTIONS,
     CheckMethod,
     Contract,
     ContractVersion,
@@ -110,8 +108,6 @@ class ReviewDetail(ReviewSummary):
     articles: list[Any] | None  # loại điều khoản của từng Điều
     digest: dict[str, Any] | None  # tóm tắt + dữ kiện chính
     usage: dict[str, Any]  # số lần gọi, token
-    # quyết định hiện hành: {chap_nhan, tu_choi, sua_chap_nhan, chua_quyet_dinh: số đề xuất}
-    decision_counts: dict[str, int]
     findings: list[FindingOut]
 
 
@@ -389,9 +385,6 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsD
     ).all()
     current = decisions.latest_decisions(db, [row.id for row in findings if row.id is not None])
     names = user_names(db, {decision.decided_by for decision in current.values()})
-    actions = Counter(decision.action for decision in current.values())
-    decision_counts = {action: actions.get(action, 0) for action in DECISION_ACTIONS}
-    decision_counts["chua_quyet_dinh"] = len(findings) - len(current)
     assert contract.id is not None
     return ReviewDetail(
         **summary_fields(
@@ -399,14 +392,13 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsD
             contract.id,
             version_no,
             finding_counts(db, [run_id]),
-            decisions.decided_counts(db, [run_id]),
+            decisions.decision_counts(db, [run_id]),
         ),
         x_party_override=run.diagnostics.get("x_party_override"),
         profile=run.profile,
         articles=run.articles,
         digest=run.digest,
         usage=run.usage,
-        decision_counts=decision_counts,
         findings=[
             _finding_out(
                 row,

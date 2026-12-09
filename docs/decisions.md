@@ -52,8 +52,6 @@ kiểu track-changes — [frontend.md](frontend.md#track-changes-và-quyết-đ�
 
 ## Để sau
 
-- Màn hình của trưởng phòng (hàng chờ, duyệt / trả lại): 4.2. Trình / duyệt / trả lại qua API đã có
-  (4.1, [approvals.md](approvals.md)).
 - Áp dụng các quyết định thành phiên bản mới, xuất `.docx`: Sprint 4.3.
 - Giữ quyết định cũ cho các Điều không đổi khi có phiên bản mới: Sprint 5.2 (cột `carried_from_id`).
 - Học từ lý do Từ chối (FR-43): sau MVP.

@@ -38,3 +38,25 @@ export function currentApproval(status: ContractStatus, history: readonly Approv
   const last = history.at(-1);
   return last && last.action === ACTION_FOR[status] ? last : null;
 }
+
+/** Hàng chờ của trưởng phòng: trình sớm nhất lên trước (chờ lâu nhất được xem trước). */
+export function queueOrder<T extends Pick<Schemas["ContractSummary"], "id" | "last_approval">>(
+  contracts: readonly T[],
+): T[] {
+  const submittedAt = (contract: T) =>
+    contract.last_approval ? Date.parse(contract.last_approval.created_at) : Number.MAX_SAFE_INTEGER;
+  return contracts.toSorted((a, b) => submittedAt(a) - submittedAt(b) || a.id - b.id);
+}
+
+const DECISION_PARTS = [
+  ["chap_nhan", "chấp nhận"],
+  ["sua_chap_nhan", "sửa rồi chấp nhận"],
+  ["tu_choi", "từ chối"],
+] as const;
+
+/** "chấp nhận 5, sửa rồi chấp nhận 1, từ chối 2" — bỏ loại không có đề xuất nào; "" nếu chưa có. */
+export function decisionSummary(counts: Readonly<Record<string, number | undefined>>): string {
+  return DECISION_PARTS.filter(([key]) => (counts[key] ?? 0) > 0)
+    .map(([key, label]) => `${label} ${counts[key]}`)
+    .join(", ");
+}

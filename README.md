@@ -69,8 +69,8 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint; giao diện web đăng nhập, ẩn và chặn trang theo vai trò |
 | Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký không chứa nội dung hợp đồng |
 
-**Đang làm / kế tiếp:** đã có trình trưởng phòng / duyệt / trả lại kèm nhận xét (4.1); tiếp theo là
-màn hình của trưởng phòng, áp dụng các thay đổi đã chấp nhận và xuất `.docx`, bảo mật (Sprint 4). Xem [Lộ trình](#lộ-trình).
+**Đang làm / kế tiếp:** đã có trình trưởng phòng, hàng chờ và màn duyệt / trả lại kèm nhận xét (4.1,
+4.2); tiếp theo là áp dụng các thay đổi đã chấp nhận và xuất `.docx`, nhật ký, bảo mật (Sprint 4). Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
 
@@ -293,17 +293,17 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 335 test
+pytest                      # 336 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 47 test: điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, tìm đoạn trích
+npm test                    # 50 test: hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, tìm đoạn trích
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build
-npm run test:e2e            # 5 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
+npm run test:e2e            # 6 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
 ```
 
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,

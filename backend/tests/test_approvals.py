@@ -266,3 +266,44 @@ def test_submit_waits_while_a_decision_is_being_written(env: Env) -> None:
         submitting.rollback()
         deciding.rollback()  # nhả khóa → trình được
         assert _act(env, token, seeded.contract_id, "trinh").status_code == 201
+
+
+def test_list_shows_the_queue_details(env: Env) -> None:
+    """Hàng chờ của trưởng phòng: ai trình, lúc nào, ghi chú gì, đã quyết định ra sao."""
+    owner_id, token = env.user()
+    _, manager = env.user("truong_phong")
+    seeded = env.seed(owner_id)
+    untouched = env.seed(owner_id)
+    thay, chen, plain = seeded.findings
+    env.decide(token, thay, action="chap_nhan")
+    env.decide(token, chen, action="tu_choi", reason="Không cần")
+    env.decide(token, chen, action="sua_chap_nhan", edited_text="Điều 9. Bảo hành 12 tháng.")
+    env.decide(token, plain, action="tu_choi", reason="Đã thương lượng")
+    assert _act(env, token, seeded.contract_id, "trinh", NOTE).status_code == 201
+
+    queue = env.client.get("/contracts", params={"status": "da_trinh"}, headers=bearer(manager))
+    [item] = [c for c in queue.json() if c["id"] == seeded.contract_id]
+    assert item["last_approval"]["action"] == "trinh"
+    assert item["last_approval"]["comment"] == NOTE
+    assert item["last_approval"]["actor_name"] == "Người chuyen_vien"
+    # Quyết định HIỆN HÀNH: NB đổi từ "từ chối" sang "sửa" chỉ tính một lần
+    assert item["latest_review"]["decision_counts"] == {
+        "chap_nhan": 1,
+        "tu_choi": 1,
+        "sua_chap_nhan": 1,
+        "chua_quyet_dinh": 0,
+    }
+    assert item["latest_review"]["decided_count"] == 3
+
+    everything = env.client.get("/contracts", headers=bearer(manager)).json()
+    [other] = [c for c in everything if c["id"] == untouched.contract_id]
+    assert other["last_approval"] is None
+    assert other["latest_review"]["decision_counts"]["chua_quyet_dinh"] == 3
+
+    assert _act(env, manager, seeded.contract_id, "tra_lai", "Xem lại Điều 9").status_code == 201
+    mine = env.client.get("/contracts", headers=bearer(token)).json()
+    [returned] = [c for c in mine if c["id"] == seeded.contract_id]
+    assert returned["status"] == "tra_lai"
+    assert returned["last_approval"]["action"] == "tra_lai"
+    assert returned["last_approval"]["comment"] == "Xem lại Điều 9"
+    assert returned["last_approval"]["actor_name"] == "Người truong_phong"

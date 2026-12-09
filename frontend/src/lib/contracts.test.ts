@@ -30,6 +30,7 @@ function review(overrides: Partial<ReviewSummary>): ReviewSummary {
     finding_count: 0,
     needs_review_count: 0,
     decided_count: 0,
+    decision_counts: { chap_nhan: 0, tu_choi: 0, sua_chap_nhan: 0, chua_quyet_dinh: 0 },
     errors: [],
     ...overrides,
   };

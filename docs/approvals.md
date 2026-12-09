@@ -1,4 +1,4 @@
-# Trình – duyệt hợp đồng (việc 4.1)
+# Trình – duyệt hợp đồng (việc 4.1, 4.2)
 
 Chuyên viên quyết định từng đề xuất ([decisions.md](decisions.md)) rồi **trình** trưởng phòng; trưởng
 phòng **duyệt** hoặc **trả lại kèm nhận xét** (PRD FR-33, FR-02). Mã: `backend/src/legal_agent/review/approvals.py`
@@ -26,6 +26,7 @@ dang_ra_soat ──trình──▶ da_trinh ──duyệt──▶ da_duyet
 |---|---|---|
 | `POST /contracts/{id}/approvals` `{action, comment?}` | Xem bảng dưới | Chuyển trạng thái; trả `{status, approval}` |
 | `GET /contracts/{id}/approvals` | Ai xem được hợp đồng | Các lần trình / duyệt / trả lại, cũ trước, kèm người làm, phiên bản, nhận xét |
+| `GET /contracts?status=da_trinh` | Trưởng phòng (thấy mọi hợp đồng) | Hàng chờ. Mỗi hợp đồng có `last_approval` (lần trình / duyệt / trả lại gần nhất: ai, lúc nào, ghi chú) và `latest_review.decision_counts` (số đề xuất theo quyết định hiện hành) — một câu truy vấn cho cả danh sách |
 
 | `action` | Ai | Trạng thái trước → sau | Điều kiện |
 |---|---|---|---|
@@ -67,15 +68,32 @@ Trưởng phòng tự tải hợp đồng lên thì cũng là người phụ tr�
   thành **"Trình lại trưởng phòng"**.
 - Đã duyệt: khung "… đã duyệt lúc …".
 - "Lịch sử trình duyệt (N)" mở ra xem mọi lần trình / duyệt / trả lại kèm ghi chú.
-- Nút duyệt / trả lại cho trưởng phòng và hàng chờ: việc 4.2.
+- Lọc đề xuất theo quyết định hiện hành (Tất cả / Chưa quyết định / Chấp nhận / Đã sửa / Từ chối, kèm
+  số lượng) — hiện khi có từ hai loại trở lên. Trưởng phòng xem riêng phần bị từ chối / đã sửa; chuyên
+  viên tìm phần còn chưa quyết định.
+
+## Màn hình của trưởng phòng (việc 4.2)
+
+- **Hàng chờ** ở đầu trang `/contracts`: "Chờ duyệt (N)", trình sớm nhất lên trước. Mỗi dòng: tên hợp
+  đồng (cả dòng bấm được), ai trình lúc nào, số rủi ro, chuyên viên đã quyết định ra sao ("chấp nhận 5,
+  sửa rồi chấp nhận 1, từ chối 2"), ghi chú khi trình. Không có gì thì "Không có hợp đồng nào chờ
+  duyệt." Bên dưới vẫn là bảng mọi hợp đồng.
+- **Màn rà soát** khi hợp đồng đang chờ: khung trạng thái nhắc "xem các quyết định … rồi duyệt hoặc trả
+  lại"; mỗi đề xuất hiện quyết định của chuyên viên kèm lý do / câu đã sửa (việc 3.4); bộ lọc ở trên.
+- Nút **Duyệt** (hộp xác nhận, nhận xét không bắt buộc) và **Trả lại** (nút xác nhận tắt cho tới khi có
+  nhận xét). Xong thì trang tải lại: nhãn "Đã duyệt" / "Trả lại", hai nút biến mất, hợp đồng rời hàng
+  chờ.
 
 ## Kiểm tra
 
-- `backend/tests/test_approvals.py` — 9 test: trình rồi duyệt (khóa quyết định và rà soát lại, hàng
+- `backend/tests/test_approvals.py` — 10 test: trình rồi duyệt (khóa quyết định và rà soát lại, hàng
   chờ `?status=da_trinh`, lịch sử, nhật ký không chép ghi chú); trả lại bắt buộc nhận xét rồi trình
   lại; chưa quyết định hết / rà soát lại / đang rà soát thì chưa trình được; không có đề xuất nào thì
   trình được; phiên bản mới chưa rà soát; ai được làm gì (403 / 404 / 409); yêu cầu sai (422 / 401);
-  `start_run` từ chối hợp đồng đã trình; khóa dòng hợp đồng.
-- `frontend/src/lib/approvals.test.ts` — điều kiện trình, lần chuyển hiện hành.
-- `frontend/e2e/main-flow.spec.ts` — trình kèm ghi chú, trưởng phòng thấy "Đã trình", trả lại (qua
-  API, vì màn của trưởng phòng là 4.2), chuyên viên thấy nhận xét, đổi quyết định, trình lại.
+  `start_run` từ chối hợp đồng đã trình; khóa dòng hợp đồng; danh sách có `last_approval` và
+  `decision_counts` (đổi quyết định chỉ tính quyết định hiện hành).
+- `frontend/src/lib/approvals.test.ts`, `review.test.ts` — điều kiện trình, lần chuyển hiện hành, thứ tự
+  hàng chờ, câu tóm tắt quyết định, bộ lọc.
+- `frontend/e2e/main-flow.spec.ts` — trình kèm ghi chú → trưởng phòng thấy trong hàng chờ, lọc "Từ chối",
+  trả lại (nút xác nhận tắt khi chưa có nhận xét) → chuyên viên thấy nhận xét, đổi quyết định, trình lại
+  → trưởng phòng duyệt từ hàng chờ, hàng chờ trống, danh sách "Đã duyệt".

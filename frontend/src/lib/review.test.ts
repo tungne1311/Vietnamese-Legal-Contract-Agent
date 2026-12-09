@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
   anchorFor,
   articleLabel,
+  filterCounts,
+  filterFindings,
   insertAfter,
   isInsertion,
   locateQuote,
@@ -102,4 +104,13 @@ test("không thấy cả câu thì thử phần đầu; không có thì null", (
   );
   assert.equal(locateQuote(segments, "Câu không có trong hợp đồng"), null);
   assert.equal(locateQuote(segments, "   "), null);
+});
+
+test("lọc đề xuất theo quyết định hiện hành", () => {
+  const decided = (action: "chap_nhan" | "tu_choi" | "sua_chap_nhan") => ({ decision: { action } }) as Pick<Finding, "decision">;
+  const findings = [decided("chap_nhan"), decided("tu_choi"), { decision: null }, decided("tu_choi")];
+  assert.deepEqual(filterCounts(findings), { tat_ca: 4, chua_quyet_dinh: 1, chap_nhan: 1, sua_chap_nhan: 0, tu_choi: 2 });
+  assert.equal(filterFindings(findings, "tu_choi").length, 2);
+  assert.equal(filterFindings(findings, "chua_quyet_dinh")[0], findings[2]);
+  assert.equal(filterFindings(findings, "tat_ca").length, 4);
 });

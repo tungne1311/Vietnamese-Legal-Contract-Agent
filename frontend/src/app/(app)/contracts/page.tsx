@@ -12,6 +12,7 @@ import {
 import { hasWorkInProgress } from "@/lib/contracts";
 import { requireAccess, serverApi } from "@/lib/server/session";
 
+import { ApprovalQueue } from "./approval-queue";
 import { ContractTable } from "./contract-table";
 import { UploadContract } from "./upload-contract";
 
@@ -19,16 +20,23 @@ export const metadata: Metadata = { title: "Hợp đồng" };
 
 // Hiện tối đa ngần này hợp đồng (mới cập nhật trước). Phân trang khi một phòng có nhiều hơn.
 const PAGE_SIZE = 100;
+// Hàng chờ của trưởng phòng lấy riêng (lọc ở máy chủ), không phụ thuộc trang danh sách
+const QUEUE_SIZE = 200;
 
 export default async function ContractsPage() {
   const { user } = await requireAccess("/contracts");
   const manager = user.role === "truong_phong";
 
-  const { data, response } = await (await serverApi()).GET("/contracts", {
-    params: { query: { limit: PAGE_SIZE } },
-    cache: "no-store",
-  });
-  if (!data) throw new Error(`GET /contracts trả mã ${response.status}`);
+  const api = await serverApi();
+  const [list, queue] = await Promise.all([
+    api.GET("/contracts", { params: { query: { limit: PAGE_SIZE } }, cache: "no-store" }),
+    manager
+      ? api.GET("/contracts", { params: { query: { status: "da_trinh", limit: QUEUE_SIZE } }, cache: "no-store" })
+      : null,
+  ]);
+  const data = list.data;
+  if (!data) throw new Error(`GET /contracts trả mã ${list.response.status}`);
+  if (queue && !queue.data) throw new Error(`GET /contracts?status=da_trinh trả mã ${queue.response.status}`);
 
   return (
     <>
@@ -40,6 +48,8 @@ export default async function ContractsPage() {
             : "Hợp đồng bạn đã tải lên, mới cập nhật trước."}
         </p>
       </div>
+
+      {queue?.data ? <ApprovalQueue contracts={queue.data} /> : null}
 
       <UploadContract />
 

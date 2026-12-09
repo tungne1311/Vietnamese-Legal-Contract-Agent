@@ -1,6 +1,7 @@
 /**
- * Luồng chính (việc 3.7, 4.1): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết định →
- * trình trưởng phòng → bị trả lại, và phân quyền giữa chuyên viên / trưởng phòng. Backend là máy chủ thử với LLM giả
+ * Luồng chính (việc 3.7, 4.1, 4.2): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết định
+ * → trình trưởng phòng → bị trả lại → trình lại → được duyệt, và phân quyền giữa chuyên viên / trưởng
+ * phòng. Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -24,6 +25,7 @@ async function login(page: Page, email: string, password = PASSWORD) {
 const findings = (page: Page) => page.getByRole("region", { name: "Đề xuất" });
 const contractText = (page: Page) => page.getByRole("region", { name: "Toàn văn hợp đồng" });
 const finding = (page: Page, item: string) => findings(page).locator("article").filter({ hasText: item });
+const queue = (page: Page) => page.getByRole("region", { name: /^Chờ duyệt/ });
 const submitButton = (page: Page) => page.getByRole("button", { name: /^Trình (lại )?trưởng phòng$/ });
 
 test("chưa đăng nhập thì về trang đăng nhập; đăng nhập sai báo lỗi và giữ email", async ({ page }) => {
@@ -116,7 +118,7 @@ test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận, t�
   await expect(page.getByText("Đã trình", { exact: true })).toBeVisible(); // nhãn trạng thái
   await expect(page.getByText(/đã trình trưởng phòng lúc/)).toBeVisible();
   await expect(page.getByText(`Ghi chú khi trình: ${SUBMIT_NOTE}`)).toBeVisible();
-  await expect(findings(page).getByRole("button", { name: "Chấp nhận" })).toHaveCount(0);
+  await expect(findings(page).getByRole("button", { name: "Chấp nhận", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Rà soát lại" })).toHaveCount(0);
   await expect(submitButton(page)).toHaveCount(0);
 
@@ -125,7 +127,7 @@ test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận, t�
   await expect(page.getByText("Không có quyền xem danh sách tài khoản")).toBeVisible();
 });
 
-test("trưởng phòng xem quyết định kèm lý do, không quyết định thay; trả lại kèm nhận xét", async ({ page }) => {
+test("trưởng phòng: hàng chờ, xem quyết định kèm lý do, không quyết định thay; trả lại kèm nhận xét", async ({ page }) => {
   await page.goto("/users");
   await expect(page).toHaveURL(/\/login\?next=%2Fusers$/);
   await login(page, MANAGER);
@@ -137,22 +139,41 @@ test("trưởng phòng xem quyết định kèm lý do, không quyết định t
   await expect(row).toContainText("Chuyên viên thử"); // cột người phụ trách
   await expect(row).toContainText("2 rủi ro");
   await expect(row).toContainText("Đã trình");
-  await row.getByRole("link").click();
 
-  await expect(page.getByText("Đang chờ trưởng phòng duyệt hoặc trả lại.")).toBeVisible();
+  // Hàng chờ (việc 4.2): ai trình, lúc nào, quyết định ra sao, ghi chú
+  await expect(queue(page).getByRole("heading")).toHaveText("Chờ duyệt (1)");
+  await expect(queue(page)).toContainText(/Chuyên viên thử trình lúc \d{2}\/\d{2}\/\d{4}/);
+  await expect(queue(page)).toContainText("Quyết định: chấp nhận 1, từ chối 1");
+  await expect(queue(page)).toContainText(`Ghi chú: ${SUBMIT_NOTE}`);
+  await queue(page).getByRole("link").click();
+  await expect(page).toHaveURL(/\/contracts\/\d+$/);
+
+  await expect(page.getByText(/Xem các quyết định của chuyên viên bên dưới/)).toBeVisible();
   await expect(page.getByText(`Ghi chú khi trình: ${SUBMIT_NOTE}`)).toBeVisible();
   await expect(page.getByText(/^Đã quyết định/)).toContainText("2/2");
   await expect(findings(page)).toContainText("Lý do: Đã có quy chế chống hối lộ riêng");
-  await expect(findings(page).getByRole("button", { name: "Chấp nhận" })).toHaveCount(0);
+  await expect(findings(page).getByRole("button", { name: "Chấp nhận", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Rà soát/ })).toHaveCount(0);
   await expect(submitButton(page)).toHaveCount(0);
 
-  // Màn duyệt của trưởng phòng là việc 4.2; ở đây trả lại thẳng qua API, bằng phiên đang đăng nhập
-  const contractId = page.url().split("/").at(-1);
-  const returned = await page.request.post(`/api/contracts/${contractId}/approvals`, {
-    data: { action: "tra_lai", comment: RETURN_NOTE },
-  });
-  expect(returned.status()).toBe(201);
+  // Lọc riêng phần bị từ chối
+  await page.getByRole("button", { name: "Từ chối 1" }).click();
+  await expect(findings(page).locator("article")).toHaveCount(1);
+  await expect(finding(page, "NB-08")).toBeVisible();
+  await page.getByRole("button", { name: "Tất cả 2" }).click();
+  await expect(findings(page).locator("article")).toHaveCount(2);
+
+  // Trả lại: bắt buộc nhận xét
+  await page.getByRole("button", { name: "Trả lại", exact: true }).click();
+  const dialog = page.getByRole("alertdialog");
+  const confirm = dialog.getByRole("button", { name: "Trả lại", exact: true });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByLabel("Nhận xét cho chuyên viên (bắt buộc)").fill(RETURN_NOTE);
+  await confirm.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Trả lại", { exact: true })).toBeVisible(); // nhãn trạng thái
+  await expect(page.getByText(`Nhận xét: ${RETURN_NOTE}`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Duyệt", exact: true })).toHaveCount(0);
 });
 
 test("chuyên viên thấy nhận xét khi bị trả lại, sửa quyết định rồi trình lại", async ({ page }) => {
@@ -176,6 +197,27 @@ test("chuyên viên thấy nhận xét khi bị trả lại, sửa quyết đị
   await page.getByRole("alertdialog").getByRole("button", { name: "Trình", exact: true }).click();
   await expect(page.getByText("Đã trình", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Lịch sử trình duyệt (3)" })).toBeVisible();
+});
+
+test("trưởng phòng duyệt từ hàng chờ; đã duyệt thì khóa", async ({ page }) => {
+  await page.goto("/contracts");
+  await login(page, MANAGER);
+  await expect(queue(page)).toContainText("Quyết định: chấp nhận 2");
+  await queue(page).getByRole("link").click();
+
+  await page.getByRole("button", { name: "Duyệt", exact: true }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Nhận xét (không bắt buộc)").fill("Đồng ý.");
+  await dialog.getByRole("button", { name: "Duyệt", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Đã duyệt", { exact: true })).toBeVisible(); // nhãn trạng thái
+  await expect(page.getByText(/đã duyệt lúc/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Duyệt", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Trả lại", exact: true })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Hợp đồng", exact: true }).click();
+  await expect(queue(page)).toContainText("Không có hợp đồng nào chờ duyệt.");
+  await expect(page.getByRole("row").filter({ hasText: "HD-DV-03.docx" })).toContainText("Đã duyệt");
 });
 
 test("đăng xuất thu hồi phiên", async ({ page }) => {
