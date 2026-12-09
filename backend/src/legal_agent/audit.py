@@ -1,0 +1,216 @@
+"""Đọc nhật ký (việc 4.4) — docs/audit.md.
+
+Bảng `audit_log` CHỈ THÊM (trigger trong migration 0001 chặn sửa / xóa, kể cả khi xóa hợp đồng theo
+yêu cầu). Ở đây chỉ có đọc: lọc, phân trang, và viết mỗi dòng thành một câu tiếng Việt từ mã và số
+đã ghi ("Chấp nhận đề xuất CH-12 (Phạt vi phạm)"). Nhật ký không chứa nội dung hợp đồng, nên câu mô
+tả cũng không có. Không phụ thuộc FastAPI.
+"""
+
+from collections.abc import Callable, Mapping
+from typing import Any, Literal
+
+from sqlalchemy import or_
+from sqlmodel import Session, col, select
+
+from legal_agent.db.models import AuditLog
+
+Group = Literal["hop_dong", "tai_khoan"]  # việc với hợp đồng / đăng nhập và tài khoản
+
+ACTION_LABELS: dict[str, str] = {
+    "upload": "Tải lên",
+    "dong_y_ocr": "Đồng ý OCR",
+    "doc_ocr": "Đọc bản scan",
+    "loi_ocr": "Lỗi OCR",
+    "ra_soat": "Rà soát",
+    "ra_soat_xong": "Rà soát xong",
+    "ra_soat_loi": "Rà soát lỗi",
+    "quyet_dinh": "Quyết định",
+    "trinh": "Trình",
+    "duyet": "Duyệt",
+    "tra_lai": "Trả lại",
+    "ap_dung": "Bản đã duyệt",
+    "xoa_hop_dong": "Xóa hợp đồng",
+    "dang_nhap": "Đăng nhập",
+    "dang_xuat": "Đăng xuất",
+    "dang_nhap_sai": "Đăng nhập sai",
+    "dang_nhap_bi_chan": "Đăng nhập bị chặn",
+    "khoa_tai_khoan": "Khóa tài khoản",
+    "tao_tai_khoan": "Tạo tài khoản",
+    "doi_mat_khau": "Đổi mật khẩu",
+    "mo_khoa": "Mở khóa",
+}
+# Quản trị làm qua CLI `legal-agent users` (auth._audit by_admin): không có người làm trong nhật ký
+ADMIN_ACTIONS = frozenset({"tao_tai_khoan", "doi_mat_khau", "mo_khoa"})
+
+_DECISIONS = {
+    "chap_nhan": "Chấp nhận",
+    "tu_choi": "Từ chối",
+    "sua_chap_nhan": "Sửa rồi chấp nhận",
+}
+_LOGIN_FAILURES = {
+    "khong_co_tai_khoan": "email không có tài khoản",
+    "tai_khoan_ngung": "tài khoản đã ngừng",
+}
+_ROLES = {"chuyen_vien": "chuyên viên", "truong_phong": "trưởng phòng"}
+_FORMATS = {
+    "application/pdf": "PDF",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word",
+}
+
+
+def group_of(row: AuditLog) -> Group:
+    return "hop_dong" if row.entity_type == "contract" else "tai_khoan"
+
+
+def entries(
+    session: Session,
+    *,
+    contract_id: int | None = None,
+    actor_id: int | None = None,
+    group: Group | None = None,
+    before: int | None = None,
+    limit: int = 50,
+) -> tuple[list[AuditLog], int | None]:
+    """Các dòng mới nhất trước, và mã để xem trang tiếp (cũ hơn) — None nếu đã hết."""
+    query = select(AuditLog)
+    if contract_id is not None:
+        query = query.where(AuditLog.entity_type == "contract", AuditLog.entity_id == contract_id)
+    if actor_id is not None:
+        query = query.where(AuditLog.actor_id == actor_id)
+    if group == "hop_dong":
+        query = query.where(AuditLog.entity_type == "contract")
+    elif group == "tai_khoan":
+        query = query.where(
+            or_(col(AuditLog.entity_type).is_(None), AuditLog.entity_type != "contract")
+        )
+    if before is not None:
+        query = query.where(col(AuditLog.id) < before)
+    rows = list(session.exec(query.order_by(col(AuditLog.id).desc()).limit(limit + 1)).all())
+    if len(rows) > limit:
+        return rows[:limit], rows[limit - 1].id
+    return rows, None
+
+
+# --- Câu mô tả ------------------------------------------------------------------------------
+
+
+def describe(action: str, details: Mapping[str, Any], titles: Mapping[str, str]) -> str:
+    """Một câu cho một dòng nhật ký. `titles`: mã item checklist → tên loại điều khoản. Dòng cũ
+    thiếu trường nào thì bỏ phần đó, không lỗi."""
+    write = _WRITERS.get(action)
+    return write(details, titles) if write else ACTION_LABELS.get(action, action)
+
+
+def _version(details: Mapping[str, Any], key: str = "version_no") -> str:
+    return f" phiên bản {details[key]}" if details.get(key) is not None else ""
+
+
+def _decimal(value: float, digits: int) -> str:
+    """Dấu phẩy thập phân, bỏ số 0 thừa: 0.25 → "0,25"."""
+    return f"{value:.{digits}f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _size(size: Any) -> str:
+    if not isinstance(size, int):
+        return ""
+    if size < 1024 * 1024:
+        return f"{_decimal(max(size / 1024, 0.1), 1)} KB"
+    return f"{_decimal(size / (1024 * 1024), 1)} MB"
+
+
+def _upload(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    kind, size = _FORMATS.get(d.get("mime_type", ""), ""), _size(d.get("size_bytes"))
+    facts = ", ".join(f for f in (kind, size) if f)
+    text = f"Tải lên{_version(d)}" + (f" ({facts})" if facts else "")
+    if d.get("read_status") == "can_dong_y_ocr":
+        text += "; bản scan, chờ đồng ý gửi OCR"
+    return text
+
+
+def _pages(d: Mapping[str, Any]) -> str:
+    return f" ({d['so_trang']} trang)" if d.get("so_trang") is not None else ""
+
+
+def _ocr_consent(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    target = f" tới {d['gui_toi']}" if d.get("gui_toi") else ""
+    return f"Đồng ý gửi bản scan{_version(d)}{_pages(d)}{target}"
+
+
+def _review_started(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    party = f"; chỉ định Tập đoàn X là Bên {d['x_la_ben']}" if d.get("x_la_ben") else ""
+    return f"Bắt đầu rà soát{_version(d)}{party}"
+
+
+def _review_done(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    text = f"Rà soát xong: {d.get('de_xuat', 0)} rủi ro, {d.get('can_xem_xet', 0)} cần xem xét"
+    cost = d.get("chi_phi_usd")
+    if isinstance(cost, int | float):
+        text += f", chi phí {_decimal(cost, 3)} US$"
+    return text
+
+
+def _review_failed(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    if d.get("ly_do") == "qua_han":
+        return "Rà soát bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 15 phút)"
+    return "Rà soát bị lỗi, không có kết quả"
+
+
+def _decision(d: Mapping[str, Any], titles: Mapping[str, str]) -> str:
+    item = d.get("item") or ""
+    title = f" ({titles[item]})" if item in titles else ""
+    verb = _DECISIONS.get(d.get("action", ""), "Quyết định")
+    return f"{verb} đề xuất {item}{title}".rstrip()
+
+
+def _submit(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    again = " lại" if d.get("from") == "tra_lai" else ""
+    return f"Trình{again} trưởng phòng{_version(d)}"
+
+
+def _applied(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    text = f"Tạo bản đã duyệt{_version(d)}: {d.get('da_ap_dung', 0)} thay đổi đã áp dụng"
+    if d.get("chua_ap_dung"):
+        text += f", {d['chua_ap_dung']} cần sửa tay"
+    return text
+
+
+def _login_failed(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    reason = d.get("ly_do")
+    if reason == "sai_mat_khau":
+        return "Đăng nhập sai mật khẩu" + (f" (lần {d['lan']})" if d.get("lan") else "")
+    return f"Đăng nhập sai: {_LOGIN_FAILURES.get(reason or '', 'không rõ lý do')}"
+
+
+def _fixed(text: str) -> Callable[[Mapping[str, Any], Mapping[str, str]], str]:
+    return lambda _d, _t: text
+
+
+_WRITERS: dict[str, Callable[[Mapping[str, Any], Mapping[str, str]], str]] = {
+    "upload": _upload,
+    "dong_y_ocr": _ocr_consent,
+    "doc_ocr": lambda d, _: f"Đọc xong bản scan{_version(d)}{_pages(d)}",
+    "loi_ocr": lambda d, _: f"Google Document AI không đọc được bản scan{_version(d)}",
+    "ra_soat": _review_started,
+    "ra_soat_xong": _review_done,
+    "ra_soat_loi": _review_failed,
+    "quyet_dinh": _decision,
+    "trinh": _submit,
+    "duyet": lambda d, _: f"Duyệt hợp đồng{_version(d)}",
+    "tra_lai": lambda d, _: f"Trả lại cho chuyên viên{_version(d)}",
+    "ap_dung": _applied,
+    "xoa_hop_dong": _fixed("Xóa hợp đồng theo yêu cầu"),
+    "dang_nhap": _fixed("Đăng nhập"),
+    "dang_xuat": _fixed("Đăng xuất"),
+    "dang_nhap_sai": _login_failed,
+    "dang_nhap_bi_chan": _fixed("Đăng nhập khi tài khoản đang bị khóa tạm — bị chặn"),
+    "khoa_tai_khoan": lambda d, _: (
+        "Khóa tài khoản"
+        + (f" {d['phut']} phút" if d.get("phut") else "")
+        + " do đăng nhập sai nhiều lần"
+    ),
+    "tao_tai_khoan": lambda d, _: (
+        "Tạo tài khoản" + (f" ({_ROLES[d['role']]})" if d.get("role") in _ROLES else "")
+    ),
+    "doi_mat_khau": _fixed("Đổi mật khẩu"),
+    "mo_khoa": _fixed("Mở khóa tài khoản"),
+}

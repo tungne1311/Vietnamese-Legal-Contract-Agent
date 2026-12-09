@@ -86,7 +86,8 @@ dùng được `EventSource` của trình duyệt vì nó chỉ gửi `GET` và 
   lần khi máy chủ khởi động.
 - Tối đa `LCA_REVIEW_MAX_CONCURRENT` (2) lần rà soát cùng lúc trên một máy (1 vCPU).
 - Mỗi phiên bản chỉ một lần rà soát đang chạy (index `uq_review_runs_running_version`). Lần "đang
-  chạy" quá 15 phút (máy chủ tắt giữa chừng) tự chuyển sang `loi` với lời nhắc rà soát lại.
+  chạy" quá 15 phút (máy chủ tắt giữa chừng) tự chuyển sang `loi` với lời nhắc rà soát lại, và ghi
+  nhật ký `ra_soat_loi` (người làm: hệ thống) — [audit.md](audit.md).
 - Lỗi trong đồ thị → lần rà soát `loi`, sự kiện `error`. Log máy chủ chỉ ghi **loại lỗi**, vì thông
   điệp lỗi có thể chứa nội dung hợp đồng.
 

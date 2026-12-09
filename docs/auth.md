@@ -128,7 +128,7 @@ Giới hạn tần suất chung cho các API khác: việc 4.5.
 Mỗi lần đăng nhập, đăng nhập sai, bị chặn vì đang khóa, khóa tài khoản, đăng xuất, tạo tài khoản, đổi
 mật khẩu, mở khóa đều ghi vào `audit_log` (chỉ thêm, xem [database.md](database.md)). Nhật ký **không
 bao giờ** chứa mật khẩu, token hay mã băm — có test kiểm tra. Việc quản trị làm qua CLI ghi người
-thực hiện là trống (hệ thống).
+thực hiện là trống (hệ thống). Trưởng phòng xem các dòng này ở màn `/audit` — [audit.md](audit.md).
 
 ## Kiểm quyền ở server cho mọi endpoint
 

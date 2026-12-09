@@ -251,11 +251,23 @@ Chi tiết: [approvals.md](approvals.md#bản-đã-duyệt-việc-43). Tóm tắ
   có `download`; tên file lấy từ `Content-Disposition` của backend), danh sách thay đổi chưa đưa vào văn
   bản kèm lý do.
 
+## Nhật ký (việc 4.4)
+
+Chi tiết: [audit.md](audit.md). Tóm tắt:
+
+- `/contracts/{id}/audit`: nhật ký của một hợp đồng. Mở từ link "Nhật ký hợp đồng" trên màn rà soát; ai
+  xem được hợp đồng thì xem được.
+- `/audit`: toàn bộ nhật ký, mục "Nhật ký" trên thanh điều hướng, chỉ trưởng phòng (`NAV_ITEMS`). Lọc
+  theo nhóm và người làm bằng form `GET`; bộ lọc nằm trên địa chỉ trang (`parseFilters`, `auditHref` trong
+  `src/lib/audit.ts`, có test).
+- Hai màn dùng chung `components/audit-log.tsx`: danh sách `<ol>` mới nhất trước (giờ · người làm · câu
+  mô tả do backend viết), nút "Cũ hơn" / "Mới nhất". Chỉ có Server Component, không có nút sửa / xóa.
+
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 52 test: bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
+npm test            # 56 test: nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -288,13 +300,13 @@ Playwright tự bật hai máy chủ (`playwright.config.ts`):
 | Test | Kiểm tra |
 |---|---|
 | Chưa đăng nhập, đăng nhập sai | Bị đưa về `/login`; sai mật khẩu báo lỗi, giữ email, con trỏ về ô mật khẩu |
-| Chuyên viên, luồng chính | File `.png` bị chặn ngay; tải `.docx` → "Đã đọc N Điều"; danh sách "Chưa rà soát" → màn rà soát → "Rà soát hợp đồng" → "2 rủi ro, 0 cần xem xét"; CH-23 có track-changes và nhãn tư vấn, "Xem Điều 17" tô đúng đoạn trích; NB-08: khối chèn "Điều 19" nằm ngay sau Điều 18, "Xem vị trí chèn" tô khối đó; Chấp nhận → "1/2", nút "Trình trưởng phòng" tắt kèm "Còn 1 đề xuất chưa quyết định."; Từ chối khóa nút tới khi có lý do → "2/2", khối chèn chuyển "Từ chối"; trình kèm ghi chú → nhãn "Đã trình", hết nút quyết định / rà soát lại; chuyên viên mở `/users` → "Không có quyền" |
+| Chuyên viên, luồng chính | File `.png` bị chặn ngay; tải `.docx` → "Đã đọc N Điều"; danh sách "Chưa rà soát" → màn rà soát → "Rà soát hợp đồng" → "2 rủi ro, 0 cần xem xét"; CH-23 có track-changes và nhãn tư vấn, "Xem Điều 17" tô đúng đoạn trích; NB-08: khối chèn "Điều 19" nằm ngay sau Điều 18, "Xem vị trí chèn" tô khối đó; Chấp nhận → "1/2", nút "Trình trưởng phòng" tắt kèm "Còn 1 đề xuất chưa quyết định."; Từ chối khóa nút tới khi có lý do → "2/2", khối chèn chuyển "Từ chối"; trình kèm ghi chú → nhãn "Đã trình", hết nút quyết định / rà soát lại; không có mục "Nhật ký"; chuyên viên mở `/users` và `/audit` → "Không có quyền" |
 | Trưởng phòng | `/users` → đăng nhập → quay lại `/users`; danh sách có cột người phụ trách, "2 rủi ro", "Đã trình"; hàng chờ "Chờ duyệt (1)" có người trình, giờ, "chấp nhận 1, từ chối 1", ghi chú; màn rà soát thấy ghi chú khi trình, "2/2" và lý do, không có nút quyết định, rà soát hay trình; lọc "Từ chối 1" còn đúng NB-08; Trả lại: nút xác nhận tắt tới khi có nhận xét → nhãn "Trả lại" |
 | Bị trả lại | Danh sách "Trả lại"; màn rà soát hiện nhận xét, lịch sử 2 lần; đổi NB-08 sang Chấp nhận → "Trình lại trưởng phòng" → "Đã trình", lịch sử 3 lần |
-| Trưởng phòng duyệt | Hàng chờ "chấp nhận 2" → Duyệt kèm nhận xét → nhãn "Đã duyệt", hết nút Duyệt / Trả lại; khung "Bản đã duyệt — phiên bản 2": "sửa 1 chỗ, chèn 1 điều khoản (Điều 18a)" (HD-DV-03 có 20 Điều nên "Điều 19" chèn sau Điều 18 thành 18a), "Tải file Word" tải đúng tên `HD-DV-03 (đã duyệt, phiên bản 2).docx`; hàng chờ "Không có hợp đồng nào chờ duyệt.", bảng hiện tên file bản đã duyệt và "Đã duyệt" |
+| Trưởng phòng duyệt | Hàng chờ "chấp nhận 2" → Duyệt kèm nhận xét → nhãn "Đã duyệt", hết nút Duyệt / Trả lại; khung "Bản đã duyệt — phiên bản 2": "sửa 1 chỗ, chèn 1 điều khoản (Điều 18a)" (HD-DV-03 có 20 Điều nên "Điều 19" chèn sau Điều 18 thành 18a), "Tải file Word" tải đúng tên `HD-DV-03 (đã duyệt, phiên bản 2).docx`; "Nhật ký hợp đồng" mới nhất trước: tạo bản đã duyệt, duyệt (trưởng phòng), trình lại (chuyên viên), …, tải lên cuối cùng; `/audit` lọc "Đăng nhập, tài khoản" + chuyên viên → thấy lần đăng nhập sai của test đầu, không có việc duyệt; "Bỏ lọc"; hàng chờ "Không có hợp đồng nào chờ duyệt.", bảng hiện tên file bản đã duyệt và "Đã duyệt" |
 | Đăng xuất | Menu tài khoản → Đăng xuất → về `/login`; mở lại `/contracts` vẫn phải đăng nhập |
 
-Kết quả 08/12/2026: 4/4 qua, chạy hai lần liên tiếp đều qua (18 giây không tính build). 09/12/2026 (thêm 4.1): 5/5 qua, chạy năm lần đều qua (~22 giây). 09/12/2026 (thêm 4.2): 6/6 qua, chạy năm lần đều qua (~30 giây). 09/12/2026 (thêm 4.3): 6/6 qua, chạy ba lần đều qua (~35 giây).
+Kết quả 08/12/2026: 4/4 qua, chạy hai lần liên tiếp đều qua (18 giây không tính build). 09/12/2026 (thêm 4.1): 5/5 qua, chạy năm lần đều qua (~22 giây). 09/12/2026 (thêm 4.2): 6/6 qua, chạy năm lần đều qua (~30 giây). 09/12/2026 (thêm 4.3): 6/6 qua, chạy ba lần đều qua (~35 giây). 09/12/2026 (thêm 4.4): 6/6 qua, chạy ba lần đều qua (~30 giây).
 
 Đã thử ngày 08/12/2026 trên máy, backend và PostgreSQL thật, bằng `curl` và Chrome không giao diện:
 
@@ -324,7 +336,7 @@ Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/verc
 
 ## Chưa làm
 
-- Áp dụng các quyết định thành phiên bản mới, xuất `.docx`: 4.3.
+- Bảo mật (giới hạn tần suất chung, CORS, xóa dữ liệu theo yêu cầu): 4.5.
 
 ## Trên Cloud Run
 

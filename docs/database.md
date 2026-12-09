@@ -90,7 +90,7 @@ quyền yêu cầu **xóa hợp đồng** của mình (việc 4.5). Cách xử l
   (không bật cờ) sẽ bị chặn nếu hợp đồng đã có quyết định — không thể vô tình làm mất lịch sử.
 - `audit_log` không có khóa ngoại tới hợp đồng (chỉ ghi `entity_type`, `entity_id`) nên còn lại sau
   khi xóa. Vì vậy **không được ghi nội dung hợp đồng** (trích dẫn, đoạn sửa, tên các bên) vào
-  `audit_log.details` — chỉ ghi mã, số, hành động.
+  `audit_log.details` — chỉ ghi mã, số, hành động. Danh sách việc được ghi và cách xem: [audit.md](audit.md).
 
 Nội dung hợp đồng nằm ở: `contract_versions.parsed`, `findings` (trích dẫn, đoạn sửa),
 `decisions.edited_text`, `review_runs.digest` / `diagnostics`. Tất cả bị xóa cùng hợp đồng.

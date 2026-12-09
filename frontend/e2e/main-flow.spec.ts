@@ -1,7 +1,7 @@
 /**
- * Luồng chính (việc 3.7, 4.1–4.3): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết
- * định → trình trưởng phòng → bị trả lại → trình lại → được duyệt → tải bản đã duyệt (file Word), và
- * phân quyền giữa chuyên viên / trưởng phòng. Backend là máy chủ thử với LLM giả
+ * Luồng chính (việc 3.7, 4.1–4.4): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết
+ * định → trình trưởng phòng → bị trả lại → trình lại → được duyệt → tải bản đã duyệt (file Word) →
+ * xem nhật ký, và phân quyền giữa chuyên viên / trưởng phòng. Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -26,6 +26,7 @@ const findings = (page: Page) => page.getByRole("region", { name: "Đề xuất"
 const contractText = (page: Page) => page.getByRole("region", { name: "Toàn văn hợp đồng" });
 const finding = (page: Page, item: string) => findings(page).locator("article").filter({ hasText: item });
 const queue = (page: Page) => page.getByRole("region", { name: /^Chờ duyệt/ });
+const auditLog = (page: Page) => page.getByRole("list", { name: "Nhật ký, mới nhất trước" });
 const submitButton = (page: Page) => page.getByRole("button", { name: /^Trình (lại )?trưởng phòng$/ });
 
 test("chưa đăng nhập thì về trang đăng nhập; đăng nhập sai báo lỗi và giữ email", async ({ page }) => {
@@ -44,6 +45,7 @@ test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận, t�
   await login(page, SPECIALIST);
   await expect(page).toHaveURL(/\/contracts$/);
   await expect(page.getByRole("link", { name: "Tài khoản" })).toHaveCount(0); // mục của trưởng phòng
+  await expect(page.getByRole("link", { name: "Nhật ký" })).toHaveCount(0);
 
   // Tải lên: file sai loại bị chặn ngay; file .docx được đọc
   await page.locator("#contract-file").setInputFiles({ name: "anh.png", mimeType: "image/png", buffer: Buffer.from("x") });
@@ -125,6 +127,8 @@ test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận, t�
   // Chuyên viên không mở được trang của trưởng phòng
   await page.goto("/users");
   await expect(page.getByText("Không có quyền xem danh sách tài khoản")).toBeVisible();
+  await page.goto("/audit");
+  await expect(page.getByText("Không có quyền xem nhật ký")).toBeVisible();
 });
 
 test("trưởng phòng: hàng chờ, xem quyết định kèm lý do, không quyết định thay; trả lại kèm nhận xét", async ({ page }) => {
@@ -221,6 +225,33 @@ test("trưởng phòng duyệt từ hàng chờ; đã duyệt thì khóa và có
   const download = page.waitForEvent("download");
   await approved.getByRole("link", { name: /^Tải file Word/ }).click();
   expect((await download).suggestedFilename()).toBe("HD-DV-03 (đã duyệt, phiên bản 2).docx");
+
+  // Nhật ký hợp đồng (việc 4.4): ai làm gì, lúc nào — mới nhất trước
+  await page.getByRole("link", { name: "Nhật ký hợp đồng" }).click();
+  await expect(page).toHaveURL(/\/contracts\/\d+\/audit$/);
+  const entries = auditLog(page).getByRole("listitem");
+  await expect(entries.first()).toContainText("Trưởng phòng thử");
+  await expect(entries.first()).toContainText("Tạo bản đã duyệt phiên bản 2: 2 thay đổi đã áp dụng");
+  await expect(entries.nth(1)).toContainText("Duyệt hợp đồng phiên bản 1");
+  await expect(entries.nth(2)).toContainText("Chuyên viên thử");
+  await expect(entries.nth(2)).toContainText("Trình lại trưởng phòng phiên bản 1");
+  await expect(auditLog(page)).toContainText("Trả lại cho chuyên viên phiên bản 1");
+  await expect(auditLog(page)).toContainText("Từ chối đề xuất NB-08 (Tuân thủ, chống hối lộ)");
+  await expect(auditLog(page)).toContainText("Rà soát xong: 2 rủi ro");
+  await expect(entries.last()).toContainText("Tải lên phiên bản 1 (Word,");
+
+  // Nhật ký chung của trưởng phòng: lọc việc đăng nhập của chuyên viên
+  await page.getByRole("link", { name: "Nhật ký", exact: true }).click();
+  await expect(page).toHaveURL(/\/audit$/);
+  await expect(entries.first().getByRole("link")).toHaveAttribute("href", /^\/contracts\/\d+$/);
+  await page.getByLabel("Nhóm").selectOption({ label: "Đăng nhập, tài khoản" });
+  await page.getByLabel("Người làm").selectOption({ label: "Chuyên viên thử (chuyên viên pháp chế)" });
+  await page.getByRole("button", { name: "Lọc", exact: true }).click();
+  await expect(page).toHaveURL(/\/audit\?group=tai_khoan&actor=\d+$/);
+  await expect(auditLog(page)).toContainText("Đăng nhập sai mật khẩu (lần 1)");
+  await expect(auditLog(page)).not.toContainText("Duyệt hợp đồng");
+  await page.getByRole("link", { name: "Bỏ lọc" }).click();
+  await expect(page).toHaveURL(/\/audit$/);
 
   await page.getByRole("link", { name: "Hợp đồng", exact: true }).click();
   await expect(queue(page)).toContainText("Không có hợp đồng nào chờ duyệt.");

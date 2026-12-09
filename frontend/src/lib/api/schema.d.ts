@@ -352,6 +352,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contracts/{contract_id}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contract Audit
+         * @description Nhật ký một hợp đồng: ai, lúc nào, làm gì — mới nhất trước.
+         */
+        get: operations["contract_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All Audit
+         * @description Toàn bộ nhật ký — chỉ trưởng phòng. Gồm cả hợp đồng đã bị xóa.
+         */
+        get: operations["all_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -444,6 +484,55 @@ export interface components {
             approval: components["schemas"]["ApprovalOut"];
             /** Approved Version No */
             approved_version_no: number | null;
+        };
+        /** AuditEntry */
+        AuditEntry: {
+            /** Id */
+            id: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Action */
+            action: string;
+            /** Action Label */
+            action_label: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "hop_dong" | "tai_khoan";
+            /**
+             * Actor Kind
+             * @enum {string}
+             */
+            actor_kind: "nguoi_dung" | "quan_tri" | "he_thong" | "khong_ro";
+            /** Actor Id */
+            actor_id: number | null;
+            /** Actor Name */
+            actor_name: string | null;
+            /** Contract Id */
+            contract_id: number | null;
+            /** Contract Title */
+            contract_title: string | null;
+            /** User Id */
+            user_id: number | null;
+            /** User Name */
+            user_name: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        /** AuditPage */
+        AuditPage: {
+            /** Entries */
+            entries: components["schemas"]["AuditEntry"][];
+            /** Next Before */
+            next_before: number | null;
         };
         /** Body_login_for_token */
         Body_login_for_token: {
@@ -1792,6 +1881,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contract_audit: {
+        parameters: {
+            query?: {
+                /** @description Xem các dòng cũ hơn dòng này (next_before trang trước) */
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                contract_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    all_audit: {
+        parameters: {
+            query?: {
+                /** @description hop_dong: việc với hợp đồng; tai_khoan: đăng nhập, tài khoản */
+                group?: ("hop_dong" | "tai_khoan") | null;
+                /** @description Chỉ việc do người này làm */
+                actor_id?: number | null;
+                contract_id?: number | null;
+                /** @description Xem các dòng cũ hơn dòng này (next_before trang trước) */
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
                 };
             };
             /** @description Validation Error */

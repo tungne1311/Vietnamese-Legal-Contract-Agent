@@ -10,14 +10,18 @@ test("thanh điều hướng theo vai trò", () => {
   );
   assert.deepEqual(
     navItemsFor("truong_phong").map((item) => item.href),
-    ["/contracts", "/users"],
+    ["/contracts", "/audit", "/users"],
   );
 });
 
-test("chỉ trưởng phòng mở được trang tài khoản", () => {
+test("chỉ trưởng phòng mở được trang tài khoản và nhật ký chung", () => {
   assert.equal(canOpen("truong_phong", "/users"), true);
   assert.equal(canOpen("chuyen_vien", "/users"), false);
   assert.equal(canOpen("chuyen_vien", "/users/3"), false);
+  assert.equal(canOpen("truong_phong", "/audit"), true);
+  assert.equal(canOpen("chuyen_vien", "/audit"), false);
+  // nhật ký một hợp đồng thuộc mục "Hợp đồng": ai thấy hợp đồng thì xem được
+  assert.equal(canOpen("chuyen_vien", "/contracts/5/audit"), true);
 });
 
 test("trang con thuộc mục cha; tiền tố trùng tên không tính", () => {

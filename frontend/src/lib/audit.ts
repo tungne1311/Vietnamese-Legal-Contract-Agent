@@ -1,0 +1,74 @@
+/**
+ * Nhật ký (việc 4.4) — docs/audit.md. Câu mô tả ("Chấp nhận đề xuất CH-12 (Phạt vi phạm)") do
+ * backend viết; ở đây chỉ có cách gọi người làm và cách đọc / ghép bộ lọc trên địa chỉ trang.
+ */
+import type { Schemas } from "./api/client.ts";
+
+export type AuditEntry = Schemas["AuditEntry"];
+export type AuditGroup = Schemas["AuditEntry"]["group"];
+
+/** Ai làm: họ tên, hoặc người làm không phải một tài khoản (quản trị, máy chủ, không rõ). */
+export function actorLabel(entry: Pick<AuditEntry, "actor_kind" | "actor_id" | "actor_name">): string {
+  switch (entry.actor_kind) {
+    case "nguoi_dung":
+      return entry.actor_name ?? `Tài khoản #${entry.actor_id}`;
+    case "quan_tri":
+      return "Quản trị (dòng lệnh)";
+    case "he_thong":
+      return "Hệ thống";
+    case "khong_ro":
+      return "Không rõ";
+  }
+}
+
+/** Hợp đồng được nói tới; hợp đồng đã bị xóa thì nhật ký vẫn còn, chỉ không còn tiêu đề. */
+export function contractLabel(entry: Pick<AuditEntry, "contract_id" | "contract_title">): string | null {
+  if (entry.contract_id === null) return null;
+  return entry.contract_title ?? `Hợp đồng #${entry.contract_id} (đã xóa)`;
+}
+
+/** Tài khoản được nói tới, khi khác người làm ("Tạo tài khoản" do quản trị làm cho ai). */
+export function subjectLabel(entry: Pick<AuditEntry, "user_id" | "user_name" | "actor_id">): string | null {
+  if (entry.user_id === null || entry.user_id === entry.actor_id) return null;
+  return entry.user_name ?? `Tài khoản #${entry.user_id}`;
+}
+
+export const GROUP_LABELS: Record<AuditGroup, string> = {
+  hop_dong: "Hợp đồng",
+  tai_khoan: "Đăng nhập, tài khoản",
+};
+
+export type AuditFilters = {
+  group?: AuditGroup;
+  actorId?: number;
+  before?: number;
+};
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function positiveInt(value: string | string[] | undefined): number | undefined {
+  const text = Array.isArray(value) ? value[0] : value;
+  if (!text || !/^\d+$/.test(text)) return undefined;
+  const number = Number(text);
+  return Number.isSafeInteger(number) && number > 0 ? number : undefined;
+}
+
+/** Bộ lọc từ địa chỉ trang (`?group=hop_dong&actor=3&before=120`); giá trị lạ thì bỏ qua. */
+export function parseFilters(params: SearchParams): AuditFilters {
+  const group = Array.isArray(params.group) ? params.group[0] : params.group;
+  return {
+    group: group === "hop_dong" || group === "tai_khoan" ? group : undefined,
+    actorId: positiveInt(params.actor),
+    before: positiveInt(params.before),
+  };
+}
+
+/** Địa chỉ trang với bộ lọc này; bỏ các tham số trống. */
+export function auditHref(path: string, filters: AuditFilters): string {
+  const query = new URLSearchParams();
+  if (filters.group) query.set("group", filters.group);
+  if (filters.actorId) query.set("actor", String(filters.actorId));
+  if (filters.before) query.set("before", String(filters.before));
+  const text = query.toString();
+  return text ? `${path}?${text}` : path;
+}

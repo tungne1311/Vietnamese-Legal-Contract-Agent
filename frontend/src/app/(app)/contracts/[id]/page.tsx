@@ -1,4 +1,4 @@
-import { AlertCircleIcon, ArrowLeftIcon } from "lucide-react";
+import { AlertCircleIcon, ArrowLeftIcon, ScrollTextIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -183,15 +183,21 @@ function ContractMeta({
     version.article_count !== null ? `${version.article_count} Điều` : null,
     version.x_party ? `Tập đoàn X là Bên ${version.x_party}` : "Chưa nhận ra Tập đoàn X là bên nào",
   ].filter(Boolean);
+  const linkClass =
+    "inline-flex w-fit items-center gap-1 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
   return (
     <div className="flex flex-col gap-2">
-      <Link
-        href="/contracts"
-        className="inline-flex w-fit items-center gap-1 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <ArrowLeftIcon className="size-4" aria-hidden="true" />
-        Danh sách hợp đồng
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <Link href="/contracts" className={linkClass}>
+          <ArrowLeftIcon className="size-4" aria-hidden="true" />
+          Danh sách hợp đồng
+        </Link>
+        {/* Ai làm gì, lúc nào với hợp đồng này (việc 4.4) */}
+        <Link href={`/contracts/${contract.id}/audit`} className={linkClass}>
+          <ScrollTextIcon className="size-4" aria-hidden="true" />
+          Nhật ký hợp đồng
+        </Link>
+      </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="text-2xl font-semibold text-balance">{contract.title}</h1>
         <ContractStatusBadge status={contract.status} />

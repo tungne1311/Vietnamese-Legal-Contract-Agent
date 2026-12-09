@@ -67,11 +67,12 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
 | Quyết định | Chấp nhận / Từ chối / Sửa; lịch sử **chỉ thêm**, cơ sở dữ liệu chặn sửa, xóa bằng trigger |
 | Trình – duyệt | Chuyên viên trình, trưởng phòng duyệt hoặc trả lại kèm nhận xét (hàng chờ "Chờ duyệt"). Duyệt xong sinh **phiên bản mới chỉ gồm các thay đổi đã chấp nhận**, tải về dạng file Word; chỗ nào không áp dụng tự động được thì ghi rõ để sửa tay |
+| Nhật ký | Ai, lúc nào, làm gì với hợp đồng và tài khoản, viết thành câu tiếng Việt; **chỉ thêm** (trigger, API chỉ đọc); xem theo hợp đồng, hoặc toàn bộ (trưởng phòng) có lọc; còn lại sau khi hợp đồng bị xóa |
 | Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint; giao diện web đăng nhập, ẩn và chặn trang theo vai trò |
 | Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký không chứa nội dung hợp đồng |
 
-**Đang làm / kế tiếp:** đã có trình trưởng phòng, hàng chờ, duyệt / trả lại kèm nhận xét, và bản đã
-duyệt xuất file Word (4.1–4.3); tiếp theo là màn nhật ký, bảo mật, kiểm thử prompt injection (Sprint 4).
+**Đang làm / kế tiếp:** đã có trình trưởng phòng, hàng chờ, duyệt / trả lại kèm nhận xét, bản đã
+duyệt xuất file Word và màn nhật ký (4.1–4.4); tiếp theo là bảo mật, kiểm thử prompt injection (Sprint 4).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -217,6 +218,7 @@ nhập, đều cần đăng nhập — có test gọi lần lượt mọi endpoi
 | Rà soát | `POST …/versions/{no}/reviews` (**SSE**) · `GET …/versions/{no}/reviews` · `GET /reviews/{id}` | [review-api.md](docs/review-api.md) |
 | Quyết định | `POST /findings/{id}/decisions` · `GET /findings/{id}/decisions` · `GET /contracts/{id}/decisions` | [decisions.md](docs/decisions.md) |
 | Trình – duyệt | `POST /contracts/{id}/approvals` (trình / duyệt / trả lại; duyệt sinh bản đã duyệt) · `GET /contracts/{id}/approvals` · `GET /contracts/{id}/versions/{n}/file` (tải file Word bản đã duyệt) | [approvals.md](docs/approvals.md) |
+| Nhật ký | `GET /contracts/{id}/audit` · `GET /audit` (trưởng phòng; lọc theo nhóm, người làm, hợp đồng) — chỉ đọc | [audit.md](docs/audit.md) |
 | Quản trị | `GET /users` (trưởng phòng) | [auth.md](docs/auth.md) |
 | Vận hành | `GET /health` · `GET /health/embedding` | [review-api.md](docs/review-api.md) |
 
@@ -295,13 +297,13 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 350 test
+pytest                      # 377 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 52 test: bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, tìm đoạn trích
+npm test                    # 56 test: nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, tìm đoạn trích
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build

@@ -159,9 +159,10 @@ def _audit(session: Session, actor_id: int | None, action: str, contract_id: int
 
 
 def expire_stale_runs(session: Session, *, now: datetime | None = None) -> int:
-    """Chuyển các lần "đang chạy" quá 15 phút sang lỗi (chưa commit). Trả về số lần bị chuyển."""
+    """Chuyển các lần "đang chạy" quá 15 phút sang lỗi, ghi nhật ký (người làm: hệ thống) — chưa
+    commit. Trả về số lần bị chuyển."""
     now = now or _now()
-    result = session.exec(
+    expired = session.exec(
         update(ReviewRun)
         .where(col(ReviewRun.status) == "dang_chay", col(ReviewRun.started_at) < now - STALE_RUN)
         .values(
@@ -170,8 +171,12 @@ def expire_stale_runs(session: Session, *, now: datetime | None = None) -> int:
             current_step=None,
             errors=func.array_append(col(ReviewRun.errors), STALE_MESSAGE),
         )
-    )
-    return result.rowcount
+        .returning(col(ReviewRun.id), col(ReviewRun.version_id))
+    ).all()
+    for run_id, version_id in expired:
+        contract_id = session.get_one(ContractVersion, version_id).contract_id
+        _audit(session, None, "ra_soat_loi", contract_id, run_id=run_id, ly_do="qua_han")
+    return len(expired)
 
 
 def start_run(
@@ -214,7 +219,10 @@ def start_run(
     assert run.id is not None
     contract.updated_at = _now()
     session.add(contract)
-    _audit(session, user_id, "ra_soat", contract.id, version_no=version.version_no, run_id=run.id)
+    details: dict[str, Any] = {"version_no": version.version_no, "run_id": run.id}
+    if x_party:
+        details["x_la_ben"] = x_party  # người dùng chỉ định X là Bên nào
+    _audit(session, user_id, "ra_soat", contract.id, **details)
     session.commit()
     session.refresh(run)
     return run

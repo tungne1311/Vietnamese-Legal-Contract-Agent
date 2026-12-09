@@ -270,7 +270,7 @@ def _knowledge(knowledge_dir: Path) -> KnowledgeBase:
 
 
 def clause_titles(settings: Settings) -> dict[str, str]:
-    """Mã item checklist → tên loại điều khoản ("MB-06" → "Phạt vi phạm")."""
+    """Mã item checklist → tên loại điều khoản ("CH-12" → "Phạt vi phạm")."""
     kb = _knowledge(settings.knowledge_dir)
     names = {ct.code: ct.name for ct in kb.taxonomy.clause_types}
     return {

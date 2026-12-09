@@ -17,6 +17,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/contracts", label: "Hợp đồng", roles: ["chuyen_vien", "truong_phong"] },
+  { href: "/audit", label: "Nhật ký", roles: ["truong_phong"] },
   { href: "/users", label: "Tài khoản", roles: ["truong_phong"] },
 ];
 
