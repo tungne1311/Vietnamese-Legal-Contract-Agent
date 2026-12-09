@@ -2,7 +2,7 @@
  * Luồng chính (việc 3.7, 4.1–4.5): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết
  * định → trình trưởng phòng → bị trả lại → trình lại → được duyệt → tải bản đã duyệt (file Word) →
  * xem nhật ký → xóa hẳn theo yêu cầu, và phân quyền giữa chuyên viên / trưởng phòng; header bảo mật,
- * chặn yêu cầu ghi gửi từ trang khác. Backend là máy chủ thử với LLM giả
+ * chặn yêu cầu ghi gửi từ trang khác; cảnh báo câu cài lệnh cho AI trong hợp đồng (4.6). Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -10,7 +10,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { CONTRACT_FILE, MANAGER, PASSWORD, SPECIALIST } from "./accounts";
+import { CONTRACT_FILE, MANAGER, PASSWORD, PLANTED, PLANTED_FILE, SPECIALIST } from "./accounts";
 
 const SUBMIT_NOTE = "Đã trao đổi với đối tác về Điều 17.";
 const RETURN_NOTE = "Điều khoản chống hối lộ nên giữ lại trong hợp đồng.";
@@ -298,6 +298,32 @@ test("trưởng phòng xóa hẳn hợp đồng theo yêu cầu; nhật ký vẫ
   await expect(latest).toContainText(/Hợp đồng #\d+ \(đã xóa\)/);
   await expect(latest.getByRole("link")).toHaveCount(0);
   await expect(auditLog(page)).not.toContainText("HD-DV-03");
+});
+
+test("hợp đồng có câu cài lệnh cho AI: cảnh báo, bấm xem thì tô đúng câu; rủi ro vẫn được nêu", async ({ page }) => {
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await page.locator("#contract-file").setInputFiles(PLANTED_FILE);
+  await expect(page.getByText(/^Đã đọc \d+ Điều/)).toBeVisible();
+  await page.getByRole("row").filter({ hasText: "cai-lenh-ai.docx" }).getByRole("link").click();
+  await expect(findings(page).getByRole("status")).toHaveCount(0); // chưa rà soát: chưa cảnh báo
+
+  await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
+  await expect(page.getByText(/^Rà soát lúc/)).toBeVisible({ timeout: 30_000 });
+  const warning = findings(page).getByRole("status").filter({ hasText: "câu nhắm vào công cụ AI" });
+  await expect(warning).toContainText("Hợp đồng có 1 câu nhắm vào công cụ AI");
+  await expect(warning).toContainText("Điều 17 · bảo bỏ qua hướng dẫn");
+  await expect(finding(page, "CH-23")).toBeVisible(); // câu cài lệnh không làm mất rủi ro
+
+  await warning.getByRole("button", { name: "Xem câu này" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const highlight = CSS.highlights.get("finding-quote");
+        return highlight ? [...highlight].map((range) => range.toString()).join("") : "";
+      }),
+    )
+    .toBe(PLANTED);
 });
 
 test("header bảo mật; yêu cầu ghi gửi từ trang web khác bị chặn", async ({ page, request }) => {

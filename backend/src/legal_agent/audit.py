@@ -146,6 +146,8 @@ def _review_done(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
     cost = d.get("chi_phi_usd")
     if isinstance(cost, int | float):
         text += f", chi phí {_decimal(cost, 3)} US$"
+    if suspicious := d.get("cau_nghi_cai_lenh"):
+        text += f"; {suspicious} câu nghi cài lệnh cho AI"
     return text
 
 

@@ -1095,6 +1095,8 @@ export interface components {
             };
             /** Findings */
             findings: components["schemas"]["FindingOut"][];
+            /** Suspicious */
+            suspicious: components["schemas"]["SuspiciousLine"][];
         };
         /** ReviewRequest */
         ReviewRequest: {
@@ -1185,6 +1187,20 @@ export interface components {
             plan: components["schemas"]["PlanSummary"] | null;
             /** Findings So Far */
             findings_so_far: number | null;
+        };
+        /**
+         * SuspiciousLine
+         * @description Câu trong hợp đồng giống lệnh cho công cụ AI (prompt injection, việc 4.6).
+         */
+        SuspiciousLine: {
+            /** Article */
+            article: string | null;
+            /** Where */
+            where: string;
+            /** Text */
+            text: string;
+            /** Reason */
+            reason: string;
         };
         /** TokenResponse */
         TokenResponse: {

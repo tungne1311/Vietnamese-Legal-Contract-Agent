@@ -20,6 +20,19 @@ def write_docx(path: Path, paragraphs: list[str]) -> Path:
     return path
 
 
+def with_paragraph_after(data: bytes, near: str, text: str) -> bytes:
+    """Bản sao của file .docx, thêm một đoạn ngay sau đoạn đầu tiên chứa `near` (cùng kiểu đoạn).
+
+    Dùng để giả câu "cài lệnh cho AI" mà bên soạn hợp đồng chèn vào (việc 4.6)."""
+    document = docx.Document(io.BytesIO(data))
+    paragraphs = document.paragraphs
+    i = next(n for n, p in enumerate(paragraphs) if near in p.text)
+    paragraphs[i + 1].insert_paragraph_before(text, style=paragraphs[i].style)
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
 # Một luật giả, đăng 2 kỳ Công báo: kỳ 2 lặp lại tên luật và tên Chương đang dở.
 ISSUE_1 = [
     "LUẬT",

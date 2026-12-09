@@ -3332,6 +3332,13 @@
             },
             "type": "array",
             "title": "Findings"
+          },
+          "suspicious": {
+            "items": {
+              "$ref": "#/components/schemas/SuspiciousLine"
+            },
+            "type": "array",
+            "title": "Suspicious"
           }
         },
         "type": "object",
@@ -3357,7 +3364,8 @@
           "articles",
           "digest",
           "usage",
-          "findings"
+          "findings",
+          "suspicious"
         ],
         "title": "ReviewDetail"
       },
@@ -3623,6 +3631,42 @@
         ],
         "title": "StepEvent",
         "description": "Một bước của Agent bắt đầu hoặc xong."
+      },
+      "SuspiciousLine": {
+        "properties": {
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article"
+          },
+          "where": {
+            "type": "string",
+            "title": "Where"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "article",
+          "where",
+          "text",
+          "reason"
+        ],
+        "title": "SuspiciousLine",
+        "description": "Câu trong hợp đồng giống lệnh cho công cụ AI (prompt injection, việc 4.6)."
       },
       "TokenResponse": {
         "properties": {

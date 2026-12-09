@@ -13,7 +13,7 @@ Các bước của Agent: [review.md](review.md), sơ đồ ở đầu `review/g
 |---|---|
 | `POST /contracts/{id}/versions/{no}/reviews` (JSON tùy chọn `{"x_party": "A"\|"B"}`) | Chạy rà soát; trả **Server-Sent Events** báo tiến độ từng bước |
 | `GET /contracts/{id}/versions/{no}/reviews` | Các lần rà soát của một phiên bản, mới nhất trước |
-| `GET /reviews/{run_id}` | Kết quả: hồ sơ Plan, loại điều khoản từng Điều, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, token, chi phí. Mỗi đề xuất kèm câu hỏi kiểm tra, tên loại điều khoản và **nguyên văn căn cứ luật** (`citations`, việc 3.3) |
+| `GET /reviews/{run_id}` | Kết quả: hồ sơ Plan, loại điều khoản từng Điều, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, token, chi phí. Mỗi đề xuất kèm câu hỏi kiểm tra, tên loại điều khoản và **nguyên văn căn cứ luật** (`citations`, việc 3.3). `suspicious`: câu trong hợp đồng giống lệnh cho công cụ AI — nơi có, nguyên văn, lý do (việc 4.6, [prompt-injection.md](prompt-injection.md)) |
 
 `x_party`: chỉ định X là Bên A hay B khi hệ thống không tự nhận ra (vd hợp đồng thật không có Tập
 đoàn X) — giống `--x-party` của CLI.
@@ -114,9 +114,10 @@ Bảng `review_runs` (một dòng mỗi lần) và `findings` (một dòng mỗi
 - Đề xuất: item, Điều, rủi ro / cần xem xét, mức độ, giải thích, nguyên văn trích, căn cứ luật, hướng
   sửa chung, đoạn sửa riêng (thay / chèn).
 - Chẩn đoán (để chỉnh prompt): câu trả lời bị loại ở bước kiểm chứng, đoạn sửa bị loại, câu đã hỏi
-  lại, số giây.
+  lại, số giây; câu giống lệnh cho công cụ AI (`diagnostics.suspicious`, việc 4.6).
 - Token trong `usage`, chi phí trong cột `cost_usd` (NUMERIC).
-- Nhật ký: `ra_soat`, `ra_soat_xong` (số đề xuất, chi phí), `ra_soat_loi` — không có nội dung hợp đồng.
+- Nhật ký: `ra_soat`, `ra_soat_xong` (số đề xuất, chi phí, số câu nghi cài lệnh cho AI), `ra_soat_loi`
+  — không có nội dung hợp đồng.
 
 ## Việc cho 2.7 (triển khai)
 

@@ -38,6 +38,7 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | [review.md](review.md) | Agent rà soát: Plan, xếp loại Điều, rủi ro "thiếu", Agent có LLM, cách chấm, số đo, đề xuất sửa, LangGraph, giới hạn |
 | [retrieval.md](retrieval.md) | Tìm căn cứ luật: mô hình embedding, Qdrant hybrid, đánh giá recall / hit / MRR |
 | [templates.md](templates.md) | Kho điều khoản mẫu của X trong Qdrant, dùng ở bước đề xuất sửa |
+| [prompt-injection.md](prompt-injection.md) | Hợp đồng cài câu ra lệnh cho AI: ba lớp chặn, bộ phát hiện, cách thử và số đo trước / sau |
 
 ## Backend và API
 
@@ -50,7 +51,7 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | [decisions.md](decisions.md) | Chấp nhận / Từ chối / Sửa: ai được quyết định, lúc nào; lịch sử chỉ thêm |
 | [approvals.md](approvals.md) | Trình – duyệt – trả lại, hàng chờ của trưởng phòng, bản đã duyệt xuất file Word |
 | [audit.md](audit.md) | Nhật ký: ghi những gì, ba lớp chặn sửa / xóa, API và màn hình xem |
-| [security.md](security.md) | Bảo mật: dữ liệu nào rời hệ thống và đi đâu, mã hóa, log, giới hạn tần suất, CORS, khóa bí mật, xóa theo yêu cầu |
+| [security.md](security.md) | Bảo mật: dữ liệu nào rời hệ thống và đi đâu, mã hóa, log, giới hạn tần suất, CORS, khóa bí mật, xóa theo yêu cầu; prompt injection ở [prompt-injection.md](prompt-injection.md) |
 | [api-client.md](api-client.md) | Kiểu TypeScript sinh từ OpenAPI cho giao diện; cách cập nhật khi đổi API |
 
 ## Giao diện

@@ -12,11 +12,14 @@ import {
   isInsertion,
   locateQuote,
   sortFindings,
+  suspiciousQuote,
   type DecisionFilter,
   type Finding,
+  type SuspiciousLine,
 } from "@/lib/review";
 
 import { FindingCard } from "./finding-card";
+import { SuspiciousAlert } from "./suspicious-alert";
 
 const HIGHLIGHT = "finding-quote";
 
@@ -41,17 +44,21 @@ function rangeForQuote(container: HTMLElement, quote: string): Range | null {
 /**
  * Hai cột: trái là toàn văn hợp đồng (render ở server, truyền vào qua `document`), phải là các đề
  * xuất. Bấm "Xem Điều …" thì cuộn tới Điều đó và tô đoạn trích bằng CSS Custom Highlight API — không
- * phải dựng lại toàn văn.
+ * phải dựng lại toàn văn. Câu nhắm vào công cụ AI (việc 4.6) hiện thành cảnh báo trên đầu cột đề
+ * xuất, cũng bấm "Xem" được.
  */
 export function ReviewWorkspace({
   document: contractDocument,
   findings,
+  suspicious,
   reviewed,
   canDecide,
   header,
 }: {
   document: React.ReactNode;
   findings: readonly Finding[];
+  /** Câu trong hợp đồng giống lệnh cho công cụ AI, của lần rà soát đang hiện. */
+  suspicious: readonly SuspiciousLine[];
   /** Đã có lần rà soát xong; false: chưa rà soát hoặc đang chạy. */
   reviewed: boolean;
   /** Hiện nút Chấp nhận / Từ chối / Sửa (backend vẫn kiểm tra lại). */
@@ -77,25 +84,41 @@ export function ReviewWorkspace({
     [],
   );
 
-  function locate(finding: Finding) {
-    setSelected(finding.id);
+  function section(anchor: string | null): HTMLElement | null {
+    return anchor ? (documentRef.current?.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`) ?? null) : null;
+  }
+
+  /** Cuộn tới `scope` và tô `quote` trong đó. Không thấy nguyên văn thì tô cả `scope` (một Điều). */
+  function reveal(scope: HTMLElement | null, quote: string | null) {
     const container = documentRef.current;
-    // Rủi ro "thiếu": cuộn tới khối đề xuất chèn trong toàn văn; còn lại: tới Điều có đoạn trích
-    const anchor = isInsertion(finding) ? insertionAnchor(finding.id) : anchorFor(finding.article);
-    const section = anchor ? container?.querySelector<HTMLElement>(`#${CSS.escape(anchor)}`) : null;
     container?.querySelectorAll("[data-active]").forEach((element) => element.removeAttribute("data-active"));
     CSS.highlights?.delete(HIGHLIGHT);
-    if (!section) return;
+    if (!scope) return;
 
-    const range = finding.quote && !isInsertion(finding) ? rangeForQuote(section, finding.quote) : null;
+    const range = quote ? rangeForQuote(scope, quote) : null;
     if (range && typeof Highlight !== "undefined" && CSS.highlights) {
       CSS.highlights.set(HIGHLIGHT, new Highlight(range));
+    } else if (scope === container) {
+      return; // tìm trong cả toàn văn mà không thấy: không có chỗ nào để tô
     } else {
-      section.setAttribute("data-active", ""); // không tìm thấy nguyên văn: tô cả Điều
+      scope.setAttribute("data-active", "");
     }
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const target = range?.startContainer.parentElement ?? section;
+    const target = range?.startContainer.parentElement ?? scope;
     target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  }
+
+  function locate(finding: Finding) {
+    setSelected(finding.id);
+    // Rủi ro "thiếu": cuộn tới khối đề xuất chèn trong toàn văn; còn lại: tới Điều có đoạn trích
+    if (isInsertion(finding)) reveal(section(insertionAnchor(finding.id)), null);
+    else reveal(section(anchorFor(finding.article)), finding.quote);
+  }
+
+  function locateSuspicious(line: SuspiciousLine) {
+    setSelected(null);
+    // Câu ở phần mở đầu, thông tin các bên, chữ ký: không có neo → tìm trong cả toàn văn
+    reveal(section(anchorFor(line.article)) ?? documentRef.current, suspiciousQuote(line));
   }
 
   return (
@@ -107,6 +130,7 @@ export function ReviewWorkspace({
           aria-label="Đề xuất"
           className="order-1 flex flex-col gap-3 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1"
         >
+          <SuspiciousAlert lines={suspicious} onLocate={locateSuspicious} />
           {!reviewed ? (
             <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
               Kết quả rà soát sẽ hiện ở đây: rủi ro xếp theo mức độ, đoạn trích, căn cứ pháp lý và đề xuất

@@ -14,7 +14,7 @@
 |---------------|----------------------------------------------------------------------|---------|
 | read          | Đọc file .docx / .pdf / scan thành cấu trúc (các bên, Điều, phụ lục)  | không   |
 | plan          | Loại hợp đồng, vai trò của X, loại điều khoản, rủi ro "thiếu"         | không   |
-| prepare       | Bộ ẩn danh, chia hợp đồng thành các phần                             | không   |
+| prepare       | Bộ ẩn danh, chia hợp đồng thành các phần, tìm câu giống lệnh cho AI  | không   |
 | digest        | Tóm tắt + dữ kiện chính; bối cảnh chung (được cache)                 | có      |
 | assign        | Phần nào hỏi câu nào trong checklist                                 | không   |
 | ask           | Hỏi từng phần, song song                                             | có      |
@@ -69,6 +69,7 @@ class ReviewState(TypedDict, total=False):
     usage_before: dict[str, float]
     redactor: Any
     parts: list[Part]
+    suspicious: list[Any]  # câu giống lệnh cho AI (review/injection.py)
     digest: Digest
     context: str
     tasks: list[Any]
@@ -109,11 +110,12 @@ def build_review_graph(
         return {"base": planner(state["contract"], state.get("exclude_source", ""))}
 
     def prepare(state: ReviewState) -> ReviewState:
-        redactor, parts = agent.prepare(state["contract"])
+        redactor, parts, suspicious = agent.prepare(state["contract"])
         return {
             "usage_before": agent.usage_snapshot(),
             "redactor": redactor,
             "parts": parts,
+            "suspicious": suspicious,
             "findings": list(state["base"].findings),  # rủi ro "thiếu" của bước plan
             "rejected": [],
             "errors": [],
@@ -177,6 +179,7 @@ def build_review_graph(
             usage=agent.usage_since(state["usage_before"]),
             retried=state["retried"],
             proposals_rejected=state.get("proposals_rejected", []),
+            suspicious=state["suspicious"],
         )
         return {"result": result}
 

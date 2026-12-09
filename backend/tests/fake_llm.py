@@ -56,7 +56,7 @@ class FakeLlm:
                     for i, _ in asked
                 ]
             )
-        part = re.search(r"# PHẦN CẦN RÀ SOÁT: (?:Điều (\S+?)\.|(.+))", body)
+        part = re.search(r"^# PHẦN CẦN RÀ SOÁT: (?:Điều (\S+)|(.+))$", body, re.M)
         label = part.group(1) or part.group(2)
         answers, values = [], []
         for item, kind in asked:

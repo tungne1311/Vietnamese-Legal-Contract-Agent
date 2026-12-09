@@ -54,6 +54,11 @@ TITLES = {"CH-12": "Phạt vi phạm"}
             "Rà soát xong: 0 rủi ro, 0 cần xem xét",
         ),
         (
+            "ra_soat_xong",
+            {"de_xuat": 3, "can_xem_xet": 0, "cau_nghi_cai_lenh": 2},
+            "Rà soát xong: 3 rủi ro, 0 cần xem xét; 2 câu nghi cài lệnh cho AI",
+        ),
+        (
             "ra_soat_loi",
             {"ly_do": "qua_han"},
             "Rà soát bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 15 phút)",

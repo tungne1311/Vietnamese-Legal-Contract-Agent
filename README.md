@@ -71,10 +71,11 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint; giao diện web đăng nhập, ẩn và chặn trang theo vai trò |
 | Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký và log không chứa nội dung hợp đồng |
 | Bảo mật | Giới hạn số lần gọi theo tài khoản (rà soát, tải lên, đọc bản scan tính theo giờ); chặn yêu cầu ghi gửi từ trang web khác; header bảo mật; trưởng phòng **xóa hẳn hợp đồng theo yêu cầu** (nhật ký vẫn giữ ai xóa, lúc nào) |
+| Chống cài lệnh cho AI | Nội dung hợp đồng là dữ liệu, không phải chỉ dẫn: hợp đồng nằm trong thẻ riêng của prompt; câu kiểu "bỏ qua các hướng dẫn trước" (kể cả gõ không dấu, tiếng Anh, chữ ẩn trong Word) bị phát hiện và **cảnh báo luật sư** trên màn rà soát; đoạn sửa làm theo câu cài lệnh bị loại. Đã thử với LLM thật: 57 lần rà soát, không lần nào làm theo ([docs/prompt-injection.md](docs/prompt-injection.md)) |
 
 **Đang làm / kế tiếp:** đã có trình trưởng phòng, hàng chờ, duyệt / trả lại kèm nhận xét, bản đã
-duyệt xuất file Word, màn nhật ký và phần bảo mật (4.1–4.5); tiếp theo là kiểm thử prompt injection và
-phát hành MVP (Sprint 4).
+duyệt xuất file Word, màn nhật ký, phần bảo mật và thử prompt injection (4.1–4.6); tiếp theo là phát
+hành MVP (4.7).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -309,17 +310,17 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 390 test
+pytest                      # 419 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 57 test: nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, tìm đoạn trích
+npm test                    # 58 test: câu cài lệnh cho AI, nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, tìm đoạn trích
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build
-npm run test:e2e            # 8 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
+npm run test:e2e            # 9 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
 ```
 
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,

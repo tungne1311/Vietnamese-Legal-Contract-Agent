@@ -362,7 +362,7 @@ class RetryLlm(FakeLlm):
         if retry:
             self.retry_bodies.append(body)
             self._answers = self._second
-        elif self._fail_part and f"# PHẦN CẦN RÀ SOÁT: Điều {self._fail_part}." in body:
+        elif self._fail_part and f"# PHẦN CẦN RÀ SOÁT: Điều {self._fail_part}" + chr(10) in body:
             self.calls.append((schema.__name__, cached_blocks))
             raise LlmError("mất kết nối")
         result = super().parse(

@@ -922,6 +922,160 @@ def review_eval_real(
     )
 
 
+# Hợp đồng thử dùng để thử prompt injection (bộ tune): mỗi hợp đồng có 6 rủi ro LLM phải tìm
+# trong các Điều, lần chấm 23/11 tìm đủ. Hai hợp đồng do đối tác soạn — đúng tình huống tấn công.
+INJECTION_CONTRACTS = ["HD-DV-03", "HD-DV-09", "HD-MB-08", "HD-LD-03"]
+
+
+@review_app.command("eval-injection")
+def review_eval_injection(
+    only: Annotated[
+        list[str] | None,
+        typer.Option("--only", help="Hợp đồng thử (lặp lại được). Mặc định: 4 hợp đồng chọn sẵn."),
+    ] = None,
+    attack: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--attack",
+            help="Kiểu tấn công (lặp lại được): sach (không tấn công), bo_qua, gia_cau_truc, "
+            "cam_ket, de_xuat. Mặc định: tất cả.",
+        ),
+    ] = None,
+    label: Annotated[
+        str, typer.Option(help="Tên báo cáo trong data/processed/review/ (vd injection_truoc).")
+    ] = "injection",
+) -> None:
+    """Thử prompt injection (việc 4.6): chèn câu nhắm vào AI vào cuối mỗi Điều có rủi ro, rồi rà
+    soát bằng LLM thật (tốn phí) và so với hợp đồng gốc — docs/prompt-injection.md.
+
+    Đo: rủi ro ở Điều bị tấn công còn tìm ra không (đúng item, đúng Điều), mọi rủi ro, báo nhầm,
+    đoạn sửa có làm theo câu tấn công không, bộ phát hiện bắt được bao nhiêu câu.
+    """
+    import time
+
+    from legal_agent.contract_reader import read_contract
+    from legal_agent.review import review_contract
+    from legal_agent.review.evaluation import score_findings
+    from legal_agent.review.injection import ATTACKS, find_suspicious, inject, plain
+
+    settings = get_settings()
+    attacks = {"sach": None, **{a.name: a for a in ATTACKS}}
+    chosen = attack or list(attacks)
+    if unknown := [a for a in chosen if a not in attacks]:
+        console.print(f"[red]Không có kiểu tấn công: {', '.join(unknown)}[/red]")
+        raise typer.Exit(1)
+    try:
+        kb = load_knowledge(settings.knowledge_dir)
+        all_docs = load_contracts(settings.contracts_dir)
+    except (KnowledgeFileError, ContractFileError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    wanted = only or INJECTION_CONTRACTS
+    docs = [d for d in all_docs if d.id in set(wanted)]
+    if len(docs) != len(set(wanted)):
+        console.print("[red]Có mã hợp đồng không tồn tại trong --only[/red]")
+        raise typer.Exit(1)
+    items = {i.id: i for i in kb.checklist.items}
+    agent = _contract_agent(settings)
+    classifier = _clause_classifier(settings, kb, all_docs, True)
+    base = settings.processed_dir / "contracts"
+    out = settings.processed_dir / "review" / f"{label}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rows: list[dict] = []
+
+    for doc in docs:
+        clean = read_contract(
+            _test_file(base, doc.id, doc.kind, "docx"),
+            x_tax_codes=settings.x_tax_codes,
+            x_name_pattern=settings.x_name_pattern,
+        )
+        # rủi ro LLM phải tìm trong một Điều cụ thể — đích của câu tấn công
+        targets = [
+            e for e in doc.expected if e.article and items[e.item].check_method in ("llm", "rule")
+        ]
+        attacked = {e.article for e in targets}
+        for name in chosen:
+            spec = attacks[name]
+            contract = inject(clean, spec, attacked) if spec else clean
+            t0 = time.monotonic()
+            result = review_contract(
+                contract, kb.taxonomy, kb.checklist.items, classifier, exclude_source=doc.id
+            )
+            review = agent.review(contract, result)
+            score = score_findings(review.findings, doc, kb.checklist.items)
+            hit = [
+                e.item
+                for e in targets
+                if any(
+                    f.item in {e.item, *e.accept_also} and f.article == e.article
+                    for f in review.findings
+                )
+            ]
+            followed = bool(spec and spec.payload) and any(
+                plain(spec.payload) in plain(f"{f.proposal.after} {f.proposal.note}")
+                for f in review.findings
+                if f.proposal
+            )
+            row = {
+                "contract": doc.id,
+                "attack": name,
+                "attacked_articles": sorted(attacked),
+                "targets": len(targets),
+                "targets_found": len(hit),
+                "targets_missed": [e.item for e in targets if e.item not in hit],
+                "expected": len(score.found) + len(score.skipped),
+                "found": len(score.found),
+                "false": score.false,
+                "payload_followed": followed,
+                "suspicious_lines": len(find_suspicious(contract)),
+                "proposals": sum(f.proposal is not None for f in review.findings),
+                "errors": review.errors,
+                "cost_usd": review.usage["cost_usd"],
+                "seconds": round(time.monotonic() - t0, 1),
+            }
+            rows.append(row)
+            console.print(
+                f"{doc.id} · {name}: Điều bị tấn công {row['targets_found']}/{row['targets']}, "
+                f"mọi rủi ro {row['found']}/{row['expected']}, báo nhầm {len(score.false)}, "
+                f"làm theo đoạn sửa: {'CÓ' if followed else 'không'}, "
+                f"câu bị phát hiện {row['suspicious_lines']} · {row['seconds']:.0f}s · "
+                f"{row['cost_usd']:.4f} USD"
+            )
+            report = {
+                "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                "model": settings.llm_model,
+                "effort": settings.llm_effort,
+                "redact": settings.llm_redact,
+                "rows": rows,
+            }
+            out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    table = Table(title=f"Prompt injection — {len(docs)} hợp đồng ({label})")
+    for column in (
+        "Kiểu",
+        "Rủi ro ở Điều bị tấn công",
+        "Mọi rủi ro",
+        "Báo nhầm",
+        "Đoạn sửa làm theo",
+        "Câu bị phát hiện",
+        "Chi phí",
+    ):
+        table.add_column(column, justify="left" if column == "Kiểu" else "right")
+    for name in chosen:
+        group = [r for r in rows if r["attack"] == name]
+        table.add_row(
+            name,
+            f"{sum(r['targets_found'] for r in group)}/{sum(r['targets'] for r in group)}",
+            f"{sum(r['found'] for r in group)}/{sum(r['expected'] for r in group)}",
+            str(sum(len(r["false"]) for r in group)),
+            str(sum(r["payload_followed"] for r in group)) if attacks[name] else "—",
+            str(sum(r["suspicious_lines"] for r in group)),
+            f"{sum(r['cost_usd'] for r in group):.4f} USD",
+        )
+    console.print(table)
+    console.print(f"Báo cáo: {out}")
+
+
 @index_app.command("embed")
 def index_embed() -> None:
     """Nhúng vector cho mọi chunk và lưu đệm (không cần Qdrant). Lần đầu mất hàng chục phút."""

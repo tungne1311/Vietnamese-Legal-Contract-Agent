@@ -310,6 +310,8 @@ def save_result(
             "proposals_rejected": [r.model_dump(mode="json") for r in result.proposals_rejected],
             "retried": list(result.retried),
             "seconds": summary.seconds,
+            # câu giống lệnh cho công cụ AI (review/injection.py) — màn rà soát cảnh báo luật sư
+            "suspicious": [s.model_dump(mode="json") for s in result.suspicious],
         }
         run.usage = usage
         run.cost_usd = Decimal(str(cost)) if cost is not None else None
@@ -323,6 +325,8 @@ def save_result(
             de_xuat=summary.findings,
             can_xem_xet=summary.needs_review,
             chi_phi_usd=cost,
+            # chỉ số câu, không ghi nội dung hợp đồng vào nhật ký
+            **({"cau_nghi_cai_lenh": len(result.suspicious)} if result.suspicious else {}),
         )
         session.commit()
     return summary

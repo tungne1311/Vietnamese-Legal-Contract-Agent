@@ -102,6 +102,15 @@ class FindingOut(BaseModel):
     decision: DecisionOut | None  # quyết định hiện hành của luật sư; null: chưa quyết định
 
 
+class SuspiciousLine(BaseModel):
+    """Câu trong hợp đồng giống lệnh cho công cụ AI (prompt injection, việc 4.6)."""
+
+    article: str | None  # số Điều, "PL1"; null: phần khác (tên hợp đồng, các bên, ký tên…)
+    where: str  # "Điều 17", "Phụ lục 1", "Thông tin các bên"
+    text: str  # nguyên văn, tối đa 300 ký tự
+    reason: str  # "bảo bỏ qua hướng dẫn", "giả làm cấu trúc của hệ thống"…
+
+
 class ReviewDetail(ReviewSummary):
     x_party_override: str | None
     profile: dict[str, Any] | None  # loại hợp đồng, vai trò của X, thương mại / dân sự + lý do
@@ -109,6 +118,8 @@ class ReviewDetail(ReviewSummary):
     digest: dict[str, Any] | None  # tóm tắt + dữ kiện chính
     usage: dict[str, Any]  # số lần gọi, token
     findings: list[FindingOut]
+    # câu giống lệnh cho công cụ AI; rỗng: không có (hoặc lần rà soát trước việc 4.6)
+    suspicious: list[SuspiciousLine]
 
 
 # --- Bắt đầu rà soát -----------------------------------------------------------------
@@ -418,4 +429,5 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsD
             )
             for row in findings
         ],
+        suspicious=[SuspiciousLine(**s) for s in run.diagnostics.get("suspicious", [])],
     )

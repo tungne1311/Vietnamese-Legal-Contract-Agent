@@ -4,6 +4,8 @@
 import type { Schemas } from "./api/client.ts";
 
 export type Finding = Schemas["FindingOut"];
+/** Câu trong hợp đồng giống lệnh cho công cụ AI (prompt injection, việc 4.6). */
+export type SuspiciousLine = Schemas["SuspiciousLine"];
 
 const APPENDIX_RE = /^PL(\d+)$/i;
 
@@ -100,6 +102,23 @@ export function locateQuote(segments: readonly string[], quote: string): QuoteLo
     return { start: first, end: { segment: last.segment, offset: last.offset + 1 } };
   }
   return null;
+}
+
+/**
+ * Cảnh báo câu cài lệnh: hiện tối đa `max` câu; phần còn lại chỉ nêu số câu và nơi có (không lặp).
+ * Hợp đồng cài cùng một câu vào nhiều Điều thì danh sách không dài cả trang.
+ */
+export function splitSuspicious(
+  lines: readonly SuspiciousLine[],
+  max = 4,
+): { shown: SuspiciousLine[]; more: number; elsewhere: string[] } {
+  const rest = lines.slice(max);
+  return { shown: lines.slice(0, max), more: rest.length, elsewhere: [...new Set(rest.map((line) => line.where))] };
+}
+
+/** Đoạn để tìm câu cài lệnh trong toàn văn: backend cắt câu dài và thêm "…" ở cuối. */
+export function suspiciousQuote(line: Pick<SuspiciousLine, "text">): string {
+  return line.text.replace(/…$/, "");
 }
 
 /** Lọc đề xuất theo quyết định hiện hành: trưởng phòng xem riêng phần bị từ chối / đã sửa, chuyên
