@@ -183,6 +183,15 @@ phòng bấm "Xóa hợp đồng" trên từng hợp đồng.
 tạo đủ 4 hợp đồng, chạy lại thì bỏ qua cả 4; `demo smoke` đạt 9/9 bước. Test:
 `backend/tests/test_demo.py`.
 
+Trên cloud, 09/12/2026 (API `legal-agent-api-00015-xz4`, giao diện `legal-agent-web-00013-gbl`):
+`demo smoke` đạt 9/9 bước, log của hai revision không có lỗi. `demo seed` tạo 4 hợp đồng demo, hết
+0,06 US$ tiền LLM:
+
+- HD-DV-03: 7 rủi ro, 1 cần xem xét, đã quyết định hết, nằm trong hàng chờ của trưởng phòng.
+- HD-MB-08: 6 rủi ro.
+- HD-DV-09: cảnh báo 1 câu cài lệnh ở Điều 8.
+- HD-LD-03: chờ rà soát.
+
 Tạo lại từ đầu (đủ cờ):
 
 ```powershell

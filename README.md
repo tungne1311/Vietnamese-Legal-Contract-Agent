@@ -73,9 +73,9 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Bảo mật | Giới hạn số lần gọi theo tài khoản (rà soát, tải lên, đọc bản scan tính theo giờ); chặn yêu cầu ghi gửi từ trang web khác; header bảo mật; trưởng phòng **xóa hẳn hợp đồng theo yêu cầu** (nhật ký vẫn giữ ai xóa, lúc nào) |
 | Chống cài lệnh cho AI | Nội dung hợp đồng là dữ liệu, không phải chỉ dẫn: hợp đồng nằm trong thẻ riêng của prompt; câu kiểu "bỏ qua các hướng dẫn trước" (kể cả gõ không dấu, tiếng Anh, chữ ẩn trong Word) bị phát hiện và **cảnh báo luật sư** trên màn rà soát; đoạn sửa làm theo câu cài lệnh bị loại. Đã thử với LLM thật: 57 lần rà soát, không lần nào làm theo ([docs/prompt-injection.md](docs/prompt-injection.md)) |
 
-**Đang làm / kế tiếp:** đã có trình trưởng phòng, hàng chờ, duyệt / trả lại kèm nhận xét, bản đã
-duyệt xuất file Word, màn nhật ký, phần bảo mật và thử prompt injection (4.1–4.6); tiếp theo là phát
-hành MVP (4.7: đã có lệnh tạo dữ liệu demo và kiểm tra nhanh sau deploy).
+**Đang làm / kế tiếp:** Sprint 4 xong 09/12 — MVP đã phát hành trên Cloud Run, có dữ liệu demo
+(`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Tiếp theo là
+Sprint 5: so sánh phiên bản, chỉ rà soát lại Điều đã đổi, cảnh báo trái luật.
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -379,7 +379,7 @@ Bố cục dữ liệu: [data/README.md](data/README.md).
 | 1 | 16–22/11/2026 | Agent rà soát có LLM, chạy bằng dòng lệnh; số đo trên bộ có đáp án | ✅ Xong |
 | 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | ✅ Xong (01/12) — chạy trọn luồng trên Cloud Run |
 | 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | ✅ Xong (08/12) — chạy trên Cloud Run, có test đầu-cuối Playwright |
-| 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ⏳ |
+| 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ✅ Xong (09/12) — MVP chạy trên Cloud Run, có dữ liệu demo |
 | 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ⏳ |
 | 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ |
 | 7 | 28/12–03/01/2027 | Đánh giá cuối, hoàn thiện, báo cáo | ⏳ |
