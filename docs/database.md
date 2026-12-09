@@ -74,7 +74,8 @@ Lưu ý khi viết CHECK: PostgreSQL coi `NULL` là **đạt**. `CHECK (length(r
 ## Bảng chỉ-thêm và xóa dữ liệu theo yêu cầu
 
 Hai yêu cầu kéo về hai phía: nhật ký và quyết định **không được sửa** (đề bài), nhưng khách hàng có
-quyền yêu cầu **xóa hợp đồng** của mình (việc 4.5). Cách xử lý:
+quyền yêu cầu **xóa hợp đồng** của mình (việc 4.5 — trưởng phòng xóa qua `DELETE /contracts/{id}`,
+xem [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu)). Cách xử lý:
 
 | Bảng | UPDATE | DELETE | Khi xóa hợp đồng theo yêu cầu |
 |---|---|---|---|

@@ -1,4 +1,5 @@
-"""Giới hạn đăng nhập sai theo IP (việc 2.7): bộ đếm cửa sổ trượt, lấy IP sau proxy."""
+"""Giới hạn đăng nhập sai theo IP (việc 2.7), theo tài khoản (việc 4.5): bộ đếm cửa sổ trượt, lấy IP
+sau proxy."""
 
 from starlette.requests import Request
 
@@ -25,6 +26,18 @@ def test_window_blocks_after_the_limit_then_recovers() -> None:
     assert window.blocked_for("7.7.7.7") is None  # IP khác không bị ảnh hưởng
     clock.now = 60.5  # lần đầu tiên đã ra khỏi cửa sổ
     assert window.blocked_for("6.6.6.6") is None
+
+
+def test_try_hit_checks_and_counts_at_once() -> None:
+    clock = Clock()
+    window = SlidingWindow(2, 60, clock=clock)
+    assert window.try_hit("u1") is None
+    clock.now = 10
+    assert window.try_hit("u1") is None
+    assert window.try_hit("u1") == 50  # lần bị chặn không được đếm thêm
+    assert window.try_hit("u2") is None
+    clock.now = 60.5
+    assert window.try_hit("u1") is None
 
 
 def test_window_memory_is_bounded() -> None:

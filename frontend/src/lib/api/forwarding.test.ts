@@ -3,12 +3,29 @@ import { test } from "node:test";
 
 import {
   clientIpFrom,
+  crossSiteWrite,
   MAX_REQUEST_BYTES,
   requestHeadersForBackend,
   responseHeadersForBrowser,
   tooLarge,
   upstreamUrl,
 } from "./forwarding.ts";
+
+test("chặn yêu cầu thay đổi dữ liệu gửi từ trang khác (CSRF)", () => {
+  const from = (headers: Record<string, string>) => new Headers({ host: "app.example", ...headers });
+  // Cùng trang
+  assert.equal(crossSiteWrite("POST", from({ origin: "https://app.example", "sec-fetch-site": "same-origin" })), false);
+  assert.equal(crossSiteWrite("DELETE", from({ origin: "http://app.example" })), false);
+  // Trang khác, kể cả tên miền con cùng gốc
+  assert.equal(crossSiteWrite("POST", from({ origin: "https://evil.example", "sec-fetch-site": "cross-site" })), true);
+  assert.equal(crossSiteWrite("POST", from({ origin: "https://evil.example" })), true);
+  assert.equal(crossSiteWrite("PUT", from({ origin: "https://a.app.example", "sec-fetch-site": "same-site" })), true);
+  assert.equal(crossSiteWrite("PATCH", from({ origin: "null" })), true);
+  // Chỉ đọc: không chặn (trình duyệt không cho trang khác đọc phản hồi — không có CORS)
+  assert.equal(crossSiteWrite("GET", from({ origin: "https://evil.example", "sec-fetch-site": "cross-site" })), false);
+  // Không phải trình duyệt (không có Origin): backend tự kiểm tra phiên
+  assert.equal(crossSiteWrite("POST", from({})), false);
+});
 
 test("chặn trước thân request lớn hơn giới hạn upload của backend", () => {
   assert.equal(tooLarge(String(20 * 1024 * 1024)), false); // đúng 20 MB vẫn được

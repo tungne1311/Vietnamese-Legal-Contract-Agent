@@ -144,7 +144,15 @@ export interface paths {
         get: operations["get_contract"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Contract
+         * @description **Xóa hẳn** hợp đồng theo yêu cầu (việc 4.5) — chỉ trưởng phòng.
+         *
+         *     Xóa file của mọi phiên bản trên kho lưu trữ, nội dung đã đọc, kết quả rà soát, quyết định, lượt
+         *     trình / duyệt. Nhật ký giữ lại (không có nội dung hợp đồng) kèm dòng `xoa_hop_dong`. Không
+         *     khôi phục được từ ứng dụng — xem docs/security.md về bản sao lưu.
+         */
+        delete: operations["delete_contract"];
         options?: never;
         head?: never;
         patch?: never;
@@ -653,6 +661,13 @@ export interface components {
             severity: ("cao" | "trung_binh" | "thap") | null;
             /** Is Current */
             is_current: boolean;
+        };
+        /** ContractDeleted */
+        ContractDeleted: {
+            /** Id */
+            id: number;
+            /** Versions Deleted */
+            versions_deleted: number;
         };
         /** ContractDetail */
         ContractDetail: {
@@ -1520,6 +1535,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContractDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_contract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDeleted"];
                 };
             };
             /** @description Validation Error */

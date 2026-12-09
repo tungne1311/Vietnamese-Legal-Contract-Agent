@@ -19,13 +19,15 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from legal_agent.api import approvals, audit, auth, contracts, decisions, reviews, users
 from legal_agent.api.deps import current_user
-from legal_agent.api.ratelimit import SlidingWindow
+from legal_agent.api.ratelimit import RateLimits, SlidingWindow
+from legal_agent.api.security import SecurityMiddleware
 from legal_agent.api.warmup import NotReady, ToolkitLoader, Warmup
 from legal_agent.config import REPO_ROOT, Settings, get_settings
 from legal_agent.contract_reader import OcrEngine
@@ -151,6 +153,20 @@ def create_app(
     app.state.login_ip_limiter = SlidingWindow(
         settings.login_ip_max_failures, settings.login_ip_window_minutes * 60
     )
+    # Giới hạn tần suất theo tài khoản (việc 4.5): api/deps.py
+    app.state.rate_limits = RateLimits(settings)
+    # Header bảo mật; lỗi không lường trước không ghi thông điệp vào log — api/security.py
+    app.add_middleware(SecurityMiddleware)
+    if settings.cors_origins:
+        # Mặc định tắt: trình duyệt gọi qua /api của giao diện (cùng tên miền). Thêm sau cùng →
+        # ngoài cùng, trả lời được preflight trước mọi lớp khác
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(contracts.router)

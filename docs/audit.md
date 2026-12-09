@@ -42,6 +42,7 @@ lúc xem.
 | `quyet_dinh` | Chấp nhận / Từ chối / Sửa một đề xuất | Chuyên viên | Chấp nhận đề xuất CH-12 (Phạt vi phạm) |
 | `trinh` / `duyet` / `tra_lai` | Trình, duyệt, trả lại | Chuyên viên / trưởng phòng | Trình lại trưởng phòng phiên bản 1 |
 | `ap_dung` | Sinh bản đã duyệt (cùng giao dịch với `duyet`) | Trưởng phòng | Tạo bản đã duyệt phiên bản 2: 3 thay đổi đã áp dụng, 1 cần sửa tay |
+| `xoa_hop_dong` | Xóa hẳn hợp đồng theo yêu cầu (việc 4.5, [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu)) | Trưởng phòng | Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file) |
 | `dang_nhap` / `dang_xuat` | Đăng nhập, đăng xuất | Chủ tài khoản | Đăng nhập |
 | `dang_nhap_sai` | Sai mật khẩu, email không có tài khoản, tài khoản đã ngừng | Chủ tài khoản; **Không rõ** nếu email không có tài khoản | Đăng nhập sai mật khẩu (lần 2) |
 | `dang_nhap_bi_chan` / `khoa_tai_khoan` | Đăng nhập khi đang bị khóa / khóa tạm vì sai nhiều lần | Chủ tài khoản | Khóa tài khoản 15 phút do đăng nhập sai nhiều lần |

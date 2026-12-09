@@ -22,7 +22,7 @@ from sqlmodel import Session, col, select
 
 from legal_agent.api.contracts import can_see, load_contract, load_version
 from legal_agent.api.decisions import DecisionOut, decision_out, user_names
-from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep, SettingsDep
+from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep, SettingsDep, limit
 from legal_agent.api.review_summary import (
     ReviewSummary,
     expire_stale,
@@ -236,7 +236,9 @@ def start_review(
 
 
 @router.post(
-    "/contracts/{contract_id}/versions/{version_no}/reviews", response_class=EventSourceResponse
+    "/contracts/{contract_id}/versions/{version_no}/reviews",
+    response_class=EventSourceResponse,
+    dependencies=[Depends(limit("ra_soat"))],
 )
 def run_review(
     started: Annotated[StartedReview, Depends(start_review)],

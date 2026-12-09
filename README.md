@@ -69,10 +69,12 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Trình – duyệt | Chuyên viên trình, trưởng phòng duyệt hoặc trả lại kèm nhận xét (hàng chờ "Chờ duyệt"). Duyệt xong sinh **phiên bản mới chỉ gồm các thay đổi đã chấp nhận**, tải về dạng file Word; chỗ nào không áp dụng tự động được thì ghi rõ để sửa tay |
 | Nhật ký | Ai, lúc nào, làm gì với hợp đồng và tài khoản, viết thành câu tiếng Việt; **chỉ thêm** (trigger, API chỉ đọc); xem theo hợp đồng, hoặc toàn bộ (trưởng phòng) có lọc; còn lại sau khi hợp đồng bị xóa |
 | Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint; giao diện web đăng nhập, ẩn và chặn trang theo vai trò |
-| Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký không chứa nội dung hợp đồng |
+| Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký và log không chứa nội dung hợp đồng |
+| Bảo mật | Giới hạn số lần gọi theo tài khoản (rà soát, tải lên, đọc bản scan tính theo giờ); chặn yêu cầu ghi gửi từ trang web khác; header bảo mật; trưởng phòng **xóa hẳn hợp đồng theo yêu cầu** (nhật ký vẫn giữ ai xóa, lúc nào) |
 
 **Đang làm / kế tiếp:** đã có trình trưởng phòng, hàng chờ, duyệt / trả lại kèm nhận xét, bản đã
-duyệt xuất file Word và màn nhật ký (4.1–4.4); tiếp theo là bảo mật, kiểm thử prompt injection (Sprint 4).
+duyệt xuất file Word, màn nhật ký và phần bảo mật (4.1–4.5); tiếp theo là kiểm thử prompt injection và
+phát hành MVP (Sprint 4).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -214,7 +216,7 @@ nhập, đều cần đăng nhập — có test gọi lần lượt mọi endpoi
 | Nhóm | Endpoint | Tài liệu |
 |---|---|---|
 | Đăng nhập | `POST /auth/login` (cookie) · `POST /auth/token` (Bearer) · `POST /auth/logout` · `GET /auth/me` | [auth.md](docs/auth.md) |
-| Hợp đồng | `POST /contracts` (upload) · `GET /contracts` · `GET /contracts/{id}` · `GET …/versions/{no}/content` · `GET …/versions/{no}/file` · `POST …/versions/{no}/ocr` (đồng ý OCR) | [upload.md](docs/upload.md) |
+| Hợp đồng | `POST /contracts` (upload) · `GET /contracts` · `GET /contracts/{id}` · `GET …/versions/{no}/content` · `GET …/versions/{no}/file` · `POST …/versions/{no}/ocr` (đồng ý OCR) · `DELETE /contracts/{id}` (trưởng phòng, xóa hẳn theo yêu cầu) | [upload.md](docs/upload.md) · [security.md](docs/security.md) |
 | Rà soát | `POST …/versions/{no}/reviews` (**SSE**) · `GET …/versions/{no}/reviews` · `GET /reviews/{id}` | [review-api.md](docs/review-api.md) |
 | Quyết định | `POST /findings/{id}/decisions` · `GET /findings/{id}/decisions` · `GET /contracts/{id}/decisions` | [decisions.md](docs/decisions.md) |
 | Trình – duyệt | `POST /contracts/{id}/approvals` (trình / duyệt / trả lại; duyệt sinh bản đã duyệt) · `GET /contracts/{id}/approvals` · `GET /contracts/{id}/versions/{n}/file` (tải file Word bản đã duyệt) | [approvals.md](docs/approvals.md) |
@@ -287,27 +289,37 @@ Ngoài ra:
 - **Quyền:** chuyên viên chỉ thấy hợp đồng của mình (hợp đồng người khác trả `404`); trưởng phòng
   không quyết định thay từng đề xuất (`403`).
 - **Nhật ký:** quyết định và nhật ký hoạt động **chỉ thêm** — trigger PostgreSQL chặn `UPDATE`,
-  `DELETE`, `TRUNCATE`; không ghi nội dung hợp đồng, tên file hay mật khẩu vào log.
+  `DELETE`, `TRUNCATE`; không ghi nội dung hợp đồng, tên file hay mật khẩu vào log. Lỗi không lường
+  trước chỉ ghi loại lỗi và vị trí, không ghi thông điệp lỗi.
+- **Lưu trữ:** file và cơ sở dữ liệu mã hóa khi lưu (khóa do Google quản lý), mọi chặng truyền đi bằng
+  HTTPS; khóa bí mật nằm trong Secret Manager, không có trong git hay image.
+- **Giới hạn tần suất** theo tài khoản: 300 lần gọi / phút; mỗi giờ 30 lần tải lên, 20 lần rà soát,
+  10 lần gửi bản scan đi đọc → `429` kèm thời gian chờ.
+- **Trang web khác:** API không bật CORS; giao diện chặn POST / PUT / PATCH / DELETE gửi từ trang khác
+  (`403`); header chống nhúng trang, chống đoán kiểu file, không lưu nội dung vào bộ nhớ đệm.
+- **Xóa theo yêu cầu:** trưởng phòng xóa hẳn một hợp đồng (mọi phiên bản, file, kết quả rà soát, quyết
+  định); nhật ký giữ dòng ghi ai xóa, lúc nào. Bản sao lưu còn lại tự hết hạn sau 7 ngày.
 - **Hợp đồng thật** dùng để đánh giá nằm trong `data/private/`, không bao giờ đưa vào git hay lên cloud.
 
 Ẩn danh hóa chỉ **giảm** rủi ro: nội dung điều khoản vẫn rời hệ thống khi gọi LLM. Dùng thật cần thỏa
-thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy nội bộ.
+thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy nội bộ. Chi tiết, kể cả việc chưa làm:
+[docs/security.md](docs/security.md).
 
 ## Kiểm thử
 
 ```powershell
 cd backend
-pytest                      # 377 test
+pytest                      # 390 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 56 test: nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, tìm đoạn trích
+npm test                    # 57 test: nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, tìm đoạn trích
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build
-npm run test:e2e            # 6 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
+npm run test:e2e            # 8 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
 ```
 
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,
@@ -378,7 +390,8 @@ Kế hoạch chi tiết và tiến độ từng việc: [docs/sprint-plan.md](do
 - Rủi ro **mức cao** trên bộ để dành đạt 78,9%, dưới mục tiêu 85%; phần sót chủ yếu ở câu so ngưỡng.
 - Bước nhận loại hợp đồng chưa nhận ra "HỢP ĐỒNG KINH TẾ" và hợp đồng vận chuyển — lý do chính khiến kết
   quả trên hợp đồng thật thấp hơn.
-- Giới hạn tần suất theo IP mới có cho đăng nhập; các API khác: việc 4.5.
+- API vẫn công khai trên Internet (vẫn phải đăng nhập mới đọc được dữ liệu); bộ đếm giới hạn tần suất
+  nằm trong bộ nhớ của một máy chủ — xem [docs/security.md](docs/security.md#việc-chưa-làm).
 - Chất lượng lời văn của đoạn sửa chưa có đáp án để chấm tự động — cần luật sư đọc.
 
 Danh sách đầy đủ: [docs/review.md](docs/review.md#giới-hạn-đã-biết).

@@ -121,7 +121,7 @@ theo IP tự điền. Cách làm:
 Mã ngắn hơn 32 ký tự thì backend không khởi động. Trên máy để trống: không tin header của giao diện.
 Có test cho cả hai phía (`backend/tests/test_ratelimit.py`, `frontend/src/lib/api/forwarding.test.ts`).
 
-Giới hạn tần suất chung cho các API khác: việc 4.5.
+Giới hạn tần suất cho các API khác (theo tài khoản, việc 4.5): [security.md](security.md#giới-hạn-tần-suất).
 
 ## Nhật ký
 

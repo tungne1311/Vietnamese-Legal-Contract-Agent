@@ -9,6 +9,7 @@ import type { NextRequest } from "next/server";
 
 import {
   clientIpFrom,
+  crossSiteWrite,
   MAX_UPLOAD_MB,
   requestHeadersForBackend,
   responseHeadersForBrowser,
@@ -28,6 +29,9 @@ async function forward(request: NextRequest, { params }: Context): Promise<Respo
   const ip = clientIpFrom(request.headers.get("x-forwarded-for"), trustedProxyHops());
   const headers = requestHeadersForBackend(request.headers, secret && ip ? { ip, secret } : null);
 
+  if (crossSiteWrite(request.method, request.headers)) {
+    return Response.json({ detail: "Yêu cầu gửi từ trang web khác bị chặn." }, { status: 403 });
+  }
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   if (hasBody && tooLarge(request.headers.get("content-length"))) {
     return Response.json({ detail: `File lớn hơn ${MAX_UPLOAD_MB} MB` }, { status: 413 });

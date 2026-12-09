@@ -35,7 +35,7 @@ Project `legal-contract-agent`, vùng `asia-southeast1` (Singapore), trừ Docum
 | Cloud Run (dịch vụ) | `legal-agent-api` | 1 vCPU, 4 GiB, **CPU luôn được cấp** (`--no-cpu-throttling`), tối thiểu 0 / tối đa 1 máy, timeout 15 phút, startup CPU boost, gen2, công khai |
 | Cloud Run (job) | `legal-agent-migrate` | Chạy `alembic upgrade head` bằng chính image |
 | Cloud SQL | `legal-agent-db` | PostgreSQL 18, `db-f1-micro`, SSD 10 GB tự tăng, sao lưu hằng ngày 01:00 giờ VN, **chỉ nhận kết nối mã hóa**, không mạng nào được truy cập trực tiếp, chống xóa nhầm. Database và người dùng `legal_agent` |
-| Cloud Storage | `gs://legal-contract-agent-contracts` | Riêng tư: chặn truy cập công khai, quyền thống nhất theo bucket. File đã xóa còn khôi phục được 7 ngày (mặc định của Google) — lưu ý cho việc xóa dữ liệu theo yêu cầu (4.5) |
+| Cloud Storage | `gs://legal-contract-agent-contracts` | Riêng tư: chặn truy cập công khai, quyền thống nhất theo bucket. File đã xóa còn khôi phục được 7 ngày (mặc định của Google) — xem [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu) |
 | Secret Manager | `lca-database-url`, `lca-anthropic-api-key`, `lca-qdrant-api-key`, `lca-trusted-proxy-secret` | Lưu ở Singapore. `lca-trusted-proxy-secret`: mã ngẫu nhiên 64 ký tự dùng chung giữa giao diện và API ([auth.md](auth.md)) |
 | Qdrant Cloud | cluster gói miễn phí, collection `template_clauses` | 56 Điều mẫu. Địa chỉ và khóa ở `backend/secrets/qdrant-cloud.env` (gitignore) |
 | Artifact Registry | `legal-agent` | Image `api:<commit>`, `web:<commit>` |
@@ -64,6 +64,8 @@ dữ liệu hay bucket: mọi dữ liệu đi qua API.
 | `LCA_DOCAI_PROJECT_ID` · `LCA_DOCAI_LOCATION` · `LCA_DOCAI_PROCESSOR_ID` | Như trên máy; xác thực bằng service account, không dùng file khóa |
 | `LCA_TRUSTED_PROXY_HOPS` | `1` (đã kiểm, xem dưới) |
 | `LCA_TRUSTED_PROXY_SECRET` | Từ Secret Manager (`lca-trusted-proxy-secret`) |
+| `LCA_RATE_REQUESTS_PER_MINUTE`, `LCA_RATE_UPLOADS_PER_HOUR`, `LCA_RATE_REVIEWS_PER_HOUR`, `LCA_RATE_OCR_PER_HOUR` | Không đặt: dùng mặc định 300 / phút, 30, 20, 10 / giờ cho mỗi tài khoản ([security.md](security.md#giới-hạn-tần-suất)) |
+| `LCA_CORS_ORIGINS` | Không đặt: API không bật CORS — trình duyệt chỉ gọi qua giao diện |
 
 **Cấu hình Cloud Run của giao diện** (đọc lúc chạy, không có gì trong image):
 
@@ -73,7 +75,7 @@ dữ liệu hay bucket: mọi dữ liệu đi qua API.
 | `LCA_TRUSTED_PROXY_HOPS` | `1` |
 | `LCA_TRUSTED_PROXY_SECRET` | Từ Secret Manager (`lca-trusted-proxy-secret`) |
 
-Việc để Sprint 4 (bảo mật): tài khoản build mặc định `<số project>-compute@developer.gserviceaccount.com`
+Chưa làm ([security.md](security.md#việc-chưa-làm)): tài khoản build mặc định `<số project>-compute@developer.gserviceaccount.com`
 đang có quyền `Editor` trên cả project — nên dùng service account riêng cho Cloud Build.
 
 ## Image
@@ -244,7 +246,7 @@ nhật ký "đăng nhập sai" của bài thử giới hạn IP.
 
 ## Việc để sau
 
-- Sprint 4: service account riêng cho Cloud Build; giới hạn tần suất chung cho các API (4.5).
+- Service account riêng cho Cloud Build.
 - Xóa bớt image cũ trong Artifact Registry (mỗi bản API ~2,4 GB).
 - API vẫn công khai (Swagger, script). Khi không cần nữa: chuyển API sang chỉ nhận request có xác thực
   của Google (IAM) và để giao diện gọi bằng token của service account `legal-agent-web`.

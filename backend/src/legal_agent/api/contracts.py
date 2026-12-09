@@ -12,21 +12,33 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from pydantic import BaseModel
 from sqlalchemy import and_, or_, update
 from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
-from legal_agent import uploads
+from legal_agent import deletion, uploads
 from legal_agent.api.approval_summary import ApprovalOut, latest_approvals
 from legal_agent.api.deps import (
     CurrentUser,
     CurrentUserDep,
     DbDep,
+    ManagerDep,
     OcrDep,
     SettingsDep,
     StorageDep,
+    limit,
 )
 from legal_agent.api.review_summary import ReviewSummary, expire_stale, latest_reviews
 from legal_agent.auth import user_names
@@ -107,6 +119,11 @@ class ContractSummary(_ContractBase):
     latest_review: ReviewSummary | None
     # Lần trình / duyệt / trả lại gần nhất (ai, lúc nào, ghi chú); None: chưa trình lần nào
     last_approval: ApprovalOut | None
+
+
+class ContractDeleted(BaseModel):
+    id: int
+    versions_deleted: int  # mỗi phiên bản một file (bản tải lên, bản đã duyệt)
 
 
 class ContractDetail(_ContractBase):
@@ -227,6 +244,7 @@ def _audit(db: Session, user: CurrentUser, action: str, contract_id: int, **deta
     status_code=status.HTTP_201_CREATED,
     max_body_size=UPLOAD_BODY_LIMIT,
     form_limits={"max_files": 1, "max_fields": 1, "max_part_size": 4096},
+    dependencies=[Depends(limit("tai_len"))],
 )
 def upload_contract(
     file: Annotated[UploadFile, File(description=".docx hoặc .pdf, tối đa 20 MB")],
@@ -377,6 +395,35 @@ def get_contract(
     return _detail(db, load_contract(db, contract_id, user), settings)
 
 
+@router.delete("/{contract_id}")
+def delete_contract(
+    contract_id: int, user: ManagerDep, db: DbDep, storage: StorageDep
+) -> ContractDeleted:
+    """**Xóa hẳn** hợp đồng theo yêu cầu (việc 4.5) — chỉ trưởng phòng.
+
+    Xóa file của mọi phiên bản trên kho lưu trữ, nội dung đã đọc, kết quả rà soát, quyết định, lượt
+    trình / duyệt. Nhật ký giữ lại (không có nội dung hợp đồng) kèm dòng `xoa_hop_dong`. Không
+    khôi phục được từ ứng dụng — xem docs/security.md về bản sao lưu.
+    """
+    contract = load_contract(db, contract_id, user)
+    assert user.id is not None
+    try:
+        deleted = deletion.delete_contract(db, contract, user_id=user.id, storage=storage)
+    except deletion.ContractBusy:
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Hợp đồng đang được rà soát — chờ xong rồi xóa"
+        ) from None
+    except StorageError as exc:
+        db.rollback()
+        logger.error("Không xóa được file khi xóa hợp đồng %s: %s", contract_id, exc)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Chưa xóa xong: không xóa được file trên kho lưu trữ, dữ liệu vẫn còn. Bấm xóa lại.",
+        ) from None
+    return ContractDeleted(id=contract_id, versions_deleted=deleted.versions)
+
+
 @router.get("/{contract_id}/versions/{version_no}/content")
 def get_version_content(
     contract_id: int, version_no: int, user: CurrentUserDep, db: DbDep
@@ -414,7 +461,7 @@ def download_version_file(
     )
 
 
-@router.post("/{contract_id}/versions/{version_no}/ocr")
+@router.post("/{contract_id}/versions/{version_no}/ocr", dependencies=[Depends(limit("ocr"))])
 def consent_and_ocr(
     contract_id: int,
     version_no: int,

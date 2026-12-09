@@ -56,6 +56,7 @@ Không tin đuôi file hay content-type trình duyệt gửi:
 | PDF phải bắt đầu bằng `%PDF-`; `.docx` phải là file zip có `word/document.xml` | 415 |
 | Tối đa 20 MB — chặn ngay khi đang nhận (`max_body_size`), không đợi nhận hết. Các endpoint khác tối đa 1 MiB | 413 |
 | File rỗng; `.docx` giải nén ra trên 200 MB ("zip bomb"); file hỏng / có mật khẩu / không đọc được | 422 |
+| Một tài khoản tải lên quá 30 lần / giờ, hoặc gửi bản scan đi đọc quá 10 lần / giờ ([security.md](security.md#giới-hạn-tần-suất)) | 429 |
 
 File bị từ chối không được lưu lại.
 
@@ -112,6 +113,7 @@ lúc khai báo. Cloud Run nhận request tối đa 32 MiB nên 20 MB vẫn qua �
 
 - Upload phiên bản mới của cùng hợp đồng (`POST /contracts/{id}/versions`): Sprint 5. Bảng và mã lưu
   file đã sẵn sàng.
-- Xóa hợp đồng theo yêu cầu (xóa cả file trên Cloud Storage): việc 4.5. Hàm `purge_contract` đã có.
+- Xóa hợp đồng theo yêu cầu (xóa cả file trên Cloud Storage): đã làm ở việc 4.5 —
+  [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu).
 - Quét virus file upload: chưa làm. File chỉ được đọc bằng `python-docx` / `pypdfium2`, không mở
   bằng Word trên máy chủ.

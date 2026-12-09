@@ -263,11 +263,29 @@ Chi tiết: [audit.md](audit.md). Tóm tắt:
 - Hai màn dùng chung `components/audit-log.tsx`: danh sách `<ol>` mới nhất trước (giờ · người làm · câu
   mô tả do backend viết), nút "Cũ hơn" / "Mới nhất". Chỉ có Server Component, không có nút sửa / xóa.
 
+## Bảo mật (việc 4.5)
+
+Chi tiết và lý do: [security.md](security.md). Phần ở giao diện:
+
+- **Xóa hẳn hợp đồng theo yêu cầu** (`app/(app)/contracts/[id]/delete-contract.tsx`): nút "Xóa hợp
+  đồng" cạnh "Nhật ký hợp đồng", chỉ trưởng phòng thấy (backend kiểm lại). Hộp xác nhận nêu những gì
+  bị xóa và bản sao lưu tự hết hạn sau 7 ngày; nút "Xóa hẳn" tắt tới khi đánh dấu "Tôi hiểu dữ liệu bị
+  xóa hẳn…", mở lại hộp thì phải đánh dấu lại. Xóa xong về `/contracts?da_xoa=1`, trang báo "Đã xóa hẳn
+  hợp đồng". Lỗi (409 đang rà soát, 503 kho lưu trữ) hiện ngay trong hộp, bấm lại được.
+- **Chặn yêu cầu ghi gửi từ trang khác:** trước khi chuyển tiếp, `app/api/[...path]/route.ts` gọi
+  `crossSiteWrite` (`src/lib/api/forwarding.ts`, có test): POST / PUT / PATCH / DELETE có
+  `Sec-Fetch-Site` là `cross-site` / `same-site`, hoặc `Origin` khác tên miền đang mở → 403 "Yêu cầu gửi
+  từ trang web khác bị chặn." Không có `Origin` (script, curl) thì cho qua — không mang cookie người dùng.
+- **Header bảo mật** cho mọi trang và `/api/*` (`next.config.ts`): CSP chỉ khóa nhúng trang, `<base>`,
+  nơi gửi form, plugin (không đặt `script-src` vì Next.js cần script nội tuyến); `X-Frame-Options`,
+  `nosniff`, `Permissions-Policy`, HSTS. `Referrer-Policy` là `strict-origin-when-cross-origin`, **không**
+  phải `no-referrer`: khi đó trình duyệt gửi `Origin: null` với mọi POST và bước chặn ở trên chặn nhầm.
+
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 56 test: nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
+npm test            # 57 test: nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -295,18 +313,20 @@ Playwright tự bật hai máy chủ (`playwright.config.ts`):
 - **Giao diện bản production**, cổng 3100: `npm run build` rồi `node .next/standalone/server.js` — đúng
   bản chạy trong image Cloud Run (`e2e/start-web.mjs`).
 
-`e2e/main-flow.spec.ts` — 6 test chạy lần lượt trên cùng database:
+`e2e/main-flow.spec.ts` — 8 test chạy lần lượt trên cùng database:
 
 | Test | Kiểm tra |
 |---|---|
 | Chưa đăng nhập, đăng nhập sai | Bị đưa về `/login`; sai mật khẩu báo lỗi, giữ email, con trỏ về ô mật khẩu |
-| Chuyên viên, luồng chính | File `.png` bị chặn ngay; tải `.docx` → "Đã đọc N Điều"; danh sách "Chưa rà soát" → màn rà soát → "Rà soát hợp đồng" → "2 rủi ro, 0 cần xem xét"; CH-23 có track-changes và nhãn tư vấn, "Xem Điều 17" tô đúng đoạn trích; NB-08: khối chèn "Điều 19" nằm ngay sau Điều 18, "Xem vị trí chèn" tô khối đó; Chấp nhận → "1/2", nút "Trình trưởng phòng" tắt kèm "Còn 1 đề xuất chưa quyết định."; Từ chối khóa nút tới khi có lý do → "2/2", khối chèn chuyển "Từ chối"; trình kèm ghi chú → nhãn "Đã trình", hết nút quyết định / rà soát lại; không có mục "Nhật ký"; chuyên viên mở `/users` và `/audit` → "Không có quyền" |
+| Chuyên viên, luồng chính | File `.png` bị chặn ngay; tải `.docx` → "Đã đọc N Điều"; danh sách "Chưa rà soát" → màn rà soát → "Rà soát hợp đồng" → "2 rủi ro, 0 cần xem xét"; CH-23 có track-changes và nhãn tư vấn, "Xem Điều 17" tô đúng đoạn trích; NB-08: khối chèn "Điều 19" nằm ngay sau Điều 18, "Xem vị trí chèn" tô khối đó; Chấp nhận → "1/2", nút "Trình trưởng phòng" tắt kèm "Còn 1 đề xuất chưa quyết định."; Từ chối khóa nút tới khi có lý do → "2/2", khối chèn chuyển "Từ chối"; trình kèm ghi chú → nhãn "Đã trình", hết nút quyết định / rà soát lại; không có mục "Nhật ký", không có nút "Xóa hợp đồng"; chuyên viên mở `/users` và `/audit` → "Không có quyền" |
 | Trưởng phòng | `/users` → đăng nhập → quay lại `/users`; danh sách có cột người phụ trách, "2 rủi ro", "Đã trình"; hàng chờ "Chờ duyệt (1)" có người trình, giờ, "chấp nhận 1, từ chối 1", ghi chú; màn rà soát thấy ghi chú khi trình, "2/2" và lý do, không có nút quyết định, rà soát hay trình; lọc "Từ chối 1" còn đúng NB-08; Trả lại: nút xác nhận tắt tới khi có nhận xét → nhãn "Trả lại" |
 | Bị trả lại | Danh sách "Trả lại"; màn rà soát hiện nhận xét, lịch sử 2 lần; đổi NB-08 sang Chấp nhận → "Trình lại trưởng phòng" → "Đã trình", lịch sử 3 lần |
 | Trưởng phòng duyệt | Hàng chờ "chấp nhận 2" → Duyệt kèm nhận xét → nhãn "Đã duyệt", hết nút Duyệt / Trả lại; khung "Bản đã duyệt — phiên bản 2": "sửa 1 chỗ, chèn 1 điều khoản (Điều 18a)" (HD-DV-03 có 20 Điều nên "Điều 19" chèn sau Điều 18 thành 18a), "Tải file Word" tải đúng tên `HD-DV-03 (đã duyệt, phiên bản 2).docx`; "Nhật ký hợp đồng" mới nhất trước: tạo bản đã duyệt, duyệt (trưởng phòng), trình lại (chuyên viên), …, tải lên cuối cùng; `/audit` lọc "Đăng nhập, tài khoản" + chuyên viên → thấy lần đăng nhập sai của test đầu, không có việc duyệt; "Bỏ lọc"; hàng chờ "Không có hợp đồng nào chờ duyệt.", bảng hiện tên file bản đã duyệt và "Đã duyệt" |
+| Trưởng phòng xóa theo yêu cầu | Mở hợp đồng đã duyệt → "Xóa hợp đồng": "Xóa hẳn" tắt; "Thôi" đóng hộp; mở lại vẫn tắt → đánh dấu "Tôi hiểu…" → "Xóa hẳn" → `/contracts?da_xoa=1` báo "Đã xóa hẳn hợp đồng", bảng không còn dòng HD-DV-03; mở lại địa chỉ hợp đồng → "Không tìm thấy trang"; `/audit` dòng mới nhất: trưởng phòng, "Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file)", "Hợp đồng #N (đã xóa)" không có link, không còn chữ "HD-DV-03" nào |
+| Header, trang khác | `/login` có `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, CSP `frame-ancestors 'none'`; POST `/api/auth/login` kèm `Origin: https://evil.example` → 403 "Yêu cầu gửi từ trang web khác bị chặn." |
 | Đăng xuất | Menu tài khoản → Đăng xuất → về `/login`; mở lại `/contracts` vẫn phải đăng nhập |
 
-Kết quả 08/12/2026: 4/4 qua, chạy hai lần liên tiếp đều qua (18 giây không tính build). 09/12/2026 (thêm 4.1): 5/5 qua, chạy năm lần đều qua (~22 giây). 09/12/2026 (thêm 4.2): 6/6 qua, chạy năm lần đều qua (~30 giây). 09/12/2026 (thêm 4.3): 6/6 qua, chạy ba lần đều qua (~35 giây). 09/12/2026 (thêm 4.4): 6/6 qua, chạy ba lần đều qua (~30 giây).
+Kết quả 08/12/2026: 4/4 qua, chạy hai lần liên tiếp đều qua (18 giây không tính build). 09/12/2026 (thêm 4.1): 5/5 qua, chạy năm lần đều qua (~22 giây). 09/12/2026 (thêm 4.2): 6/6 qua, chạy năm lần đều qua (~30 giây). 09/12/2026 (thêm 4.3): 6/6 qua, chạy ba lần đều qua (~35 giây). 09/12/2026 (thêm 4.4): 6/6 qua, chạy ba lần đều qua (~30 giây). 09/12/2026 (thêm 4.5): 8/8 qua, chạy ba lần đều qua (~32 giây).
 
 Đã thử ngày 08/12/2026 trên máy, backend và PostgreSQL thật, bằng `curl` và Chrome không giao diện:
 
@@ -336,7 +356,7 @@ Các màn hình đã rà theo [Web Interface Guidelines](https://github.com/verc
 
 ## Chưa làm
 
-- Bảo mật (giới hạn tần suất chung, CORS, xóa dữ liệu theo yêu cầu): 4.5.
+- Thử prompt injection: 4.6. Deploy chính thức với dữ liệu demo: 4.7.
 
 ## Trên Cloud Run
 

@@ -5,6 +5,7 @@ Cần PostgreSQL (conftest.pg_engine); không có server thì tự bỏ qua.
 """
 
 import json
+import logging
 import threading
 import time
 import uuid
@@ -458,3 +459,45 @@ def test_citations_carry_the_verbatim_legal_text() -> None:
     assert unknown_article.label == "chưa xác định Điều" and unknown_article.text is None
     unknown_document = reference.citation("KHONGCO#D1")
     assert unknown_document.document is None and unknown_document.text is None
+
+
+def test_logs_never_contain_contract_text(
+    env: Env, hd_dv_03, caplog: pytest.LogCaptureFixture
+) -> None:
+    """NFR-02 (việc 4.5): tải lên → rà soát → quyết định → trình, rồi soát mọi dòng log máy chủ."""
+    caplog.set_level(logging.DEBUG)
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    assert env.review(token, contract_id).status_code == 200
+    content = env.client.get(
+        f"/contracts/{contract_id}/versions/1/content", headers=_auth(token)
+    ).json()
+    run = env.client.get(f"/contracts/{contract_id}/versions/1/reviews", headers=_auth(token))
+    detail = env.client.get(f"/reviews/{run.json()[0]['id']}", headers=_auth(token)).json()
+    edited = "Mỗi Bên được đơn phương chấm dứt khi Bên kia vi phạm nghiêm trọng nghĩa vụ."
+    for finding in detail["findings"]:
+        body = {"action": "sua_chap_nhan", "edited_text": edited}
+        if finding["proposal"] is None:
+            body = {"action": "tu_choi", "reason": "Đã có quy chế riêng của Tập đoàn X."}
+        response = env.client.post(
+            f"/findings/{finding['id']}/decisions", headers=_auth(token), json=body
+        )
+        assert response.status_code == 201, response.text
+    submitted = env.client.post(
+        f"/contracts/{contract_id}/approvals", headers=_auth(token), json={"action": "trinh"}
+    )
+    assert submitted.status_code == 201, submitted.text
+
+    # Những đoạn của hợp đồng: tên các bên, câu bị trích, đoạn luật sư tự viết, vài câu đầu mỗi Điều
+    pieces = [party["name"] for party in content["parties"] if party.get("name")]
+    pieces += [env.ch23.quote[:60], edited[:40], "Đã có quy chế riêng"]
+    pieces += [
+        article["lines"][0].strip()[:50]
+        for article in content["articles"][:10]
+        if article["lines"] and len(article["lines"][0].strip()) > 30
+    ]
+    assert len(pieces) > 8
+    server = [r for r in caplog.records if not r.name.startswith(("httpx", "httpcore"))]
+    logged = "\n".join(r.getMessage() + (r.exc_text or "") for r in server)
+    # Luồng bình thường hiện không ghi dòng log nào; test giữ cho sau này thêm log cũng không lộ
+    assert [piece for piece in pieces if piece in logged] == []

@@ -10,7 +10,8 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | Người chấm / đánh giá kết quả | [Rà soát hợp đồng](review.md) (cách chấm, số đo, giới hạn) → [Hợp đồng mẫu và hợp đồng thử](contracts.md) → [Tìm căn cứ luật](retrieval.md) |
 | Lập trình viên backend | [Cơ sở dữ liệu](database.md) → [Đăng nhập](auth.md) → [Upload](upload.md) → [Rà soát qua API](review-api.md) → [Quyết định](decisions.md) |
 | Lập trình viên giao diện | [Giao diện web](frontend.md) → [Kiểu TypeScript sinh từ API](api-client.md) → [Rà soát qua API](review-api.md#sự-kiện-sse) → [Quyết định](decisions.md) |
-| Người vận hành | [Triển khai](deploy.md) → [Rà soát qua API](review-api.md#việc-cho-27-triển-khai) |
+| Người vận hành | [Triển khai](deploy.md) → [Bảo mật](security.md) → [Rà soát qua API](review-api.md#việc-cho-27-triển-khai) |
+| Pháp chế / CNTT hỏi về dữ liệu | [Bảo mật: dữ liệu nào rời hệ thống, đi đâu](security.md) |
 
 ## Sản phẩm và kế hoạch
 
@@ -49,6 +50,7 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | [decisions.md](decisions.md) | Chấp nhận / Từ chối / Sửa: ai được quyết định, lúc nào; lịch sử chỉ thêm |
 | [approvals.md](approvals.md) | Trình – duyệt – trả lại, hàng chờ của trưởng phòng, bản đã duyệt xuất file Word |
 | [audit.md](audit.md) | Nhật ký: ghi những gì, ba lớp chặn sửa / xóa, API và màn hình xem |
+| [security.md](security.md) | Bảo mật: dữ liệu nào rời hệ thống và đi đâu, mã hóa, log, giới hạn tần suất, CORS, khóa bí mật, xóa theo yêu cầu |
 | [api-client.md](api-client.md) | Kiểu TypeScript sinh từ OpenAPI cho giao diện; cách cập nhật khi đổi API |
 
 ## Giao diện

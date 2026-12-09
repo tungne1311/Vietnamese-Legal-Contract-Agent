@@ -1,7 +1,8 @@
 """Dependency dùng chung: phiên cơ sở dữ liệu, người dùng đang đăng nhập, kiểm tra vai trò.
 
 Mọi endpoint không nằm trong PUBLIC_PATHS đều phải dùng `CurrentUserDep` (hoặc `require_role`) —
-test_auth.py gọi thử mọi endpoint không kèm phiên đăng nhập và đòi 401.
+test_auth.py gọi thử mọi endpoint không kèm phiên đăng nhập và đòi 401. `CurrentUserDep` cũng đếm
+số request của tài khoản (giới hạn tần suất, việc 4.5 — docs/security.md).
 """
 
 from collections.abc import Callable, Iterator
@@ -13,6 +14,7 @@ from fastapi.security import APIKeyCookie, OAuth2PasswordBearer
 from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session
 
+from legal_agent.api.ratelimit import ACTION_NAMES, LimitedAction, RateLimits, too_many_requests
 from legal_agent.auth import resolve_session
 from legal_agent.config import Settings
 from legal_agent.contract_reader import OcrEngine
@@ -94,7 +96,7 @@ def unauthorized(detail: str = "Cần đăng nhập") -> HTTPException:
 
 
 def current_user(
-    db: DbDep, settings: SettingsDep, bearer: BearerToken, cookie: CookieToken
+    request: Request, db: DbDep, settings: SettingsDep, bearer: BearerToken, cookie: CookieToken
 ) -> CurrentUser:
     token = bearer or cookie
     if not token:
@@ -102,6 +104,10 @@ def current_user(
     user = resolve_session(db, token, settings)
     if user is None:
         raise unauthorized("Phiên đăng nhập đã hết hạn hoặc không hợp lệ")
+    limits: RateLimits = request.app.state.rate_limits
+    wait = limits.requests.try_hit(f"u{user.id}")
+    if wait is not None:
+        raise too_many_requests("Gửi quá nhiều yêu cầu trong một phút.", wait)
     return CurrentUser.model_validate(user)
 
 
@@ -122,3 +128,18 @@ def require_role(*roles: str) -> Callable[[CurrentUser], CurrentUser]:
 
 
 ManagerDep = Annotated[CurrentUser, Depends(require_role("truong_phong"))]
+
+
+def limit(action: LimitedAction) -> Callable[[Request, CurrentUser], None]:
+    """Dependency đếm một việc tốn kém (tải lên, rà soát, OCR) của tài khoản; quá giới hạn → 429.
+    Đếm cả lần bị từ chối sau đó (vd 409): đủ để chặn script chạy vòng lặp."""
+
+    def check(request: Request, user: CurrentUserDep) -> None:
+        limits: RateLimits = request.app.state.rate_limits
+        wait = limits.actions[action].try_hit(f"u{user.id}")
+        if wait is not None:
+            raise too_many_requests(
+                f"Bạn đã {ACTION_NAMES[action]} quá nhiều lần trong một giờ.", wait
+            )
+
+    return check

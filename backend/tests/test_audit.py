@@ -85,6 +85,11 @@ TITLES = {"CH-12": "Phạt vi phạm"}
         ),
         ("khoa_tai_khoan", {"phut": 15}, "Khóa tài khoản 15 phút do đăng nhập sai nhiều lần"),
         ("tao_tai_khoan", {"role": "truong_phong"}, "Tạo tài khoản (trưởng phòng)"),
+        (
+            "xoa_hop_dong",
+            {"so_phien_ban": 2, "trang_thai": "da_duyet"},
+            "Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file)",
+        ),
         ("hanh_dong_moi", {}, "hanh_dong_moi"),  # mã chưa biết: hiện nguyên mã, không lỗi
         ("duyet", {}, "Duyệt hợp đồng"),  # dòng cũ thiếu trường: bỏ phần đó
     ],

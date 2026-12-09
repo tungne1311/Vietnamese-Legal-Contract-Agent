@@ -7,6 +7,10 @@ import { MAX_UPLOAD_MB } from "./api/forwarding.ts";
 export type ContractSummary = Schemas["ContractSummary"];
 export type ReviewSummary = Schemas["ReviewSummary"];
 
+/** Danh sách sau khi trưởng phòng xóa một hợp đồng (việc 4.5): trang hiện lời báo đã xóa. */
+export const DELETED_PARAM = "da_xoa";
+export const DELETED_PATH = `/contracts?${DELETED_PARAM}=1`;
+
 export const ACCEPTED_FILES =
   ".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

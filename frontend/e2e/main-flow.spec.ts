@@ -1,7 +1,8 @@
 /**
- * Luồng chính (việc 3.7, 4.1–4.4): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết
+ * Luồng chính (việc 3.7, 4.1–4.5): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết
  * định → trình trưởng phòng → bị trả lại → trình lại → được duyệt → tải bản đã duyệt (file Word) →
- * xem nhật ký, và phân quyền giữa chuyên viên / trưởng phòng. Backend là máy chủ thử với LLM giả
+ * xem nhật ký → xóa hẳn theo yêu cầu, và phân quyền giữa chuyên viên / trưởng phòng; header bảo mật,
+ * chặn yêu cầu ghi gửi từ trang khác. Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -60,6 +61,7 @@ test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận, t�
   await row.getByRole("link").click();
   await expect(page).toHaveURL(/\/contracts\/\d+$/);
   await expect(findings(page)).toContainText("Kết quả rà soát sẽ hiện ở đây");
+  await expect(page.getByRole("button", { name: "Xóa hợp đồng" })).toHaveCount(0); // chỉ trưởng phòng
 
   // Rà soát: tiến độ từng bước, xong thì hiện kết quả
   await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
@@ -258,6 +260,61 @@ test("trưởng phòng duyệt từ hàng chờ; đã duyệt thì khóa và có
   await expect(page.getByRole("row").filter({ hasText: "HD-DV-03 (đã duyệt, phiên bản 2).docx" })).toContainText(
     "Đã duyệt",
   );
+});
+
+test("trưởng phòng xóa hẳn hợp đồng theo yêu cầu; nhật ký vẫn ghi ai xóa, lúc nào", async ({ page }) => {
+  await page.goto("/contracts");
+  await login(page, MANAGER);
+  const row = page.getByRole("row").filter({ hasText: "HD-DV-03 (đã duyệt, phiên bản 2).docx" });
+  await row.getByRole("link").click();
+  await expect(page).toHaveURL(/\/contracts\/\d+$/);
+  const contractPath = new URL(page.url()).pathname;
+
+  // Phải đánh dấu "tôi hiểu" mới bấm xóa được; bấm Thôi thì không có gì thay đổi
+  await page.getByRole("button", { name: "Xóa hợp đồng" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Xóa hẳn hợp đồng này?" });
+  await expect(dialog).toContainText("không khôi phục được từ ứng dụng");
+  const confirm = dialog.getByRole("button", { name: "Xóa hẳn" });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("button", { name: "Thôi" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Xóa hợp đồng" }).click();
+  await expect(confirm).toBeDisabled(); // mở lại thì phải đánh dấu lại
+  await dialog.getByLabel("Tôi hiểu dữ liệu bị xóa hẳn. Chỉ xóa khi có yêu cầu xóa dữ liệu.").check();
+  await confirm.click();
+  await expect(page).toHaveURL(/\/contracts\?da_xoa=1$/);
+  await expect(page.getByRole("status").filter({ hasText: "Đã xóa hẳn hợp đồng" })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "HD-DV-03" })).toHaveCount(0);
+
+  await page.goto(contractPath);
+  await expect(page.getByRole("heading", { name: "Không tìm thấy trang" })).toBeVisible();
+
+  // Nhật ký giữ dòng xóa, không còn tên hợp đồng và không còn đường dẫn tới nó
+  await page.goto("/audit");
+  const latest = auditLog(page).getByRole("listitem").first();
+  await expect(latest).toContainText("Trưởng phòng thử");
+  await expect(latest).toContainText("Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file)");
+  await expect(latest).toContainText(/Hợp đồng #\d+ \(đã xóa\)/);
+  await expect(latest.getByRole("link")).toHaveCount(0);
+  await expect(auditLog(page)).not.toContainText("HD-DV-03");
+});
+
+test("header bảo mật; yêu cầu ghi gửi từ trang web khác bị chặn", async ({ page, request }) => {
+  const response = await page.goto("/login");
+  const headers = response!.headers();
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  // Không dùng no-referrer: khi đó trình duyệt gửi "Origin: null", proxy /api chặn nhầm mọi POST
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+
+  const forged = await request.post("/api/auth/login", {
+    headers: { origin: "https://evil.example" },
+    data: { email: SPECIALIST, password: PASSWORD },
+  });
+  expect(forged.status()).toBe(403);
+  expect(await forged.json()).toEqual({ detail: "Yêu cầu gửi từ trang web khác bị chặn." });
 });
 
 test("đăng xuất thu hồi phiên", async ({ page }) => {

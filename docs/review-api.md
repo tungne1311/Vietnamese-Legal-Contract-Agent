@@ -20,7 +20,8 @@ Các bước của Agent: [review.md](review.md), sơ đồ ở đầu `review/g
 
 Mã lỗi trước khi bắt đầu: hợp đồng của người khác → 404; phiên bản chưa đọc xong (bản scan chưa
 OCR) → 409; phiên bản đang được rà soát → 409; máy chủ đang chạy đủ số lần rà soát cùng lúc → 429
-(`Retry-After: 60`); chưa cấu hình khóa Anthropic → 503; nạp mô hình / dữ liệu lúc khởi động bị lỗi
+(`Retry-After: 60`); tài khoản đã rà soát 20 lần trong một giờ → 429 kèm thời gian chờ
+([security.md](security.md#giới-hạn-tần-suất)); chưa cấu hình khóa Anthropic → 503; nạp mô hình / dữ liệu lúc khởi động bị lỗi
 (vd Qdrant chưa chạy, chưa nạp kho điều khoản mẫu) → 503 "chưa sẵn sàng — xem GET /health", và
 `/health` báo `status: loi` kèm **tên loại lỗi** (`error`, vd `QdrantUnavailableError`) — chi tiết
 chỉ ghi vào log máy chủ vì `/health` công khai.

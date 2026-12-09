@@ -20,6 +20,7 @@ import { ApprovalAction } from "./approval-action";
 import { ApprovalStatus } from "./approval-status";
 import { ApprovedVersion } from "./approved-version";
 import { ContractDocument, type Insertion } from "./contract-document";
+import { DeleteContract } from "./delete-contract";
 import { ReviewWorkspace } from "./review-workspace";
 import { RunReview } from "./run-review";
 
@@ -49,9 +50,8 @@ export default async function ContractReviewPage({ params }: Params) {
   const isOwner = contract.created_by === user.id;
   const path = { contract_id: contractId, version_no: version.version_no };
 
-  const meta = (
-    <ContractMeta contract={contract} version={version} />
-  );
+  // Xóa theo yêu cầu (việc 4.5): chỉ trưởng phòng — backend kiểm tra lại
+  const meta = <ContractMeta contract={contract} version={version} canDelete={user.role === "truong_phong"} />;
 
   if (version.read_status !== "da_doc") {
     return (
@@ -174,9 +174,11 @@ export default async function ContractReviewPage({ params }: Params) {
 function ContractMeta({
   contract,
   version,
+  canDelete,
 }: {
   contract: Schemas["ContractDetail"];
   version: Schemas["VersionDetail"];
+  canDelete: boolean;
 }) {
   const facts = [
     version.file_name,
@@ -192,11 +194,14 @@ function ContractMeta({
           <ArrowLeftIcon className="size-4" aria-hidden="true" />
           Danh sách hợp đồng
         </Link>
-        {/* Ai làm gì, lúc nào với hợp đồng này (việc 4.4) */}
-        <Link href={`/contracts/${contract.id}/audit`} className={linkClass}>
-          <ScrollTextIcon className="size-4" aria-hidden="true" />
-          Nhật ký hợp đồng
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {/* Ai làm gì, lúc nào với hợp đồng này (việc 4.4) */}
+          <Link href={`/contracts/${contract.id}/audit`} className={linkClass}>
+            <ScrollTextIcon className="size-4" aria-hidden="true" />
+            Nhật ký hợp đồng
+          </Link>
+          {canDelete ? <DeleteContract contractId={contract.id} title={contract.title} /> : null}
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="text-2xl font-semibold text-balance">{contract.title}</h1>

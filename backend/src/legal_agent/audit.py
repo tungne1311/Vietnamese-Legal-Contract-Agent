@@ -198,7 +198,10 @@ _WRITERS: dict[str, Callable[[Mapping[str, Any], Mapping[str, str]], str]] = {
     "duyet": lambda d, _: f"Duyệt hợp đồng{_version(d)}",
     "tra_lai": lambda d, _: f"Trả lại cho chuyên viên{_version(d)}",
     "ap_dung": _applied,
-    "xoa_hop_dong": _fixed("Xóa hợp đồng theo yêu cầu"),
+    "xoa_hop_dong": lambda d, _: (
+        "Xóa hợp đồng theo yêu cầu"
+        + (f" ({d['so_phien_ban']} phiên bản cùng file)" if d.get("so_phien_ban") else "")
+    ),
     "dang_nhap": _fixed("Đăng nhập"),
     "dang_xuat": _fixed("Đăng xuất"),
     "dang_nhap_sai": _login_failed,

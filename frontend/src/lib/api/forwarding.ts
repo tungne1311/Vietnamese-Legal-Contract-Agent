@@ -67,6 +67,29 @@ export function clientIpFrom(forwardedFor: string | null, hops: number): string 
   return parts.length >= hops ? (parts[parts.length - hops] ?? null) : null;
 }
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * Yêu cầu thay đổi dữ liệu gửi từ trang web khác (CSRF, việc 4.5 — docs/security.md) → chặn.
+ * Cookie phiên đã là SameSite=Lax (trang khác không gửi kèm được khi POST); đây là lớp thứ hai.
+ *
+ * Trình duyệt luôn gửi `Sec-Fetch-Site` và `Origin` với POST / PUT / PATCH / DELETE. Không có
+ * `Origin` (script, curl): không phải trình duyệt, không mang cookie của người dùng → cho qua,
+ * backend kiểm tra phiên như thường. `host`: tên miền người dùng đang mở (header Host).
+ */
+export function crossSiteWrite(method: string, headers: Headers): boolean {
+  if (SAFE_METHODS.has(method.toUpperCase())) return false;
+  const site = headers.get("sec-fetch-site");
+  if (site === "cross-site" || site === "same-site") return true;
+  const origin = headers.get("origin");
+  if (origin === null) return false;
+  try {
+    return new URL(origin).host !== headers.get("host");
+  } catch {
+    return true; // "null" (trang sandbox, file://) hoặc giá trị lạ
+  }
+}
+
 /** URL backend cho `/api/<path>?<search>`; luôn nằm trên `origin`, mỗi đoạn được mã hóa lại. */
 export function upstreamUrl(origin: string, path: readonly string[], search: string): URL {
   const url = new URL(origin);

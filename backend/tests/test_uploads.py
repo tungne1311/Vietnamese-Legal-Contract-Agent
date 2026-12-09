@@ -19,11 +19,11 @@ from docx_factory import docx_bytes
 from fake_retrieval import FakeEmbedder
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, update
-from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from legal_agent import auth, uploads
 from legal_agent.api.main import create_app
+from legal_agent.api.security import SERVER_ERROR
 from legal_agent.config import Settings
 from legal_agent.contract_reader import ScannedDocumentError
 from legal_agent.contract_reader.ocr import OcrError
@@ -472,8 +472,9 @@ def test_file_is_removed_when_database_write_fails(
 ) -> None:
     token = _token(env.client, env.engine)
     monkeypatch.setattr(uploads, "contract_title", lambda *args: "   ")  # vi phạm CHECK title
-    with pytest.raises(IntegrityError):
-        _upload(env.client, token, FILE_NAME, DOCX_DATA)
+    response = _upload(env.client, token, FILE_NAME, DOCX_DATA)
+    assert response.status_code == 500
+    assert response.json() == {"detail": SERVER_ERROR}
     assert env.stored_files() == []  # không để lại file mồ côi
 
 

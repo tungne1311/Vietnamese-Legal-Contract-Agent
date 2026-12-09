@@ -103,6 +103,15 @@ class Settings(BaseSettings):
     # (1 vCPU): quá thì trả 429
     review_max_concurrent: int = 2
 
+    # Giới hạn tần suất theo tài khoản (việc 4.5) — docs/security.md. Đếm trong bộ nhớ từng máy.
+    rate_requests_per_minute: int = 300  # mọi API cần đăng nhập
+    rate_uploads_per_hour: int = 30
+    rate_reviews_per_hour: int = 20  # mỗi lần rà soát gọi LLM — tốn tiền
+    rate_ocr_per_hour: int = 10  # Document AI tính tiền theo trang
+    # Trang web khác được gọi thẳng API từ trình duyệt (CORS), vd ["https://app.example"]. Trống:
+    # không trang nào — trình duyệt đi qua /api của giao diện (cùng tên miền) nên không cần CORS
+    cors_origins: list[str] = []
+
     @property
     def models_dir(self) -> Path:
         """Nơi lưu trọng số mô hình tải về (~2,3 GB) — không đưa lên git."""

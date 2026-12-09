@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from fake_retrieval import FakeEmbedder
 from fastapi.testclient import TestClient
@@ -153,10 +154,11 @@ def bearer(token: str) -> dict[str, str]:
 
 
 @contextmanager
-def review_env(engine: Engine, tmp_path: Path) -> Iterator[Env]:
+def review_env(engine: Engine, tmp_path: Path, **settings: Any) -> Iterator[Env]:
+    """`settings`: cấu hình đổi riêng cho test (vd giới hạn tần suất)."""
     app = create_app(
         FakeEmbedder,
-        settings=Settings(session_cookie_secure=False),
+        settings=Settings(session_cookie_secure=False, **settings),
         engine=engine,
         storage=LocalStorage(tmp_path),
     )

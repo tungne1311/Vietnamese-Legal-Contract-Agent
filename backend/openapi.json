@@ -363,6 +363,55 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "hợp đồng"
+        ],
+        "summary": "Delete Contract",
+        "description": "**Xóa hẳn** hợp đồng theo yêu cầu (việc 4.5) — chỉ trưởng phòng.\n\nXóa file của mọi phiên bản trên kho lưu trữ, nội dung đã đọc, kết quả rà soát, quyết định, lượt\ntrình / duyệt. Nhật ký giữ lại (không có nội dung hợp đồng) kèm dòng `xoa_hop_dong`. Không\nkhôi phục được từ ứng dụng — xem docs/security.md về bản sao lưu.",
+        "operationId": "delete_contract",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDeleted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/contracts/{contract_id}/versions/{version_no}/content": {
@@ -1958,6 +2007,24 @@
         ],
         "title": "ContractDecisionOut",
         "description": "Một quyết định kèm đề xuất mà nó áp vào — cho màn hình của trưởng phòng."
+      },
+      "ContractDeleted": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "versions_deleted": {
+            "type": "integer",
+            "title": "Versions Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "versions_deleted"
+        ],
+        "title": "ContractDeleted"
       },
       "ContractDetail": {
         "properties": {
