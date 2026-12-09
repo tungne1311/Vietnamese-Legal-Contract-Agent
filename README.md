@@ -75,7 +75,7 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 
 **Đang làm / kế tiếp:** đã có trình trưởng phòng, hàng chờ, duyệt / trả lại kèm nhận xét, bản đã
 duyệt xuất file Word, màn nhật ký, phần bảo mật và thử prompt injection (4.1–4.6); tiếp theo là phát
-hành MVP (4.7).
+hành MVP (4.7: đã có lệnh tạo dữ liệu demo và kiểm tra nhanh sau deploy).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -310,7 +310,7 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 419 test
+pytest                      # 428 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code

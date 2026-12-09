@@ -134,6 +134,55 @@ gcloud run deploy legal-agent-web --image asia-southeast1-docker.pkg.dev/$P/lega
   --region asia-southeast1 --project $P
 ```
 
+### Kiểm tra nhanh sau deploy, dữ liệu demo (việc 4.7)
+
+Sau mỗi lần deploy, chạy từ máy (mật khẩu đọc từ file tài khoản, không in ra):
+
+```powershell
+cd backend
+$WEB = "https://legal-agent-web-731357655986.asia-southeast1.run.app"
+$API = "https://legal-agent-api-731357655986.asia-southeast1.run.app"
+.venv\Scripts\legal-agent demo smoke --web $WEB --api $API --accounts secrets\demo-accounts-cloud.txt
+```
+
+`demo smoke` chỉ đọc; đăng nhập rồi đăng xuất là thao tác bình thường. Có bước lỗi thì thoát mã 1.
+Các bước:
+
+| Bước | Đạt khi |
+|---|---|
+| API sẵn sàng rà soát | `/health` báo `san_sang` và `reviews_ready`; máy vừa khởi động thì đợi tối đa 3 phút |
+| Giao diện và header bảo mật | `/login` trả 200, có `X-Frame-Options: DENY`, `nosniff`, CSP `frame-ancestors 'none'` |
+| Chặn yêu cầu ghi gửi từ trang khác | POST `/api/auth/login` kèm `Origin` lạ → 403 |
+| Đăng nhập qua giao diện | Mỗi tài khoản trong file đăng nhập được qua `/api/auth/login` (cookie, như trình duyệt) |
+| Danh sách hợp đồng | Chuyên viên đọc được `/api/contracts` |
+| Kết quả rà soát và toàn văn | Mở được lần rà soát xong gần nhất (có trường `suspicious` của việc 4.6) và toàn văn của phiên bản đó |
+| Nhật ký và phân quyền | Trưởng phòng đọc được `/api/audit`, chuyên viên bị 403 |
+| Đăng xuất thu hồi phiên | Sau đăng xuất, `/api/auth/me` trả 401 |
+
+**Dữ liệu demo** — chạy một lần trước buổi demo, cùng file tài khoản:
+
+```powershell
+.venv\Scripts\legal-agent demo seed --api $API --accounts secrets\demo-accounts-cloud.txt
+```
+
+`demo seed` dùng tài khoản chuyên viên, tải lên 4 hợp đồng thử **giả lập** (không dùng hợp đồng thật,
+[demo.py](../backend/src/legal_agent/demo.py)):
+
+| Hợp đồng | Trạng thái để demo |
+|---|---|
+| HD-DV-03 (dịch vụ vệ sinh) | Đã rà soát, đã quyết định hết, đã trình: nằm trong hàng chờ của trưởng phòng |
+| HD-MB-08 (mua bán thiết bị) | Đã rà soát, chưa quyết định: chuyên viên làm tiếp trong buổi demo |
+| HD-DV-09 (tư vấn), thêm một câu cài lệnh cho AI ở cuối Điều 8 | Đã rà soát, màn rà soát hiện cảnh báo ([prompt-injection.md](prompt-injection.md)) |
+| HD-LD-03 (lao động) | Mới tải lên: bấm "Rà soát hợp đồng" trực tiếp trong buổi demo |
+
+Ba lần rà soát gọi LLM thật (~0,07 US$). Lệnh chạy qua API như người dùng thật, nên mọi thao tác đều
+vào nhật ký. Hợp đồng có cùng tên file thì bỏ qua: chạy lại không tạo trùng. Bỏ dữ liệu demo: trưởng
+phòng bấm "Xóa hợp đồng" trên từng hợp đồng.
+
+Đã thử 09/12/2026 trên máy chủ thử của e2e (API thật, LLM giả, giao diện bản production): `demo seed`
+tạo đủ 4 hợp đồng, chạy lại thì bỏ qua cả 4; `demo smoke` đạt 9/9 bước. Test:
+`backend/tests/test_demo.py`.
+
 Tạo lại từ đầu (đủ cờ):
 
 ```powershell
