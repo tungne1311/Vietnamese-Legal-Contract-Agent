@@ -56,7 +56,7 @@ function copyFor(action: Action, resubmit: boolean): Copy {
         button: "Duyệt",
         title: "Duyệt hợp đồng này?",
         description:
-          "Các quyết định của chuyên viên được chốt; sau khi duyệt không ai đổi được quyết định nữa.",
+          "Các quyết định của chuyên viên được chốt, không ai đổi được nữa. Hệ thống tạo phiên bản mới gồm các thay đổi đã chấp nhận để tải về dạng file Word.",
         commentLabel: "Nhận xét (không bắt buộc)",
         placeholder: "Ví dụ: đồng ý với các sửa đổi, lưu ý khi đàm phán Điều 12…",
         confirm: "Duyệt",

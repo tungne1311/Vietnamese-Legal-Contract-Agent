@@ -142,8 +142,11 @@ def transition(
     role: str,
     action: ApprovalAction,
     comment: str | None = None,
-) -> Approval:
-    """Trình (chuyên viên phụ trách), duyệt hoặc trả lại (trưởng phòng). Đã commit."""
+    commit: bool = True,
+) -> tuple[Approval, ContractVersion]:
+    """Trình (chuyên viên phụ trách), duyệt hoặc trả lại (trưởng phòng); trả về dòng approvals và
+    phiên bản được trình / duyệt. `commit=False`: người gọi làm tiếp trong cùng giao dịch (duyệt →
+    sinh phiên bản đã duyệt, việc 4.3) rồi tự commit; hợp đồng vẫn bị khóa tới lúc đó."""
     assert contract.id is not None
     comment = _clean(comment)
     if action == "tra_lai" and comment is None:
@@ -190,9 +193,11 @@ def transition(
             },
         )
     )
-    session.commit()
-    session.refresh(approval)
-    return approval
+    session.flush()
+    if commit:
+        session.commit()
+        session.refresh(approval)
+    return approval, version
 
 
 def history(session: Session, contract_id: int) -> list[tuple[Approval, int]]:

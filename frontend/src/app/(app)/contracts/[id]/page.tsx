@@ -9,7 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import type { Schemas } from "@/lib/api/client";
 import { READ_STATUS_LABELS } from "@/lib/api/labels";
-import { decisionSummary, isEditable, submitBlocker } from "@/lib/approvals";
+import { decisionSummary, isEditable, splitVersions, submitBlocker } from "@/lib/approvals";
 import { formatDateTime } from "@/lib/format";
 import { insertAfter, isInsertion } from "@/lib/review";
 import { requireAccess, serverApi } from "@/lib/server/session";
@@ -18,6 +18,7 @@ import { decidedText } from "@/lib/track-changes";
 import { OcrConsent } from "../ocr-consent";
 import { ApprovalAction } from "./approval-action";
 import { ApprovalStatus } from "./approval-status";
+import { ApprovedVersion } from "./approved-version";
 import { ContractDocument, type Insertion } from "./contract-document";
 import { ReviewWorkspace } from "./review-workspace";
 import { RunReview } from "./run-review";
@@ -42,7 +43,8 @@ export default async function ContractReviewPage({ params }: Params) {
   if (response.status === 404) notFound(); // không có, hoặc hợp đồng của chuyên viên khác
   if (!contract) throw new Error(`GET /contracts/${contractId} trả mã ${response.status}`);
 
-  const version = contract.versions.toSorted((a, b) => b.version_no - a.version_no)[0];
+  // Bản được rà soát (bản tải lên mới nhất); bản đã duyệt sinh từ nó khi trưởng phòng duyệt (việc 4.3)
+  const { reviewed: version, approved } = splitVersions(contract.versions);
   if (!version) notFound();
   const isOwner = contract.created_by === user.id;
   const path = { contract_id: contractId, version_no: version.version_no };
@@ -113,6 +115,7 @@ export default async function ContractReviewPage({ params }: Params) {
         isOwner={isOwner}
         canApprove={canApprove}
       />
+      {approved ? <ApprovedVersion contractId={contractId} version={approved} findings={detail?.findings ?? []} /> : null}
       <ReviewStatus latest={latest} shown={shown} detail={detail} />
       {canApprove ? (
         <div className="flex flex-wrap gap-2">

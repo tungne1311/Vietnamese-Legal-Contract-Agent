@@ -13,8 +13,10 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, col, select
 
-from legal_agent.db.models import AuditLog, Contract, ContractVersion, ReviewRun
+from legal_agent.contract_reader import read_contract
+from legal_agent.db.models import DOCX_MIME, AuditLog, Contract, ContractVersion, ReviewRun
 from legal_agent.review import approvals, decisions, runs
+from legal_agent.storage import LocalStorage, StorageError
 
 NOTE = "Đối tác đề nghị giữ mức phạt 5%, cần cân nhắc lại Điều 9"
 
@@ -307,3 +309,145 @@ def test_list_shows_the_queue_details(env: Env) -> None:
     assert returned["last_approval"]["action"] == "tra_lai"
     assert returned["last_approval"]["comment"] == "Xem lại Điều 9"
     assert returned["last_approval"]["actor_name"] == "Người truong_phong"
+
+
+# --- Phiên bản đã duyệt (việc 4.3) --------------------------------------------------------
+
+
+def _approve(env: Env, token: str, manager: str, seeded: Seeded) -> dict:
+    assert _act(env, token, seeded.contract_id, "trinh").status_code == 201
+    approved = _act(env, manager, seeded.contract_id, "duyet")
+    assert approved.status_code == 201, approved.text
+    return approved.json()
+
+
+def _content(env: Env, token: str, contract_id: int, version_no: int) -> dict:
+    url = f"/contracts/{contract_id}/versions/{version_no}/content"
+    response = env.client.get(url, headers=bearer(token))
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_approving_creates_a_version_with_the_accepted_changes(env: Env, tmp_path: Path) -> None:
+    owner_id, token = env.user()
+    _, manager = env.user("truong_phong")
+    seeded = env.seed(owner_id)
+    thay, chen, plain = seeded.findings
+    env.decide(token, thay, action="chap_nhan")
+    env.decide(
+        token, chen, action="sua_chap_nhan", edited_text="Điều 9. Bảo hành\nBảo hành 12 tháng."
+    )
+    env.decide(token, plain, action="tu_choi", reason="Đã thương lượng")
+    body = _approve(env, token, manager, seeded)
+    assert body["approved_version_no"] == 2 and body["approval"]["version_no"] == 1
+
+    detail = env.client.get(f"/contracts/{seeded.contract_id}", headers=bearer(token)).json()
+    first, second = detail["versions"]
+    assert (first["origin"], first["parent_version_no"], first["applied_changes"]) == (
+        "upload",
+        None,
+        None,
+    )
+    assert (second["origin"], second["parent_version_no"]) == ("ap_dung", 1)
+    assert second["file_name"] == "hd (đã duyệt, phiên bản 2).docx"
+    assert [
+        (c["item"], c["kind"], c["article"], c["applied"]) for c in second["applied_changes"]
+    ] == [
+        ("CH-01", "thay", "5", True),
+        ("CH-02", "chen", "7", True),  # hợp đồng có Điều 5, 6 → chèn cuối, đánh số tiếp theo
+    ]
+
+    content = _content(env, token, seeded.contract_id, 2)
+    assert content["articles"][0]["lines"] == ["5.1. Bên vi phạm chịu phạt 8% giá trị hợp đồng."]
+    inserted = content["articles"][2]
+    assert (inserted["number"], inserted["title"], inserted["lines"]) == (
+        "7",
+        "Bảo hành",
+        ["Bảo hành 12 tháng."],
+    )
+    # Bản gốc giữ nguyên
+    assert _content(env, token, seeded.contract_id, 1)["articles"][0]["lines"] == [
+        "5.1. Bên vi phạm chịu phạt 2% giá trị hợp đồng."
+    ]
+
+    # File Word tải về đọc lại ra đúng nội dung đã áp dụng; trưởng phòng cũng tải được
+    file = env.client.get(
+        f"/contracts/{seeded.contract_id}/versions/2/file", headers=bearer(manager)
+    )
+    assert file.status_code == 200 and file.headers["content-type"] == DOCX_MIME
+    (path := tmp_path / "ban-da-duyet.docx").write_bytes(file.content)
+    article = read_contract(path).article("5")
+    assert article is not None and article.lines == content["articles"][0]["lines"]
+
+    # Danh sách: phiên bản mới nhất là bản đã duyệt; lần rà soát vẫn là của bản được trình
+    [listed] = [
+        c
+        for c in env.client.get("/contracts", headers=bearer(token)).json()
+        if c["id"] == seeded.contract_id
+    ]
+    assert (listed["latest_version"]["version_no"], listed["latest_version"]["origin"]) == (
+        2,
+        "ap_dung",
+    )
+    assert listed["latest_review"]["id"] == seeded.run_id
+
+    with Session(env.engine) as session:
+        audit = session.exec(
+            select(AuditLog).where(
+                AuditLog.action == "ap_dung", AuditLog.entity_id == seeded.contract_id
+            )
+        ).one()
+    assert audit.details == {
+        "version_no": 2,
+        "from_version_no": 1,
+        "run_id": seeded.run_id,
+        "da_ap_dung": 2,
+        "chua_ap_dung": 0,
+    }
+
+
+def test_nothing_accepted_keeps_the_content(env: Env) -> None:
+    """FR-34: không có bản ghi Chấp nhận thì nội dung không đổi."""
+    owner_id, token = env.user()
+    _, manager = env.user("truong_phong")
+    seeded = env.seed(owner_id)
+    thay, chen, plain = seeded.findings
+    env.decide(token, thay, action="tu_choi", reason="Giữ mức phạt đã thương lượng")
+    env.decide(token, chen, action="tu_choi", reason="Không cần")
+    env.decide(token, plain, action="chap_nhan")  # chấp nhận nhưng không có đoạn sửa
+    _approve(env, token, manager, seeded)
+
+    def body(content: dict) -> dict:
+        return {k: v for k, v in content.items() if k not in ("source", "source_format")}
+
+    original = _content(env, token, seeded.contract_id, 1)
+    assert body(_content(env, token, seeded.contract_id, 2)) == body(original)
+    versions = env.client.get(f"/contracts/{seeded.contract_id}", headers=bearer(token)).json()
+    [result] = versions["versions"][1]["applied_changes"]
+    assert (result["item"], result["applied"]) == ("CH-03", False)
+    assert "không có đoạn sửa" in result["note"]
+
+
+def test_approval_waits_until_the_file_is_saved(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Không ghi được file bản đã duyệt → chưa duyệt (503), bấm lại được."""
+    owner_id, token = env.user()
+    _, manager = env.user("truong_phong")
+    seeded = env.seed(owner_id)
+    _decide_all(env, token, seeded)
+    assert _act(env, token, seeded.contract_id, "trinh").status_code == 201
+
+    def broken(self: LocalStorage, key: str, data: bytes, content_type: str) -> None:
+        raise StorageError("mất kết nối")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(LocalStorage, "save", broken)
+        failed = _act(env, manager, seeded.contract_id, "duyet")
+    assert failed.status_code == 503 and "chưa duyệt" in failed.json()["detail"]
+    assert _status(env, seeded.contract_id) == "da_trinh"
+    detail = env.client.get(f"/contracts/{seeded.contract_id}", headers=bearer(manager)).json()
+    assert len(detail["versions"]) == 1
+
+    approved = _act(env, manager, seeded.contract_id, "duyet")
+    assert approved.status_code == 201 and approved.json()["approved_version_no"] == 2
+    history = env.client.get(f"/contracts/{seeded.contract_id}/approvals", headers=bearer(token))
+    assert [h["action"] for h in history.json()] == ["trinh", "duyet"]

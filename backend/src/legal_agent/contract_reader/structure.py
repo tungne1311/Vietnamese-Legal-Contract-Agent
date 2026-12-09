@@ -346,6 +346,17 @@ class _Parser:
             self.contract.warnings.append(f"Bỏ qua bảng ở phần {self.phase} ({len(rows)} hàng)")
 
 
+def build_article(
+    number: str, title: str, lines: Iterable[str], tables: Iterable[list[list[str]]] = ()
+) -> ParsedArticle:
+    """Một Điều dựng từ các đoạn có sẵn (vd sau khi áp dụng đề xuất sửa — việc 4.3): khoản / điểm
+    được xếp y như khi đọc file."""
+    article = ParsedArticle(number=number, title=title, lines=[], tables=list(tables))
+    for line in lines:
+        _add_line(article, line)
+    return article
+
+
 def _add_line(article: ParsedArticle, text: str) -> None:
     """Thêm một đoạn vào Điều và xếp nó vào khoản / điểm."""
     article.lines.append(text)

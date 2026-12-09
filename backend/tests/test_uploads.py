@@ -292,6 +292,7 @@ def test_upload_docx_is_read_and_stored(env: Env) -> None:
     [version] = body["versions"]
     assert version | {"created_at": None} == {
         "version_no": 1,
+        "origin": "upload",
         "file_name": FILE_NAME,
         "mime_type": uploads.DOCX_MIME,
         "size_bytes": len(DOCX_DATA),
@@ -306,6 +307,8 @@ def test_upload_docx_is_read_and_stored(env: Env) -> None:
         "article_count": 2,
         "x_party": "A",
         "warnings": [],
+        "parent_version_no": None,
+        "applied_changes": None,
     }
     assert env.ocr.calls == 0
 

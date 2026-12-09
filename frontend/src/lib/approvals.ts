@@ -6,6 +6,8 @@ import type { Schemas } from "./api/client.ts";
 
 export type ContractStatus = Schemas["ContractDetail"]["status"];
 export type Approval = Schemas["ApprovalOut"];
+type Version = Pick<Schemas["VersionDetail"], "version_no" | "origin" | "parent_version_no">;
+type AppliedChange = Schemas["ChangeResult"];
 
 /** Còn quyết định / rà soát lại được: chưa trình, hoặc trưởng phòng đã trả lại. */
 export function isEditable(status: ContractStatus): boolean {
@@ -59,4 +61,34 @@ export function decisionSummary(counts: Readonly<Record<string, number | undefin
   return DECISION_PARTS.filter(([key]) => (counts[key] ?? 0) > 0)
     .map(([key, label]) => `${label} ${counts[key]}`)
     .join(", ");
+}
+
+/**
+ * Bản được rà soát (bản tải lên mới nhất) và bản đã duyệt sinh từ nó khi trưởng phòng duyệt (việc
+ * 4.3). Bản đã duyệt không rà soát: màn rà soát vẫn hiện bản được trình cùng các quyết định.
+ */
+export function splitVersions<T extends Version>(versions: readonly T[]): { reviewed: T | null; approved: T | null } {
+  const newest = versions.toSorted((a, b) => b.version_no - a.version_no);
+  const reviewed = newest.find((version) => version.origin === "upload") ?? newest[0] ?? null;
+  const approved =
+    reviewed === null
+      ? null
+      : (newest.find((version) => version.origin === "ap_dung" && version.parent_version_no === reviewed.version_no) ??
+        null);
+  return { reviewed, approved };
+}
+
+/** "Gồm 3 thay đổi đã chấp nhận: sửa 2 chỗ, chèn 1 điều khoản (Điều 7)." */
+export function appliedSummary(changes: readonly AppliedChange[]): string {
+  const applied = changes.filter((change) => change.applied);
+  if (applied.length === 0) return "Không có thay đổi nào đưa vào văn bản — nội dung giữ nguyên bản đã trình.";
+  const replaced = applied.filter((change) => change.kind === "thay").length;
+  const inserted = applied.filter((change) => change.kind === "chen");
+  const parts = [
+    replaced > 0 ? `sửa ${replaced} chỗ` : null,
+    inserted.length > 0
+      ? `chèn ${inserted.length} điều khoản (${inserted.map((change) => `Điều ${change.article}`).join(", ")})`
+      : null,
+  ].filter(Boolean);
+  return `Gồm ${applied.length} thay đổi đã chấp nhận: ${parts.join(", ")}.`;
 }

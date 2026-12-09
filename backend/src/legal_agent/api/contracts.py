@@ -15,7 +15,6 @@ from urllib.parse import quote
 from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import and_, or_, update
-from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
@@ -42,7 +41,9 @@ from legal_agent.db.models import (
     MimeType,
     ReadStatus,
     SourceFormat,
+    VersionOrigin,
 )
+from legal_agent.review.apply import ChangeResult
 from legal_agent.storage import StorageError, new_contract_key
 
 logger = logging.getLogger("uvicorn.error")
@@ -62,6 +63,9 @@ STALE_OCR = timedelta(minutes=15)
 
 class VersionInfo(BaseModel):
     version_no: int
+    # upload: người dùng tải lên; ap_dung: sinh khi trưởng phòng duyệt, gồm các thay đổi đã chấp
+    # nhận (việc 4.3) — bản này không rà soát
+    origin: VersionOrigin
     file_name: str
     mime_type: MimeType
     size_bytes: int
@@ -81,6 +85,9 @@ class VersionDetail(VersionInfo):
     article_count: int | None
     x_party: Literal["A", "B"] | None  # X là Bên nào; None: chưa nhận ra
     warnings: list[str]  # cảnh báo của bộ đọc (thiếu phần các bên…)
+    parent_version_no: int | None  # bản ap_dung: sinh từ phiên bản nào
+    # Bản ap_dung: từng đề xuất đã chấp nhận có vào văn bản không, ở Điều nào, vì sao không
+    applied_changes: list[ChangeResult] | None
 
 
 class _ContractBase(BaseModel):
@@ -95,7 +102,8 @@ class _ContractBase(BaseModel):
 class ContractSummary(_ContractBase):
     owner_name: str  # người tải lên (người phụ trách)
     latest_version: VersionInfo
-    # Lần rà soát mới nhất của phiên bản mới nhất; None: chưa rà soát lần nào
+    # Lần rà soát mới nhất của phiên bản tải lên mới nhất (bản sinh khi duyệt không rà soát);
+    # None: chưa rà soát lần nào
     latest_review: ReviewSummary | None
     # Lần trình / duyệt / trả lại gần nhất (ai, lúc nào, ghi chú); None: chưa trình lần nào
     last_approval: ApprovalOut | None
@@ -119,6 +127,7 @@ def _ocr_notice(settings: Settings) -> str:
 def _version_info(version: ContractVersion, settings: Settings) -> VersionInfo:
     return VersionInfo(
         version_no=version.version_no,
+        origin=version.origin,
         file_name=version.file_name,
         mime_type=version.mime_type,
         size_bytes=version.size_bytes,
@@ -132,14 +141,23 @@ def _version_info(version: ContractVersion, settings: Settings) -> VersionInfo:
     )
 
 
-def _version_detail(version: ContractVersion, settings: Settings) -> VersionDetail:
+def _version_detail(
+    version: ContractVersion, settings: Settings, numbers: dict[int, int]
+) -> VersionDetail:
     parsed = ParsedContract.model_validate(version.parsed) if version.parsed is not None else None
+    changes = version.applied_changes
     return VersionDetail(
         **_version_info(version, settings).model_dump(),
         parsed_title=parsed.title if parsed else None,
         article_count=len(parsed.articles) if parsed else None,
         x_party=parsed.x_party if parsed else None,
         warnings=parsed.warnings if parsed else [],
+        parent_version_no=numbers.get(version.parent_version_id or 0),
+        applied_changes=(
+            [ChangeResult.model_validate(change) for change in changes]
+            if changes is not None
+            else None
+        ),
     )
 
 
@@ -155,9 +173,10 @@ def _detail(db: Session, contract: Contract, settings: Settings) -> ContractDeta
         .where(ContractVersion.contract_id == contract.id)
         .order_by(col(ContractVersion.version_no))
     ).all()
+    numbers = {version.id: version.version_no for version in versions if version.id is not None}
     return ContractDetail(
         **_contract_fields(contract),
-        versions=[_version_detail(version, settings) for version in versions],
+        versions=[_version_detail(version, settings, numbers) for version in versions],
     )
 
 
@@ -318,19 +337,21 @@ def list_contracts(
         .offset(offset)
         .limit(limit)
     ).all()
-    # Phiên bản mới nhất của mỗi hợp đồng; không tải nội dung đã đọc (parsed) cho danh sách
-    latest = {
-        version.contract_id: version
-        for version in db.exec(
-            select(ContractVersion)
-            .options(defer(ContractVersion.parsed))  # type: ignore[arg-type]
-            .where(col(ContractVersion.contract_id).in_([c.id for c in contracts]))
-            .ext(distinct_on(col(ContractVersion.contract_id)))
-            .order_by(col(ContractVersion.contract_id), col(ContractVersion.version_no).desc())
-        ).all()
-    }
+    # Phiên bản mới nhất, và phiên bản TẢI LÊN mới nhất (bản được rà soát) của mỗi hợp đồng; không
+    # tải nội dung đã đọc (parsed) cho danh sách
+    latest: dict[int, ContractVersion] = {}
+    reviewed: dict[int, ContractVersion] = {}
+    for version in db.exec(
+        select(ContractVersion)
+        .options(defer(ContractVersion.parsed), defer(ContractVersion.applied_changes))  # type: ignore[arg-type]
+        .where(col(ContractVersion.contract_id).in_([c.id for c in contracts]))
+        .order_by(col(ContractVersion.contract_id), col(ContractVersion.version_no))
+    ).all():
+        latest[version.contract_id] = version
+        if version.origin == "upload":
+            reviewed[version.contract_id] = version
     expire_stale(db)
-    reviews = latest_reviews(db, latest.values())
+    reviews = latest_reviews(db, reviewed.values())
     names = user_names(db, {contract.created_by for contract in contracts})
     approvals = latest_approvals(db, [contract.id for contract in contracts if contract.id])
     return [
@@ -338,7 +359,9 @@ def list_contracts(
             **_contract_fields(contract),
             owner_name=names.get(contract.created_by, ""),
             latest_version=_version_info(latest[contract.id], settings),
-            latest_review=reviews.get(latest[contract.id].id or 0),
+            latest_review=reviews.get(reviewed[contract.id].id or 0)
+            if contract.id in reviewed
+            else None,
             last_approval=approvals.get(contract.id),
         )
         for contract in contracts
@@ -493,4 +516,4 @@ def consent_and_ocr(
     _audit(db, user, "doc_ocr", contract.id, version_no=version_no, so_trang=pages)
     db.commit()
     db.refresh(version)
-    return _version_detail(version, settings)
+    return _version_detail(version, settings, {})

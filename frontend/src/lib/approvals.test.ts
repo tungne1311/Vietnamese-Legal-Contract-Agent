@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { currentApproval, decisionSummary, isEditable, queueOrder, submitBlocker, type Approval } from "./approvals.ts";
+import {
+  appliedSummary,
+  currentApproval,
+  decisionSummary,
+  isEditable,
+  queueOrder,
+  splitVersions,
+  submitBlocker,
+  type Approval,
+} from "./approvals.ts";
 
 test("chỉ sửa được khi chưa trình hoặc bị trả lại", () => {
   assert.equal(isEditable("dang_ra_soat"), true);
@@ -52,4 +61,32 @@ test("tóm tắt quyết định bỏ loại bằng 0", () => {
   assert.equal(decisionSummary({ chap_nhan: 5, sua_chap_nhan: 1, tu_choi: 2, chua_quyet_dinh: 0 }), "chấp nhận 5, sửa rồi chấp nhận 1, từ chối 2");
   assert.equal(decisionSummary({ chap_nhan: 0, tu_choi: 3 }), "từ chối 3");
   assert.equal(decisionSummary({}), "");
+});
+
+test("màn rà soát hiện bản được trình; bản đã duyệt đi kèm bản đó", () => {
+  const upload = { version_no: 1, origin: "upload", parent_version_no: null } as const;
+  const approved = { version_no: 2, origin: "ap_dung", parent_version_no: 1 } as const;
+  assert.deepEqual(splitVersions([upload]), { reviewed: upload, approved: null });
+  assert.deepEqual(splitVersions([approved, upload]), { reviewed: upload, approved });
+  // Tải lên bản mới sau khi duyệt: bản đã duyệt cũ không thuộc bản mới
+  const newer = { version_no: 3, origin: "upload", parent_version_no: null } as const;
+  assert.deepEqual(splitVersions([upload, approved, newer]), { reviewed: newer, approved: null });
+  assert.deepEqual(splitVersions([]), { reviewed: null, approved: null });
+});
+
+test("tóm tắt bản đã duyệt", () => {
+  const change = (kind: "thay" | "chen", article: string, applied = true) => ({
+    finding_id: 1,
+    item: "X",
+    kind,
+    article,
+    applied,
+    note: applied ? null : "Trùng chỗ",
+  });
+  assert.equal(
+    appliedSummary([change("thay", "5"), change("chen", "7"), change("thay", "9"), change("thay", "2", false)]),
+    "Gồm 3 thay đổi đã chấp nhận: sửa 2 chỗ, chèn 1 điều khoản (Điều 7).",
+  );
+  assert.equal(appliedSummary([change("chen", "2a"), change("chen", "21")]), "Gồm 2 thay đổi đã chấp nhận: chèn 2 điều khoản (Điều 2a, Điều 21).");
+  assert.equal(appliedSummary([]), "Không có thay đổi nào đưa vào văn bản — nội dung giữ nguyên bản đã trình.");
 });

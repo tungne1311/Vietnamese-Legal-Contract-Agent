@@ -25,7 +25,7 @@ erDiagram
 | `users` | Một tài khoản | Vai trò `chuyen_vien` / `truong_phong`. Email lưu chữ thường. Mật khẩu chỉ lưu bản băm argon2 (việc 2.2). Không xóa tài khoản, chỉ khóa (`is_active`) |
 | `user_sessions` | Một phiên đăng nhập | Migration 0002 (việc 2.2). Chỉ lưu mã băm SHA-256 của token; hết hạn, thu hồi — xem [auth.md](auth.md) |
 | `contracts` | Một hợp đồng cần rà soát | `status`: `dang_ra_soat` → `da_trinh` → `da_duyet` / `tra_lai` (Sprint 4) |
-| `contract_versions` | Một file hợp đồng đã tải lên | Số phiên bản 1, 2, 3… trong mỗi hợp đồng; thông tin file (tên, dung lượng, SHA-256, vị trí trên Cloud Storage); kết quả đọc thành cấu trúc (`parsed`, JSONB). Đã thiết kế sẵn cho Sprint 5 (so sánh phiên bản): `parent_version_id`, `origin = ap_dung` cho bản sinh ra từ các đề xuất đã chấp nhận |
+| `contract_versions` | Một file hợp đồng đã tải lên | Số phiên bản 1, 2, 3… trong mỗi hợp đồng; thông tin file (tên, dung lượng, SHA-256, vị trí trên Cloud Storage); kết quả đọc thành cấu trúc (`parsed`, JSONB). Đã thiết kế sẵn cho Sprint 5 (so sánh phiên bản): `parent_version_id`, `origin = ap_dung` cho bản sinh ra từ các đề xuất đã chấp nhận khi trưởng phòng duyệt (việc 4.3), kèm `applied_changes` (JSONB: đề xuất nào đã / chưa vào văn bản và vì sao — chỉ mã và số; migration 0004) |
 | `review_runs` | Một lần chạy Agent rà soát trên một phiên bản | Trạng thái, bước đang chạy (để báo tiến độ), mô hình, hồ sơ hợp đồng (Plan), tóm tắt, lỗi, token, chi phí |
 | `findings` | Một đề xuất cho luật sư | Item checklist, Điều, mức độ, giải thích, nguyên văn trích, căn cứ luật, đoạn sửa riêng (thay / chèn) |
 | `decisions` | Một quyết định của luật sư | `chap_nhan` / `tu_choi` (bắt buộc lý do) / `sua_chap_nhan` (bắt buộc câu đã sửa). **Chỉ thêm** |
@@ -120,6 +120,7 @@ sinh ra (autogenerate không biết trigger, không so ràng buộc CHECK, khôn
 | 0001 | 2.1 | 8 bảng, trigger chỉ-thêm |
 | 0002 | 2.2 | `user_sessions` |
 | 0003 | 2.3 | Trạng thái đọc `dang_doc` |
+| 0004 | 4.3 | `contract_versions.applied_changes` cho bản đã duyệt; CHECK: có khi và chỉ khi `origin = ap_dung` |
 
 Test: `pytest tests/test_db.py`. Mỗi lần chạy tạo một database tạm (`legal_agent_test_…`), chạy
 migration, test rồi xóa. Không có PostgreSQL thì các test này bị bỏ qua và cuối kết quả pytest có

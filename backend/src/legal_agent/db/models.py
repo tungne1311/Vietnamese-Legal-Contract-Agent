@@ -250,6 +250,10 @@ class ContractVersion(SQLModel, table=True):
             "source_format IS DISTINCT FROM 'ocr' OR ocr_consent_at IS NOT NULL",
             name="ocr_needs_consent",
         ),
+        # Bản sinh khi duyệt luôn kèm kết quả áp dụng; bản tải lên thì không (migration 0004)
+        CheckConstraint(
+            "(origin = 'ap_dung') = (applied_changes IS NOT NULL)", name="applied_changes"
+        ),
     )
 
     id: int | None = _id()
@@ -270,6 +274,10 @@ class ContractVersion(SQLModel, table=True):
     read_error: str | None = Field(default=None, sa_type=Text)
     ocr_consent_by: int | None = _fk("users.id", ondelete="RESTRICT", nullable=True)
     ocr_consent_at: datetime | None = _optional_timestamp()
+    # Việc 4.3, chỉ ở bản ap_dung: từng đề xuất đã chấp nhận có vào văn bản không, ở Điều nào, vì
+    # sao không (= review.apply.ChangeResult) — mã và số, không chứa nội dung hợp đồng
+    applied_changes: list[Any] | None = Field(default=None, sa_type=JSONB(none_as_null=True))
+    # uploaded_by: người tải lên; với bản ap_dung là trưởng phòng đã duyệt
     uploaded_by: int = _fk("users.id", ondelete="RESTRICT")
     created_at: datetime = _timestamp()
 

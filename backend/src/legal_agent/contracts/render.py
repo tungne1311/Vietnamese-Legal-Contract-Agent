@@ -5,14 +5,12 @@ from pathlib import Path
 from docx import Document
 from docx.document import Document as DocxDocument
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
-from docx.oxml.ns import qn
-from docx.shared import Cm, Pt
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt
 
 from legal_agent.contracts.models import ContractArticle, ContractDoc, HeadingStyle
-
-FONT = "Times New Roman"
-FONT_SIZE = Pt(13)
+from legal_agent.docx_writer import add_line as _line
+from legal_agent.docx_writer import add_table, page_break, setup_document
 
 
 def heading(article: ContractArticle, style: HeadingStyle) -> str:
@@ -23,7 +21,7 @@ def heading(article: ContractArticle, style: HeadingStyle) -> str:
 
 def render_docx(doc: ContractDoc, path: Path) -> None:
     document = Document()
-    _setup(document)
+    setup_document(document)
 
     _line(document, "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", bold=True, center=True)
     _line(document, "Độc lập - Tự do - Hạnh phúc", bold=True, center=True)
@@ -52,52 +50,17 @@ def render_docx(doc: ContractDoc, path: Path) -> None:
     _signatures(document, doc)
 
     for appendix in doc.appendices:
-        document.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+        page_break(document)
         _line(document, appendix.title, bold=True, center=True)
         for paragraph in appendix.paragraphs:
             _line(document, paragraph, justify=True)
         if appendix.table:
-            _table(document, appendix.table.header, appendix.table.rows)
+            add_table(document, [appendix.table.header, *appendix.table.rows], bold_first_row=True)
         for note in appendix.notes:
             _line(document, note, justify=True)
 
     path.parent.mkdir(parents=True, exist_ok=True)
     document.save(path)
-
-
-def _setup(document: DocxDocument) -> None:
-    style = document.styles["Normal"]
-    style.font.name = FONT
-    style.font.size = FONT_SIZE
-    style.element.rPr.rFonts.set(qn("w:eastAsia"), FONT)  # để Word không đổi font chữ có dấu
-    style.paragraph_format.space_after = Pt(3)
-    for section in document.sections:
-        section.top_margin = section.bottom_margin = Cm(2)
-        section.left_margin, section.right_margin = Cm(3), Cm(2)
-
-
-def _line(
-    document: DocxDocument,
-    text: str,
-    *,
-    bold: bool = False,
-    italic: bool = False,
-    center: bool = False,
-    justify: bool = False,
-    size: Pt | None = None,
-    space_before: Pt | None = None,
-) -> None:
-    paragraph = document.add_paragraph()
-    run = paragraph.add_run(text)
-    run.bold, run.italic = bold, italic
-    if size:
-        run.font.size = size
-    if center:
-        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    elif justify:
-        paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    if space_before is not None:
-        paragraph.paragraph_format.space_before = space_before
 
 
 def _signatures(document: DocxDocument, doc: ContractDoc) -> None:
@@ -120,13 +83,3 @@ def _signatures(document: DocxDocument, doc: ContractDoc) -> None:
             run = paragraph.add_run(text)
             run.bold = row in (0, 3)
             run.italic = row == 1
-
-
-def _table(document: DocxDocument, header: list[str], rows: list[list[str]]) -> None:
-    table = document.add_table(rows=1, cols=len(header))
-    table.style = "Table Grid"
-    for cell, text in zip(table.rows[0].cells, header, strict=True):
-        cell.paragraphs[0].add_run(text).bold = True
-    for row in rows:
-        for cell, text in zip(table.add_row().cells, row, strict=True):
-            cell.text = text

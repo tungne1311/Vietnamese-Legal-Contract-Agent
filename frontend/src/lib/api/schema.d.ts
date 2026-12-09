@@ -336,11 +336,14 @@ export interface paths {
          *
          *     - `trinh` — chuyên viên phụ trách; hợp đồng chưa trình hoặc bị trả lại; phiên bản mới nhất đã
          *       rà soát xong và **mọi** đề xuất đã có quyết định → `da_trinh`. Từ lúc này quyết định bị khóa.
-         *     - `duyet` — trưởng phòng; hợp đồng đang `da_trinh` → `da_duyet`.
+         *     - `duyet` — trưởng phòng; hợp đồng đang `da_trinh` → `da_duyet`. Cùng lúc đó sinh **phiên bản
+         *       mới** chỉ gồm các thay đổi đã chấp nhận (`approved_version_no`), kèm file .docx; thay đổi nào
+         *       không áp dụng tự động được thì ghi lý do (`applied_changes` của phiên bản đó).
          *     - `tra_lai` — trưởng phòng, **bắt buộc** `comment`; `da_trinh` → `tra_lai`: chuyên viên sửa
          *       quyết định (hoặc rà soát lại) rồi trình lại.
          *
-         *     Sai người: 403. Sai trạng thái (kể cả bấm hai lần) hoặc chưa đủ điều kiện trình: 409.
+         *     Sai người: 403. Sai trạng thái (kể cả bấm hai lần) hoặc chưa đủ điều kiện trình: 409. Không ghi
+         *     được file bản đã duyệt: 503, chưa duyệt.
          */
         post: operations["change_status"];
         delete?: never;
@@ -439,6 +442,8 @@ export interface components {
              */
             status: "dang_ra_soat" | "da_trinh" | "da_duyet" | "tra_lai";
             approval: components["schemas"]["ApprovalOut"];
+            /** Approved Version No */
+            approved_version_no: number | null;
         };
         /** Body_login_for_token */
         Body_login_for_token: {
@@ -476,6 +481,28 @@ export interface components {
              * @description Tên hợp đồng
              */
             title?: string | null;
+        };
+        /**
+         * ChangeResult
+         * @description Kết quả áp dụng một đề xuất — lưu ở contract_versions.applied_changes, không chứa nội dung
+         *     hợp đồng.
+         */
+        ChangeResult: {
+            /** Finding Id */
+            finding_id: number;
+            /** Item */
+            item: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thay" | "chen";
+            /** Article */
+            article: string | null;
+            /** Applied */
+            applied: boolean;
+            /** Note */
+            note?: string | null;
         };
         /**
          * CitationOut
@@ -1101,6 +1128,11 @@ export interface components {
         VersionDetail: {
             /** Version No */
             version_no: number;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "upload" | "ap_dung";
             /** File Name */
             file_name: string;
             /**
@@ -1138,11 +1170,20 @@ export interface components {
             x_party: ("A" | "B") | null;
             /** Warnings */
             warnings: string[];
+            /** Parent Version No */
+            parent_version_no: number | null;
+            /** Applied Changes */
+            applied_changes: components["schemas"]["ChangeResult"][] | null;
         };
         /** VersionInfo */
         VersionInfo: {
             /** Version No */
             version_no: number;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "upload" | "ap_dung";
             /** File Name */
             file_name: string;
             /**

@@ -971,7 +971,7 @@
           "trình duyệt"
         ],
         "summary": "Change Status",
-        "description": "Chuyển trạng thái hợp đồng:\n\n- `trinh` — chuyên viên phụ trách; hợp đồng chưa trình hoặc bị trả lại; phiên bản mới nhất đã\n  rà soát xong và **mọi** đề xuất đã có quyết định → `da_trinh`. Từ lúc này quyết định bị khóa.\n- `duyet` — trưởng phòng; hợp đồng đang `da_trinh` → `da_duyet`.\n- `tra_lai` — trưởng phòng, **bắt buộc** `comment`; `da_trinh` → `tra_lai`: chuyên viên sửa\n  quyết định (hoặc rà soát lại) rồi trình lại.\n\nSai người: 403. Sai trạng thái (kể cả bấm hai lần) hoặc chưa đủ điều kiện trình: 409.",
+        "description": "Chuyển trạng thái hợp đồng:\n\n- `trinh` — chuyên viên phụ trách; hợp đồng chưa trình hoặc bị trả lại; phiên bản mới nhất đã\n  rà soát xong và **mọi** đề xuất đã có quyết định → `da_trinh`. Từ lúc này quyết định bị khóa.\n- `duyet` — trưởng phòng; hợp đồng đang `da_trinh` → `da_duyet`. Cùng lúc đó sinh **phiên bản\n  mới** chỉ gồm các thay đổi đã chấp nhận (`approved_version_no`), kèm file .docx; thay đổi nào\n  không áp dụng tự động được thì ghi lý do (`applied_changes` của phiên bản đó).\n- `tra_lai` — trưởng phòng, **bắt buộc** `comment`; `da_trinh` → `tra_lai`: chuyên viên sửa\n  quyết định (hoặc rà soát lại) rồi trình lại.\n\nSai người: 403. Sai trạng thái (kể cả bấm hai lần) hoặc chưa đủ điều kiện trình: 409. Không ghi\nđược file bản đã duyệt: 503, chưa duyệt.",
         "operationId": "change_status",
         "security": [
           {
@@ -1240,12 +1240,24 @@
           },
           "approval": {
             "$ref": "#/components/schemas/ApprovalOut"
+          },
+          "approved_version_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Version No"
           }
         },
         "type": "object",
         "required": [
           "status",
-          "approval"
+          "approval",
+          "approved_version_no"
         ],
         "title": "ApprovalResult"
       },
@@ -1335,6 +1347,62 @@
           "file"
         ],
         "title": "Body_upload_contract"
+      },
+      "ChangeResult": {
+        "properties": {
+          "finding_id": {
+            "type": "integer",
+            "title": "Finding Id"
+          },
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "thay",
+              "chen"
+            ],
+            "title": "Kind"
+          },
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finding_id",
+          "item",
+          "kind",
+          "article",
+          "applied"
+        ],
+        "title": "ChangeResult",
+        "description": "Kết quả áp dụng một đề xuất — lưu ở contract_versions.applied_changes, không chứa nội dung\nhợp đồng."
       },
       "CitationOut": {
         "properties": {
@@ -3232,6 +3300,14 @@
             "type": "integer",
             "title": "Version No"
           },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "upload",
+              "ap_dung"
+            ],
+            "title": "Origin"
+          },
           "file_name": {
             "type": "string",
             "title": "File Name"
@@ -3360,11 +3436,37 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "parent_version_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Version No"
+          },
+          "applied_changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChangeResult"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Changes"
           }
         },
         "type": "object",
         "required": [
           "version_no",
+          "origin",
           "file_name",
           "mime_type",
           "size_bytes",
@@ -3378,7 +3480,9 @@
           "parsed_title",
           "article_count",
           "x_party",
-          "warnings"
+          "warnings",
+          "parent_version_no",
+          "applied_changes"
         ],
         "title": "VersionDetail"
       },
@@ -3387,6 +3491,14 @@
           "version_no": {
             "type": "integer",
             "title": "Version No"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "upload",
+              "ap_dung"
+            ],
+            "title": "Origin"
           },
           "file_name": {
             "type": "string",
@@ -3477,6 +3589,7 @@
         "type": "object",
         "required": [
           "version_no",
+          "origin",
           "file_name",
           "mime_type",
           "size_bytes",

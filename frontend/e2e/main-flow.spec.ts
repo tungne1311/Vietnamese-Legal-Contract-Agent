@@ -1,7 +1,7 @@
 /**
- * Luồng chính (việc 3.7, 4.1, 4.2): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết định
- * → trình trưởng phòng → bị trả lại → trình lại → được duyệt, và phân quyền giữa chuyên viên / trưởng
- * phòng. Backend là máy chủ thử với LLM giả
+ * Luồng chính (việc 3.7, 4.1–4.3): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết
+ * định → trình trưởng phòng → bị trả lại → trình lại → được duyệt → tải bản đã duyệt (file Word), và
+ * phân quyền giữa chuyên viên / trưởng phòng. Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -199,7 +199,7 @@ test("chuyên viên thấy nhận xét khi bị trả lại, sửa quyết đị
   await expect(page.getByRole("button", { name: "Lịch sử trình duyệt (3)" })).toBeVisible();
 });
 
-test("trưởng phòng duyệt từ hàng chờ; đã duyệt thì khóa", async ({ page }) => {
+test("trưởng phòng duyệt từ hàng chờ; đã duyệt thì khóa và có bản đã duyệt để tải", async ({ page }) => {
   await page.goto("/contracts");
   await login(page, MANAGER);
   await expect(queue(page)).toContainText("Quyết định: chấp nhận 2");
@@ -215,9 +215,18 @@ test("trưởng phòng duyệt từ hàng chờ; đã duyệt thì khóa", async
   await expect(page.getByRole("button", { name: "Duyệt", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Trả lại", exact: true })).toHaveCount(0);
 
+  // Bản đã duyệt (việc 4.3): HD-DV-03 có 20 Điều, điều khoản chèn tự đánh "Điều 19" → thành Điều 18a
+  const approved = page.getByRole("region", { name: "Bản đã duyệt — phiên bản 2" });
+  await expect(approved).toContainText("Gồm 2 thay đổi đã chấp nhận: sửa 1 chỗ, chèn 1 điều khoản (Điều 18a).");
+  const download = page.waitForEvent("download");
+  await approved.getByRole("link", { name: /^Tải file Word/ }).click();
+  expect((await download).suggestedFilename()).toBe("HD-DV-03 (đã duyệt, phiên bản 2).docx");
+
   await page.getByRole("link", { name: "Hợp đồng", exact: true }).click();
   await expect(queue(page)).toContainText("Không có hợp đồng nào chờ duyệt.");
-  await expect(page.getByRole("row").filter({ hasText: "HD-DV-03.docx" })).toContainText("Đã duyệt");
+  await expect(page.getByRole("row").filter({ hasText: "HD-DV-03 (đã duyệt, phiên bản 2).docx" })).toContainText(
+    "Đã duyệt",
+  );
 });
 
 test("đăng xuất thu hồi phiên", async ({ page }) => {

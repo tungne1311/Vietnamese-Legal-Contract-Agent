@@ -15,7 +15,8 @@ Bảng `decisions`: [database.md](database.md).
 
 Áp dụng cho mọi đề xuất: có đoạn sửa kiểu "thay" (`edited_text` thay câu sau), kiểu "chèn" (điều
 khoản chèn đã sửa), chỉ có hướng sửa chung, hoặc "cần xem xét". Bước 4.3 (Sprint 4) dùng quyết định
-hiện hành để sinh phiên bản mới: không có Chấp nhận thì nội dung không đổi.
+hiện hành để sinh phiên bản mới khi trưởng phòng duyệt: không có Chấp nhận thì nội dung không đổi —
+[approvals.md](approvals.md#bản-đã-duyệt-việc-43).
 
 ## Endpoint
 
@@ -52,6 +53,5 @@ kiểu track-changes — [frontend.md](frontend.md#track-changes-và-quyết-đ�
 
 ## Để sau
 
-- Áp dụng các quyết định thành phiên bản mới, xuất `.docx`: Sprint 4.3.
 - Giữ quyết định cũ cho các Điều không đổi khi có phiên bản mới: Sprint 5.2 (cột `carried_from_id`).
 - Học từ lý do Từ chối (FR-43): sau MVP.

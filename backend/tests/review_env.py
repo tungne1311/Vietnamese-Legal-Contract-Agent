@@ -18,11 +18,27 @@ from sqlmodel import Session, col, select
 from legal_agent import auth
 from legal_agent.api.main import create_app
 from legal_agent.config import Settings
+from legal_agent.contract_reader import ParsedContract, ParsedParty
+from legal_agent.contract_reader.structure import build_article
 from legal_agent.db.models import DOCX_MIME, Contract, ContractVersion, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.storage import LocalStorage
 
 PASSWORD = "mat-khau-du-dai-123"
+# Hợp đồng đã đọc của phiên bản 1: câu "phạt 2%" ở Điều 5 là chỗ đề xuất "thay" nhắm tới
+PARSED = ParsedContract(
+    source="hd.docx",
+    source_format="docx",
+    title="HỢP ĐỒNG DỊCH VỤ",
+    parties=[
+        ParsedParty(role="A", label="BÊN A", name="CÔNG TY X", details=[("Địa chỉ", "Hà Nội")]),
+        ParsedParty(role="B", label="BÊN B", name="CÔNG TY Y", details=[("Địa chỉ", "Huế")]),
+    ],
+    articles=[
+        build_article("5", "Phạt vi phạm", ["5.1. Bên vi phạm chịu phạt 2% giá trị hợp đồng."]),
+        build_article("6", "Điều khoản chung", ["Hợp đồng có hiệu lực từ ngày ký."]),
+    ],
+)
 
 
 @dataclass
@@ -68,7 +84,7 @@ class Env:
                 storage_key=f"contracts/{uuid.uuid4().hex}.docx",
                 read_status="da_doc",
                 source_format="docx",
-                parsed={"source": "hd.docx"},
+                parsed=PARSED.model_dump(mode="json"),
                 uploaded_by=owner_id,
             )
             session.add(version)

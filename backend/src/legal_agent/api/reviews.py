@@ -269,6 +269,15 @@ def _knowledge(knowledge_dir: Path) -> KnowledgeBase:
     return load_knowledge(knowledge_dir)
 
 
+def clause_titles(settings: Settings) -> dict[str, str]:
+    """Mã item checklist → tên loại điều khoản ("MB-06" → "Phạt vi phạm")."""
+    kb = _knowledge(settings.knowledge_dir)
+    names = {ct.code: ct.name for ct in kb.taxonomy.clause_types}
+    return {
+        item.id: names[item.clause_type] for item in kb.checklist.items if item.clause_type in names
+    }
+
+
 @cache
 def _corpus(legal_dir: Path) -> LegalCorpus:
     """Kho toàn văn luật; mỗi văn bản chỉ đọc file JSON lần đầu được trích."""

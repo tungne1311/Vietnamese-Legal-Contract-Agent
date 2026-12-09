@@ -418,6 +418,18 @@ BAD_ROWS = {
         _DECISION.format(values="'chap_nhan', NULL, 'câu khác'"),
         "ck_decisions_edited_text",
     ),
+    "bản sinh khi duyệt thiếu kết quả áp dụng": (
+        _NEW_VERSION.format(no=2, fmt="docx")
+        .replace("uploaded_by)", "uploaded_by, origin)")
+        .replace(":user)", ":user, 'ap_dung')"),
+        "ck_contract_versions_applied_changes",
+    ),
+    "bản tải lên lại có kết quả áp dụng": (
+        _NEW_VERSION.format(no=2, fmt="pdf")
+        .replace("uploaded_by)", "uploaded_by, applied_changes)")
+        .replace(":user)", ":user, '[]')"),
+        "ck_contract_versions_applied_changes",
+    ),
     "trả lại không nhận xét": (
         "INSERT INTO approvals (contract_id, version_id, actor_id, action)"
         " VALUES (:contract, :version, :user, 'tra_lai')",
