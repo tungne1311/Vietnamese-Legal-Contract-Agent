@@ -163,7 +163,10 @@ trích dẫn khớp nguyên văn; chi phí ≤ 0,30 USD mỗi hợp đồng.
 **chưa đạt** 85%); 88,5% số lần báo là đúng; dính 0/9 bẫy; ~0,021 USD mỗi hợp đồng. 11 hợp đồng thật:
 33/65 (51%), chủ yếu vì bước Plan không nhận ra loại 2 hợp đồng kinh tế. Chi tiết: `docs/review.md`.
 Việc còn lại chuyển sang sau: Plan cho "HỢP ĐỒNG KINH TẾ" / vận chuyển; rủi ro mức cao kiểu so ngưỡng
-(NB-06, LD-12, LD-24) hay bị sót; đo lặp nhiều lần để biết mức dao động.
+(NB-06, LD-12, LD-24) hay bị sót; đo lặp nhiều lần để biết mức dao động. *15/12/2026:* đã sửa Plan —
+hợp đồng thật đúng loại và vai trò X 11/11, đúng cả 3 phần 10/11 (còn R-MB-02 dân sự / thương mại);
+bộ thử không đổi; rủi ro tìm đúng trên hợp đồng thật 33/65 → 49/65 (50,8% → 75,4%), tỷ lệ lần báo
+là đúng 58,9% → 70,0%. Chi tiết: `docs/review.md`.
 
 ### Sprint 2 (23–29/11): API, cơ sở dữ liệu, đăng nhập, triển khai trên Google Cloud
 

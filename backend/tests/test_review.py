@@ -74,6 +74,68 @@ def test_profile_from_title_and_party_labels(kb):
     assert detect_profile(sale, kb.taxonomy).x_role == "ben_ban"
 
 
+def test_transport_of_goods_is_a_service(kb):
+    # "HÀNG HOÁ" (bỏ dấu kiểu mới) chỉ là đối tượng được chở; hợp đồng là dịch vụ vận chuyển
+    transport = _contract(
+        "HỢP ĐỒNG VẬN CHUYỂN HÀNG HOÁ",
+        _party("A", "BÊN A (BÊN THUÊ VẬN CHUYỂN)", "CÔNG TY X", *COMPANY, is_x=True),
+        _party("B", "BÊN B (BÊN VẬN CHUYỂN)", "CÔNG TY Y", *COMPANY),
+    )
+    profile = detect_profile(transport, kb.taxonomy)
+    assert (profile.contract_type, profile.x_role) == ("dich_vu", "ben_mua")
+    carrier = transport.with_x_party("B")
+    assert detect_profile(carrier, kb.taxonomy).x_role == "ben_ban"
+
+
+def test_generic_title_falls_back_to_lead_in_then_subject_article(kb):
+    # Hợp đồng theo đấu thầu: tên chung chung, hai bên là "Chủ đầu tư" và "Nhà thầu"
+    procurement = _contract(
+        "HỢP ĐỒNG KINH TẾ",
+        _party("A", "CHỦ ĐẦU TƯ (BÊN A)", "TRƯỜNG TIỂU HỌC Z", *COMPANY, is_x=True),
+        _party("B", "NHÀ THẦU (BÊN B)", "CÔNG TY Y", *COMPANY),
+        [ParsedArticle(number="1", title="Đối tượng hợp đồng", lines=["Bên B cung cấp vật tư."])],
+    )
+    profile = detect_profile(procurement, kb.taxonomy)
+    assert (profile.contract_type, profile.x_role) == ("mua_ban_hang_hoa", "ben_mua")
+    assert "Điều 1 (Đối tượng hợp đồng)" in profile.reasons[0]
+    assert detect_profile(procurement.with_x_party("B"), kb.taxonomy).x_role == "ben_ban"
+    # câu dẫn có trước Điều đối tượng
+    lead_in = procurement.model_copy(
+        update={"lead_in": "Hai bên thỏa thuận ký kết hợp đồng dịch vụ vệ sinh như sau:"}
+    )
+    profile = detect_profile(lead_in, kb.taxonomy)
+    assert profile.contract_type == "dich_vu" and "câu dẫn" in profile.reasons[0]
+    # Điều đối tượng nằm sau 3 Điều đầu thì không xét ("Phạm vi bảo hành" ở cuối hợp đồng)
+    filler = [ParsedArticle(number=str(n), title=f"Điều khoản {n}", lines=["…"]) for n in (1, 2, 3)]
+    late = procurement.model_copy(update={"articles": filler + procurement.articles})
+    assert detect_profile(late, kb.taxonomy).contract_type is None
+
+
+def test_staff_mentioned_in_the_subject_article_is_not_a_labour_contract(kb):
+    guards = _contract(
+        "HỢP ĐỒNG",
+        _party("A", "BÊN A", "CÔNG TY X", *COMPANY, is_x=True),
+        _party("B", "BÊN B", "CÔNG TY Y", *COMPANY),
+        [
+            ParsedArticle(
+                number="1",
+                title="Nội dung công việc",
+                lines=["Bên B bố trí người lao động bảo vệ tòa nhà của Bên A."],
+            )
+        ],
+    )
+    assert detect_profile(guards, kb.taxonomy).contract_type is None
+
+
+def test_fold_moves_new_style_tones_only_at_the_end_of_a_syllable():
+    from legal_agent.review.profile import _fold
+
+    assert _fold("hàng  hoá") == "HÀNG HÓA"
+    assert _fold("thuỷ sản") == "THỦY SẢN"
+    assert _fold("khoản") == "KHOẢN"  # dấu đã ở đúng chỗ khi có phụ âm cuối
+    assert _fold("quý") == "QUÝ"  # "qu" là phụ âm
+
+
 def test_unknown_contract_type_is_left_for_a_human(kb):
     odd = _contract(
         "BIÊN BẢN GHI NHỚ", _party("A", "BÊN A:", "CÔNG TY X"), _party("B", "BÊN B:", "Y")

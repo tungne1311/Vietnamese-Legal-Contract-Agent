@@ -24,11 +24,60 @@ hợp đồng đã đọc (contract_reader)
 
 | Kết luận | Dựa vào | Ví dụ |
 |---|---|---|
-| Loại hợp đồng | Tên hợp đồng và nhãn các bên: "LAO ĐỘNG" → lao động; "DỊCH VỤ", "TƯ VẤN", "CỘNG TÁC VIÊN" → dịch vụ; "MUA BÁN", "BÊN MUA/BÁN", "CUNG CẤP thiết bị/vật tư" → mua bán | "HỢP ĐỒNG CUNG CẤP **DỊCH VỤ** CÔNG NGHỆ THÔNG TIN" → dịch vụ |
-| Vai trò của X | Nhãn của bên X: "MUA/SỬ DỤNG/ĐẶT HÀNG/THUÊ" → bên mua; "BÁN/CUNG CẤP/CUNG ỨNG" → bên bán | "BÊN B (Bên **sử dụng** dịch vụ tư vấn)" → bên mua |
+| Loại hợp đồng | Tên hợp đồng và nhãn các bên: "LAO ĐỘNG" → lao động; "DỊCH VỤ", "TƯ VẤN", "CỘNG TÁC VIÊN", "VẬN CHUYỂN", "VẬN TẢI" → dịch vụ; "MUA BÁN", "BÊN MUA/BÁN", "CUNG CẤP thiết bị/vật tư" → mua bán. Tên chung chung ("HỢP ĐỒNG", "HỢP ĐỒNG KINH TẾ") thì đọc tiếp **câu dẫn** ("…ký kết hợp đồng cung cấp hàng hóa…"), rồi Điều **đối tượng / phạm vi** trong 3 Điều đầu; ở hai chỗ này chỉ nhận lao động khi ghi đúng "hợp đồng lao động" | "HỢP ĐỒNG CUNG CẤP **DỊCH VỤ** CÔNG NGHỆ THÔNG TIN" → dịch vụ; "HỢP ĐỒNG **VẬN CHUYỂN** HÀNG HÓA" → dịch vụ |
+| Vai trò của X | Nhãn của bên X: "MUA/SỬ DỤNG/ĐẶT HÀNG/THUÊ/CHỦ ĐẦU TƯ" → bên mua; "BÁN/CUNG CẤP/CUNG ỨNG/NHÀ THẦU/VẬN CHUYỂN" → bên bán | "BÊN B (Bên **sử dụng** dịch vụ tư vấn)" → bên mua; "**Chủ đầu tư** (Bên A)" → bên mua |
 | Thương mại hay dân sự | Có bên là cá nhân ("Ông/Bà…", có số định danh) → dân sự. Mẫu hợp đồng có sẵn cả ô "trường hợp là cá nhân" bên cạnh ô của tổ chức: ô cá nhân còn **để trống** thì không tính | Mua tranh của "ÔNG ĐINH VĂN KHẢI" → dân sự (không áp trần phạt 8%) |
 
 Mọi kết luận đều kèm **lý do** để người duyệt kiểm tra. Không nhận ra thì để trống cho người chọn, không đoán.
+Chữ được chuẩn hóa trước khi so: chữ hoa, gộp khoảng trắng, dấu thanh kiểu mới đổi sang kiểu cũ
+("HÀNG HOÁ" → "HÀNG HÓA").
+
+### Sửa Plan cho hợp đồng thật (15/12/2026)
+
+Ba lỗi Plan trên hợp đồng thật đã ghi ở [contracts.md](contracts.md#đọc-hợp-đồng-thật-14112026):
+R-DV-03 "VẬN CHUYỂN HÀNG HÓA" bị xếp thành mua bán; R-MB-02, R-MB-03 (tên chung chung, hai bên là
+"Chủ đầu tư" và "Nhà thầu") không nhận ra loại, nên không câu hỏi nào được hỏi. Sửa theo nguyên nhân
+chung (từ khóa vận chuyển, đọc câu dẫn và Điều đối tượng, vai trò theo đấu thầu), test bằng hợp đồng
+tự soạn.
+
+| | Trước | Sau |
+|---|---|---|
+| 35 hợp đồng thử: loại / vai trò X / thương mại–dân sự | 100% / 100% / 100% | không đổi |
+| 35 hợp đồng thử: loại điều khoản, rủi ro "thiếu" | 98,1%, 47/48, báo nhầm 1 | không đổi |
+| 11 hợp đồng thật: Plan đúng cả 3 phần | 8/11 | **10/11** |
+| 11 hợp đồng thật: loại hợp đồng và vai trò X đúng | 8/11 | **11/11** |
+
+- Còn sai: R-MB-02 bị xếp thương mại, nhãn là **dân sự**. Trường công lập mua hàng chỉ là hợp đồng
+  thương mại khi chọn áp dụng Luật Thương mại (Điều 1.3 LTM); phần căn cứ của R-MB-02 chỉ có BLDS và
+  Luật Đấu thầu. Chưa làm.
+- Vì sửa dựa trên lỗi thấy ở bộ thật, **số Plan trên bộ này không còn là số đo độc lập**. Số độc lập
+  cần hợp đồng mới (việc 7.1).
+
+Đo lại với LLM (`review eval-real --ocr`, Haiku 5.5, effort `medium`, cùng nhãn đã duyệt, so với lần
+chấm cuối Sprint 1 ngày 23/11):
+
+| 11 hợp đồng thật | 23/11 | **15/12** |
+|---|---|---|
+| Plan đúng cả 3 phần | 8/11 | **10/11** |
+| Rủi ro tìm đúng | 33/65 (50,8%) | **49/65 (75,4%)** |
+| — mức cao / trung bình / thấp | 2/3 · 21/46 · 10/16 | 2/3 · **32/46** · **15/16** |
+| Báo nhầm (tỷ lệ lần báo là đúng) | 23 (58,9%) | **21 (70,0%)** |
+| Dính bẫy | 5/28 | 4/28 |
+| Chi phí / thời gian mỗi hợp đồng | 0,017 USD / ~68 giây | 0,018 USD / ~78 giây |
+
+| Hợp đồng | Tìm đúng 23/11 → 15/12 |
+|---|---|
+| R-MB-02 (đúng loại, còn sai dân sự) | 0 → 6/9 |
+| R-MB-03 | 0 → 6/8 |
+| R-DV-03 | 2 → 4/4 (báo nhầm 6 → 3) |
+| 8 hợp đồng Plan vốn đúng | 31 → 33/44 |
+
+- 14/16 rủi ro tìm thêm nằm ở 3 hợp đồng được sửa Plan; 8 hợp đồng còn lại chênh +2, trong mức dao
+  động giữa các lần chạy (±3/122 ở bộ để chỉnh). Mới chạy **một lần**.
+- R-MB-02 vẫn bị xếp thương mại nên được hỏi cả các item chỉ áp dụng cho thương mại (vd trần phạt 8%).
+- Cách chạy lần này: máy hết RAM ở hợp đồng thứ 5, nên 7 hợp đồng còn lại chạy mỗi hợp đồng một lần
+  (`--only`), rồi gộp báo cáo (`data/private/review/llm_eval_real.json`); điều khoản mẫu đọc từ file
+  (`LCA_TEMPLATE_SOURCE=files`, cùng dữ liệu và cách chọn với Qdrant, chỉ ảnh hưởng đoạn sửa đề xuất).
 
 ## 2. Loại điều khoản
 

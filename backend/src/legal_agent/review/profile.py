@@ -1,23 +1,43 @@
 """Bước Plan: loại hợp đồng, vai trò của X, hợp đồng thương mại hay dân sự.
 
-Dựa vào tên hợp đồng và nhãn các bên — những chỗ hợp đồng Việt Nam ghi rất đều tay. Mọi kết
-luận kèm lý do; không nhận ra thì để None để người duyệt chọn, không đoán bừa.
+Dựa vào tên hợp đồng và nhãn các bên — những chỗ hợp đồng Việt Nam ghi rất đều tay. Tên chung
+chung ("HỢP ĐỒNG", "HỢP ĐỒNG KINH TẾ") thì đọc thêm câu dẫn ("…ký kết hợp đồng cung cấp hàng
+hóa…") và Điều nói về đối tượng hợp đồng. Mọi kết luận kèm lý do; không nhận ra thì để None để
+người duyệt chọn, không đoán bừa.
 """
 
 import re
+import unicodedata
 
 from legal_agent.contract_reader.models import ParsedContract, ParsedParty
 from legal_agent.contract_reader.structure import split_details
 from legal_agent.knowledge.models import Taxonomy
 from legal_agent.review.models import ContractProfile
 
-# Thứ tự kiểm tra quan trọng: "CUNG CẤP DỊCH VỤ" là dịch vụ, "CUNG CẤP THIẾT BỊ" là mua bán
+# Thứ tự kiểm tra quan trọng: "CUNG CẤP DỊCH VỤ" là dịch vụ, "CUNG CẤP THIẾT BỊ" là mua bán,
+# "VẬN CHUYỂN HÀNG HÓA" là dịch vụ (hàng hóa chỉ là đối tượng được chở)
 _LABOUR = ("HỢP ĐỒNG LAO ĐỘNG", "NGƯỜI LAO ĐỘNG", "BÊN LAO ĐỘNG", "SỬ DỤNG LAO ĐỘNG")
-_SERVICE = ("DỊCH VỤ", "TƯ VẤN", "CỘNG TÁC VIÊN")
+_SERVICE = ("DỊCH VỤ", "TƯ VẤN", "CỘNG TÁC VIÊN", "VẬN CHUYỂN", "VẬN TẢI")
 _SALE = ("MUA BÁN", "BÊN MUA", "BÊN BÁN", "CUNG CẤP", "ĐẶT HÀNG", "HÀNG HÓA", "THIẾT BỊ", "VẬT TƯ")
-# Vai trò của X theo nhãn của X; kiểm tra phía "mua" trước ("Bên sử dụng dịch vụ tư vấn")
-_BUYER = ("MUA", "SỬ DỤNG", "ĐẶT HÀNG", "THUÊ", "KHÁCH HÀNG")
-_SELLER = ("BÁN", "CUNG CẤP", "CUNG ỨNG", "TƯ VẤN", "CỘNG TÁC VIÊN")
+_BY_NAME = (("lao_dong", _LABOUR), ("dich_vu", _SERVICE), ("mua_ban_hang_hoa", _SALE))
+# Câu dẫn và Điều đối tượng: lời văn tự do, "người lao động" có thể chỉ nhân sự của nhà cung cấp
+# → lao động chỉ nhận khi gọi đúng tên hợp đồng
+_BY_CONTENT = (
+    ("lao_dong", ("HỢP ĐỒNG LAO ĐỘNG",)),
+    ("dich_vu", _SERVICE),
+    ("mua_ban_hang_hoa", _SALE),
+)
+# Điều nói về đối tượng hợp đồng — chỉ xét vài Điều đầu ("Phạm vi bảo hành" ở cuối thì không)
+_SUBJECT_TITLE_RE = re.compile(r"ĐỐI TƯỢNG|PHẠM VI|NỘI DUNG (CÔNG VIỆC|HỢP ĐỒNG)")
+_SUBJECT_ARTICLES = 3
+# Vai trò của X theo nhãn của X; kiểm tra phía "mua" trước ("Bên sử dụng dịch vụ tư vấn", "Bên
+# thuê vận chuyển"). Hợp đồng theo đấu thầu: chủ đầu tư mua, nhà thầu cung cấp.
+_BUYER = ("MUA", "SỬ DỤNG", "ĐẶT HÀNG", "THUÊ", "KHÁCH HÀNG", "CHỦ ĐẦU TƯ")
+_SELLER = ("BÁN", "CUNG CẤP", "CUNG ỨNG", "TƯ VẤN", "CỘNG TÁC VIÊN", "NHÀ THẦU", "VẬN CHUYỂN")
+# Bỏ dấu kiểu mới → kiểu cũ ("HOÁ" → "HÓA", "THUỶ" → "THỦY") để so với từ khóa ở trên; chỉ ở
+# cuối âm tiết ("HOÁN" giữ nguyên) và không sau Q ("QUÝ" giữ nguyên)
+_NEW_STYLE_TONE_RE = re.compile(r"(?<!Q)(O[ÁÀẢÃẠÉÈẺẼẸ]|U[ÝỲỶỸỴ])(?!\w)")
+_TONES = {"́", "̀", "̉", "̃", "̣"}  # sắc, huyền, hỏi, ngã, nặng
 _PERSON_NAME_RE = re.compile(r"^(ÔNG|BÀ|ANH|CHỊ)\b", re.IGNORECASE)
 _PERSON_KEYS = ("ngày sinh", "định danh", "cccd", "cmnd", "căn cước")
 # Dấu hiệu bên là tổ chức — để nhận ra mẫu hợp đồng có sẵn cả ô "trường hợp là cá nhân"
@@ -34,15 +54,7 @@ _SUB_LABEL_RE = re.compile(r"[^\W\d_][^:\d]{0,40}:")
 
 def detect_profile(contract: ParsedContract, taxonomy: Taxonomy) -> ContractProfile:
     reasons: list[str] = []
-    title = (contract.title or "").upper()
-    labels = " ".join(p.label.upper() for p in contract.parties)
-
-    contract_type = None
-    for code, words in (("lao_dong", _LABOUR), ("dich_vu", _SERVICE), ("mua_ban_hang_hoa", _SALE)):
-        if word := next((w for w in words if w in title or w in labels), None):
-            contract_type = code
-            reasons.append(f"Loại hợp đồng {code}: có cụm “{word}” trong tên hợp đồng/nhãn các bên")
-            break
+    contract_type = _contract_type(contract, reasons)
     if contract_type is None:
         reasons.append("Không nhận ra loại hợp đồng — cần người duyệt chọn")
 
@@ -61,6 +73,45 @@ def detect_profile(contract: ParsedContract, taxonomy: Taxonomy) -> ContractProf
     return ContractProfile(
         contract_type=contract_type, x_role=x_role, condition=condition, reasons=reasons
     )
+
+
+def _contract_type(contract: ParsedContract, reasons: list[str]) -> str | None:
+    """Tên hợp đồng + nhãn các bên trước; tên chung chung thì câu dẫn, rồi Điều đối tượng."""
+    names = " | ".join([contract.title or "", *(p.label for p in contract.parties)])
+    sources = [("tên hợp đồng/nhãn các bên", _BY_NAME, names)]
+    sources.append(("câu dẫn trước các Điều", _BY_CONTENT, contract.lead_in or ""))
+    subject = next(
+        (
+            a
+            for a in contract.articles[:_SUBJECT_ARTICLES]
+            if _SUBJECT_TITLE_RE.search(_fold(a.title))
+        ),
+        None,
+    )
+    if subject is not None:
+        where = f"Điều {subject.number} ({subject.title[:60]})"
+        sources.append((where, _BY_CONTENT, f"{subject.title}\n{subject.text}"))
+    for where, rules, text in sources:
+        folded = _fold(text)
+        for code, words in rules:
+            if word := next((w for w in words if w in folded), None):
+                reasons.append(f"Loại hợp đồng {code}: có cụm “{word}” trong {where}")
+                return code
+    return None
+
+
+def _fold(text: str) -> str:
+    """Chữ hoa, NFC, gộp khoảng trắng, dấu thanh đặt kiểu cũ — để so với từ khóa."""
+    text = " ".join(unicodedata.normalize("NFC", text).upper().split())
+
+    def old_style(match: re.Match[str]) -> str:
+        first, second = match.group(0)
+        base, *marks = unicodedata.normalize("NFD", second)
+        tone = "".join(m for m in marks if m in _TONES)
+        rest = "".join(m for m in marks if m not in _TONES)
+        return unicodedata.normalize("NFC", first + tone + base + rest)
+
+    return _NEW_STYLE_TONE_RE.sub(old_style, text)
 
 
 def is_individual(party: ParsedParty) -> bool:
@@ -95,7 +146,7 @@ def _x_role(
     if contract_type is None:
         return None
     if x_party is not None:
-        label = x_party.label.upper()
+        label = _fold(x_party.label)
         for role, words in (("ben_mua", _BUYER), ("ben_ban", _SELLER)):
             if word := next((w for w in words if w in label), None):
                 reasons.append(f"X là {role}: nhãn của X có “{word}” ({x_party.label})")
