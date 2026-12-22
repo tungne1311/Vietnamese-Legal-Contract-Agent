@@ -166,7 +166,8 @@ Việc còn lại chuyển sang sau: Plan cho "HỢP ĐỒNG KINH TẾ" / vận 
 (NB-06, LD-12, LD-24) hay bị sót; đo lặp nhiều lần để biết mức dao động. *15/12/2026:* đã sửa Plan —
 hợp đồng thật đúng loại và vai trò X 11/11, đúng cả 3 phần 10/11 (còn R-MB-02 dân sự / thương mại);
 bộ thử không đổi; rủi ro tìm đúng trên hợp đồng thật 33/65 → 49/65 (50,8% → 75,4%), tỷ lệ lần báo
-là đúng 58,9% → 70,0%. Chi tiết: `docs/review.md`.
+là đúng 58,9% → 70,0%. *22/12:* thêm quy tắc đơn vị không nhằm mục đích sinh lợi (Điều 1.3 LTM) →
+Plan hợp đồng thật 11/11; đo lại R-MB-02 bằng LLM: cả bộ thật 50/65 (76,9%). Chi tiết: `docs/review.md`.
 
 ### Sprint 2 (23–29/11): API, cơ sở dữ liệu, đăng nhập, triển khai trên Google Cloud
 

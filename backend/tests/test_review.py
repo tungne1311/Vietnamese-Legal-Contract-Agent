@@ -111,6 +111,50 @@ def test_generic_title_falls_back_to_lead_in_then_subject_article(kb):
     assert detect_profile(late, kb.taxonomy).contract_type is None
 
 
+def test_non_profit_party_is_commercial_only_when_the_contract_chooses_commercial_law(kb):
+    # Điều 1.3 LTM: đơn vị không nhằm mục đích sinh lợi chỉ theo Luật Thương mại khi chọn áp dụng
+    school = _contract(
+        "HỢP ĐỒNG MUA BÁN HÀNG HÓA",
+        _party("A", "BÊN MUA (BÊN A)", "Trường Tiểu học Z", *COMPANY, is_x=True),
+        _party("B", "BÊN BÁN (BÊN B)", "CÔNG TY Y", *COMPANY),
+    )
+
+    def condition(*preamble, articles=()):
+        update = {"preamble": list(preamble)}
+        if articles:
+            update["articles"] = list(articles)
+        profile = detect_profile(school.model_copy(update=update), kb.taxonomy)
+        return profile.condition, profile.reasons[-1]
+
+    civil, reason = condition("Căn cứ Bộ luật Dân sự ngày 24 tháng 11 năm 2015;")
+    assert civil == "dan_su" and "Trường Tiểu học Z (Bên A)" in reason and "Điều 1.3" in reason
+    chosen, _ = condition(
+        "Căn cứ Bộ luật Dân sự ngày 24 tháng 11 năm 2015;",
+        "Căn cứ Luật Thương mại ngày 14 tháng 6 năm 2005;",
+    )
+    assert chosen == "thuong_mai"
+    # chọn Luật Thương mại ở điều khoản áp dụng luật cũng tính
+    in_body, _ = condition(
+        "Căn cứ Bộ luật Dân sự năm 2015;",
+        articles=[
+            ParsedArticle(
+                number="9",
+                title="Luật áp dụng",
+                lines=["Hợp đồng này được điều chỉnh bởi Luật Thương mại."],
+            )
+        ],
+    )
+    assert in_body == "thuong_mai"
+    # không viện dẫn luật nào: giữ thương mại nhưng nhắc người duyệt
+    unknown, reason = condition()
+    assert unknown == "thuong_mai" and "cần người duyệt kiểm tra" in reason
+    # trường tư thục sinh lợi như doanh nghiệp
+    private = school.model_copy(deep=True)
+    private.parties[0].name = "TRƯỜNG MẦM NON TƯ THỤC HOA SEN"
+    private.preamble = ["Căn cứ Bộ luật Dân sự năm 2015;"]
+    assert detect_profile(private, kb.taxonomy).condition == "thuong_mai"
+
+
 def test_staff_mentioned_in_the_subject_article_is_not_a_labour_contract(kb):
     guards = _contract(
         "HỢP ĐỒNG",

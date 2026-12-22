@@ -214,6 +214,20 @@ gcloud run deploy legal-agent-web --image asia-southeast1-docker.pkg.dev/$P/lega
 Đổi mã bí mật dùng chung: thêm phiên bản mới cho `lca-trusted-proxy-secret` (sinh ngẫu nhiên, đưa vào
 qua `--data-file=-`, không in ra), rồi deploy lại **cả hai** service để cùng đọc phiên bản mới.
 
+Đổi khóa Anthropic: thêm phiên bản mới cho `lca-anthropic-api-key` qua `--data-file=-` (khóa đưa vào
+stdin, không xuống dòng, không in ra), rồi tạo revision mới để instance đọc lại `:latest`:
+
+```powershell
+gcloud run services update legal-agent-api --region asia-southeast1 --project $P `
+  --update-secrets "LCA_ANTHROPIC_API_KEY=lca-anthropic-api-key:latest"
+```
+
+Làm ngày 22/12/2026 (khóa cũ bị thu hồi): phiên bản 2, revision `legal-agent-api-00016-gls`. Cùng
+ngày `demo smoke` báo API không sẵn sàng vì **Qdrant Cloud ngắt kết nối** (cả từ máy và từ Cloud Run;
+API không có request nào từ 09/12, cluster gói miễn phí có thể bị tạm dừng khi lâu không dùng). Bật
+lại cluster ở cloud.qdrant.io; nếu cluster đã bị xóa thì tạo lại, nạp `legal-agent index templates`
+và cập nhật `LCA_QDRANT_URL`, secret `lca-qdrant-api-key`. Các bước còn lại của `demo smoke` đạt 8/9.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.

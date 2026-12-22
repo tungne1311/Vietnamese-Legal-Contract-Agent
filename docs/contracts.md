@@ -177,8 +177,7 @@ Những điểm hợp đồng thật khác bộ thử, **chưa xử lý**:
   ra loại hợp đồng; mẫu có ô dự phòng "trường hợp một bên là cá nhân" (MCAC, VNPT) bị đoán là dân sự;
   "VẬN CHUYỂN HÀNG HÓA" (R-DV-03) bị đoán là mua bán. *Đã sửa:* ô cá nhân để trống (17/11); loại hợp
   đồng và vai trò X của cả ba (15/12, [review.md](review.md#sửa-plan-cho-hợp-đồng-thật-15122026)).
-  Còn R-MB-02 là hợp đồng dân sự (trường công lập, căn cứ không có Luật Thương mại) nhưng bị xếp
-  thương mại.
+  R-MB-02 (trường công lập, căn cứ không có Luật Thương mại) xếp đúng dân sự từ 22/12.
 - **Một file hai hợp đồng** (R-MB-01 + R-MB-05): đang tách tay bằng `pages` trong manifest.
 - **Nội dung nằm ngoài hợp đồng:** R-DV-01 chỉ có 2 Điều; quyền nghĩa vụ, giá, phạt… nằm trong
   "Điều khoản sử dụng dịch vụ" được dẫn chiếu. Checklist chưa có item cho rủi ro này.

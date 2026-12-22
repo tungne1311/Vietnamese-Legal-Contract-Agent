@@ -37,7 +37,7 @@ _SELLER = ("BÁN", "CUNG CẤP", "CUNG ỨNG", "TƯ VẤN", "CỘNG TÁC VIÊN",
 # Bỏ dấu kiểu mới → kiểu cũ ("HOÁ" → "HÓA", "THUỶ" → "THỦY") để so với từ khóa ở trên; chỉ ở
 # cuối âm tiết ("HOÁN" giữ nguyên) và không sau Q ("QUÝ" giữ nguyên)
 _NEW_STYLE_TONE_RE = re.compile(r"(?<!Q)(O[ÁÀẢÃẠÉÈẺẼẸ]|U[ÝỲỶỸỴ])(?!\w)")
-_TONES = {"́", "̀", "̉", "̃", "̣"}  # sắc, huyền, hỏi, ngã, nặng
+_TONES = {"\u0301", "\u0300", "\u0309", "\u0303", "\u0323"}  # sắc, huyền, hỏi, ngã, nặng
 _PERSON_NAME_RE = re.compile(r"^(ÔNG|BÀ|ANH|CHỊ)\b", re.IGNORECASE)
 _PERSON_KEYS = ("ngày sinh", "định danh", "cccd", "cmnd", "căn cước")
 # Dấu hiệu bên là tổ chức — để nhận ra mẫu hợp đồng có sẵn cả ô "trường hợp là cá nhân"
@@ -47,6 +47,16 @@ _ORGANISATION_NAME_RE = re.compile(
     re.IGNORECASE,
 )
 _ORGANISATION_KEYS = ("mã số thuế", "mst", "mã số doanh nghiệp", "trụ sở")
+# Bên không nhằm mục đích sinh lợi (cơ quan nhà nước, đơn vị sự nghiệp công lập): giao dịch với
+# thương nhân chỉ theo Luật Thương mại khi bên này chọn áp dụng (Điều 1.3 LTM). Trường, bệnh viện
+# tư thì sinh lợi như doanh nghiệp. So trên tên đã _fold (chữ hoa).
+_NON_PROFIT_NAME_RE = re.compile(
+    r"^(TRƯỜNG|ĐẠI HỌC|HỌC VIỆN|BỆNH VIỆN|TRUNG TÂM Y TẾ|TRẠM Y TẾ|VIỆN|ỦY BAN NHÂN DÂN|UBND|"
+    r"SỞ|BỘ|TỔNG CỤC|CỤC|CHI CỤC|BAN QUẢN LÝ|KHO BẠC)\b"
+)
+_PRIVATE_RE = re.compile(r"TƯ THỤC|DÂN LẬP|TƯ NHÂN|QUỐC TẾ")
+_COMMERCIAL_LAW = "LUẬT THƯƠNG MẠI"
+_CIVIL_CODE = "LUẬT DÂN SỰ"  # cả "Bộ luật Dân sự"
 # Ô để trống trong mẫu: "………", "____", "[ ]", "…/…/……"; nhãn con dính phía sau ("Ngày cấp:")
 _BLANK_RE = re.compile(r"[.…_]{2,}|\[[^\]]*\]|<[^>]*>")
 _SUB_LABEL_RE = re.compile(r"[^\W\d_][^:\d]{0,40}:")
@@ -63,13 +73,7 @@ def detect_profile(contract: ParsedContract, taxonomy: Taxonomy) -> ContractProf
 
     condition = None
     if contract_type and contract_type != "lao_dong":
-        person = next((p for p in contract.parties if is_individual(p)), None)
-        condition = "dan_su" if person else "thuong_mai"
-        reasons.append(
-            f"Hợp đồng dân sự: {person.name} là cá nhân"
-            if person
-            else "Hợp đồng thương mại: cả hai bên là tổ chức"
-        )
+        condition = _condition(contract, reasons)
     return ContractProfile(
         contract_type=contract_type, x_role=x_role, condition=condition, reasons=reasons
     )
@@ -98,6 +102,55 @@ def _contract_type(contract: ParsedContract, reasons: list[str]) -> str | None:
                 reasons.append(f"Loại hợp đồng {code}: có cụm “{word}” trong {where}")
                 return code
     return None
+
+
+def _condition(contract: ParsedContract, reasons: list[str]) -> str:
+    """Thương mại hay dân sự. Có bên là cá nhân → dân sự. Có bên không nhằm mục đích sinh lợi →
+    theo luật mà hợp đồng viện dẫn (Điều 1.3 LTM): có Luật Thương mại → thương mại; chỉ có Bộ luật
+    Dân sự → dân sự; không viện dẫn luật nào → thương mại, kèm lời nhắc người duyệt kiểm tra."""
+    if person := next((p for p in contract.parties if is_individual(p)), None):
+        reasons.append(f"Hợp đồng dân sự: {person.name} là cá nhân")
+        return "dan_su"
+    public = next((p for p in contract.parties if is_non_profit(p)), None)
+    if public is None:
+        reasons.append("Hợp đồng thương mại: cả hai bên là tổ chức")
+        return "thuong_mai"
+    text = _fold("\n".join(_contract_lines(contract)))
+    who = f"{public.name} (Bên {public.role}) là đơn vị không nhằm mục đích sinh lợi"
+    if _COMMERCIAL_LAW in text:
+        reasons.append(
+            f"Hợp đồng thương mại: {who}, hợp đồng viện dẫn Luật Thương mại — coi như chọn áp dụng "
+            "(Điều 1.3 LTM)"
+        )
+        return "thuong_mai"
+    if _CIVIL_CODE in text:
+        reasons.append(
+            f"Hợp đồng dân sự: {who}, hợp đồng căn cứ Bộ luật Dân sự, không chọn áp dụng Luật "
+            "Thương mại (Điều 1.3 LTM)"
+        )
+        return "dan_su"
+    reasons.append(
+        f"Hợp đồng thương mại — cần người duyệt kiểm tra: {who}, hợp đồng không viện dẫn luật nào; "
+        "chỉ là thương mại nếu bên này chọn áp dụng Luật Thương mại (Điều 1.3 LTM)"
+    )
+    return "thuong_mai"
+
+
+def is_non_profit(party: ParsedParty) -> bool:
+    """Cơ quan nhà nước, đơn vị sự nghiệp công lập — nhận theo tên ("Trường mầm non …", "UBND …").
+    Tên trống của mẫu ("………") không khớp."""
+    name = _fold(party.name)
+    return bool(_NON_PROFIT_NAME_RE.match(name)) and not _PRIVATE_RE.search(name)
+
+
+def _contract_lines(contract: ParsedContract) -> list[str]:
+    """Mọi dòng chữ của hợp đồng: phần căn cứ, câu dẫn, các Điều, phụ lục."""
+    lines = [*contract.preamble, contract.intro or "", contract.lead_in or ""]
+    for article in contract.articles:
+        lines += [article.title, *article.lines]
+    for appendix in contract.appendices:
+        lines += [appendix.title, *appendix.lines]
+    return lines
 
 
 def _fold(text: str) -> str:

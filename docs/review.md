@@ -26,7 +26,7 @@ hợp đồng đã đọc (contract_reader)
 |---|---|---|
 | Loại hợp đồng | Tên hợp đồng và nhãn các bên: "LAO ĐỘNG" → lao động; "DỊCH VỤ", "TƯ VẤN", "CỘNG TÁC VIÊN", "VẬN CHUYỂN", "VẬN TẢI" → dịch vụ; "MUA BÁN", "BÊN MUA/BÁN", "CUNG CẤP thiết bị/vật tư" → mua bán. Tên chung chung ("HỢP ĐỒNG", "HỢP ĐỒNG KINH TẾ") thì đọc tiếp **câu dẫn** ("…ký kết hợp đồng cung cấp hàng hóa…"), rồi Điều **đối tượng / phạm vi** trong 3 Điều đầu; ở hai chỗ này chỉ nhận lao động khi ghi đúng "hợp đồng lao động" | "HỢP ĐỒNG CUNG CẤP **DỊCH VỤ** CÔNG NGHỆ THÔNG TIN" → dịch vụ; "HỢP ĐỒNG **VẬN CHUYỂN** HÀNG HÓA" → dịch vụ |
 | Vai trò của X | Nhãn của bên X: "MUA/SỬ DỤNG/ĐẶT HÀNG/THUÊ/CHỦ ĐẦU TƯ" → bên mua; "BÁN/CUNG CẤP/CUNG ỨNG/NHÀ THẦU/VẬN CHUYỂN" → bên bán | "BÊN B (Bên **sử dụng** dịch vụ tư vấn)" → bên mua; "**Chủ đầu tư** (Bên A)" → bên mua |
-| Thương mại hay dân sự | Có bên là cá nhân ("Ông/Bà…", có số định danh) → dân sự. Mẫu hợp đồng có sẵn cả ô "trường hợp là cá nhân" bên cạnh ô của tổ chức: ô cá nhân còn **để trống** thì không tính | Mua tranh của "ÔNG ĐINH VĂN KHẢI" → dân sự (không áp trần phạt 8%) |
+| Thương mại hay dân sự | Có bên là cá nhân ("Ông/Bà…", có số định danh) → dân sự. Mẫu hợp đồng có sẵn cả ô "trường hợp là cá nhân" bên cạnh ô của tổ chức: ô cá nhân còn **để trống** thì không tính. Có bên **không nhằm mục đích sinh lợi** (tên bắt đầu bằng "Trường", "Bệnh viện", "UBND", "Sở"…, trừ tư thục / dân lập / tư nhân / quốc tế) thì theo luật hợp đồng viện dẫn, vì bên này chỉ theo Luật Thương mại khi chọn áp dụng (Điều 1.3 LTM): có "Luật Thương mại" ở bất kỳ đâu → thương mại; chỉ có "Bộ luật Dân sự" → dân sự; không viện dẫn luật nào → thương mại, lý do ghi "cần người duyệt kiểm tra" | Mua tranh của "ÔNG ĐINH VĂN KHẢI" → dân sự (không áp trần phạt 8%) |
 
 Mọi kết luận đều kèm **lý do** để người duyệt kiểm tra. Không nhận ra thì để trống cho người chọn, không đoán.
 Chữ được chuẩn hóa trước khi so: chữ hoa, gộp khoảng trắng, dấu thanh kiểu mới đổi sang kiểu cũ
@@ -49,7 +49,15 @@ tự soạn.
 
 - Còn sai: R-MB-02 bị xếp thương mại, nhãn là **dân sự**. Trường công lập mua hàng chỉ là hợp đồng
   thương mại khi chọn áp dụng Luật Thương mại (Điều 1.3 LTM); phần căn cứ của R-MB-02 chỉ có BLDS và
-  Luật Đấu thầu. Chưa làm.
+  Luật Đấu thầu. *Đã sửa 22/12/2026* (quy tắc ở bảng trên): Plan trên hợp đồng thật **11/11**; bộ thử
+  không đổi. Bốn hợp đồng có trường mầm non: R-MB-02 dân sự (chỉ BLDS), R-MB-01 và R-MB-03 thương
+  mại (viện dẫn Luật Thương mại), R-MB-05 thương mại kèm lời nhắc kiểm tra (không viện dẫn luật nào).
+  Đo lại R-MB-02 bằng LLM (một lần, 0,015 USD): tìm đúng 6/9 → 7/9, báo nhầm 2 → 1; cả bộ thật thành
+  50/65 (76,9%), tỷ lệ lần báo là đúng 71,4%. Phần chênh (CH-33 tìm ra, CH-02 hết báo nhầm) là dao
+  động giữa các lần chạy, vì hai item này không phụ thuộc thương mại / dân sự. Tác dụng thật của bản
+  sửa: R-MB-02 không còn bị hỏi CH-13, CH-14, MB-04 (chỉ áp dụng cho thương mại, vd trần phạt 8%) mà
+  được hỏi CH-06, CH-15 (dân sự); lần chạy 15/12 không báo nhầm item thương mại nào ở hợp đồng này.
+  Báo cáo: `data/private/review/llm_eval_real_R-MB-02_dansu.json`.
 - Vì sửa dựa trên lỗi thấy ở bộ thật, **số Plan trên bộ này không còn là số đo độc lập**. Số độc lập
   cần hợp đồng mới (việc 7.1).
 
