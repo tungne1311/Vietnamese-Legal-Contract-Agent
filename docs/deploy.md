@@ -227,6 +227,12 @@ ngày `demo smoke` báo API không sẵn sàng vì **Qdrant Cloud ngắt kết n
 API không có request nào từ 09/12, cluster gói miễn phí có thể bị tạm dừng khi lâu không dùng). Bật
 lại cluster ở cloud.qdrant.io; nếu cluster đã bị xóa thì tạo lại, nạp `legal-agent index templates`
 và cập nhật `LCA_QDRANT_URL`, secret `lca-qdrant-api-key`. Các bước còn lại của `demo smoke` đạt 8/9.
+Bật lại cluster cùng ngày: dữ liệu còn nguyên (56 Điều mẫu), không phải nạp lại; `demo smoke` đạt 9/9.
+Gói miễn phí có thể lại bị tạm dừng nếu lâu không dùng: chạy `demo smoke` một ngày trước buổi demo.
+
+Cũng ngày 22/12/2026: deploy bản sửa bước Plan (commit `06f9519`, image `api:06f9519`, build 5 phút
+51 giây; không có migration, giao diện không đổi) thành revision `legal-agent-api-00017-c4f`.
+`demo smoke` đạt 9/9 bước, log của revision không có lỗi.
 
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
