@@ -8,7 +8,12 @@ thì trả `needs_review`, không tự kết luận —
 - đơn vị không quy đổi được, hoặc đơn vị lạ. Ngày theo lịch ↔ ngày làm việc chỉ biết một chiều (số
   ngày làm việc không vượt số ngày theo lịch), nên chỉ kết luận khi chiều đó đủ để chắc chắn;
 - quy đổi GẦN ĐÚNG (tháng ↔ ngày) mà giá trị nằm sát ngưỡng;
-- hợp đồng có nhắc tới đại lượng nhưng không ra được con số (vd mẫu số khác câu hỏi).
+- hợp đồng có nhắc tới đại lượng nhưng không ra được con số (vd mẫu số khác câu hỏi);
+- ngưỡng chỉ là cận của mức luật thật (`review_if_within`) và giá trị chưa vượt ngưỡng.
+
+Hợp đồng có nhiều giá trị cho cùng đại lượng ("bảo hành 06 tháng, riêng máy điện tim 12 tháng"):
+xét từng giá trị, lấy kết luận xấu nhất. Nhóm chỉ được dùng khi có câu nguyên văn chứng minh —
+việc kiểm câu đó nằm ở agent.py (cần cả hợp đồng); nhóm không có chứng minh thì coi như chưa rõ.
 """
 
 import operator
@@ -18,7 +23,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from legal_agent.knowledge.models import ChecklistItem, RuleCondition
+from legal_agent.knowledge.models import ChecklistItem, GroupIfFound, RuleCondition
 
 
 class ExtractedValue(BaseModel):
@@ -31,6 +36,9 @@ class ExtractedValue(BaseModel):
     value: float | None = Field(description="Con số đúng như hợp đồng ghi; null nếu không ra số")
     unit: str | None = Field(description="Mã đơn vị đúng như hợp đồng ghi, hoặc 'khac'")
     group: str | None = Field(description="Nhóm áp dụng ngưỡng (nếu câu hỏi có); null nếu không rõ")
+    group_quote: str = Field(
+        description="Nguyên văn câu của hợp đồng chứa dữ kiện quyết định nhóm; rỗng nếu không có"
+    )
     note: str = Field(description="Giải thích ngắn: mẫu số, điều kiện, vì sao không ra số…")
 
 
@@ -82,38 +90,59 @@ def evaluate_item(
     item: ChecklistItem, values: Sequence[ExtractedValue], unit_names: dict[str, str]
 ) -> RuleResult:
     """Ghép kết quả các điều kiện của một item: có điều kiện vi phạm → finding; còn không, có
-    điều kiện chưa kết luận được → needs_review; còn lại → ok."""
-    by_extract = {v.extract: v for v in values if v.item == item.id}
+    điều kiện chưa kết luận được → needs_review; còn lại → ok. Một đại lượng có nhiều giá trị
+    thì xét từng giá trị — kết luận xấu nhất thắng."""
+    by_extract: dict[str, list[ExtractedValue]] = {}
+    for v in values:
+        if v.item == item.id:
+            by_extract.setdefault(v.extract, []).append(v)
+    # nhóm suy ra từ đại lượng khác của cùng phần (MB-04: đã có mốc riêng "kể từ ngày hết bảo
+    # hành" thì mức "kể từ ngày giao hàng" là của hàng không bảo hành)
+    for cond in item.rules:
+        when = cond.group_if_found
+        if when and any(v.found and v.value is not None for v in by_extract.get(when.extract, [])):
+            by_extract[cond.extract] = [_regroup(v, when) for v in by_extract.get(cond.extract, [])]
     results: list[RuleResult] = []
     # Chưa biết nhóm: xét chung mọi nhóm của các điều kiện cùng đại lượng (LD-12 chia nhóm vị trí
-    # ra hai điều kiện: ngày theo lịch và ngày làm việc)
-    no_group: dict[tuple[str, str], list[tuple[str, RuleResult]]] = {}
+    # ra hai điều kiện: ngày theo lịch và ngày làm việc) — riêng cho từng giá trị
+    no_group: dict[tuple[str, str, int], list[tuple[str, RuleResult]]] = {}
     for cond in item.rules:
-        value = by_extract.get(cond.extract)
-        if _group_unknown(cond, value):
-            assert value is not None and cond.value_by
-            no_group.setdefault((cond.extract, cond.value_by), []).extend(
-                _per_group(cond, value, unit_names)
-            )
-        elif (result := evaluate(cond, value, unit_names)) is not None:
-            results.append(result)
-    for (extract, value_by), per_group in no_group.items():
-        results.append(_across_groups(value_by, by_extract[extract], per_group))
+        for n, value in enumerate(by_extract.get(cond.extract, [])):
+            if _group_unknown(cond, value):
+                assert cond.value_by
+                no_group.setdefault((cond.extract, cond.value_by, n), []).extend(
+                    _per_group(cond, value, unit_names)
+                )
+            elif (result := evaluate(cond, value, unit_names)) is not None:
+                results.append(result)
+    for (extract, value_by, n), per_group in no_group.items():
+        results.append(_across_groups(value_by, by_extract[extract][n], per_group))
     for outcome in ("finding", "needs_review"):
         hits = [r for r in results if r.outcome == outcome]
         if hits:
-            return RuleResult(
-                outcome, "; ".join(r.explanation for r in hits), next(r.quote for r in hits)
-            )
-    groups = {v.group for v in by_extract.values() if v.found and v.group}
+            # hai điều kiện cùng thiếu nhóm cho ra cùng một câu giải thích → chỉ ghi một lần
+            explanation = "; ".join(dict.fromkeys(r.explanation for r in hits))
+            return RuleResult(outcome, explanation, next(r.quote for r in hits))
+    found = [v for vs in by_extract.values() for v in vs if v.found]
+    groups = {v.group for v in found if v.group}
     known = {g for c in item.rules for g in (c.values or {})}
     if groups - known and any(c.value_by for c in item.rules):
         return RuleResult(
             "needs_review",
             f"Nhóm {', '.join(sorted(groups - known))} không có trong bảng ngưỡng",
-            next(v.quote for v in by_extract.values() if v.group in groups - known),
+            next(v.quote for v in found if v.group in groups - known),
         )
     return RuleResult("ok", "; ".join(r.explanation for r in results))
+
+
+def _regroup(value: ExtractedValue, when: GroupIfFound) -> ExtractedValue:
+    """Xếp giá trị vào nhóm `when.group`; ghi lý do vào note (hiện trong báo cáo)."""
+    if not value.found or value.group == when.group:
+        return value
+    why = f"xếp nhóm {when.group} vì phần này có {when.extract}"
+    return value.model_copy(
+        update={"group": when.group, "note": "; ".join(filter(None, [value.note, why]))}
+    )
 
 
 def evaluate(
@@ -230,7 +259,14 @@ def _compare(
         return RuleResult(
             "finding", f"{shown} {cond.op} ngưỡng {_fmt(threshold)} {label}", value.quote
         )
-    return RuleResult("ok", f"{shown}, trong ngưỡng {_fmt(threshold)} {label}", value.quote)
+    return _within(cond, f"{shown}, trong ngưỡng {_fmt(threshold)} {label}", value.quote)
+
+
+def _within(cond: RuleCondition, explanation: str, quote: str) -> RuleResult:
+    """Giá trị chưa vượt ngưỡng: đạt — trừ khi ngưỡng chỉ là cận của mức luật thật."""
+    if cond.review_if_within:
+        return RuleResult("needs_review", f"{explanation}, nhưng {cond.review_if_within}", quote)
+    return RuleResult("ok", explanation, quote)
 
 
 def _compare_bound(
@@ -261,4 +297,4 @@ def _compare_bound(
         return RuleResult(
             "finding", f"{shown} {cond.op} ngưỡng {_fmt(threshold)} {label}", value.quote
         )
-    return RuleResult("ok", f"{shown}, trong ngưỡng {_fmt(threshold)} {label}", value.quote)
+    return _within(cond, f"{shown}, trong ngưỡng {_fmt(threshold)} {label}", value.quote)

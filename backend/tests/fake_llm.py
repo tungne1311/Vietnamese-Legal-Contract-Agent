@@ -14,15 +14,18 @@ from legal_agent.review.agent import (
 from legal_agent.review.rules import ExtractedValue
 
 
-def extracted_value(item, extract, value, unit, group=None, found=True):
+def extracted_value(
+    item, extract, value, unit, group=None, found=True, *, quote="đoạn trích", group_quote=""
+):
     return ExtractedValue(
         item=item,
         extract=extract,
-        quote="đoạn trích",
+        quote=quote,
         found=found,
         value=value,
         unit=unit,
         group=group,
+        group_quote=group_quote,
         note="",
     )
 
@@ -32,12 +35,14 @@ class FakeLlm:
 
     model = "fake"
 
-    def __init__(self, answers: dict[tuple[str, str], ItemAnswer], fixes=()):
+    def __init__(self, answers: dict[tuple[str, str], ItemAnswer], fixes=(), values=None):
         self.usage = Usage()
         self.sent: list[str] = []
         self.calls: list[tuple[str, int]] = []
         self._answers = answers  # (nhãn phần, item) → câu trả lời
         self._fixes = list(fixes)  # đề xuất sửa trả về khi được hỏi đúng item
+        # (nhãn phần, item `rule`) → giá trị trích; không có thì "hợp đồng không nói tới"
+        self._values: dict[tuple[str, str], list[ExtractedValue]] = dict(values or {})
 
     def parse(self, *, system, blocks, schema, cached_blocks=0):
         self.sent += [system, *blocks]
@@ -61,6 +66,9 @@ class FakeLlm:
         answers, values = [], []
         for item, kind in asked:
             if kind == "TRÍCH":
+                if (label, item) in self._values:
+                    values += self._values[(label, item)]
+                    continue
                 for extract in re.findall(rf"(?s)## {item} .*?extract `(\w+)`", body)[:1]:
                     values.append(extracted_value(item, extract, None, None, found=False))
                 continue

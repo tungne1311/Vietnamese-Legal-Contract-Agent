@@ -37,7 +37,14 @@ from langgraph.graph import END, START, StateGraph
 
 from legal_agent.contract_reader.models import ParsedContract
 from legal_agent.knowledge.models import ChecklistItem, Taxonomy
-from legal_agent.review.agent import AgentReview, ContractAgent, Digest, Part, Rejected
+from legal_agent.review.agent import (
+    AgentReview,
+    ContractAgent,
+    Digest,
+    Part,
+    Rejected,
+    RuleCheck,
+)
 from legal_agent.review.models import Finding, ReviewResult
 
 Reader = Callable[[Path], ParsedContract]
@@ -79,6 +86,7 @@ class ReviewState(TypedDict, total=False):
     rejected: list[Rejected]
     errors: list[str]
     retried: list[str]
+    rule_checks: list[RuleCheck]  # mọi lần so ngưỡng của item `rule`, kể cả khi đạt
     proposals_rejected: list[Rejected]
     # kết quả
     result: AgentReview
@@ -120,6 +128,7 @@ def build_review_graph(
             "rejected": [],
             "errors": [],
             "retried": [],
+            "rule_checks": [],
         }
 
     def digest(state: ReviewState) -> ReviewState:
@@ -138,13 +147,21 @@ def build_review_graph(
 
     def verify(state: ReviewState) -> ReviewState:
         rejected, errors = list(state["rejected"]), list(state["errors"])
+        checks = list(state["rule_checks"])
         found, retries = agent.verify(
-            state["asked"], state["parts"], state["redactor"], rejected, errors, can_retry=True
+            state["asked"],
+            state["parts"],
+            state["redactor"],
+            rejected,
+            errors,
+            checks,
+            can_retry=True,
         )
         return {
             "findings": state["findings"] + found,
             "rejected": rejected,
             "errors": errors,
+            "rule_checks": checks,
             "retries": retries,
         }
 
@@ -159,10 +176,22 @@ def build_review_graph(
 
     def verify_again(state: ReviewState) -> ReviewState:
         rejected, errors = list(state["rejected"]), list(state["errors"])
+        checks = list(state["rule_checks"])
         found, _ = agent.verify(
-            state["asked"], state["parts"], state["redactor"], rejected, errors, can_retry=False
+            state["asked"],
+            state["parts"],
+            state["redactor"],
+            rejected,
+            errors,
+            checks,
+            can_retry=False,
         )
-        return {"findings": state["findings"] + found, "rejected": rejected, "errors": errors}
+        return {
+            "findings": state["findings"] + found,
+            "rejected": rejected,
+            "errors": errors,
+            "rule_checks": checks,
+        }
 
     def propose(state: ReviewState) -> ReviewState:
         findings, rejected = agent.propose(
@@ -178,6 +207,7 @@ def build_review_graph(
             digest=state["digest"],
             usage=agent.usage_since(state["usage_before"]),
             retried=state["retried"],
+            rule_checks=state["rule_checks"],
             proposals_rejected=state.get("proposals_rejected", []),
             suspicious=state["suspicious"],
         )

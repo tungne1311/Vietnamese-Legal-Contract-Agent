@@ -644,19 +644,43 @@ items:
         unit: thang
         op: "<"
         value: 3
-      - extract: thoi_han_khieu_nai_chat_luong
+      # Khiếu nại chất lượng (Điều 318.2 LTM): hàng không bảo hành 06 tháng kể từ ngày giao
+      # hàng; hàng có bảo hành 03 tháng kể từ ngày HẾT bảo hành. Đại lượng tách theo mốc tính,
+      # vì cùng "03 tháng" có thể đạt hoặc rất bất lợi tùy mốc.
+      - extract: thoi_han_khieu_nai_chat_luong_tu_ngay_giao_hang
         unit: thang
         op: "<"
         value_by: hang_hoa_co_bao_hanh
         values:
-          khong: 6  # tính từ ngày giao hàng
-          co: 3     # tính từ ngày hết thời hạn bảo hành
-        decide_without_group: false  # hai nhóm tính từ hai mốc khác nhau, không so chung được
+          khong: 6
+        # đã có mốc riêng cho hàng có bảo hành → mức tính từ ngày giao là của hàng không bảo hành
+        group_if_found:
+          extract: thoi_han_khieu_nai_chat_luong_tu_ngay_het_bao_hanh
+          group: khong
+      - extract: thoi_han_khieu_nai_chat_luong_tu_ngay_giao_hang
+        unit: thang
+        op: "<="
+        value_by: hang_hoa_co_bao_hanh
+        values:
+          co: 3  # luật cho tới (thời hạn bảo hành + 03 tháng) kể từ ngày giao, luôn hơn 03 tháng
+        review_if_within: >-
+          hàng có bảo hành được khiếu nại tới 03 tháng sau khi HẾT bảo hành — cần so với thời
+          hạn bảo hành
+      - extract: thoi_han_khieu_nai_chat_luong_tu_ngay_het_bao_hanh
+        unit: thang
+        op: "<"
+        value: 3
     legal_basis: ["LTM2005#D318"]
     fix: "Thời hạn khiếu nại về số lượng là 03 tháng và về chất lượng là 06 tháng kể từ ngày giao hàng; với hàng hóa có bảo hành, thời hạn khiếu nại về chất lượng là 03 tháng kể từ ngày hết thời hạn bảo hành."
     note: >-
-      Các bên được thỏa thuận khác, nên đây là BẤT LỢI chứ không trái luật. Chú ý mốc tính:
-      hàng có bảo hành tính từ ngày hết bảo hành, không phải từ ngày giao hàng.
+      Các bên được thỏa thuận khác, nên đây là BẤT LỢI chứ không trái luật. Chọn đại lượng theo
+      MỐC TÍNH mà hợp đồng ghi: "kể từ ngày giao hàng / nhận hàng / bàn giao" là
+      ..._tu_ngay_giao_hang; "kể từ ngày hết thời hạn bảo hành" là ..._tu_ngay_het_bao_hanh.
+      Hợp đồng không ghi mốc tính thì coi như từ ngày giao hàng và nói rõ trong note.
+      Nhóm "co" khi hợp đồng có thời hạn bảo hành cho hàng hóa. Hợp đồng ghi CẢ HAI mốc (vd
+      "06 tháng kể từ ngày giao hàng; với hàng có bảo hành, 03 tháng kể từ ngày hết bảo hành"):
+      ghi cả hai đại lượng, mỗi đại lượng một con số — hệ thống tự hiểu mức kể từ ngày giao hàng
+      là của hàng không bảo hành.
     verified: true
 
   - id: MB-05
@@ -1177,6 +1201,14 @@ items:
     note: >-
       So với mức cho NLĐ làm ĐỦ 12 tháng; người làm chưa đủ 12 tháng được tính theo tỷ lệ
       (Điều 113.2) — không so số ngày đã chia tỷ lệ với 12. Cộng thêm ngày theo thâm niên (Điều 114).
+      Chọn nhóm dieu_kien_lam_viec theo chức danh, công việc và thông tin NLĐ: việc văn phòng,
+      hành chính, kinh doanh, bán hàng, chăm sóc khách hàng, công nghệ thông tin, quản lý →
+      binh_thuong (group_quote là câu ghi chức danh hoặc công việc). NLĐ chưa đủ 18 tuổi (theo
+      ngày sinh), là người khuyết tật, hoặc hợp đồng ghi rõ nghề, công việc nặng nhọc, độc hại,
+      nguy hiểm → chua_thanh_nien_khuyet_tat_nang_nhoc_doc_hai; ghi rõ đặc biệt nặng nhọc, độc
+      hại, nguy hiểm → dac_biet_nang_nhoc_doc_hai. Lao động chân tay có thể thuộc danh mục nghề
+      nặng nhọc, độc hại (bốc xếp, xây dựng, cơ khí, tiếp xúc hóa chất, vệ sinh môi trường…) mà
+      hợp đồng không nói rõ điều kiện lao động → group null.
     verified: true
 
   # --- Bảo hiểm -------------------------------------------------------------------------

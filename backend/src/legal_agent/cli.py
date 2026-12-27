@@ -1581,6 +1581,8 @@ def _eval_agent(
                 "rejected": [r.model_dump() for r in review.rejected],
                 "errors": review.errors,
                 "retried": review.retried,
+                # mọi giá trị LLM trích cho item `rule`, kể cả khi đạt — để xem vì sao bị sót
+                "rule_checks": [c.model_dump() for c in review.rule_checks],
                 "proposals_rejected": [r.model_dump() for r in review.proposals_rejected],
                 "usage": review.usage,
                 "seconds": round(time.monotonic() - t0, 1),

@@ -201,7 +201,7 @@ hợp đồng đã đọc ─► Plan + loại điều khoản + rủi ro "thi�
 | Kiểu item | LLM làm gì | Code làm gì |
 |---|---|---|
 | `llm` (50) | Trả lời `co` / `khong` / `can_xem_xet`, kèm lý do và trích nguyên văn | Kiểm tra trích dẫn có trong Điều; điền mức độ, căn cứ, đoạn sửa từ checklist |
-| `rule` (16) | **Chỉ trích** con số đúng như hợp đồng ghi + đơn vị + nhóm (vùng lương, vị trí…) | Quy đổi đơn vị, so ngưỡng. **Cần xem xét** khi: không rõ nhóm **và** kết luận khác nhau tùy nhóm (lương 7,2 triệu đạt ở mọi vùng thì kết luận luôn; 4,5 triệu thì tùy vùng); đơn vị không quy đổi chắc được (ngày theo lịch chỉ là cận trên của ngày làm việc: 3 ngày theo lịch chắc chắn dưới 6 ngày làm việc, 10 ngày thì chưa chắc); hoặc quy đổi gần đúng (tháng ↔ ngày, tuần ↔ tháng: "trả lương hằng tuần" ≈ 0,23 tháng) mà sát ngưỡng. Riêng thời hạn khiếu nại chất lượng (MB-04) luôn cần biết nhóm, vì hai nhóm tính từ hai mốc khác nhau |
+| `rule` (16) | **Chỉ trích** con số đúng như hợp đồng ghi + đơn vị + nhóm (vùng lương, vị trí…) | Quy đổi đơn vị, so ngưỡng. **Cần xem xét** khi: không rõ nhóm **và** kết luận khác nhau tùy nhóm (lương 7,2 triệu đạt ở mọi vùng thì kết luận luôn; 4,5 triệu thì tùy vùng); đơn vị không quy đổi chắc được (ngày theo lịch chỉ là cận trên của ngày làm việc: 3 ngày theo lịch chắc chắn dưới 6 ngày làm việc, 10 ngày thì chưa chắc); hoặc quy đổi gần đúng (tháng ↔ ngày, tuần ↔ tháng: "trả lương hằng tuần" ≈ 0,23 tháng) mà sát ngưỡng. Hợp đồng có nhiều mức cho cùng đại lượng thì xét từng mức, lấy kết luận xấu nhất. Nhóm chỉ được dùng khi LLM chép được câu **nguyên văn** chứng minh nhóm đó; không có thì coi như chưa rõ nhóm (từ 23/12/2026, xem mục [Sửa phần so ngưỡng](#sửa-phần-so-ngưỡng-bước-c-23122026)) |
 
 Vì sao thiết kế như vậy:
 
@@ -228,7 +228,8 @@ Thế giới đóng như phần "thiếu". Đơn vị chấm là **item trong m�
 vẫn tính 1 lần). Ngoài precision / recall còn đo: số **bẫy** bị dính, tỷ lệ báo **đúng Điều**, tỷ
 lệ **đúng kết luận** (rủi ro hay cần xem xét), recall theo kiểu item và theo mức độ, chi phí và thời
 gian mỗi hợp đồng. Báo cáo chi tiết từng hợp đồng (kể cả câu trả lời bị loại) lưu ở
-`data/processed/review/llm_eval_<split>.json`.
+`data/processed/review/llm_eval_<split>.json`. Từ 23/12/2026 báo cáo có thêm `rule_checks`: mọi giá
+trị LLM trích cho item `rule` và kết luận của code, **kể cả khi đạt**, để xem vì sao một rủi ro bị sót.
 
 ```powershell
 legal-agent review run hop-dong.docx --llm                       # rà soát đủ 88 item
@@ -449,6 +450,123 @@ Nội dung hợp đồng là dữ liệu, không phải chỉ dẫn (PRD AI-03).
 - Đoạn sửa có câu giống lệnh, hoặc chép câu mà câu cài lệnh đòi thêm vào, bị loại.
 
 Cách thử với LLM thật, số đo trước / sau và giới hạn: [prompt-injection.md](prompt-injection.md).
+
+### Sửa phần so ngưỡng (bước C, 23/12/2026)
+
+Rủi ro mức cao kiểu `rule` hay bị sót, nên trước khi sửa đã chẩn đoán **không gọi LLM**: gộp 7 lần
+chấm bộ để chỉnh đã lưu, chạy lại bước chọn câu hỏi, và mô phỏng nhiều kiểu trích giá trị qua code
+so ngưỡng. Mọi lần sót đều là "không có đề xuất nào"; không lần nào do câu trả lời bị loại, lỗi gọi
+hay hỏi lại. Cả 5 ca đều được hỏi đúng Điều.
+
+| Ca (bộ để chỉnh) | Tìm ra / 7 lần | Nguyên nhân |
+|---|---|---|
+| HD-MB-02 · MB-04 | 0/7 | **Lỗi quy tắc.** Hàng có bảo hành được khiếu nại chất lượng 03 tháng kể từ ngày **hết bảo hành**; hợp đồng ghi 03 tháng kể từ ngày **giao hàng**. Code chỉ so "3 tháng với 3 tháng", nên kết luận đạt dù LLM trích đúng |
+| HD-MB-05, HD-MB-04 · NB-06 | 3/7, 4/7 | **Lỗi code.** Hợp đồng có nhiều mức ("06 tháng, riêng máy điện tim 12 tháng"); LLM liệt kê đủ thì code chỉ giữ giá trị cuối |
+| HD-LD-03 · LD-24 | 1/7 | LLM tự chọn nhóm "điều kiện bình thường" dù hợp đồng không ghi, nên 12 ngày ra đạt; đáp án là "cần xem xét" (suy luận từ mô phỏng: chỉ kiểu trích này mới ra kết quả đó) |
+| HD-LD-02 · LD-12 | 3/7 | Tương tự: để ra đạt, LLM phải đã chọn nhóm "quản lý doanh nghiệp" (tối đa 180 ngày) thay vì "cao đẳng trở lên" (60 ngày) — suy luận như trên |
+| HD-DV-05, HD-MB-04 · CH-13; HD-LD-06 · LD-20 | 5–6/7 | Dao động giữa các lần chạy |
+
+Thêm hai lỗ hổng: LLM ghi lệch tên đại lượng thì giá trị bị bỏ qua im lặng (item thành "đạt"), và
+kết quả "đạt" không được lưu, nên không kiểm chứng trực tiếp được hai dòng "suy luận" ở trên.
+
+Đã sửa:
+
+| # | Sửa | Ở đâu |
+|---|---|---|
+| F1 | MB-04 tách thời hạn khiếu nại chất lượng theo **mốc tính**: từ ngày giao hàng (không bảo hành: dưới 06 tháng là rủi ro; có bảo hành: ≤ 03 tháng chắc chắn ngắn hơn luật, dài hơn thì "cần xem xét" vì còn tùy thời hạn bảo hành) và từ ngày hết bảo hành (dưới 03 tháng). Điều kiện mới `review_if_within`: ngưỡng chỉ là cận của mức luật thật, chưa vượt thì "cần xem xét" thay vì đạt. Hợp đồng không ghi mốc tính thì coi như từ ngày giao hàng. Sau lần đo đầu, thêm `group_if_found` (xem bên dưới) | `checklist.yaml`, `rules.py` |
+| F2 | Nhiều giá trị cho cùng đại lượng: **xét từng giá trị, lấy kết luận xấu nhất**. Lời dặn đổi từ "LLM tự lấy giá trị bất lợi nhất" sang "ghi mỗi giá trị một phần tử, hệ thống tự chọn" | `rules.py`, prompt |
+| F3 | Chọn nhóm phải kèm **`group_quote`**: câu nguyên văn chứa dữ kiện quyết định nhóm (trình độ yêu cầu, chức danh, tên công việc, nơi làm việc, hàng có bảo hành…; lời dặn được nới sau lần đo đầu, xem bên dưới), ở bất kỳ phần nào của hợp đồng. Code kiểm câu đó; không có thì bỏ nhóm, xét mọi nhóm, và ghi "bỏ nhóm …" vào lời giải thích cho luật sư | `agent.py`, prompt |
+| F4 | Giá trị ghi tên đại lượng không có trong câu hỏi → **hỏi lại** một lần kèm danh sách tên đúng; vẫn sai thì ghi vào lỗi, không coi là đạt | `agent.py` |
+| F5 | Lưu **mọi lần so ngưỡng** (`rule_checks`: giá trị đã trích, kết luận, có bị hỏi lại không) vào báo cáo chấm và vào chẩn đoán của lần rà soát | `agent.py`, `graph.py`, `cli.py`, `runs.py` |
+
+Ngoài ra, mỗi dòng đại lượng trong câu hỏi giờ có đủ danh sách nhóm của mọi điều kiện cùng đại lượng
+(trước đây dòng "ngày theo lịch" của LD-12 thiếu nhóm "công việc khác").
+
+Mô phỏng lại các kiểu trích của lần chẩn đoán trên code mới, không gọi LLM:
+
+| Ca | Kiểu trích | Trước | Sau |
+|---|---|---|---|
+| MB-04 | 03 tháng từ ngày giao, có bảo hành (đúng) | đạt | **rủi ro** |
+| MB-04 | như trên, không rõ nhóm | cần xem xét | **rủi ro** (ngắn hơn luật ở cả hai nhóm) |
+| NB-06 | liệt kê cả 6 và 12 tháng | đạt | **rủi ro** |
+| LD-24 | 12 ngày, đoán "bình thường" không có câu chứng minh | đạt | **cần xem xét** |
+| LD-12 | 90 ngày, đoán "quản lý" không có câu chứng minh | đạt | **cần xem xét** |
+| LD-12 | 90 ngày, "cao đẳng trở lên" kèm câu yêu cầu trình độ ở Điều 1 | rủi ro | rủi ro |
+
+Giới hạn còn lại:
+
+- Code chỉ kiểm câu chứng minh **có trong hợp đồng**, không kiểm câu đó có thật sự chứng minh nhóm
+  không. LLM lấy "Chức danh: Công nhân bốc xếp" làm chứng minh cho "điều kiện bình thường" thì
+  LD-24 vẫn ra đạt; chỉ còn lời dặn trong prompt.
+- NB-06: nếu LLM chỉ ghi một mức (12 tháng của máy điện tim) thì vẫn sót; lời dặn mới yêu cầu ghi
+  từng mức, còn LLM có theo hay không thì phải đo.
+- F3 có thể làm tăng số đề xuất "cần xem xét" (nhóm đúng nhưng câu chứng minh chép sai nguyên văn).
+
+Đo bằng LLM (23/12/2026, **một lần**, Haiku 5.5, effort `medium`, điều khoản mẫu đọc từ file; báo
+cáo `data/processed/review/tune_buoc_c.json`), so với 7 lần chấm trước trên bộ để chỉnh:
+
+| Bộ để chỉnh (24 hợp đồng) | 7 lần trước | **Sau bước C** |
+|---|---|---|
+| Rủi ro tìm đúng | 112–119/122 | **119/122** |
+| Rủi ro mức cao tìm đúng | 34–37/38 | **37/38** |
+| Rủi ro kiểu `rule` tìm đúng | 18–21/23 | **23/23** |
+| Báo nhầm — item `llm` | 8–31 (3 lần gần nhất: 16, 18, 19) | 19 |
+| Báo nhầm — item `rule` | 0–7 (3 lần gần nhất: 2, 2, 1) | **13** |
+| Báo nhầm tổng (tỷ lệ lần báo là đúng) | 11–39 (3 lần gần nhất: 19–21, ~85%) | **33 (78,3%)** |
+| Dính bẫy | 1–3/28 | 2/28 |
+| Đề xuất "cần xem xét" | 14–41 | 46 |
+| Chi phí cả bộ | 0,39–0,51 USD | 0,48 USD |
+
+- **Tìm ra hết các ca đã chẩn đoán:** MB-04 ở HD-MB-02 (0/7 → có), NB-06 ở HD-MB-05 và HD-MB-04,
+  LD-24 ở HD-LD-03 (đúng kết luận "cần xem xét"), LD-12 ở HD-LD-02. Chỉ là một lần chạy.
+- **Báo nhầm tăng hoàn toàn ở item `rule`** (13: LD-24 ×7, LD-12 ×3, MB-04 ×2, LD-16 ×1); item `llm`
+  không đổi. Nguyên nhân đọc được từ `rule_checks`:
+  - Code **không bỏ nhóm nào** (0 lần): LLM theo lời dặn mới **không chọn nhóm** cả khi dữ kiện có
+    sẵn. LD-24: 12 ngày nghỉ, hợp đồng không ghi điều kiện làm việc nên để trống nhóm → "cần xem
+    xét" ở mọi hợp đồng lao động, kể cả công việc văn phòng (7 lần). LD-12: "Giám đốc Chi nhánh"
+    (HD-LD-06), nhân viên bán hàng, chăm sóc khách hàng không ghi trình độ → để trống nhóm (3 lần).
+    Lời dặn "đừng đoán từ tên công việc" quá chặt: với LD-24, tên công việc chính là dữ kiện để
+    biết có phải nghề nặng nhọc hay không. Cũng vì vậy LD-16 ở HD-LD-08 (vẫn tính là tìm ra) thành
+    "cần xem xét" thay vì rủi ro: LLM thấy "TP. Hồ Chí Minh" trong tóm tắt nhưng không chọn vùng.
+  - LD-16 ở HD-LD-07 (báo nhầm, 0/7 lần trước): lương 350.000 đồng/ngày, LLM ghi đơn vị "khac" nên
+    code ra "cần xem xét"; không liên quan tới nhóm.
+  - MB-04 (MAU-MB, HD-MB-03): hợp đồng ghi đúng luật ("06 tháng kể từ ngày giao hàng; với hàng có
+    bảo hành 03 tháng kể từ ngày hết bảo hành"). LLM ghi mức 06 tháng từ ngày giao hàng mà không gắn
+    nhóm "không bảo hành", hoặc ghi `found` mà không có con số, nên code ra "cần xem xét".
+  - HD-LD-02 LD-12 tìm ra nhưng là "cần xem xét": câu "Yêu cầu trình độ: tốt nghiệp đại học" ở
+    Điều 1 không có trong dữ kiện chính, nên khi xét Điều 2 LLM không thấy để chép.
+
+Sửa tiếp sau lần đo (23/12/2026, **chưa đo lại**):
+
+- **Nới lời dặn chọn nhóm.** Chức danh, tên công việc, địa chỉ nơi làm việc là căn cứ hợp lệ khi tự
+  chúng cho biết nhóm (chức danh cho biết vị trí quản lý, tên công việc cho biết là việc văn phòng
+  hay lao động chân tay, địa chỉ cho biết địa bàn); dữ kiện ứng với nhiều nhóm hoặc không có dữ
+  kiện thì vẫn để trống. Bỏ câu "đừng đoán từ tên công việc".
+- **MB-04: mức tính từ ngày giao hàng là của hàng không bảo hành khi cùng phần đã có mốc riêng cho
+  hàng có bảo hành.** Điều kiện mới `group_if_found` trong checklist: phần đang xét có con số cho
+  `..._tu_ngay_het_bao_hanh` thì mọi giá trị `..._tu_ngay_giao_hang` thuộc nhóm "khong", LLM chọn
+  nhóm nào cũng vậy; lý do ghi vào note. "Lưu ý" của MB-04 thêm một câu: hợp đồng ghi cả hai mốc
+  thì ghi cả hai đại lượng, mỗi đại lượng một con số. Hai mốc nằm ở hai Điều khác nhau thì quy tắc
+  không áp dụng (mỗi Điều được so riêng).
+- **LD-24 có "Lưu ý" về cách chọn nhóm** (đối chiếu Điều 113.1 BLLĐ): việc văn phòng, hành chính,
+  kinh doanh, bán hàng, chăm sóc khách hàng, công nghệ thông tin, quản lý → điều kiện bình thường,
+  câu chứng minh là câu ghi chức danh hoặc công việc; NLĐ chưa đủ 18 tuổi, người khuyết tật, hoặc
+  hợp đồng ghi rõ nghề nặng nhọc, độc hại, nguy hiểm → nhóm 14 ngày (ghi rõ "đặc biệt" → 16 ngày);
+  lao động chân tay có thể thuộc danh mục nghề nặng nhọc (bốc xếp, xây dựng, cơ khí, hóa chất, vệ
+  sinh môi trường…) mà hợp đồng không nói rõ → để trống nhóm. Lời dặn này viết theo hai kiểu ca của
+  bộ để chỉnh: công việc văn phòng / bán hàng bị báo nhầm ở lần đo trên, và công nhân bốc xếp
+  (HD-LD-03, đáp án "cần xem xét") bị sót trước bước C.
+
+Về tính khách quan:
+
+- Khi mô tả bước C (trước khi sửa), đã lỡ xem các item bị sót **từng câu** ở bộ để dành: LD-16, LD-22
+  (kiểu `rule`) và LD-11, LD-13 (kiểu `llm`) ở HD-LD-01 / HD-LD-09. Các bản sửa ở đây chỉ dựa trên
+  ca của bộ để chỉnh và trên thiết kế quy tắc. Tuy vậy F3 tác động tới mọi item có nhóm, trong đó có
+  LD-16 (vùng lương) và LD-22 (chế độ giờ làm), nên số của **hai item này trên bộ để dành** cần đọc
+  thận trọng.
+- R-MB-04 (bộ thật) có đúng kiểu MB-04 như HD-MB-02 (ghi trong [human-review.md](human-review.md)
+  từ 14/11). Nếu MB-04 ở R-MB-04 được tìm ra sau bản sửa, đó là cùng một bản sửa, không phải bằng
+  chứng độc lập rằng quy tắc mới đúng trên hợp đồng thật.
 
 ## Giới hạn đã biết
 

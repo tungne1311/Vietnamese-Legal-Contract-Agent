@@ -125,6 +125,19 @@ def _check_rule(item: ChecklistItem, units: set[str], report: ValidationReport) 
             report.errors.append(f"{item.id}: đơn vị '{rule.unit}' không có trong taxonomy.units")
         if rule.values and any(v is None for v in rule.values.values()):
             report.todos.append(f"{item.id}: điền ngưỡng còn trống trong rule.values")
+        if (when := rule.group_if_found) is not None:
+            others = {r.extract for r in item.rules} - {rule.extract}
+            groups = {g for r in item.rules if r.extract == rule.extract for g in (r.values or {})}
+            if when.extract not in others:
+                report.errors.append(
+                    f"{item.id}: group_if_found.extract '{when.extract}' không phải đại lượng "
+                    f"khác của item"
+                )
+            if when.group not in groups:
+                report.errors.append(
+                    f"{item.id}: group_if_found.group '{when.group}' không phải nhóm của "
+                    f"'{rule.extract}'"
+                )
 
 
 def _check_mandatory_coverage(kb: KnowledgeBase, report: ValidationReport) -> None:

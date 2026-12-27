@@ -57,7 +57,7 @@ from legal_agent.review.injection import (
     suspicious_reason,
 )
 from legal_agent.review.models import Finding, Proposal, ReviewResult
-from legal_agent.review.rules import ExtractedValue, evaluate_item
+from legal_agent.review.rules import ExtractedValue, Outcome, evaluate_item
 
 DIGEST_CHUNK_CHARS = 24_000  # ~8–10 nghìn token tiếng Việt cho mỗi lần tóm tắt
 LEGAL_TEXT_CHARS = 1_200  # nguyên văn mỗi căn cứ luật đưa vào câu hỏi (cắt bớt nếu dài)
@@ -89,6 +89,13 @@ _RETRY_NO_VALUE = (
     "đang xét không nói tới)."
 )
 _RETRY_FAILED_CALL = "lần trước hệ thống không nhận được câu trả lời. Hãy trả lời câu này."
+
+
+def _retry_extract(wrong: Sequence[str], expected: Sequence[str]) -> str:
+    return (
+        f"lần trước `extract` không có trong câu hỏi ({', '.join(wrong)}). Chép đúng một trong: "
+        f"{', '.join(expected)}."
+    )
 
 
 def _retry_quote(quote: str, where: str) -> str:
@@ -163,11 +170,24 @@ class Rejected(BaseModel):
     quote: str = ""
 
 
+class RuleCheck(BaseModel):
+    """Một item `rule` đã so ngưỡng ở một phần — KỂ CẢ khi đạt — kèm mọi giá trị LLM trích (đã
+    khôi phục ẩn danh), để xem lại vì sao một rủi ro bị sót."""
+
+    item: str
+    article: str | None
+    outcome: Outcome | None  # None: chưa so (lần đầu ghi lệch tên đại lượng → hỏi lại)
+    explanation: str
+    values: list[ExtractedValue]
+    retried: bool = False  # lần hỏi đầu, câu này được hỏi lại
+
+
 class AgentReview(BaseModel):
     findings: list[Finding]  # gồm cả rủi ro "thiếu" của review_contract
     rejected: list[Rejected]
     errors: list[str]  # lần gọi thất bại, item không được trả lời (sau khi đã hỏi lại)
     retried: list[str] = Field(default_factory=list)  # "Điều 2: LD-15" — câu đã được hỏi lại
+    rule_checks: list[RuleCheck] = Field(default_factory=list)  # mọi lần so ngưỡng
     # đoạn sửa riêng bị loại ở bước kiểm tra (rủi ro đó giữ hướng sửa chung của checklist)
     proposals_rejected: list[Rejected] = Field(default_factory=list)
     # câu giống lệnh cho công cụ AI (review/injection.py) — cảnh báo luật sư
@@ -255,16 +275,22 @@ rủi ro. Với "khong", để chuỗi rỗng.
 B. Câu hỏi TRÍCH GIÁ TRỊ → trả lời trong `values`. Bạn KHÔNG so sánh với ngưỡng; hệ thống tự so.
 - Mỗi đại lượng được yêu cầu là một phần tử; `item` và `extract` chép đúng như câu hỏi.
 - found = false nếu phần đang xét không nói tới đại lượng đó, hoặc chỉ có ô để trống ([●], "……"); \
-khi đó value, unit, group là null, quote rỗng.
+khi đó value, unit, group là null, quote và group_quote rỗng.
 - value: con số ĐÚNG NHƯ HỢP ĐỒNG GHI, không tự quy đổi đơn vị (hợp đồng ghi "02 tháng" thì \
 value = 2, unit = "thang"). Số tiền viết thành số (5.310.000 đồng → 5310000).
 - unit: một mã trong bảng đơn vị bên dưới; đơn vị khác thì ghi "khac".
-- Nhiều giá trị cho cùng đại lượng: lấy giá trị bất lợi nhất theo hướng câu hỏi (hỏi "vượt" thì \
-lấy lớn nhất, hỏi "thấp hơn/ngắn hơn" thì lấy nhỏ nhất); câu hỏi nói về TỔNG thì cộng lại.
+- Nhiều giá trị cho cùng đại lượng (vd mức khác nhau cho từng loại hàng, từng vị trí): ghi MỖI \
+giá trị là một phần tử riêng, cùng `item` và `extract`; hệ thống tự chọn giá trị bất lợi nhất. \
+Câu hỏi nói về TỔNG thì cộng lại thành một giá trị.
 - Hợp đồng tính trên mẫu số khác câu hỏi (vd % trên giá trị toàn bộ hợp đồng thay vì giá trị phần \
 nghĩa vụ bị vi phạm): vẫn ghi con số đó và nói rõ mẫu số trong note.
-- group: nếu câu hỏi có danh sách nhóm, chọn một nhóm dựa trên dữ kiện của hợp đồng (bối cảnh có \
-các dữ kiện chính); không xác định được thì null — đừng đoán.
+- group: nếu câu hỏi có danh sách nhóm, chọn một nhóm khi hợp đồng có câu chứa dữ kiện quyết định \
+nhóm, ở phần đang xét hoặc trong dữ kiện chính của bối cảnh: trình độ yêu cầu, chức danh, tên \
+công việc, nơi làm việc, hàng hóa có bảo hành… Chức danh, tên công việc, địa chỉ nơi làm việc là \
+căn cứ hợp lệ khi tự chúng cho biết nhóm (vd chức danh cho biết vị trí quản lý, tên công việc cho \
+biết là việc văn phòng hay lao động chân tay, địa chỉ cho biết địa bàn). Chép nguyên văn câu đó \
+vào group_quote. Dữ kiện có thể ứng với nhiều nhóm, hoặc hợp đồng không có dữ kiện nào thì \
+group = null, group_quote rỗng — đừng đoán theo thông lệ; hệ thống sẽ tự xét mọi nhóm.
 - quote: nguyên văn câu chứa giá trị.
 
 {rules}
@@ -372,6 +398,27 @@ def quote_in(quote: str, text: str) -> bool:
             return False
         pos = found + len(segment)
     return True
+
+
+def _restored_value(
+    value: ExtractedValue, redactor: "_Redaction", contract_text: str
+) -> ExtractedValue:
+    """Giá trị LLM trích, đã khôi phục ẩn danh. Nhóm không có câu chứng minh nguyên văn ở đâu
+    trong hợp đồng thì bị bỏ (coi như chưa rõ nhóm, code tự xét mọi nhóm) — LLM hay đoán nhóm
+    "bình thường", "quản lý" khi hợp đồng không ghi; lý do ghi vào note để luật sư thấy."""
+    restored = value.model_copy(
+        update={
+            "quote": redactor.restore(value.quote),
+            "group_quote": redactor.restore(value.group_quote),
+            "note": redactor.restore(value.note),
+        }
+    )
+    if restored.group and not quote_in(restored.group_quote, contract_text):
+        dropped = f"bỏ nhóm {restored.group}: không có câu nguyên văn trong hợp đồng chứng minh"
+        restored = restored.model_copy(
+            update={"group": None, "note": "; ".join(filter(None, [restored.note, dropped]))}
+        )
+    return restored
 
 
 _QUOTED_RE = re.compile(r"[“\"«]([^”\"»]{15,})[”\"»]")
@@ -551,13 +598,17 @@ class ContractAgent:
         redactor: "_Redaction",
         rejected: list[Rejected],
         errors: list[str],
+        checks: list[RuleCheck],
         *,
         can_retry: bool,
     ) -> tuple[list[Finding], list["_Task"]]:
         """Kiểm chứng câu trả lời → đề xuất. can_retry: câu bị bỏ sót, trích dẫn sai, hoặc thuộc
-        lần gọi lỗi được trả về để hỏi lại (kèm lời nhắc); không thì ghi vào errors/rejected."""
+        lần gọi lỗi được trả về để hỏi lại (kèm lời nhắc); không thì ghi vào errors/rejected.
+        checks: nhận mọi lần so ngưỡng của item `rule`, kể cả khi đạt."""
         findings: list[Finding] = []
         retries: list[_Task] = []
+        # câu chứng minh nhóm của item `rule` có thể nằm ở bất kỳ phần nào của hợp đồng
+        contract_text = "\n".join(f"{p.heading}\n{p.text}" for p in parts)
         for done in asked:
             retry: dict[str, str] | None = {} if can_retry else None
             if done.answers is None:
@@ -571,7 +622,14 @@ class ContractAgent:
                 )
             else:
                 findings += self._part_findings(
-                    done.task, done.answers, redactor, rejected, errors, retry
+                    done.task,
+                    done.answers,
+                    redactor,
+                    rejected,
+                    errors,
+                    checks,
+                    contract_text,
+                    retry,
                 )
             if retry:
                 again = [i for i in done.task.items if i.id in retry]
@@ -968,14 +1026,18 @@ class ContractAgent:
         if item.check_method == "rule":
             lines = [f"## {item.id} · TRÍCH GIÁ TRỊ (không so sánh)", f"Câu hỏi: {item.question}"]
             lines.append("Đại lượng cần trích:")
-            seen: dict[str, list[str]] = {}
+            # nhiều điều kiện cùng một đại lượng (chia nhóm ra theo đơn vị hay cách so) → gộp
+            # nhóm của mọi điều kiện, để mỗi dòng đều đủ danh sách nhóm
+            groups: dict[str, list[str]] = {}
             for rule in item.rules:
-                groups = seen.setdefault(rule.extract, [])
-                groups += [g for g in (rule.values or {}) if g not in groups]
+                seen = groups.setdefault(rule.extract, [])
+                seen += [g for g in (rule.values or {}) if g not in seen]
+            for rule in item.rules:
                 unit = self._units.get(rule.unit, rule.unit)
                 line = f"- extract `{rule.extract}` — đơn vị thường gặp: {rule.unit} ({unit})"
                 if rule.value_by:
-                    line += f"; group `{rule.value_by}`: một trong {', '.join(groups)}"
+                    choices = ", ".join(groups[rule.extract])
+                    line += f"; group `{rule.value_by}`: một trong {choices}"
                 if line not in lines:
                     lines.append(line)
         else:
@@ -1030,10 +1092,13 @@ class ContractAgent:
         redactor: _Redaction,
         rejected: list[Rejected],
         errors: list[str],
+        checks: list[RuleCheck],
+        contract_text: str,
         retry: dict[str, str] | None = None,
     ) -> list[Finding]:
         """retry: lần hỏi đầu — câu bị bỏ sót / trích dẫn sai được đưa vào đây (kèm lời nhắc)
-        thay vì ghi lỗi. None: lần hỏi lại — sai nữa thì ghi lỗi."""
+        thay vì ghi lỗi. None: lần hỏi lại — sai nữa thì ghi lỗi. contract_text: cả hợp đồng,
+        để kiểm câu chứng minh nhóm của item `rule`."""
         part = task.part
         text = f"{part.heading}\n{part.text}"
         asked = {i.id: i for i in task.items}
@@ -1067,13 +1132,9 @@ class ContractAgent:
 
         values: dict[str, list[ExtractedValue]] = {}
         for value in answers.values:
-            restored = value.model_copy(
-                update={
-                    "quote": redactor.restore(value.quote),
-                    "note": redactor.restore(value.note),
-                }
+            values.setdefault(value.item, []).append(
+                _restored_value(value, redactor, contract_text)
             )
-            values.setdefault(value.item, []).append(restored)
         for item in task.items:
             if item.check_method == "llm":
                 if item.id not in answered:
@@ -1088,10 +1149,42 @@ class ContractAgent:
                 else:
                     errors.append(f"{part.name}: không trích giá trị cho {item.id}")
                 continue
-            result = evaluate_item(item, values[item.id], self._units)
+            got = values[item.id]
+            # tên đại lượng lệch câu hỏi thì giá trị đó không được so với ngưỡng nào → hỏi lại,
+            # thay vì coi như hợp đồng không nói tới
+            expected = list(dict.fromkeys(r.extract for r in item.rules))
+            wrong = sorted({v.extract for v in got if v.found and v.extract not in expected})
+            if wrong:
+                why = f"đại lượng không có trong câu hỏi: {', '.join(wrong)}"
+                if retry is not None:
+                    retry[item.id] = _retry_extract(wrong, expected)
+                    checks.append(
+                        RuleCheck(
+                            item=item.id,
+                            article=part.label,
+                            outcome=None,
+                            explanation=why,
+                            values=got,
+                            retried=True,
+                        )
+                    )
+                    continue
+                errors.append(f"{part.name}: {item.id} có {why} (sau khi hỏi lại)")
+            result = evaluate_item(item, got, self._units)
+            bad_quote = result.outcome != "ok" and not quote_in(result.quote, text)
+            checks.append(
+                RuleCheck(
+                    item=item.id,
+                    article=part.label,
+                    outcome=result.outcome,
+                    explanation=result.explanation,
+                    values=got,
+                    retried=bad_quote and retry is not None,
+                )
+            )
             if result.outcome == "ok":
                 continue
-            if not quote_in(result.quote, text):
+            if bad_quote:
                 rejected.append(
                     Rejected(
                         item=item.id,

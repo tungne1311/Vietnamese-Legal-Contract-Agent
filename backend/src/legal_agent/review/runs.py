@@ -309,6 +309,8 @@ def save_result(
             "rejected": [r.model_dump(mode="json") for r in result.rejected],
             "proposals_rejected": [r.model_dump(mode="json") for r in result.proposals_rejected],
             "retried": list(result.retried),
+            # giá trị LLM trích cho item `rule`, kể cả khi đạt — xem lại vì sao một rủi ro bị sót
+            "rule_checks": [c.model_dump(mode="json") for c in result.rule_checks],
             "seconds": summary.seconds,
             # câu giống lệnh cho công cụ AI (review/injection.py) — màn rà soát cảnh báo luật sư
             "suspicious": [s.model_dump(mode="json") for s in result.suspicious],

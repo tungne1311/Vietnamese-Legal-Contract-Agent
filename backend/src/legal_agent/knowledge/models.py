@@ -59,6 +59,14 @@ class ReviewInfo(_Strict):
 # --- checklist.yaml -------------------------------------------------------------
 
 
+class GroupIfFound(_Strict):
+    """Phần đang xét có con số cho đại lượng `extract` thì giá trị của điều kiện này thuộc nhóm
+    `group`, LLM chọn nhóm nào cũng vậy."""
+
+    extract: str
+    group: str
+
+
 class RuleCondition(_Strict):
     extract: str
     unit: str  # mã trong taxonomy.units, vd ngay vs ngay_lam_viec
@@ -67,8 +75,15 @@ class RuleCondition(_Strict):
     value_by: str | None = None
     values: dict[str, float | None] | None = None
     # Chưa biết nhóm mà con số cho cùng kết luận ở mọi nhóm thì kết luận luôn. Tắt khi các nhóm
-    # đo từ mốc khác nhau (vd thời hạn khiếu nại: từ ngày giao hàng / từ ngày hết bảo hành)
+    # đo từ mốc khác nhau, không so chung được
     decide_without_group: bool = True
+    # Ngưỡng chỉ là CẬN của mức luật thật: vượt ngưỡng thì chắc chắn rủi ro, chưa vượt thì chưa
+    # chắc đạt → "cần xem xét", lý do là câu này. Vd hàng có bảo hành, khiếu nại tính từ ngày giao:
+    # luật cho tới (thời hạn bảo hành + 03 tháng), nên ≤ 03 tháng chắc chắn ngắn hơn luật.
+    review_if_within: str | None = None
+    # Nhóm suy ra từ đại lượng khác: hợp đồng đã có mốc riêng "kể từ ngày hết bảo hành" (cho hàng
+    # có bảo hành) thì mức "kể từ ngày giao hàng" là của hàng KHÔNG bảo hành (MB-04)
+    group_if_found: GroupIfFound | None = None
 
     @model_validator(mode="after")
     def _needs_threshold(self) -> Self:

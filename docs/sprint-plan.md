@@ -167,7 +167,14 @@ Việc còn lại chuyển sang sau: Plan cho "HỢP ĐỒNG KINH TẾ" / vận 
 hợp đồng thật đúng loại và vai trò X 11/11, đúng cả 3 phần 10/11 (còn R-MB-02 dân sự / thương mại);
 bộ thử không đổi; rủi ro tìm đúng trên hợp đồng thật 33/65 → 49/65 (50,8% → 75,4%), tỷ lệ lần báo
 là đúng 58,9% → 70,0%. *22/12:* thêm quy tắc đơn vị không nhằm mục đích sinh lợi (Điều 1.3 LTM) →
-Plan hợp đồng thật 11/11; đo lại R-MB-02 bằng LLM: cả bộ thật 50/65 (76,9%). Chi tiết: `docs/review.md`.
+Plan hợp đồng thật 11/11; đo lại R-MB-02 bằng LLM: cả bộ thật 50/65 (76,9%). *23/12:* sửa phần so
+ngưỡng sau khi chẩn đoán không cần LLM trên 7 lần chấm bộ để chỉnh: MB-04 tính theo mốc khiếu nại,
+nhiều mức cho cùng đại lượng thì lấy mức xấu nhất, nhóm phải có câu nguyên văn chứng minh, ghi lệch
+tên đại lượng thì hỏi lại, lưu mọi giá trị đã trích. Đo một lần trên bộ để chỉnh: kiểu `rule` 23/23
+(trước 18–21), mức cao 37/38, tổng 119/122, nhưng báo nhầm của item `rule` tăng 1–2 → 13 vì LLM không
+chọn nhóm cả khi dữ kiện có sẵn. Đã nới lời dặn (chức danh, tên công việc, nơi làm việc là căn
+cứ hợp lệ), thêm quy tắc MB-04 khi hợp đồng ghi cả hai mốc, và "Lưu ý" chọn nhóm cho LD-24;
+**chưa đo lại**. Chi tiết: `docs/review.md`.
 
 ### Sprint 2 (23–29/11): API, cơ sở dữ liệu, đăng nhập, triển khai trên Google Cloud
 

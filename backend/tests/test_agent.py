@@ -214,11 +214,67 @@ def test_rule_without_group_decides_when_every_group_agrees(items, units):
     assert "vi phạm nếu là vung_I, vung_II" in why and "đạt nếu là vung_III, vung_IV" in why
 
 
-def test_rule_groups_measured_from_different_dates_still_need_the_group(items, units):
-    # MB-04: khiếu nại chất lượng 6 tháng từ ngày giao hàng, hoặc 3 tháng từ ngày hết bảo hành
-    extract = "thoi_han_khieu_nai_chat_luong"
-    result = evaluate_item(items["MB-04"], [_value("MB-04", extract, 12, "thang")], units)
+def test_rule_complaint_period_depends_on_where_it_starts(items, units):
+    # MB-04 (Điều 318.2 LTM): hàng không bảo hành 06 tháng kể từ ngày giao hàng; hàng có bảo
+    # hành 03 tháng kể từ ngày HẾT bảo hành
+    delivery = "thoi_han_khieu_nai_chat_luong_tu_ngay_giao_hang"
+    warranty_end = "thoi_han_khieu_nai_chat_luong_tu_ngay_het_bao_hanh"
+
+    def quality(extract, months, group=None):
+        values = [_value("MB-04", extract, months, "thang", group)]
+        return evaluate_item(items["MB-04"], values, units)
+
+    # "03 tháng kể từ ngày giao hàng, kể cả hàng có bảo hành": luật cho tới (bảo hành + 03 tháng)
+    assert quality(delivery, 3, "co").outcome == "finding"
+    assert quality(delivery, 3).outcome == "finding"  # ngắn hơn luật dù có bảo hành hay không
+    # dài hơn 03 tháng từ ngày giao: hàng có bảo hành thì còn tùy thời hạn bảo hành
+    result = quality(delivery, 5, "co")
+    assert result.outcome == "needs_review" and "HẾT bảo hành" in result.explanation
+    assert quality(delivery, 5, "khong").outcome == "finding"
+    assert quality(delivery, 5).outcome == "needs_review"
+    assert quality(delivery, 6, "khong").outcome == "ok"
+    assert quality(delivery, 12).outcome == "needs_review"
+    assert quality(warranty_end, 3).outcome == "ok"
+    assert quality(warranty_end, 1).outcome == "finding"
+
+
+def test_rule_delivery_period_is_for_goods_without_warranty_when_both_starts_are_given(
+    items, units
+):
+    # "06 tháng kể từ ngày giao hàng; với hàng có bảo hành, 03 tháng kể từ ngày hết bảo hành" —
+    # đúng luật. LLM gắn mức 06 tháng vào nhóm "co" (vì hàng có bảo hành) hoặc để trống nhóm.
+    delivery = "thoi_han_khieu_nai_chat_luong_tu_ngay_giao_hang"
+    warranty_end = _value("MB-04", "thoi_han_khieu_nai_chat_luong_tu_ngay_het_bao_hanh", 3, "thang")
+
+    def both(months, group):
+        values = [_value("MB-04", delivery, months, "thang", group), warranty_end]
+        return evaluate_item(items["MB-04"], values, units)
+
+    assert both(6, "co").outcome == "ok"
+    assert both(6, None).outcome == "ok"
+    # hàng không bảo hành chỉ được 03 tháng (luật: 06 tháng)
+    assert both(3, "co").outcome == "finding"
+    # mốc riêng có nhắc tới nhưng không ra con số → không suy ra nhóm
+    vague = _value("MB-04", warranty_end.extract, None, None)
+    result = evaluate_item(
+        items["MB-04"], [_value("MB-04", delivery, 6, "thang", "co"), vague], units
+    )
     assert result.outcome == "needs_review"
+
+
+def test_rule_several_values_for_one_quantity_take_the_worst(items, units):
+    # "bảo hành 06 tháng, riêng máy điện tim 12 tháng" — NB-06: dưới 12 tháng
+    six, twelve = (_value("NB-06", "thoi_han_bao_hanh", n, "thang") for n in (6, 12))
+    for values in ([six, twelve], [twelve, six]):  # không phụ thuộc thứ tự LLM liệt kê
+        result = evaluate_item(items["NB-06"], values, units)
+        assert result.outcome == "finding" and "6 tháng" in result.explanation
+    assert evaluate_item(items["NB-06"], [twelve, twelve], units).outcome == "ok"
+    # mỗi giá trị xét nhóm riêng: 90 ngày chưa rõ vị trí (tùy vị trí), 30 ngày trung cấp (đạt)
+    ld12 = [
+        _value("LD-12", "thoi_gian_thu_viec", 90, "ngay"),
+        _value("LD-12", "thoi_gian_thu_viec", 30, "ngay", "trung_cap_cnkt_nghiep_vu"),
+    ]
+    assert evaluate_item(items["LD-12"], ld12, units).outcome == "needs_review"
 
 
 # --- Cả luồng với LLM giả --------------------------------------------------------------
@@ -423,6 +479,101 @@ def test_failed_call_is_asked_again(kb, hd_dv_03):
     assert "CH-23" in {f.item for f in review.findings}
     assert f"{ch23.article}: CH-23" in review.retried
     assert not review.errors
+
+
+# --- Item `rule`: nhóm phải có chứng minh, tên đại lượng phải đúng, lưu mọi lần so ---------
+
+
+class ValuesLlm(FakeLlm):
+    """Giá trị cho item `rule` theo kịch bản: `first` ở lần hỏi đầu, `second` ở lần hỏi lại."""
+
+    def __init__(self, first, second=None):
+        super().__init__({}, values=first)
+        self._second = second or {}
+        self.retry_bodies: list[str] = []
+
+    def parse(self, *, system, blocks, schema, cached_blocks=0):
+        if "# HỎI LẠI" in blocks[-1]:
+            self.retry_bodies.append(blocks[-1])
+            self._values = self._second
+        return super().parse(
+            system=system, blocks=blocks, schema=schema, cached_blocks=cached_blocks
+        )
+
+
+@pytest.fixture(scope="module")
+def hd_ld_02(kb, tmp_path_factory):
+    """Kỹ sư phần mềm (Điều 1: yêu cầu tốt nghiệp đại học), thử việc 90 ngày (Điều 2)."""
+    doc = next(d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.id == "HD-LD-02")
+    render_docx(doc, path := tmp_path_factory.mktemp("hd") / "HD-LD-02.docx")
+    contract = read_contract(path, x_tax_codes=X_TAX_CODES, x_name_pattern=r"(?<!\w)X(?!\w)")
+    base = review_contract(contract, kb.taxonomy, kb.checklist.items, ClauseClassifier(kb.taxonomy))
+    return contract, base
+
+
+_PROBATION = "Thời gian thử việc: 90 ngày"
+_DEGREE = "Yêu cầu trình độ: tốt nghiệp đại học chuyên ngành công nghệ thông tin hoặc tương đương"
+
+
+def _probation(group, group_quote, extract="thoi_gian_thu_viec"):
+    return _value("LD-12", extract, 90, "ngay", group, quote=_PROBATION, group_quote=group_quote)
+
+
+@pytest.mark.parametrize(
+    ("group", "group_quote", "outcome"),
+    [
+        # nhóm có câu chứng minh ở Điều khác (Điều 1) → so với ngưỡng 60 ngày của nhóm đó
+        ("cao_dang_tro_len", _DEGREE, "finding"),
+        # nhóm đoán, câu "chứng minh" không có trong hợp đồng → coi như chưa rõ nhóm; 90 ngày
+        # vượt mức của một số nhóm, không vượt mức của nhóm quản lý → cần xem xét, không phải đạt
+        ("quan_ly_doanh_nghiep", "Bên B giữ chức danh quản lý doanh nghiệp", "needs_review"),
+        ("quan_ly_doanh_nghiep", "", "needs_review"),
+    ],
+)
+def test_rule_group_counts_only_with_a_verbatim_proof(kb, hd_ld_02, group, group_quote, outcome):
+    contract, base = hd_ld_02
+    llm = ValuesLlm({("2", "LD-12"): [_probation(group, group_quote)]})
+    review = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal()).review(contract, base)
+    (ld12,) = [f for f in review.findings if f.item == "LD-12"]
+    assert (ld12.article, ld12.outcome, ld12.quote) == ("2", outcome, _PROBATION)
+    if outcome == "needs_review":
+        assert f"bỏ nhóm {group}" in ld12.explanation  # luật sư thấy vì sao chưa kết luận
+    # mỗi dòng đại lượng của LD-12 đều đủ danh sách nhóm (hai đơn vị: ngày, ngày làm việc)
+    groups = "quan_ly_doanh_nghiep, cao_dang_tro_len, trung_cap_cnkt_nghiep_vu, cong_viec_khac"
+    assert "\n".join(llm.sent).count(f"group `nhom_vi_tri`: một trong {groups}") == 2
+    # mọi lần so ngưỡng đều được lưu, kể cả item đạt (hợp đồng không nói tới)
+    checks = {(c.item, c.article): c for c in review.rule_checks}
+    assert checks[("LD-12", "2")].outcome == outcome
+    assert checks[("LD-12", "2")].values[0].group_quote == group_quote
+    assert checks[("LD-22", "3")].outcome == "ok"
+    assert not review.retried and not review.errors
+
+
+def test_wrong_quantity_name_is_asked_again(kb, hd_ld_02):
+    contract, base = hd_ld_02
+    llm = ValuesLlm(
+        {("2", "LD-12"): [_probation(None, "", extract="thoi_gian_thu_viec_toi_da")]},
+        {("2", "LD-12"): [_probation("cao_dang_tro_len", _DEGREE)]},
+    )
+    review = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal()).review(contract, base)
+    assert {f.item: f.outcome for f in review.findings}["LD-12"] == "finding"
+    assert review.retried == ["2: LD-12"] and not review.errors
+    (body,) = llm.retry_bodies
+    assert "thoi_gian_thu_viec_toi_da" in body and "Chép đúng một trong: thoi_gian_thu_viec" in body
+    first, second = [c for c in review.rule_checks if c.item == "LD-12"]
+    assert (first.outcome, first.retried) == (None, True)
+    assert (second.outcome, second.retried) == ("finding", False)
+
+
+def test_wrong_quantity_name_twice_is_an_error_not_a_pass(kb, hd_ld_02):
+    contract, base = hd_ld_02
+    wrong = {("2", "LD-12"): [_probation(None, "", extract="thoi_gian_thu_viec_toi_da")]}
+    llm = ValuesLlm(wrong, wrong)
+    review = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal()).review(contract, base)
+    assert "LD-12" not in {f.item for f in review.findings}
+    assert review.errors == [
+        "2: LD-12 có đại lượng không có trong câu hỏi: thoi_gian_thu_viec_toi_da (sau khi hỏi lại)"
+    ]
 
 
 # --- Đồ thị LangGraph ------------------------------------------------------------------

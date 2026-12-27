@@ -68,6 +68,24 @@ def test_rule_unit_must_exist_in_taxonomy(kb):
     assert any("X-04: đơn vị 'ngay_am_lich'" in e for e in report.errors)
 
 
+def test_group_if_found_must_name_another_quantity_and_a_known_group(kb):
+    item = next(i for i in kb.checklist.items if any(r.group_if_found for r in i.rules))
+    cond = next(r for r in item.rules if r.group_if_found)
+    assert cond.group_if_found is not None
+    bad = cond.model_copy(
+        update={
+            "group_if_found": cond.group_if_found.model_copy(
+                update={"extract": cond.extract, "group": "khong_ro"}
+            )
+        }
+    )
+    rules = [bad if r is cond else r for r in item.rules]
+    broken = item.model_copy(update={"id": "X-06", "rule": rules})
+    report = validate_knowledge(_with_items(kb, [*kb.checklist.items, broken]))
+    assert any(e.startswith("X-06: group_if_found.extract") for e in report.errors)
+    assert any(e.startswith("X-06: group_if_found.group 'khong_ro'") for e in report.errors)
+
+
 def test_all_items_are_settled(kb):
     assert all(i.is_settled for i in kb.checklist.items)
 
