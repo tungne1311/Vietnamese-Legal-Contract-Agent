@@ -234,6 +234,14 @@ Cũng ngày 22/12/2026: deploy bản sửa bước Plan (commit `06f9519`, image
 51 giây; không có migration, giao diện không đổi) thành revision `legal-agent-api-00017-c4f`.
 `demo smoke` đạt 9/9 bước, log của revision không có lỗi.
 
+Ngày 27/12/2026: deploy bản sửa phần so ngưỡng, bước C (commit `1504c5f`, image `api:1504c5f`, build
+6 phút 23 giây; không có migration, giao diện và OpenAPI không đổi) thành revision
+`legal-agent-api-00018-x8b`. `demo smoke` đạt 9/9 bước; log của revision không có lỗi (3 cảnh báo là
+401/403 do chính `demo smoke`: chuyên viên mở nhật ký, gọi sau khi đăng xuất). `demo smoke` không gọi
+LLM, nên đường rà soát mới chưa được chạy thử trên cloud. Image cài thư viện theo bản mới nhất trong
+khoảng của `pyproject.toml` lúc build (không có file khóa phiên bản): lần này anthropic 2.25.0,
+langgraph 1.3.6, fastapi 0.168.5 — mới hơn bản trên máy dùng để chạy test (2.18.0, 1.3.0, 0.165.0).
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
@@ -331,3 +339,6 @@ nhật ký "đăng nhập sai" của bài thử giới hạn IP.
 - Gói miễn phí của Qdrant Cloud có thể bị tạm dừng khi lâu không dùng — kiểm tra trên trang Qdrant
   trước buổi demo.
 - Tài khoản Google Cloud dùng thử hết hạn 21/01/2027 ([sprint-plan.md](sprint-plan.md), mục rủi ro).
+- Khóa phiên bản thư viện cho image (file khóa, vd `uv.lock` hoặc `pip-compile`): hiện mỗi lần build
+  lấy bản mới nhất trong khoảng của `pyproject.toml`, nên image trên cloud có thể chạy bản khác với
+  bản đã chạy test trên máy.
