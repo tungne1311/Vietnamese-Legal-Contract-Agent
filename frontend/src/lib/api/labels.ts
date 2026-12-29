@@ -63,6 +63,16 @@ export const PROPOSAL_KIND_LABELS: Record<Schemas["ProposalOut"]["kind"], string
   chen: "Chèn điều khoản",
 };
 
+/** Tình trạng một văn bản viện dẫn ở phần "Căn cứ" (việc 5.4). */
+export const BASIS_STATUS_LABELS: Record<Schemas["LegalBasisOut"]["status"], string> = {
+  con_hieu_luc: "Còn hiệu lực",
+  het_hieu_luc_mot_phan: "Hết hiệu lực một phần",
+  het_hieu_luc: "Hết hiệu lực",
+  sai_so_hieu: "Số hiệu không khớp tên",
+  chua_co: "Chưa có trong danh mục",
+  khong_ro: "Không ghi số hiệu, năm",
+};
+
 /** Một dòng mô tả cho mỗi sự kiện rà soát. Thêm loại sự kiện mới mà quên xử lý → lỗi biên dịch. */
 export function describeReviewEvent(event: ReviewEvent): string {
   switch (event.type) {

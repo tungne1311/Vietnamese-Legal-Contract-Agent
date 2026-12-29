@@ -723,9 +723,15 @@ class ContractAgent:
         groups: dict[tuple[str, str | None], list[int]] = {}
         for n, f in enumerate(findings):
             item = items.get(f.item)
-            if item is None or f.outcome != "finding" or f.carried_from is not None:
+            if (
+                item is None
+                or f.outcome != "finding"
+                or f.carried_from is not None
+                or f.proposal is not None
+            ):
                 # "cần xem xét": chưa chắc là rủi ro → không viết lại câu; chép từ lần rà soát
-                # trước (việc 5.2): giữ đoạn sửa cũ, luật sư đã quyết định trên đoạn đó
+                # trước (việc 5.2): giữ đoạn sửa cũ, luật sư đã quyết định trên đoạn đó; đã có
+                # đoạn sửa do code viết (phần căn cứ, việc 5.4)
                 continue
             if f.method == "missing":
                 if item.clause_type != "chu_the":

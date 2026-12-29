@@ -128,8 +128,10 @@ class ChecklistItem(_Strict):
 
     @property
     def is_policy(self) -> bool:
-        """Item chính sách/thông lệ: không có điều luật nào để đối chiếu."""
-        return not self.legal_basis
+        """Item chính sách/thông lệ: không có điều luật nào để đối chiếu. Item `can_cu` (việc 5.4)
+        không ghi legal_basis vì căn cứ của từng đề xuất là câu bãi bỏ văn bản cũ trong
+        cited_laws.yaml (`ended_by`), được đối chiếu bằng `legal-agent knowledge validate`."""
+        return not self.legal_basis and self.check_method != "can_cu"
 
     @property
     def is_settled(self) -> bool:
@@ -177,3 +179,57 @@ class LegalSource(_Strict):
 class LegalSources(_Strict):
     review: ReviewInfo | None = None
     sources: dict[str, LegalSource]
+
+
+# --- cited_laws.yaml + cited_laws_vbpl.json (việc 5.4) ----------------------------------
+
+# Loại văn bản hay được gọi bằng tên + năm ("Bộ luật Dân sự năm 2015") — các loại khác gọi bằng số
+NAMED_TYPES = ("Bộ luật", "Luật", "Pháp lệnh")
+NO_NUMBER = (
+    "Không số"  # số hiệu vbpl.vn ghi cho văn bản cũ không đánh số (vd Bộ luật Lao động 1994)
+)
+IN_FORCE = ("InForce", "PartiallyInForce")  # legislationLegalForce của vbpl.vn: còn áp dụng
+NOT_IN_FORCE = "NotInForce"
+
+
+class CitedLaw(_Strict):
+    """Một văn bản hay được viện dẫn ở phần "Căn cứ" của hợp đồng.
+
+    Tình trạng hiệu lực và ngày ban hành KHÔNG ghi ở đây: lấy từ vbpl.vn bằng
+    `legal-agent corpus status` (cited_laws_vbpl.json)."""
+
+    number: str  # số hiệu như vbpl.vn; "Không số" với văn bản cũ không đánh số
+    doc_type: str  # Bộ luật | Luật | Pháp lệnh | Nghị định | Thông tư (= legislationType)
+    name: str  # Bộ luật / Luật / Pháp lệnh: tên ("Bộ luật Dân sự"); văn bản khác: loại văn bản
+    vbpl: str  # trang văn bản trên vbpl.vn
+    issuer: str | None = None  # cơ quan ban hành (Nghị định, Thông tư) — để viết đoạn sửa
+    about: str | None = None  # trích yếu (Nghị định, Thông tư), vd "quy định mức lương tối thiểu…"
+    replaced_by: str | None = None  # mã văn bản đang áp dụng thay cho văn bản này
+    ended_by: str | None = None  # Điều/khoản trong kho luật ghi văn bản này hết hiệu lực
+    ended_on: date | None = None  # ngày hết hiệu lực theo `ended_by`
+    other_numbers: list[str] = []  # số hiệu khác hay gặp (vd văn bản gốc ghi nhầm số)
+    note: str | None = None
+
+
+class CitedLaws(_Strict):
+    review: ReviewInfo | None = None
+    documents: dict[str, CitedLaw]  # mã → văn bản; mã trùng legal_sources.yaml nếu kho có toàn văn
+
+
+class VbplStatus(_Strict):
+    """Khối JSON-LD schema.org/Legislation trên trang văn bản của vbpl.vn."""
+
+    url: str
+    name: str
+    number: str
+    doc_type: str
+    issued: date | None = None
+    legal_force: str | None = None  # InForce | PartiallyInForce | NotInForce
+    legal_force_vi: str | None = None
+    # ngày lấy văn bản này; None: cùng ngày `VbplStatuses.checked` (tệp lấy một lượt)
+    checked: date | None = None
+
+
+class VbplStatuses(_Strict):
+    checked: date  # ngày chạy `corpus status` gần nhất
+    documents: dict[str, VbplStatus] = {}  # mã trong cited_laws.yaml → tình trạng

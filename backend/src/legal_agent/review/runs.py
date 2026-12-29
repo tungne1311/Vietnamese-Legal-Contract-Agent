@@ -102,6 +102,7 @@ class PlanSummary(_Event):
     condition: Literal["thuong_mai", "dan_su"] | None
     articles: int  # số Điều
     missing: int  # số rủi ro kiểu "thiếu" tìm được ngay ở bước này
+    preamble: int = 0  # số đề xuất cho phần căn cứ, cũng tìm ở bước này (việc 5.4)
 
 
 class ReuseInfo(_Event):
@@ -482,6 +483,8 @@ def save_result(
             "seconds": summary.seconds,
             # câu giống lệnh cho công cụ AI (review/injection.py) — màn rà soát cảnh báo luật sư
             "suspicious": [s.model_dump(mode="json") for s in result.suspicious],
+            # văn bản viện dẫn ở phần căn cứ và tình trạng hiệu lực (review/legal_bases.py, 5.4)
+            "legal_bases": [b.model_dump(mode="json") for b in base.legal_bases],
             # checklist + câu lệnh + mô hình: lần rà soát sau chỉ dùng lại kết quả khi khớp (5.2)
             "fingerprint": result.fingerprint,
             **({"reuse": reuse} if reuse is not None else {}),
@@ -538,7 +541,8 @@ def _step_details(step: str, update: dict[str, Any], state: dict[str, Any]) -> d
             x_role=base.profile.x_role,
             condition=base.profile.condition,
             articles=len(base.articles),
-            missing=len(base.findings),
+            missing=sum(f.method == "missing" for f in base.findings),
+            preamble=sum(f.method == "can_cu" for f in base.findings),
         )
         return {"plan": plan}
     if step in ("verify", "verify_again") and "findings" in update:

@@ -6,23 +6,57 @@ import type { Schemas } from "./api/client.ts";
 export type Finding = Schemas["FindingOut"];
 /** Câu trong hợp đồng giống lệnh cho công cụ AI (prompt injection, việc 4.6). */
 export type SuspiciousLine = Schemas["SuspiciousLine"];
+/** Văn bản pháp luật viện dẫn ở phần "Căn cứ" và tình trạng hiệu lực (việc 5.4). */
+export type LegalBasis = Schemas["LegalBasisOut"];
 
 const APPENDIX_RE = /^PL(\d+)$/i;
 
-/** Mã neo trong trang cho một Điều / phụ lục: "15" → "dieu-15", "PL2" → "phu-luc-2". */
+/** "Điều" của đề xuất cho phần "Căn cứ" (văn bản hết hiệu lực, việc 5.4). */
+export const PREAMBLE = "CC";
+
+/** Mã neo trong trang cho một Điều / phụ lục / phần căn cứ: "15" → "dieu-15", "PL2" → "phu-luc-2". */
 export function anchorFor(article: string | null): string | null {
   if (!article) return null;
+  if (article === PREAMBLE) return "can-cu";
   const appendix = APPENDIX_RE.exec(article.trim());
   if (appendix) return `phu-luc-${appendix[1]}`;
   const slug = article.trim().toLowerCase().replace(/[^0-9a-zđ]+/g, "-").replace(/^-|-$/g, "");
   return slug ? `dieu-${slug}` : null;
 }
 
-/** Tên hiển thị: "15" → "Điều 15", "PL2" → "Phụ lục 2", null → "Toàn hợp đồng". */
+/** Tên hiển thị: "15" → "Điều 15", "PL2" → "Phụ lục 2", "CC" → "Phần căn cứ", null → "Toàn hợp đồng". */
 export function articleLabel(article: string | null): string {
   if (!article) return "Toàn hợp đồng";
+  if (article === PREAMBLE) return "Phần căn cứ";
   const appendix = APPENDIX_RE.exec(article.trim());
   return appendix ? `Phụ lục ${appendix[1]}` : `Điều ${article.trim()}`;
+}
+
+/** Nút cuộn tới đoạn trích: "Xem Điều 15", "Xem phần căn cứ". */
+export function locateLabel(article: string): string {
+  return article === PREAMBLE ? "Xem phần căn cứ" : `Xem ${articleLabel(article)}`;
+}
+
+const BASIS_ORDER: readonly LegalBasis["status"][] = [
+  "het_hieu_luc",
+  "sai_so_hieu",
+  "het_hieu_luc_mot_phan",
+  "con_hieu_luc",
+  "chua_co",
+  "khong_ro",
+];
+
+/** Văn bản cần chú ý (hết hiệu lực, sai số hiệu) lên trước; cùng tình trạng thì giữ thứ tự trong hợp đồng. */
+export function sortLegalBases(bases: readonly LegalBasis[]): LegalBasis[] {
+  return [...bases].sort((a, b) => BASIS_ORDER.indexOf(a.status) - BASIS_ORDER.indexOf(b.status));
+}
+
+/** Đếm theo tình trạng, theo thứ tự ở trên: [["het_hieu_luc", 1], ["con_hieu_luc", 3]]. */
+export function countLegalBases(bases: readonly LegalBasis[]): [LegalBasis["status"], number][] {
+  return BASIS_ORDER.map((status) => [status, bases.filter((basis) => basis.status === status).length] as [
+    LegalBasis["status"],
+    number,
+  ]).filter(([, count]) => count > 0);
 }
 
 /** Rủi ro kiểu "thiếu điều khoản" hoặc đề xuất chèn điều khoản mới (việc 3.5). */

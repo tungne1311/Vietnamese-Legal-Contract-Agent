@@ -52,6 +52,7 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | [approvals.md](approvals.md) | Trình – duyệt – trả lại, hàng chờ của trưởng phòng, bản đã duyệt xuất file Word |
 | [versions.md](versions.md) | Phiên bản mới của cùng hợp đồng, so sánh hai phiên bản (ghép Điều kể cả khi đánh số lại), rủi ro mới / không còn |
 | [rereview.md](rereview.md) | Rà soát bản sửa: chỉ hỏi lại phần đã đổi, phần không đổi giữ đề xuất và quyết định; khi nào rà soát toàn bộ; số đo |
+| [legal-bases.md](legal-bases.md) | Văn bản hết hiệu lực ở phần "Căn cứ": danh mục + tình trạng vbpl.vn + câu bãi bỏ trong kho luật, đề xuất thay bằng văn bản đang áp dụng; số đo |
 | [illegal.md](illegal.md) | Cảnh báo trái luật: 25 item `trai_luat`, hai mức "Trái luật" / "Có thể trái luật", nguyên văn điều luật, cảnh báo khi bị từ chối; số đo |
 | [audit.md](audit.md) | Nhật ký: ghi những gì, ba lớp chặn sửa / xóa, API và màn hình xem |
 | [security.md](security.md) | Bảo mật: dữ liệu nào rời hệ thống và đi đâu, mã hóa, log, giới hạn tần suất, CORS, khóa bí mật, xóa theo yêu cầu; prompt injection ở [prompt-injection.md](prompt-injection.md) |

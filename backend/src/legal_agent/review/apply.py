@@ -5,10 +5,10 @@ ra là bản mới và kết quả của từng thay đổi. Nguyên tắc (FR-3
 đổi. Đề xuất bị từ chối hoặc chưa quyết định không thành thay đổi; thay đổi không áp dụng được thì
 câu gốc được giữ nguyên, kèm lý do để luật sư sửa tay.
 
-Thay câu ("thay"): tìm câu gốc trong đúng Điều / phụ lục / phần thông tin các bên của đề xuất, so
-như bước kiểm chứng (khoảng trắng, ngoặc kép cong / thẳng coi như nhau). Không áp dụng khi câu gốc
-không còn nguyên văn, xuất hiện nhiều lần, hoặc trùng chỗ với một thay đổi đã áp dụng (đề xuất xếp
-trước được ưu tiên).
+Thay câu ("thay"): tìm câu gốc trong đúng Điều / phụ lục / phần thông tin các bên / phần căn cứ
+(việc 5.4) của đề xuất, so như bước kiểm chứng (khoảng trắng, ngoặc kép cong / thẳng coi như nhau).
+Không áp dụng khi câu gốc không còn nguyên văn, xuất hiện nhiều lần, hoặc trùng chỗ với một thay đổi
+đã áp dụng (đề xuất xếp trước được ưu tiên).
 
 Chèn điều khoản ("chen"): đặt theo số Điều mà đoạn chèn tự đánh, như màn rà soát ("Điều 21" khi
 hợp đồng có 20 Điều → cuối hợp đồng). Chèn vào giữa thì đánh số "Điều 7a" sau Điều 7: số của các
@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 from legal_agent.contract_reader.models import ParsedArticle, ParsedContract, ParsedParty
 from legal_agent.contract_reader.structure import build_article, starts_block
+from legal_agent.review.models import PREAMBLE
 
 ChangeKind = Literal["thay", "chen"]
 
@@ -48,7 +49,8 @@ class Change:
     item: str  # mã item checklist, vd "MB-06"
     position: int  # thứ tự trong lần rà soát — đề xuất xếp trước được ưu tiên khi trùng chỗ
     kind: ChangeKind
-    article: str | None  # thay: Điều ("9"), phụ lục ("PL1"), None = thông tin các bên
+    # thay: Điều ("9"), phụ lục ("PL1"), phần căn cứ ("CC"), None = thông tin các bên
+    article: str | None
     target: str | None  # thay: câu gốc (đoạn sửa: câu "trước"; không có: đoạn trích); chen: None
     text: str | None  # câu / điều khoản mới; None: chấp nhận nhưng không có đoạn sửa
     title: str | None = None  # chen: tên Điều khi đoạn chèn không tự có tiêu đề
@@ -245,6 +247,12 @@ def _scope(contract: ParsedContract, scope: str | None):
     phần đó trong hợp đồng."""
     if scope is None:
         return "phần thông tin các bên", None, *_party_segments(contract)
+    if scope == PREAMBLE:
+        # mỗi dòng "Căn cứ …" là một đoạn, như đề xuất trích nguyên dòng (review/legal_bases.py)
+        def write_preamble(texts: list[str]) -> None:
+            contract.preamble = [" ".join(t.split()) for t in texts]
+
+        return "phần căn cứ", None, list(contract.preamble), write_preamble
     appendix = re.fullmatch(r"PL(\d+)", scope.strip(), re.IGNORECASE)
     if appendix:
         index = int(appendix.group(1)) - 1

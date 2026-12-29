@@ -13,16 +13,19 @@ import {
   insertionAnchor,
   isInsertion,
   locateQuote,
+  PREAMBLE,
   sortFindings,
   suspiciousQuote,
   type DecisionFilter,
   type Finding,
+  type LegalBasis,
   type SuspiciousLine,
 } from "@/lib/review";
 
 import { cn } from "@/lib/utils";
 
 import { FindingCard } from "./finding-card";
+import { LegalBases } from "./legal-bases";
 import { SuspiciousAlert } from "./suspicious-alert";
 
 const HIGHLIGHT = "finding-quote";
@@ -55,6 +58,7 @@ export function ReviewWorkspace({
   document: contractDocument,
   findings,
   suspicious,
+  legalBases = [],
   reviewed,
   canDecide,
   header,
@@ -63,6 +67,8 @@ export function ReviewWorkspace({
   findings: readonly Finding[];
   /** Câu trong hợp đồng giống lệnh cho công cụ AI, của lần rà soát đang hiện. */
   suspicious: readonly SuspiciousLine[];
+  /** Văn bản viện dẫn ở phần căn cứ và tình trạng hiệu lực, của lần rà soát đang hiện. */
+  legalBases?: readonly LegalBasis[];
   /** Đã có lần rà soát xong; false: chưa rà soát hoặc đang chạy. */
   reviewed: boolean;
   /** Hiện nút Chấp nhận / Từ chối / Sửa (backend vẫn kiểm tra lại). */
@@ -116,6 +122,11 @@ export function ReviewWorkspace({
     // Rủi ro "thiếu": cuộn tới khối đề xuất chèn trong toàn văn; còn lại: tới Điều có đoạn trích
     if (isInsertion(finding)) reveal(section(insertionAnchor(finding.id)), null);
     else reveal(section(anchorFor(finding.article)), finding.quote);
+  }
+
+  function locatePreamble() {
+    setSelected(null);
+    reveal(section(anchorFor(PREAMBLE)), null);
   }
 
   function locateSuspicious(line: SuspiciousLine) {
@@ -187,6 +198,7 @@ export function ReviewWorkspace({
             canDecide={canDecide}
             onLocate={locate}
           />
+          {reviewed ? <LegalBases bases={legalBases} onLocate={locatePreamble} /> : null}
         </section>
 
         <section

@@ -185,6 +185,7 @@ export default async function ContractReviewPage({ params }: Params) {
       header={header}
       findings={detail?.findings ?? []}
       suspicious={detail?.suspicious ?? []}
+      legalBases={detail?.legal_bases ?? []}
       reviewed={detail !== null}
       canDecide={canDecide}
       document={<ContractDocument parsed={content.data} insertions={insertions(detail, content.data.articles)} />}

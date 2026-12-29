@@ -951,7 +951,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "missing" | "rule" | "llm";
+            method: "missing" | "rule" | "llm" | "can_cu";
             /** Severity */
             severity: ("cao" | "trung_binh" | "thap") | null;
             /** Risk Kind */
@@ -1018,6 +1018,25 @@ export interface components {
             peak_memory_mb: number | null;
             /** Memory Mb */
             memory_mb: number | null;
+        };
+        /**
+         * LegalBasisOut
+         * @description Một văn bản pháp luật viện dẫn ở phần "Căn cứ" và tình trạng hiệu lực (việc 5.4).
+         */
+        LegalBasisOut: {
+            /** Text */
+            text: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "con_hieu_luc" | "het_hieu_luc_mot_phan" | "het_hieu_luc" | "sai_so_hieu" | "chua_co" | "khong_ro";
+            /** Code */
+            code: string | null;
+            /** Label */
+            label: string | null;
+            /** Replaced By */
+            replaced_by: string | null;
         };
         /** LineChange */
         LineChange: {
@@ -1148,6 +1167,11 @@ export interface components {
             articles: number;
             /** Missing */
             missing: number;
+            /**
+             * Preamble
+             * @default 0
+             */
+            preamble: number;
         };
         /** ProposalOut */
         ProposalOut: {
@@ -1268,6 +1292,8 @@ export interface components {
             findings: components["schemas"]["FindingOut"][];
             /** Suspicious */
             suspicious: components["schemas"]["SuspiciousLine"][];
+            /** Legal Bases */
+            legal_bases: components["schemas"]["LegalBasisOut"][];
         };
         /** ReviewRequest */
         ReviewRequest: {

@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { Schemas } from "@/lib/api/client";
 import { DECISION_LABELS } from "@/lib/api/labels";
-import { anchorFor, insertionAnchor } from "@/lib/review";
+import { anchorFor, insertionAnchor, PREAMBLE } from "@/lib/review";
 import { cn } from "@/lib/utils";
 
 /**
@@ -43,7 +43,11 @@ export function ContractDocument({ parsed, insertions = [] }: { parsed: Parsed; 
     <article className="flex flex-col gap-6 font-serif text-[0.95rem] leading-relaxed">
       <header className="flex flex-col items-center gap-1 text-center">
         {parsed.preamble.length > 0 ? (
-          <div className="mb-3 flex flex-col gap-0.5 self-stretch text-left text-sm text-muted-foreground italic">
+          // Neo "can-cu": đề xuất cho văn bản hết hiệu lực ở phần căn cứ (việc 5.4) cuộn tới đây
+          <div
+            id={anchorFor(PREAMBLE) ?? undefined}
+            className="-mx-3 mb-3 flex scroll-mt-4 flex-col gap-0.5 self-stretch rounded-lg px-3 py-2 text-left text-sm text-muted-foreground italic transition-colors data-active:bg-accent/60"
+          >
             {parsed.preamble.map((line, index) => (
               <p key={index}>{line}</p>
             ))}

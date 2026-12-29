@@ -10,7 +10,7 @@ import type { Schemas } from "@/lib/api/client";
 import { DECISION_LABELS, PROPOSAL_KIND_LABELS, SEVERITY_LABELS } from "@/lib/api/labels";
 import { formatDateTime } from "@/lib/format";
 import { carriedLabel } from "@/lib/rereview";
-import { articleLabel, isIllegal, isInsertion, maybeIllegal, type Finding } from "@/lib/review";
+import { articleLabel, isIllegal, isInsertion, locateLabel, maybeIllegal, type Finding } from "@/lib/review";
 import { originalText } from "@/lib/track-changes";
 import { cn } from "@/lib/utils";
 
@@ -122,7 +122,7 @@ export function FindingCard({
         ) : finding.article ? (
           <Button variant="outline" size="sm" onClick={onLocate}>
             <LocateFixedIcon data-icon="inline-start" />
-            Xem {articleLabel(finding.article)}
+            {locateLabel(finding.article)}
           </Button>
         ) : (
           <span className="text-xs text-muted-foreground">{articleLabel(null)}</span>

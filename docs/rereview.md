@@ -62,6 +62,12 @@ không còn đúng (đã có điều khoản đó) thì bỏ, còn rủi ro thi�
 ngưỡng của item `rule` ở phần dùng lại cũng được chép sang (`diagnostics.rule_checks`), để vẫn xem lại
 được vì sao một rủi ro bị sót.
 
+Phần căn cứ (văn bản hết hiệu lực, việc 5.4 — [legal-bases.md](legal-bases.md)) cũng do code kiểm lại
+mỗi lần. Dòng căn cứ nào ra đề xuất **y hệt** lần trước (cùng dòng, lời giải thích, căn cứ, đoạn sửa)
+thì giữ đề xuất cũ cùng quyết định (`Reuse.preamble`). Dòng đã sửa, hoặc danh mục / tình trạng vbpl.vn
+đổi làm lời giải thích khác đi, thì thành đề xuất mới. `findings_carried` đếm cả ba loại đề xuất được
+chép.
+
 ## Rà soát toàn bộ khi kết quả cũ không còn dùng được
 
 | `full_reason` | Khi nào | Câu hiển thị |

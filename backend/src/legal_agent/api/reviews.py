@@ -51,6 +51,7 @@ from legal_agent.legal_corpus.citations import CitationError, LegalCorpus, Legal
 from legal_agent.llm import StructuredLlm
 from legal_agent.review import approvals, decisions, runs
 from legal_agent.review.incremental import PreviousReview
+from legal_agent.review.models import BasisStatus
 from legal_agent.review.rules import readable
 
 logger = logging.getLogger("uvicorn.error")
@@ -107,9 +108,11 @@ class FindingOut(BaseModel):
     question: str | None  # câu hỏi kiểm tra của item; None: item không còn trong checklist
     clause_type: str | None  # loại điều khoản, vd "phat_vi_pham"
     clause_type_label: str | None  # "Phạt vi phạm"
-    article: str | None  # số Điều; null: thiếu điều khoản / cả hợp đồng
+    # số Điều; "PL1": Phụ lục 1; "CC": phần căn cứ (việc 5.4); null: thiếu điều khoản / cả hợp đồng
+    article: str | None
     outcome: Outcome  # finding (rủi ro) | needs_review (cần xem xét)
-    method: CheckMethod  # missing (thiếu) | rule (so ngưỡng) | llm (đọc hiểu)
+    # missing (thiếu) | rule (so ngưỡng) | llm (đọc hiểu) | can_cu (văn bản ở phần căn cứ)
+    method: CheckMethod
     severity: Severity | None
     # loại rủi ro của item; trai_luat: cảnh báo trái luật (việc 5.3) — "cần xem xét" của item đó
     # là "có thể trái luật". None: đề xuất cũ của item không còn trong checklist
@@ -133,6 +136,18 @@ class SuspiciousLine(BaseModel):
     reason: str  # "bảo bỏ qua hướng dẫn", "giả làm cấu trúc của hệ thống"…
 
 
+class LegalBasisOut(BaseModel):
+    """Một văn bản pháp luật viện dẫn ở phần "Căn cứ" và tình trạng hiệu lực (việc 5.4)."""
+
+    text: str  # như hợp đồng ghi, vd "Bộ luật Dân sự số 33/2005/QH11"
+    # con_hieu_luc | het_hieu_luc_mot_phan | het_hieu_luc | sai_so_hieu (số hiệu của văn bản
+    # khác tên) | chua_co (văn bản nhà nước chưa có trong danh mục) | khong_ro (không ghi số, năm)
+    status: BasisStatus
+    code: str | None  # mã trong data/knowledge/cited_laws.yaml
+    label: str | None  # tên chuẩn, vd "Bộ luật Dân sự số 33/2005/QH11"
+    replaced_by: str | None  # văn bản đang áp dụng thay nó (khi hết hiệu lực)
+
+
 class ReviewDetail(ReviewSummary):
     x_party_override: str | None
     profile: dict[str, Any] | None  # loại hợp đồng, vai trò của X, thương mại / dân sự + lý do
@@ -142,6 +157,8 @@ class ReviewDetail(ReviewSummary):
     findings: list[FindingOut]
     # câu giống lệnh cho công cụ AI; rỗng: không có (hoặc lần rà soát trước việc 4.6)
     suspicious: list[SuspiciousLine]
+    # văn bản viện dẫn ở phần căn cứ; rỗng: không có (hoặc lần rà soát trước việc 5.4)
+    legal_bases: list[LegalBasisOut]
 
 
 # --- Bắt đầu rà soát -----------------------------------------------------------------
@@ -492,4 +509,5 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsD
             for row in findings
         ],
         suspicious=[SuspiciousLine(**s) for s in run.diagnostics.get("suspicious", [])],
+        legal_bases=[LegalBasisOut(**b) for b in run.diagnostics.get("legal_bases", [])],
     )

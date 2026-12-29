@@ -5,6 +5,7 @@ Không cần LLM:
     classify.py    loại điều khoản (taxonomy) của từng Điều: theo tên, theo nội dung, rồi theo
                    từng đoạn (chủ đề phụ nằm trong Điều)
     checks.py      các item checklist kiểu "thiếu": thiếu điều khoản, thiếu thông tin các bên
+    legal_bases.py phần "Căn cứ" viện dẫn văn bản đã hết hiệu lực (việc 5.4)
 Có LLM:
     agent.py       item `rule` + `llm`: tóm tắt, hỏi theo từng Điều, kiểm chứng trích dẫn
     rules.py       item `rule`: so giá trị LLM trích được với ngưỡng (bằng Python)
@@ -15,9 +16,11 @@ Chấm điểm:
 from collections.abc import Sequence
 
 from legal_agent.contract_reader.models import ParsedContract
+from legal_agent.knowledge.cited import CitedLawIndex
 from legal_agent.knowledge.models import ChecklistItem, Taxonomy
 from legal_agent.review.checks import applies, missing_checks
 from legal_agent.review.classify import ClauseClassifier, LabelledExample
+from legal_agent.review.legal_bases import check_legal_bases
 from legal_agent.review.models import ArticleTypes, ContractProfile, Finding, ReviewResult
 from legal_agent.review.profile import detect_profile
 
@@ -33,8 +36,10 @@ def review_contract(
     classifier: ClauseClassifier,
     *,
     exclude_source: str = "",
+    cited_laws: CitedLawIndex | None = None,
 ) -> ReviewResult:
-    """exclude_source: id hợp đồng — khi chấm, không cho tầng 2 nhìn nhãn của chính nó."""
+    """exclude_source: id hợp đồng — khi chấm, không cho tầng 2 nhìn nhãn của chính nó.
+    cited_laws: danh mục văn bản + tình trạng hiệu lực — có thì kiểm phần "Căn cứ" (việc 5.4)."""
     profile = detect_profile(contract, taxonomy)
     articles = []
     for article in contract.articles:
@@ -67,8 +72,16 @@ def review_contract(
     # "thiếu điều khoản" chỉ báo khi không Điều nào, không đoạn nào nói tới loại đó
     present = {t for a in articles for t in (*a.clause_types, *a.also, *a.mentioned)}
     findings = missing_checks(profile, present, contract.parties, items, taxonomy)
+    bases = []
+    if cited_laws is not None:
+        found, bases = check_legal_bases(contract, profile, items, cited_laws)
+        findings += found
     return ReviewResult(
-        profile=profile, articles=articles, present_types=sorted(present), findings=findings
+        profile=profile,
+        articles=articles,
+        present_types=sorted(present),
+        findings=findings,
+        legal_bases=bases,
     )
 
 

@@ -3,11 +3,13 @@
  * định → trình trưởng phòng → bị trả lại → trình lại → được duyệt → tải bản đã duyệt (file Word) →
  * xem nhật ký → xóa hẳn theo yêu cầu, và phân quyền giữa chuyên viên / trưởng phòng; header bảo mật,
  * chặn yêu cầu ghi gửi từ trang khác; cảnh báo câu cài lệnh cho AI trong hợp đồng (4.6); tải bản sửa
- * rồi so với bản trước (5.1); cảnh báo trái luật thành nhóm riêng (5.3). Backend là máy chủ thử với LLM giả
+ * rồi so với bản trước (5.1); cảnh báo trái luật thành nhóm riêng (5.3); văn bản hết hiệu lực ở phần căn
+ * cứ (5.4). Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
- * Bản có khoản 12.5 phạt 12% thêm CH-13 (phạt quá 8%) — cảnh báo trái luật.
+ * Bản có khoản 12.5 phạt 12% thêm CH-13 (phạt quá 8%) — cảnh báo trái luật. Bản có phần căn cứ viện dẫn
+ * Bộ luật Dân sự 2005 thêm CC-01 (code tìm ra, không cần LLM) kèm đoạn sửa thay bằng Bộ luật Dân sự 2015.
  * Các test dùng chung database của lần chạy nên chạy lần lượt.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -17,6 +19,8 @@ import {
   ILLEGAL,
   ILLEGAL_FILE,
   MANAGER,
+  OLD_BASIS,
+  OLD_BASIS_FILE,
   PASSWORD,
   PLANTED,
   PLANTED_FILE,
@@ -474,6 +478,71 @@ test("cảnh báo trái luật: nhóm riêng trên cùng, nguyên văn điều l
   await page.getByRole("link", { name: "Nhật ký hợp đồng" }).click();
   await expect(auditLog(page)).toContainText("Rà soát xong: 3 rủi ro (1 trái luật), 0 cần xem xét");
   await expect(auditLog(page)).toContainText("Từ chối đề xuất CH-13 (Phạt vi phạm) — cảnh báo trái luật");
+});
+
+test("phần căn cứ viện dẫn văn bản hết hiệu lực: đề xuất thay, danh sách văn bản đã kiểm, áp dụng khi duyệt", async ({
+  page,
+}) => {
+  const highlighted = () =>
+    page.evaluate(() => {
+      const highlight = CSS.highlights.get("finding-quote");
+      return highlight ? [...highlight].map((range) => range.toString()).join("") : "";
+    });
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await page.locator("#contract-file").setInputFiles(OLD_BASIS_FILE);
+  await expect(page.getByText(/^Đã đọc \d+ Điều/)).toBeVisible();
+  await page.getByRole("row").filter({ hasText: "HD-DV-03-can-cu-cu.docx" }).getByRole("link").click();
+  await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
+  await expect(page.getByText(/^Rà soát lúc/)).toContainText("3 rủi ro", { timeout: 30_000 });
+
+  // Thẻ CC-01: lý do kèm câu bãi bỏ trong kho luật, đoạn sửa thay bằng Bộ luật Dân sự 2015
+  const cc01 = finding(page, "CC-01");
+  await expect(cc01).toContainText("Bộ luật Dân sự số 33/2005/QH11 đã hết hiệu lực từ ngày 01/01/2017");
+  await expect(cc01).toContainText(OLD_BASIS);
+  await expect(cc01.getByRole("button", { name: /^Điều 689, Bộ luật Dân sự/ })).toBeVisible();
+  // đoạn sửa hiện như track-changes: chỉ số hiệu đổi
+  await expect(cc01.getByRole("deletion")).toHaveText("xóa: 33/2005/QH11");
+  await expect(cc01.getByRole("insertion")).toHaveText("thêm: 91/2015/QH13");
+  await cc01.getByRole("button", { name: "Xem phần căn cứ" }).click();
+  await expect.poll(highlighted).toBe(OLD_BASIS);
+
+  // Danh sách văn bản ở phần căn cứ: cả văn bản còn hiệu lực, để biết đã kiểm những gì
+  const bases = findings(page).getByRole("region", { name: "Văn bản ở phần căn cứ" });
+  await expect(bases).toContainText("Phần căn cứ: 3 văn bản pháp luật");
+  await expect(bases).toContainText("1 hết hiệu lực · 1 hết hiệu lực một phần · 1 còn hiệu lực");
+  await bases.getByRole("button", { name: /^Phần căn cứ:/ }).click();
+  await expect(bases).toContainText("Đang áp dụng: Bộ luật Dân sự số 91/2015/QH13.");
+  await expect(bases).toContainText("Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15");
+  await bases.getByRole("button", { name: "Xem phần căn cứ" }).click();
+  await expect(contractText(page).locator("#can-cu")).toHaveAttribute("data-active", "");
+
+  for (const item of ["CC-01", "CH-23", "NB-08"]) {
+    await finding(page, item).getByRole("button", { name: "Chấp nhận" }).click();
+  }
+  await expect(page.getByText(/^Đã quyết định/)).toContainText("3/3");
+  await submitButton(page).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Trình", exact: true }).click();
+  await expect(page.getByText("Đã trình", { exact: true })).toBeVisible();
+
+  // Trưởng phòng duyệt: bản đã duyệt có phần căn cứ mới
+  await page.getByRole("button", { name: /^Tài khoản:/ }).click();
+  await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await login(page, MANAGER);
+  await expect(page).toHaveURL(/\/contracts$/);
+  await page.getByRole("row").filter({ hasText: "HD-DV-03-can-cu-cu.docx" }).getByRole("link").click();
+  await page.getByRole("button", { name: "Duyệt", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Duyệt", exact: true }).click();
+  const approved = page.getByRole("region", { name: "Bản đã duyệt — phiên bản 2" });
+  // cả ba thay đổi áp dụng được (khung chỉ liệt kê thay đổi phải sửa tay)
+  await expect(approved).toContainText("Gồm 3 thay đổi đã chấp nhận: sửa 2 chỗ, chèn 1 điều khoản (Điều 18a).");
+  // Nội dung bản đã duyệt (file Word sinh từ đây): dòng căn cứ đã thay, các dòng khác giữ nguyên
+  const contractId = /\/contracts\/(\d+)/.exec(page.url())?.[1];
+  const content = await page.request.get(`/api/contracts/${contractId}/versions/2/content`);
+  const preamble: string[] = (await content.json()).preamble;
+  expect(preamble[0]).toBe("Căn cứ Bộ luật Dân sự số 91/2015/QH13;");
+  expect(preamble.slice(1).join(" ")).toContain("Luật Thương mại số 36/2005/QH11");
 });
 
 test("header bảo mật; yêu cầu ghi gửi từ trang web khác bị chặn", async ({ page, request }) => {

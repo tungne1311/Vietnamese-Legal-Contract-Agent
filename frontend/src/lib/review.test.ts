@@ -4,19 +4,23 @@ import { test } from "node:test";
 import {
   anchorFor,
   articleLabel,
+  countLegalBases,
   filterCounts,
   filterFindings,
   groupFindings,
   insertAfter,
   isIllegal,
   isInsertion,
+  locateLabel,
   locateQuote,
   maybeIllegal,
   rejectedIllegal,
   sortFindings,
+  sortLegalBases,
   splitSuspicious,
   suspiciousQuote,
   type Finding,
+  type LegalBasis,
 } from "./review.ts";
 
 test("vị trí chèn điều khoản còn thiếu", () => {
@@ -40,6 +44,47 @@ test("neo và tên của Điều / phụ lục", () => {
   assert.equal(articleLabel("15"), "Điều 15");
   assert.equal(articleLabel("PL1"), "Phụ lục 1");
   assert.equal(articleLabel(null), "Toàn hợp đồng");
+  // Phần "Căn cứ" (việc 5.4)
+  assert.equal(anchorFor("CC"), "can-cu");
+  assert.equal(articleLabel("CC"), "Phần căn cứ");
+  assert.equal(locateLabel("CC"), "Xem phần căn cứ");
+  assert.equal(locateLabel("15"), "Xem Điều 15");
+  assert.equal(locateLabel("PL1"), "Xem Phụ lục 1");
+});
+
+test("văn bản ở phần căn cứ: cần chú ý lên trước, đếm theo tình trạng (việc 5.4)", () => {
+  const basis = (text: string, status: LegalBasis["status"]): LegalBasis => ({
+    text,
+    status,
+    code: null,
+    label: null,
+    replaced_by: null,
+  });
+  const bases = [
+    basis("Bộ luật Dân sự số 91/2015/QH13", "con_hieu_luc"),
+    basis("Luật Thương mại số 36/2005/QH11", "con_hieu_luc"),
+    basis("Nghị định số 99/2026/NĐ-CP", "chua_co"),
+    basis("Bộ luật Lao động số 10/2012/QH13", "het_hieu_luc"),
+    basis("Bộ luật Lao động số 45/2019/QH14", "het_hieu_luc_mot_phan"),
+  ];
+  assert.deepEqual(
+    sortLegalBases(bases).map((b) => b.status),
+    ["het_hieu_luc", "het_hieu_luc_mot_phan", "con_hieu_luc", "con_hieu_luc", "chua_co"],
+  );
+  // cùng tình trạng: giữ thứ tự trong hợp đồng
+  assert.deepEqual(
+    sortLegalBases(bases)
+      .filter((b) => b.status === "con_hieu_luc")
+      .map((b) => b.text),
+    ["Bộ luật Dân sự số 91/2015/QH13", "Luật Thương mại số 36/2005/QH11"],
+  );
+  assert.deepEqual(countLegalBases(bases), [
+    ["het_hieu_luc", 1],
+    ["het_hieu_luc_mot_phan", 1],
+    ["con_hieu_luc", 2],
+    ["chua_co", 1],
+  ]);
+  assert.deepEqual(countLegalBases([]), []);
 });
 
 function finding(id: number, overrides: Partial<Finding>): Finding {

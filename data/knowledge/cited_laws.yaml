@@ -1,0 +1,357 @@
+# =============================================================================
+# VĂN BẢN HAY ĐƯỢC VIỆN DẪN Ở PHẦN "CĂN CỨ" CỦA HỢP ĐỒNG (việc 5.4)
+#
+# Agent đọc các dòng "Căn cứ …" của hợp đồng, tìm văn bản được nhắc tới trong danh mục này
+# (theo số hiệu, hoặc theo tên + năm với Bộ luật / Luật / Pháp lệnh) và báo nếu văn bản đó
+# đã hết hiệu lực — kèm văn bản đang áp dụng và đoạn sửa chờ luật sư Chấp nhận / Từ chối.
+# Không gọi LLM. Xem docs/legal-bases.md.
+#
+# Ba nguồn, mỗi nguồn một việc:
+#   - tình trạng hiệu lực, ngày ban hành: vbpl.vn (JSON-LD trên trang văn bản) — KHÔNG ghi tay ở
+#     đây; lệnh `legal-agent corpus status` lấy về cited_laws_vbpl.json.
+#   - câu "… hết hiệu lực kể từ ngày …": nguyên văn Điều hiệu lực thi hành của văn bản mới, có
+#     trong kho luật (`ended_by`) — hiện cho luật sư như căn cứ của đề xuất.
+#   - văn bản nào thay văn bản nào (`replaced_by`): ghi tay, đối chiếu với hai nguồn trên.
+#
+# Các trường:
+#   (mã)          mã văn bản; trùng mã trong legal_sources.yaml nếu kho luật có toàn văn
+#   number        số hiệu như vbpl.vn; "Không số" với văn bản cũ không đánh số
+#   doc_type      Bộ luật | Luật | Pháp lệnh | Nghị định | Thông tư (đúng legislationType)
+#   name          Bộ luật / Luật / Pháp lệnh: tên như hợp đồng hay viết; văn bản khác: loại văn bản
+#   issuer, about cơ quan ban hành và trích yếu (Nghị định, Thông tư) — để viết đoạn sửa
+#   vbpl          trang văn bản trên vbpl.vn
+#   replaced_by   văn bản ĐANG áp dụng thay cho văn bản đã hết hiệu lực (có thể không phải văn
+#                 bản trực tiếp bãi bỏ nó, vd Bộ luật Lao động 1994 → Bộ luật Lao động 2019)
+#   ended_by      Điều/khoản/điểm trong kho luật ghi văn bản này hết hiệu lực
+#   ended_on      ngày hết hiệu lực theo `ended_by` (= ngày văn bản mới có hiệu lực)
+#   other_numbers số hiệu khác hay gặp cho cùng văn bản
+#
+# Hết hiệu lực = vbpl.vn ghi "Hết hiệu lực toàn bộ", HOẶC kho luật có nguyên văn câu bãi bỏ
+# (`ended_by`). vbpl.vn có khi chậm cập nhật (vd Nghị định 44/2013/NĐ-CP vẫn ghi "Còn hiệu lực"
+# dù Nghị định 145/2020/NĐ-CP đã bãi bỏ): khi đó theo nguyên văn luật, đề xuất ghi rõ chỗ lệch.
+# Văn bản vbpl.vn ghi còn hiệu lực mà không có nguyên văn bãi bỏ thì KHÔNG đưa vào nhóm hết hiệu
+# lực, dù có thể đã bị thay (vd Nghị định 90/2019/NĐ-CP — chưa có trong danh mục).
+#
+# `legal-agent knowledge validate` kiểm: số hiệu, loại văn bản, ngày ban hành khớp vbpl.vn; văn
+# bản có replaced_by phải hết hiệu lực (theo quy tắc trên), văn bản thay thế phải còn hiệu lực;
+# nguyên văn `ended_by` có số hiệu (hoặc tên) của văn bản và cụm "hết hiệu lực"; ended_on bằng
+# ngày có hiệu lực của văn bản mới (legal_sources.yaml).
+# =============================================================================
+review:
+  date: 2026-12-30
+  reviewer: AI (Claude) — chưa qua thẩm định của luật sư
+  method: >-
+    Số hiệu và trang văn bản tìm trong sitemap vbpl.vn; tình trạng hiệu lực lấy từ JSON-LD trên
+    trang văn bản (cited_laws_vbpl.json); câu "hết hiệu lực" đối chiếu với nguyên văn Điều hiệu
+    lực thi hành trong kho luật. Danh mục tập trung vào hợp đồng mua bán, dịch vụ, lao động.
+  pending: >-
+    Pháp lệnh Hợp đồng kinh tế 1989 không thấy trong sitemap vbpl.vn nên chưa có trong danh mục.
+
+documents:
+  # --- Đang áp dụng, kho luật có toàn văn (mã = legal_sources.yaml) -------------------------
+  BLDS2015:
+    number: 91/2015/QH13
+    doc_type: Bộ luật
+    name: Bộ luật Dân sự
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/bo-luat-dan-su-so-91-2015-qh13--95942
+  LTM2005:
+    number: 36/2005/QH11
+    doc_type: Luật
+    name: Luật Thương mại
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-thuong-mai-so-36-2005-qh11--26117
+  BLLD2019:
+    number: 45/2019/QH14
+    doc_type: Bộ luật
+    name: Bộ luật Lao động
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/bo-luat-lao-dong-so-45-2019-qh14--139264
+  LBHXH2024:
+    number: 41/2024/QH15
+    doc_type: Luật
+    name: Luật Bảo hiểm xã hội
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-bao-hiem-xa-hoi-so-41-2024-qh15--175027
+  LDN2020:
+    number: 59/2020/QH14
+    doc_type: Luật
+    name: Luật Doanh nghiệp
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-doanh-nghiep-so-59-2020-qh14--142881
+  LTTTM2010:
+    number: 54/2010/QH12
+    doc_type: Luật
+    name: Luật Trọng tài thương mại
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-trong-tai-thuong-mai-so-54-2010-qh12--25700
+  LSHTT:
+    number: 50/2005/QH11
+    doc_type: Luật
+    name: Luật Sở hữu trí tuệ
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-so-huu-tri-tue-so-50-2005-qh11--16748
+  LBVDLCN2025:
+    number: 91/2025/QH15
+    doc_type: Luật
+    name: Luật Bảo vệ dữ liệu cá nhân
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-bao-ve-du-lieu-ca-nhan-so-91-2025-qh15--179252
+  ND145_2020:
+    number: 145/2020/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    issuer: Chính phủ
+    about: >-
+      quy định chi tiết và hướng dẫn thi hành một số điều của Bộ luật Lao động về điều kiện lao
+      động và quan hệ lao động
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-145-2020-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-cua-bo-luat-lao-dong-ve-dieu-kien-lao-dong-va-quan-he-lao-dong--152668
+  ND_LTTV:
+    number: 293/2025/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    issuer: Chính phủ
+    about: quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-293-2025-nd-cp-quy-dinh-muc-luong-toi-thieu-doi-voi-nguoi-lao-dong-lam-viec-theo-hop-dong-lao-dong--183939
+  TT10_2020:
+    number: 10/2020/TT-BLĐTBXH
+    doc_type: Thông tư
+    name: Thông tư
+    issuer: Bộ Lao động - Thương binh và Xã hội
+    about: >-
+      quy định chi tiết và hướng dẫn thi hành một số điều khoản của Bộ luật Lao động về nội dung
+      của hợp đồng lao động, Hội đồng thương lượng tập thể và nghề, công việc có ảnh hưởng xấu
+      tới chức năng sinh sản, nuôi con
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/thong-tu-so-10-2020-tt-bldtbxh-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-khoan-sau-day-cua-bo-luat-lao-dong-ve-noi-dung-cua-hop-dong-lao-dong-hoi-dong-thuong-luong-tap-the-va-nghe-cong-viec-co-anh-huong-xau-toi-chuc-nang-sinh-san-nuoi-con--146696
+
+  # --- Đang áp dụng, kho luật chưa có toàn văn -----------------------------------------------
+  LGDDT2023:
+    number: 20/2023/QH15
+    doc_type: Luật
+    name: Luật Giao dịch điện tử
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-giao-dich-dien-tu-so-20-2023-qh15--165913
+  LVL2025:
+    number: 74/2025/QH15
+    doc_type: Luật
+    name: Luật Việc làm
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-viec-lam-so-74-2025-qh15--179273
+  LBVQLNTD2023:
+    number: 19/2023/QH15
+    doc_type: Luật
+    name: Luật Bảo vệ quyền lợi người tiêu dùng
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-bao-ve-quyen-loi-nguoi-tieu-dung-so-19-2023-qh15--161263
+  ND158_2025:
+    number: 158/2025/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    issuer: Chính phủ
+    about: >-
+      quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm xã hội về bảo hiểm
+      xã hội bắt buộc
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-158-2025-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-cua-luat-bao-hiem-xa-hoi-ve-bao-hiem-xa-hoi-bat-buoc--178757
+  ND356_2025:
+    number: 356/2025/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    issuer: Chính phủ
+    about: quy định chi tiết một số điều và biện pháp thi hành Luật Bảo vệ dữ liệu cá nhân
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-356-2025-nd-cp-quy-dinh-chi-tiet-mot-so-dieu-va-bien-phap-thi-hanh-luat-bao-ve-du-lieu-ca-nhan--187276
+  ND63_2011:
+    number: 63/2011/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    issuer: Chính phủ
+    about: quy định chi tiết và hướng dẫn thi hành một số điều của Luật Trọng tài thương mại
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-63-2011-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-cua-luat-trong-tai-thuong-mai--26687
+  ND22_2017:
+    number: 22/2017/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    issuer: Chính phủ
+    about: về hòa giải thương mại
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-22-2017-nd-cp-ve-hoa-giai-thuong-mai--119091
+  ND98_2021:
+    number: 98/2021/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    issuer: Chính phủ
+    about: về quản lý trang thiết bị y tế
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-98-2021-nd-cp-ve-quan-ly-trang-thiet-bi-y-te--153631
+
+  # --- Đã hết hiệu lực, kho luật có câu "hết hiệu lực" -----------------------------------------
+  BLDS2005:
+    number: 33/2005/QH11
+    doc_type: Bộ luật
+    name: Bộ luật Dân sự
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/bo-luat-dan-su-so-33-2005-qh11--18128
+    replaced_by: BLDS2015
+    ended_by: BLDS2015#D689
+    ended_on: 2017-01-01
+  BLLD2012:
+    number: 10/2012/QH13
+    doc_type: Bộ luật
+    name: Bộ luật Lao động
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/bo-luat-lao-dong-so-10-2012-qh13--27615
+    replaced_by: BLLD2019
+    ended_by: BLLD2019#D220.1
+    ended_on: 2021-01-01
+  LDN2014:
+    number: 68/2014/QH13
+    doc_type: Luật
+    name: Luật Doanh nghiệp
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-doanh-nghiep-so-68-2014-qh13--46751
+    replaced_by: LDN2020
+    ended_by: LDN2020#D217.2
+    ended_on: 2021-01-01
+  LBHXH2014:
+    number: 58/2014/QH13
+    doc_type: Luật
+    name: Luật Bảo hiểm xã hội
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-bao-hiem-xa-hoi-so-58-2014-qh13--46744
+    replaced_by: LBHXH2024
+    ended_by: LBHXH2024#D140.2
+    ended_on: 2025-07-01
+  PLTTTM2003:
+    number: 08/2003/PL-UBTVQH11
+    doc_type: Pháp lệnh
+    name: Pháp lệnh Trọng tài thương mại
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/phap-lenh-so-08-2003-pl-ubtvqh11-trong-tai-thuong-mai--21009
+    replaced_by: LTTTM2010
+    ended_by: LTTTM2010#D81.2
+    ended_on: 2011-01-01
+    other_numbers: [03/2003/PL-UBTVQH11]
+    note: >-
+      Khoản 2 Điều 81 Luật Trọng tài thương mại ghi số 03/2003/PL-UBTVQH11; vbpl.vn ghi
+      08/2003/PL-UBTVQH11. Nhận cả hai số.
+  ND44_2013:
+    number: 44/2013/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-44-2013-nd-cp-quy-dinh-chi-tiet-thi-hanh-mot-so-dieu-cua-bo-luat-lao-dong-ve-hop-dong-lao-dong--32526
+    replaced_by: ND145_2020
+    ended_by: ND145_2020#D114.2.b
+    ended_on: 2021-02-01
+    note: vbpl.vn (30/12/2026) ghi “Còn hiệu lực”, nhưng điểm b khoản 2 Điều 114 Nghị định 145/2020/NĐ-CP ghi Nghị định này hết hiệu lực từ 01/02/2021.
+  ND05_2015:
+    number: 05/2015/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-05-2015-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-noi-dung-cua-bo-luat-lao-dong--48298
+    replaced_by: ND145_2020
+    ended_by: ND145_2020#D114.2.b
+    ended_on: 2021-02-01
+    note: vbpl.vn (30/12/2026) ghi “Hết hiệu lực một phần”, nhưng điểm b khoản 2 Điều 114 Nghị định 145/2020/NĐ-CP ghi Nghị định này hết hiệu lực từ 01/02/2021.
+  ND148_2018:
+    number: 148/2018/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-148-2018-nd-cp-sua-doi-bo-sung-mot-so-dieu-cua-nghi-dinh-so-05-2015-nd-cp-ngay-12-01-2015-cua-chinh-phu-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-noi-dung-cua-bo-luat-lao-dong--131643
+    replaced_by: ND145_2020
+    ended_by: ND145_2020#D114.2.b
+    ended_on: 2021-02-01
+    note: vbpl.vn (30/12/2026) ghi “Còn hiệu lực”, nhưng điểm b khoản 2 Điều 114 Nghị định 145/2020/NĐ-CP ghi Nghị định này hết hiệu lực từ 01/02/2021.
+  ND49_2013:
+    number: 49/2013/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-49-2013-nd-cp-huong-dan-bo-luat-lao-dong-ve-tien-luong--30466
+    replaced_by: ND145_2020
+    ended_by: ND145_2020#D114.2.đ
+    ended_on: 2021-02-01
+    note: vbpl.vn (30/12/2026) ghi “Hết hiệu lực một phần”, nhưng điểm đ khoản 2 Điều 114 Nghị định 145/2020/NĐ-CP ghi Nghị định này hết hiệu lực từ 01/02/2021.
+  ND45_2013:
+    number: 45/2013/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-45-2013-nd-cp-quy-dinh-chi-tiet-mot-so-dieu-cua-bo-luat-lao-dong-ve-thoi-gio-lam-viec-thoi-gio-nghi-ngoi-va-an-toan-lao-dong-ve-sinh-lao-dong--30460
+    replaced_by: ND145_2020
+    ended_by: ND145_2020#D114.2.e
+    ended_on: 2021-02-01
+    note: vbpl.vn (30/12/2026) ghi “Hết hiệu lực một phần”, nhưng điểm e khoản 2 Điều 114 Nghị định 145/2020/NĐ-CP ghi Nghị định này hết hiệu lực từ 01/02/2021.
+  ND74_2024:
+    number: 74/2024/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-74-2024-nd-cp-quy-dinh-muc-luong-toi-thieu-doi-voi-nguoi-lao-dong-lam-viec-theo-hop-dong-lao-dong--168670
+    replaced_by: ND_LTTV
+    ended_by: ND_LTTV#D5.2
+    ended_on: 2026-01-01
+
+  # --- Đã hết hiệu lực, chỉ có tình trạng trên vbpl.vn ----------------------------------------
+  BLDS1995:
+    number: Không số
+    doc_type: Bộ luật
+    name: Bộ luật Dân sự
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/bo-luat-dan-su-so-khong-so--9683
+    replaced_by: BLDS2015
+  BLLD1994:
+    number: Không số
+    doc_type: Bộ luật
+    name: Bộ luật Lao động
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/bo-luat-lao-dong-so-khong-so--10427
+    replaced_by: BLLD2019
+  LTM1997:
+    number: Không số
+    doc_type: Luật
+    name: Luật Thương mại
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-thuong-mai-so-khong-so--8532
+    replaced_by: LTM2005
+  LDN2005:
+    number: 60/2005/QH11
+    doc_type: Luật
+    name: Luật Doanh nghiệp
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-doanh-nghiep-so-60-2005-qh11--16726
+    replaced_by: LDN2020
+  LBHXH2006:
+    number: 71/2006/QH11
+    doc_type: Luật
+    name: Luật Bảo hiểm xã hội
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-bao-hiem-xa-hoi-so-71-2006-qh11--15057
+    replaced_by: LBHXH2024
+  LGDDT2005:
+    number: 51/2005/QH11
+    doc_type: Luật
+    name: Luật Giao dịch điện tử
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-giao-dich-dien-tu-so-51-2005-qh11--17067
+    replaced_by: LGDDT2023
+  LVL2013:
+    number: 38/2013/QH13
+    doc_type: Luật
+    name: Luật Việc làm
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-viec-lam-so-38-2013-qh13--32912
+    replaced_by: LVL2025
+  LBVQLNTD2010:
+    number: 59/2010/QH12
+    doc_type: Luật
+    name: Luật Bảo vệ quyền lợi người tiêu dùng
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/luat-bao-ve-quyen-loi-nguoi-tieu-dung-so-59-2010-qh12--26356
+    replaced_by: LBVQLNTD2023
+  ND44_2003:
+    number: 44/2003/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-44-2003-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-cua-bo-luat-lao-dong-ve-hop-dong-lao-dong--21561
+    replaced_by: ND145_2020
+  ND38_2022:
+    number: 38/2022/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-38-2022-nd-cp-quy-dinh-muc-luong-toi-thieu-doi-voi-nguoi-lao-dong-lam-viec-theo-hop-dong-lao-dong--154245
+    replaced_by: ND_LTTV
+  ND115_2015:
+    number: 115/2015/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-115-2015-nd-cp-quy-dinh-chi-tiet-mot-so-dieu-cua-luat-bao-hiem-xa-hoi-ve-bao-hiem-xa-hoi-bat-buoc--94953
+    replaced_by: ND158_2025
+  ND13_2023:
+    number: 13/2023/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-13-2023-nd-cp-bao-ve-du-lieu-ca-nhan--161106
+    replaced_by: ND356_2025
+  TT47_2015:
+    number: 47/2015/TT-BLĐTBXH
+    doc_type: Thông tư
+    name: Thông tư
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/thong-tu-so-47-2015-tt-bldtbxh-huong-dan-thuc-hien-mot-so-dieu-ve-hop-dong-lao-dong-ky-luat-lao-dong-trach-nhiem-vat-chat-cua-nghi-dinh-so-05-2015-nd-cp-ngay-12-thang-01-nam-2015-cua-chinh-phu-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-noi-dung-cua-bo-luat-lao-dong--122203
+    replaced_by: TT10_2020
+
+  # --- Hết hiệu lực theo vbpl.vn, chưa ghi văn bản thay thế (cảnh báo, không có đoạn sửa) -------
+  ND123_2020:
+    number: 123/2020/NĐ-CP
+    doc_type: Nghị định
+    name: Nghị định
+    vbpl: https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-123-2020-nd-cp-quy-dinh-ve-hoa-don-chung-tu--146457

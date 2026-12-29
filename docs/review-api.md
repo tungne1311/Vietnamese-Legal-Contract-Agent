@@ -13,7 +13,7 @@ Các bước của Agent: [review.md](review.md), sơ đồ ở đầu `review/g
 |---|---|
 | `POST /contracts/{id}/versions/{no}/reviews` (JSON tùy chọn `{"x_party": "A"\|"B", "scope": "thay_doi"\|"toan_bo"}`) | Chạy rà soát; trả **Server-Sent Events** báo tiến độ từng bước |
 | `GET /contracts/{id}/versions/{no}/reviews` | Các lần rà soát của một phiên bản, mới nhất trước |
-| `GET /reviews/{run_id}` | Kết quả: hồ sơ Plan, loại điều khoản từng Điều, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, token, chi phí. Mỗi đề xuất kèm câu hỏi kiểm tra, tên loại điều khoản và **nguyên văn căn cứ luật** (`citations`, việc 3.3). `suspicious`: câu trong hợp đồng giống lệnh cho công cụ AI — nơi có, nguyên văn, lý do (việc 4.6, [prompt-injection.md](prompt-injection.md)) |
+| `GET /reviews/{run_id}` | Kết quả: hồ sơ Plan, loại điều khoản từng Điều, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, token, chi phí. Mỗi đề xuất kèm câu hỏi kiểm tra, tên loại điều khoản và **nguyên văn căn cứ luật** (`citations`, việc 3.3). `suspicious`: câu trong hợp đồng giống lệnh cho công cụ AI — nơi có, nguyên văn, lý do (việc 4.6, [prompt-injection.md](prompt-injection.md)). `legal_bases`: văn bản viện dẫn ở phần căn cứ và tình trạng hiệu lực (việc 5.4, [legal-bases.md](legal-bases.md)) |
 
 `x_party`: chỉ định X là Bên A hay B khi hệ thống không tự nhận ra (vd hợp đồng thật không có Tập
 đoàn X) — giống `--x-party` của CLI.
@@ -48,7 +48,8 @@ Một lần rà soát thật (hợp đồng thử HD-DV-01, 23 Điều, Claude H
 ```
 
 Định dạng trên dây: mỗi sự kiện là một dòng `data: {json}` rồi một dòng trống; trường `type` cho biết
-loại sự kiện. Dòng bắt đầu bằng `:` là ping giữ kết nối.
+loại sự kiện. Dòng bắt đầu bằng `:` là ping giữ kết nối. Từ việc 5.4, `plan` có thêm `preamble` (số đề
+xuất cho phần căn cứ), còn `missing` chỉ đếm điều khoản thiếu.
 
 ```
 data: {"type":"run","run_id":1}
@@ -119,7 +120,8 @@ Bảng `review_runs` (một dòng mỗi lần) và `findings` (một dòng mỗi
   báo trái luật, việc 5.3 — [illegal.md](illegal.md)), giải thích, nguyên văn trích, căn cứ luật, hướng
   sửa chung, đoạn sửa riêng (thay / chèn).
 - Chẩn đoán (để chỉnh prompt): câu trả lời bị loại ở bước kiểm chứng, đoạn sửa bị loại, câu đã hỏi
-  lại, số giây; câu giống lệnh cho công cụ AI (`diagnostics.suspicious`, việc 4.6).
+  lại, số giây; câu giống lệnh cho công cụ AI (`diagnostics.suspicious`, việc 4.6); văn bản ở phần căn
+  cứ (`diagnostics.legal_bases`, việc 5.4).
 - Token trong `usage`, chi phí trong cột `cost_usd` (NUMERIC).
 - Nhật ký: `ra_soat`, `ra_soat_xong` (số đề xuất, số cảnh báo trái luật, chi phí, số câu nghi cài lệnh
   cho AI, dùng lại bao nhiêu phần của phiên bản nào), `ra_soat_loi` — không có nội dung hợp đồng.

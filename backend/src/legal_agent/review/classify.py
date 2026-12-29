@@ -27,7 +27,8 @@ from legal_agent.review.models import ClassifyMethod
 
 # Phần thông tin các bên (chu_the) nằm ở đầu hợp đồng, không phải một Điều; "Bên A" trong tên
 # Điều ("Trách nhiệm của Bên A") không có nghĩa là Điều nói về chủ thể
-_NOT_FOR_ARTICLES = {"chu_the"}
+# Không phải chủ đề của một Điều: thông tin các bên, phần "Căn cứ" (việc 5.4)
+_NOT_FOR_ARTICLES = {"chu_the", "can_cu"}
 _PUNCTUATION_RE = re.compile(r"[^\w%]+")
 
 # --- Tầng 3: chủ đề theo từng đoạn ---

@@ -13,7 +13,7 @@
 | Nút           | Việc                                                                 | Gọi LLM |
 |---------------|----------------------------------------------------------------------|---------|
 | read          | Đọc file .docx / .pdf / scan thành cấu trúc (các bên, Điều, phụ lục)  | không   |
-| plan          | Loại hợp đồng, vai trò của X, loại điều khoản, rủi ro "thiếu"         | không   |
+| plan          | Loại hợp đồng, vai trò của X, loại điều khoản, rủi ro "thiếu", căn cứ | không   |
 | prepare       | Bộ ẩn danh, chia hợp đồng thành các phần, tìm câu giống lệnh cho AI  | không   |
 | digest        | Tóm tắt + dữ kiện chính; bối cảnh chung (được cache)                 | có      |
 | assign        | Phần nào hỏi câu nào trong checklist                                 | không   |
@@ -102,12 +102,22 @@ class ReviewState(TypedDict, total=False):
     result: AgentReview
 
 
-def make_planner(taxonomy: Taxonomy, items: list[ChecklistItem], classifier: Any) -> Planner:
-    """Bước plan dùng review_contract (không cần LLM)."""
+def make_planner(
+    taxonomy: Taxonomy, items: list[ChecklistItem], classifier: Any, cited_laws: Any = None
+) -> Planner:
+    """Bước plan dùng review_contract (không cần LLM). cited_laws: CitedLawIndex — kiểm phần
+    "Căn cứ" (việc 5.4)."""
     from legal_agent.review import review_contract
 
     def plan(contract: ParsedContract, exclude_source: str) -> ReviewResult:
-        return review_contract(contract, taxonomy, items, classifier, exclude_source=exclude_source)
+        return review_contract(
+            contract,
+            taxonomy,
+            items,
+            classifier,
+            exclude_source=exclude_source,
+            cited_laws=cited_laws,
+        )
 
     return plan
 
@@ -129,7 +139,7 @@ def build_review_graph(
 
     def prepare(state: ReviewState) -> ReviewState:
         redactor, parts, suspicious = agent.prepare(state["contract"])
-        findings = list(state["base"].findings)  # rủi ro "thiếu" của bước plan
+        findings = list(state["base"].findings)  # rủi ro "thiếu", phần căn cứ của bước plan
         update: ReviewState = {}
         checks = []
         if "previous" in state:
@@ -143,10 +153,9 @@ def build_review_graph(
             )
             update["reuse"] = reuse
             if reuse.active:
-                # rủi ro "thiếu" cũng thiếu ở lần trước: giữ đề xuất cũ (đoạn chèn, quyết định)
-                findings = [
-                    reuse.missing.get(f.item, f) if f.method == "missing" else f for f in findings
-                ] + reuse.findings
+                # rủi ro "thiếu" cũng thiếu ở lần trước, dòng căn cứ có đúng đề xuất cũ: giữ đề
+                # xuất cũ (đoạn sửa, quyết định)
+                findings = [reuse.carry(f) for f in findings] + reuse.findings
                 checks = list(reuse.rule_checks)
         return update | {
             "usage_before": agent.usage_snapshot(),

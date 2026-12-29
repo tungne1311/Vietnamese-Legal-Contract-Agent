@@ -32,7 +32,8 @@ _HEADER_NOISE_RE = re.compile(
 )
 _TITLE_RE = re.compile(r"^HỢP ĐỒNG\b")
 _NUMBER_RE = re.compile(r"^Số\s*[:：]")
-_BASIS_RE = re.compile(r"^Căn cứ\b")
+# Dòng căn cứ, kể cả có gạch đầu dòng ("- Căn cứ …") và dòng "Xét …" (nhu cầu, đề nghị của các bên)
+_BASIS_RE = re.compile(r"^(?:[-–+•*]\s*)?(?:Căn cứ|Xét)\b")
 _INTRO_RE = re.compile(r"chúng tôi gồm|^Hôm nay\b", re.IGNORECASE)
 # Nhãn một bên (có thể có số thứ tự đứng trước: "1.BÊN MUA (BÊN A) :", "1. BÊN A: …"):
 #   viết HOA ở đầu dòng            "BÊN MUA (sau đây gọi là “Bên A”):", "NGƯỜI LAO ĐỘNG:"

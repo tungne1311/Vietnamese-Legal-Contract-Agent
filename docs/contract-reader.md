@@ -28,7 +28,7 @@ Bộ tách chỉ dựa vào **chữ**, không dựa vào in đậm hay cỡ ch�
 
 | Phần | Nhận ra bằng | Ví dụ |
 |---|---|---|
-| Đầu | quốc hiệu (bỏ qua), `HỢP ĐỒNG …`, `Số: …`, `Căn cứ …`, `Hôm nay … chúng tôi gồm:` | |
+| Đầu | quốc hiệu (bỏ qua), `HỢP ĐỒNG …`, `Số: …`, `Căn cứ …` / `Xét …` (kể cả có gạch đầu dòng — từ việc 5.4, trước đó dòng `- Căn cứ …` bị bỏ mất), `Hôm nay … chúng tôi gồm:` | `- Căn cứ Bộ luật Dân sự số 91/2015/QH13;` |
 | Các bên | nhãn bên (có thể có số đứng trước): dòng VIẾT HOA bắt đầu bằng `BÊN` / `NGƯỜI SỬ DỤNG LAO ĐỘNG` / `NGƯỜI LAO ĐỘNG`; `Bên A :` chữ thường; vai trò bất kỳ kèm `(… Bên A)` rồi `:` hoặc hết dòng. Vai trò lấy từ chữ “Bên A/B”, không có thì theo thứ tự. Sau đó là tên (ngay sau nhãn, hoặc dòng `Tên …:`, `Ông/bà:`, `Cơ quan, đơn vị:`) và các dòng `Khóa: giá trị` | `BÊN MUA (sau đây gọi là “Bên A”):`, `1.BÊN MUA (BÊN A) : …`, `Chủ đầu tư (sau đây gọi là Bên A)` |
 | Thân | `Điều 5. Tên` hoặc `ĐIỀU 5: TÊN` (tên có thể ở dòng sau) → khoản `5.1.` / `1.` / `(1)` → điểm `a)` | |
 | Chữ ký | bảng hoặc dòng VIẾT HOA `ĐẠI DIỆN BÊN …`, `NGƯỜI LAO ĐỘNG` — giữ riêng trong `signature` (tối đa 30 dòng) để rà soát thẩm quyền người ký; không lẫn vào Điều cuối | |

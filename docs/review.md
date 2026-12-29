@@ -16,8 +16,9 @@ hợp đồng đã đọc (contract_reader)
   │                         → quyết định item checklist nào áp dụng
   ├─ 2. Loại điều khoản ─── tầng 1: tên Điều · tầng 2: nội dung (embedding) → 33 loại (taxonomy)
   │
-  └─ 3. Rủi ro "thiếu" ──── thiếu điều khoản (vd không có bất khả kháng → CH-20)
-                            thiếu thông tin các bên (vd đối tác thiếu MST → CH-01; NLĐ thiếu ngày sinh → LD-01)
+  ├─ 3. Rủi ro "thiếu" ──── thiếu điều khoản (vd không có bất khả kháng → CH-20)
+  │                         thiếu thông tin các bên (vd đối tác thiếu MST → CH-01; NLĐ thiếu ngày sinh → LD-01)
+  └─ 4. Phần "Căn cứ" ───── văn bản đã hết hiệu lực / sai số hiệu (CC-01, việc 5.4) — docs/legal-bases.md
 ```
 
 ## 1. Plan
@@ -596,6 +597,15 @@ Cách làm:
   nên lần rà soát sau vẫn dùng lại được kết quả cũ.
 - Test: `test_rule_explanations_name_groups_instead_of_codes` (câu mới không còn mã; gọi không có tên
   nhóm thì giữ mã; đổi câu cũ; đổi ghi chú của LLM), `test_rule_groups_need_display_names`.
+
+### Văn bản hết hiệu lực ở phần căn cứ (việc 5.4, 30/12/2026)
+
+Item `CC-01` (`check_method: can_cu`) chạy ở bước plan, không gọi LLM: đọc các dòng "Căn cứ …", tra
+danh mục `cited_laws.yaml` và tình trạng trên vbpl.vn. Dòng nào viện dẫn văn bản đã hết hiệu lực thì
+thành rủi ro, kèm câu bãi bỏ trong kho luật và đoạn sửa thay bằng văn bản đang áp dụng. Số hiệu không
+khớp tên văn bản thì thành "cần xem xét". Trên 35 hợp đồng thử: 0 báo nhầm. Khi cài văn bản cũ vào
+phần căn cứ: 99/99 tìm ra, 99/99 đoạn sửa đúng. Các số của `review eval` ở trên không đổi. Chi tiết, số
+đo trên hợp đồng thật và giới hạn: [legal-bases.md](legal-bases.md).
 
 ## Giới hạn đã biết
 

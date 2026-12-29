@@ -2758,7 +2758,8 @@
             "enum": [
               "missing",
               "rule",
-              "llm"
+              "llm",
+              "can_cu"
             ],
             "title": "Method"
           },
@@ -3061,6 +3062,69 @@
           "memory_mb"
         ],
         "title": "Health"
+      },
+      "LegalBasisOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "con_hieu_luc",
+              "het_hieu_luc_mot_phan",
+              "het_hieu_luc",
+              "sai_so_hieu",
+              "chua_co",
+              "khong_ro"
+            ],
+            "title": "Status"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "status",
+          "code",
+          "label",
+          "replaced_by"
+        ],
+        "title": "LegalBasisOut",
+        "description": "Một văn bản pháp luật viện dẫn ở phần \"Căn cứ\" và tình trạng hiệu lực (việc 5.4)."
       },
       "LineChange": {
         "properties": {
@@ -3490,6 +3554,11 @@
           "missing": {
             "type": "integer",
             "title": "Missing"
+          },
+          "preamble": {
+            "type": "integer",
+            "title": "Preamble",
+            "default": 0
           }
         },
         "type": "object",
@@ -3498,7 +3567,8 @@
           "x_role",
           "condition",
           "articles",
-          "missing"
+          "missing",
+          "preamble"
         ],
         "title": "PlanSummary",
         "description": "Kết quả bước plan — không có nội dung hợp đồng."
@@ -3868,6 +3938,13 @@
             },
             "type": "array",
             "title": "Suspicious"
+          },
+          "legal_bases": {
+            "items": {
+              "$ref": "#/components/schemas/LegalBasisOut"
+            },
+            "type": "array",
+            "title": "Legal Bases"
           }
         },
         "type": "object",
@@ -3897,7 +3974,8 @@
           "digest",
           "usage",
           "findings",
-          "suspicious"
+          "suspicious",
+          "legal_bases"
         ],
         "title": "ReviewDetail"
       },

@@ -22,3 +22,6 @@ export const REVISED =
 export const ILLEGAL_FILE = path.join(import.meta.dirname, ".fixtures", "HD-DV-03-phat-12.docx");
 export const ILLEGAL =
   "12.5. Bên B chậm hoàn thành công việc chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm.";
+/** Phần căn cứ của HD-DV-03 viện dẫn Bộ luật Dân sự 2005 đã hết hiệu lực (việc 5.4) — trùng với e2e_server.py. */
+export const OLD_BASIS_FILE = path.join(import.meta.dirname, ".fixtures", "HD-DV-03-can-cu-cu.docx");
+export const OLD_BASIS = "Căn cứ Bộ luật Dân sự số 33/2005/QH11;";

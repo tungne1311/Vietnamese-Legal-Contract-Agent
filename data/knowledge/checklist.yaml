@@ -6,13 +6,14 @@
 # → lấy các item có clause_type đó → kiểm tra → sinh finding.
 #
 # Các trường:
-#   id             mã item (CH chung | MB mua bán | DV dịch vụ | LD lao động | NB nội bộ)
+#   id             mã item (CH chung | MB mua bán | DV dịch vụ | LD lao động | NB nội bộ |
+#                  CC phần "Căn cứ", mọi loại hợp đồng)
 #   clause_type    mã loại điều khoản (taxonomy.yaml)
 #   contract_types loại hợp đồng áp dụng
 #   condition      (tùy chọn) thuong_mai | dan_su — bỏ trống = luôn áp dụng
 #   x_role         (tùy chọn) any | ben_mua | ben_ban | nsdld — bỏ trống = any
 #   risk_kind      trai_luat | thieu | bat_loi | mo_ho | kho_thuc_thi | noi_bo
-#   check_method   missing | rule | llm
+#   check_method   missing | rule | llm | can_cu (phần "Căn cứ" — code tra cited_laws.yaml)
 #   severity       cao | trung_binh | thap
 #   question       câu hỏi kiểm tra (trả lời "CÓ" = có rủi ro; riêng item missing hỏi "có … không?")
 #   rule           (chỉ khi check_method = rule) giá trị cần trích + ĐƠN VỊ + ngưỡng.
@@ -20,7 +21,8 @@
 #                  Engine không xác định được nhóm/đơn vị → trả needs_review, KHÔNG tự kết luận.
 #   scope          (tùy chọn) whole_contract nếu cần đọc nhiều Điều cùng lúc
 #   legal_basis    căn cứ theo cú pháp "MÃ#D<điều>.<khoản>.<điểm>" — xem nguyên văn bằng
-#                  `legal-agent corpus cite <căn cứ>`
+#                  `legal-agent corpus cite <căn cứ>`. Item can_cu để trống: căn cứ của từng
+#                  đề xuất là câu bãi bỏ văn bản cũ (`ended_by` trong cited_laws.yaml)
 #   fix            đoạn text đề xuất sửa (Bên A = Tập đoàn X) — luôn qua luật sư Accept/Reject
 #   note           (tùy chọn) phạm vi áp dụng, ngoại lệ, điểm dễ báo sai
 #   verified       true  = căn cứ đã được ĐỐI CHIẾU với nguyên văn trong kho văn bản (xem
@@ -580,6 +582,26 @@ items:
     legal_basis: ["BLDS2015#D421.3"]
     fix: "Bổ sung: 'Mọi sửa đổi, bổ sung được lập thành văn bản có chữ ký của đại diện hợp pháp hai Bên. Trường hợp có khác biệt giữa bản tiếng Việt và bản tiếng nước ngoài, bản tiếng Việt được ưu tiên áp dụng.'"
     note: Hợp đồng sửa đổi phải tuân theo hình thức của hợp đồng ban đầu (Điều 421.3); ngôn ngữ ưu tiên là đề xuất soạn thảo.
+    verified: true
+
+  # ===========================================================================
+  # CC — PHẦN "CĂN CỨ" của mọi loại hợp đồng (việc 5.4)
+  # ===========================================================================
+  - id: CC-01
+    clause_type: can_cu
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    risk_kind: mo_ho
+    check_method: can_cu
+    severity: thap
+    question: "Phần \"Căn cứ\" của hợp đồng có viện dẫn văn bản pháp luật đã hết hiệu lực, hoặc ghi số hiệu không khớp tên văn bản không?"
+    legal_basis: []
+    fix: "Thay văn bản đã hết hiệu lực bằng văn bản đang áp dụng (tên, số hiệu); rà lại các Điều có dẫn chiếu tới văn bản cũ."
+    note: >-
+      Code tra cited_laws.yaml, không gọi LLM. Hết hiệu lực: vbpl.vn ghi "Hết hiệu lực toàn bộ"
+      hoặc kho luật có nguyên văn câu bãi bỏ. Viện dẫn văn bản cũ không tự làm hợp đồng vô hiệu —
+      luật đang có hiệu lực vẫn được áp dụng — nhưng dễ gây tranh cãi về luật áp dụng và cho
+      thấy hợp đồng soạn theo mẫu cũ (các Điều khác có thể cũng theo luật cũ), nên mức độ thấp.
+      Văn bản không có trong danh mục thì không kết luận.
     verified: true
 
   # ===========================================================================

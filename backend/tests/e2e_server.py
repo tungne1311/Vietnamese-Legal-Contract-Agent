@@ -9,9 +9,10 @@ Chạy trong backend/:  python tests/e2e_server.py   → http://127.0.0.1:8001
 Cần PostgreSQL: docker compose up -d postgres.
 
 Hợp đồng thử HD-DV-03 (`legal-agent contracts`) được ghi ra `frontend/e2e/.fixtures/HD-DV-03.docx`
-để Playwright tải lên, cùng ba bản biến thể: `cai-lenh-ai.docx` (câu cài lệnh cho AI, việc 4.6),
-`HD-DV-03-ban-sua.docx` (bản sửa có thêm khoản 8.5, việc 5.1) và `HD-DV-03-phat-12.docx` (thêm
-khoản 12.5 phạt 12%, việc 5.3). Kịch bản LLM giả:
+để Playwright tải lên, cùng bốn bản biến thể: `cai-lenh-ai.docx` (câu cài lệnh cho AI, việc 4.6),
+`HD-DV-03-ban-sua.docx` (bản sửa có thêm khoản 8.5, việc 5.1), `HD-DV-03-phat-12.docx` (thêm
+khoản 12.5 phạt 12%, việc 5.3) và `HD-DV-03-can-cu-cu.docx` (phần căn cứ viện dẫn Bộ luật Dân sự
+2005 đã hết hiệu lực, việc 5.4 — code tìm ra, không cần LLM). Kịch bản LLM giả:
 - CH-23 (Điều 17: chỉ Bên B được đơn phương chấm dứt) là rủi ro, kèm đoạn sửa kiểu "thay".
 - NB-08 (thiếu cam kết chống hối lộ) — bước kiểm tra "thiếu" của code tìm ra — kèm điều khoản chèn.
 - Điều 12 có khoản 12.5 thì mức phạt trích được là 12% → CH-13 (phạt quá 8%) là cảnh báo trái luật.
@@ -41,6 +42,7 @@ from legal_agent.api.main import create_app  # noqa: E402
 from legal_agent.config import REPO_ROOT, Settings  # noqa: E402
 from legal_agent.contracts import load_contracts, render_docx  # noqa: E402
 from legal_agent.knowledge import load_knowledge  # noqa: E402
+from legal_agent.knowledge.cited import CitedLawIndex  # noqa: E402
 from legal_agent.review import ClauseClassifier  # noqa: E402
 from legal_agent.review.agent import ItemAnswer, ProposedFix  # noqa: E402
 from legal_agent.review.service import ReviewToolkit  # noqa: E402
@@ -67,6 +69,9 @@ ILLEGAL_FIXTURE = FIXTURE.with_name("HD-DV-03-phat-12.docx")
 ILLEGAL = (
     "12.5. Bên B chậm hoàn thành công việc chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
 )
+# Phần căn cứ viện dẫn văn bản đã hết hiệu lực (việc 5.4) — trùng với accounts.ts
+OLD_BASIS_FIXTURE = FIXTURE.with_name("HD-DV-03-can-cu-cu.docx")
+OLD_BASIS = "Căn cứ Bộ luật Dân sự số 33/2005/QH11;"
 # Chỉ dùng cho database tạm của máy chủ thử — trùng với frontend/e2e/accounts.ts
 PASSWORD = "mat-khau-e2e-123456"
 USERS = (
@@ -138,6 +143,9 @@ def main() -> None:
     ILLEGAL_FIXTURE.write_bytes(
         with_paragraph_after(FIXTURE.read_bytes(), "12.4. Ngoài tiền phạt", ILLEGAL)
     )
+    # dòng căn cứ đầu (Bộ luật Dân sự 2015) thành Bộ luật Dân sự 2005
+    old_basis = contract.model_copy(update={"preamble": [OLD_BASIS, *contract.preamble[1:]]})
+    render_docx(old_basis, OLD_BASIS_FIXTURE)
 
     toolkit = ReviewToolkit(
         taxonomy=kb.taxonomy,
@@ -145,6 +153,7 @@ def main() -> None:
         classifier=ClauseClassifier(kb.taxonomy),
         legal=FakeLegal(),
         workers=2,
+        cited_laws=CitedLawIndex(kb.cited_laws, kb.vbpl_status),
     )
     fixes = [
         ProposedFix(

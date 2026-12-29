@@ -69,6 +69,9 @@ check_methods:
     LLM chỉ TRÍCH giá trị (số %, số ngày, số tháng...), code so sánh với ngưỡng
     → rẻ và chính xác
   llm: LLM đánh giá ngữ nghĩa (cần hiểu nội dung, không quy được về một con số)
+  can_cu: >-
+    Code đối chiếu văn bản được viện dẫn ở phần "Căn cứ" với danh mục cited_laws.yaml và tình
+    trạng hiệu lực lấy từ vbpl.vn — không gọi LLM (việc 5.4)
 
 # --- Đơn vị của giá trị trong rule (bắt buộc ghi để không so nhầm ngày lịch với ngày làm việc) ---
 units:
@@ -137,6 +140,15 @@ clause_types:
               "Người đại diện", "Người sử dụng lao động", "Người lao động"]
     contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
     mandatory_for: [mua_ban_hang_hoa, dich_vu, lao_dong]
+
+  - code: can_cu
+    name: Căn cứ ký kết
+    description: >-
+      Các dòng "Căn cứ …" ở đầu hợp đồng: văn bản pháp luật, văn bản nội bộ, nhu cầu của các
+      bên. Không phải một Điều nên không dùng để xếp loại Điều (việc 5.4).
+    aliases: []
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    mandatory_for: []
 
   - code: dinh_nghia
     name: Định nghĩa và giải thích từ ngữ

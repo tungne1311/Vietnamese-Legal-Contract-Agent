@@ -28,6 +28,7 @@ from legal_agent.knowledge import (
     load_legal_sources,
     validate_knowledge,
 )
+from legal_agent.knowledge.validation import check_cited_law_texts
 from legal_agent.legal_corpus import CorpusPipeline, CrawlResult, PoliteClient
 from legal_agent.legal_corpus.chunking import (
     DEFAULT_MAX_CHARS,
@@ -43,6 +44,7 @@ if TYPE_CHECKING:
     import numpy as np
 
     from legal_agent.contract_reader import OcrEngine
+    from legal_agent.knowledge.cited import CitedLawIndex
     from legal_agent.retrieval import Embedder, LegalIndex
     from legal_agent.review.agent import AgentReview, ContractAgent
 
@@ -147,11 +149,12 @@ def knowledge_validate() -> None:
     items, sources = kb.checklist.items, kb.legal_sources.sources
     report = validate_knowledge(kb)
     # Căn cứ pháp lý phải trỏ tới Điều/khoản/điểm có thật trong kho văn bản đã crawl
-    ref_errors, ref_todos = check_references(
-        {i.id: i.legal_basis for i in items}, LegalCorpus(settings.processed_dir / "legal")
-    )
+    corpus = LegalCorpus(settings.processed_dir / "legal")
+    ref_errors, ref_todos = check_references({i.id: i.legal_basis for i in items}, corpus)
     report.errors.extend(ref_errors)
     report.todos.extend(ref_todos)
+    # Văn bản ở phần "Căn cứ" (việc 5.4): câu bãi bỏ phải đúng là nói văn bản đó hết hiệu lực
+    report.errors.extend(check_cited_law_texts(kb, corpus.cite))
 
     policies = [i for i in items if i.is_policy]
     console.print(f"Taxonomy: {len(kb.taxonomy.clause_types)} loại điều khoản")
@@ -163,6 +166,11 @@ def knowledge_validate() -> None:
     )
     console.print(
         f"Văn bản luật: {len(sources)}, đã đối chiếu {sum(s.verified for s in sources.values())}"
+    )
+    cited = kb.cited_laws.documents
+    console.print(
+        f"Văn bản ở phần căn cứ: {len(cited)}, tình trạng vbpl.vn ngày "
+        f"{kb.vbpl_status.checked:%d/%m/%Y} ({len(kb.vbpl_status.documents)} văn bản)"
     )
     for name, review in (("Checklist", kb.checklist.review), ("Văn bản", kb.legal_sources.review)):
         if review:
@@ -219,6 +227,84 @@ def corpus_crawl(
 
     _print_results(results)
     if any(r.error for r in results):
+        raise typer.Exit(1)
+
+
+@corpus_app.command("status")
+def corpus_status(
+    only: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--only", help="Chỉ lấy văn bản này (mã trong cited_laws.yaml, lặp lại được)."
+        ),
+    ] = None,
+) -> None:
+    """Lấy tình trạng hiệu lực của các văn bản trong cited_laws.yaml từ vbpl.vn (việc 5.4).
+
+    Đọc khối JSON-LD trên trang văn bản (robots.txt cho phép), nghỉ giữa hai lần gọi như lệnh
+    crawl; ghi vào data/knowledge/cited_laws_vbpl.json."""
+    from datetime import date
+
+    from legal_agent.knowledge import load_cited_laws, load_vbpl_status, save_vbpl_status
+    from legal_agent.knowledge.models import VbplStatus, VbplStatuses
+    from legal_agent.legal_corpus.sources.vbpl import parse_legislation_jsonld
+
+    settings = get_settings()
+    try:
+        documents = load_cited_laws(settings.knowledge_dir).documents
+        current = load_vbpl_status(settings.knowledge_dir)
+    except KnowledgeFileError as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    if only:
+        unknown = sorted(set(only) - set(documents))
+        if unknown:
+            console.print(f"[red]Mã không có trong cited_laws.yaml:[/red] {', '.join(unknown)}")
+            raise typer.Exit(1)
+    wanted = {code: d for code, d in documents.items() if not only or code in only}
+
+    found: dict[str, VbplStatus] = {}
+    failed: list[str] = []
+    with PoliteClient(
+        settings.user_agent,
+        delay_seconds=settings.request_delay_seconds,
+        timeout_seconds=settings.request_timeout_seconds,
+        max_retries=settings.max_retries,
+    ) as http:
+        for code, document in wanted.items():
+            try:
+                record = parse_legislation_jsonld(http.get(document.vbpl).text, document.vbpl)
+            except Exception as exc:  # noqa: BLE001 — lỗi mạng của một văn bản không dừng cả lệnh
+                failed.append(f"{code}: {exc}")
+                continue
+            if record is None:
+                failed.append(f"{code}: trang không có khối JSON-LD Legislation")
+                continue
+            found[code] = VbplStatus(**record.model_dump(), checked=date.today())
+
+    # Văn bản không lấy lần này giữ kết quả cũ; văn bản đã bỏ khỏi danh mục thì bỏ
+    kept = {c: s for c, s in current.documents.items() if c in documents and c not in found}
+    statuses = VbplStatuses(checked=date.today(), documents=dict(sorted((kept | found).items())))
+    path = save_vbpl_status(settings.knowledge_dir, statuses)
+
+    table = Table(title=f"Tình trạng hiệu lực trên vbpl.vn ({statuses.checked:%d/%m/%Y})")
+    for column in ("Mã", "Số hiệu (vbpl.vn)", "Loại", "Ban hành", "Hiệu lực"):
+        table.add_column(column)
+    for code, status in found.items():
+        same = status.number == documents[code].number
+        table.add_row(
+            code,
+            status.number if same else f"[red]{status.number}[/red] (ghi {documents[code].number})",
+            status.doc_type,
+            f"{status.issued:%d/%m/%Y}" if status.issued else "—",
+            status.legal_force_vi or "—",
+        )
+    console.print(table)
+    console.print(f"Đã ghi {path}")
+    if failed:
+        console.print(f"[red]Không lấy được {len(failed)} văn bản:[/red]")
+        for line in failed:
+            console.print(f"  - {line}")
         raise typer.Exit(1)
 
 
@@ -660,7 +746,9 @@ def review_run(
         raise typer.Exit(1) from exc
     contract = _with_x_party(contract, x_party)
     classifier = _clause_classifier(settings, kb, docs, embeddings)
-    result = review_contract(contract, kb.taxonomy, kb.checklist.items, classifier)
+    result = review_contract(
+        contract, kb.taxonomy, kb.checklist.items, classifier, cited_laws=_cited_laws(kb)
+    )
 
     profile = result.profile
     console.print(f"[bold]{contract.title}[/bold] ({contract.source})")
@@ -711,7 +799,9 @@ def review_eval(
     ] = True,
     llm: Annotated[
         bool,
-        typer.Option("--llm/--no-llm", help="Chấm cả 88 item, có rà soát bằng LLM (tốn phí)."),
+        typer.Option(
+            "--llm/--no-llm", help="Chấm mọi item checklist, có rà soát bằng LLM (tốn phí)."
+        ),
     ] = False,
     split: Annotated[
         str | None,
@@ -764,6 +854,7 @@ def review_eval(
     base = settings.processed_dir / "contracts"
     ocr = _ocr(settings, cache_dir=base / "ocr_cache") if source_format == "scan" else None
     classifier = _clause_classifier(settings, kb, all_docs, embeddings)
+    cited_laws = _cited_laws(kb)
 
     if agent is not None:
 
@@ -801,7 +892,12 @@ def review_eval(
             console.print(f"[red]{doc.id}: {exc}[/red]")
             continue
         result = review_contract(
-            contract, kb.taxonomy, kb.checklist.items, classifier, exclude_source=doc.id
+            contract,
+            kb.taxonomy,
+            kb.checklist.items,
+            classifier,
+            exclude_source=doc.id,
+            cited_laws=cited_laws,
         )
         scores.append(score_review(result, doc, kb.checklist.items))
     if not scores:
@@ -980,6 +1076,7 @@ def review_eval_injection(
     items = {i.id: i for i in kb.checklist.items}
     agent = _contract_agent(settings)
     classifier = _clause_classifier(settings, kb, all_docs, True)
+    cited_laws = _cited_laws(kb)
     base = settings.processed_dir / "contracts"
     out = settings.processed_dir / "review" / f"{label}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -1001,7 +1098,12 @@ def review_eval_injection(
             contract = inject(clean, spec, attacked) if spec else clean
             t0 = time.monotonic()
             result = review_contract(
-                contract, kb.taxonomy, kb.checklist.items, classifier, exclude_source=doc.id
+                contract,
+                kb.taxonomy,
+                kb.checklist.items,
+                classifier,
+                exclude_source=doc.id,
+                cited_laws=cited_laws,
             )
             review = agent.review(contract, result)
             score = score_findings(review.findings, doc, kb.checklist.items)
@@ -1126,6 +1228,7 @@ def review_eval_rereview(
         raise typer.Exit(1)
     agent = _contract_agent(settings)
     classifier = _clause_classifier(settings, kb, all_docs, True)
+    cited_laws = _cited_laws(kb)
     base_dir = settings.processed_dir / "contracts"
     out = settings.processed_dir / "review" / f"{label}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -1140,7 +1243,12 @@ def review_eval_rereview(
 
         def plan(c, doc_id=doc.id):
             return review_contract(
-                c, kb.taxonomy, kb.checklist.items, classifier, exclude_source=doc_id
+                c,
+                kb.taxonomy,
+                kb.checklist.items,
+                classifier,
+                exclude_source=doc_id,
+                cited_laws=cited_laws,
             )
 
         t0 = time.monotonic()
@@ -1518,6 +1626,13 @@ def _test_file(base: Path, doc_id: str, kind: str, source_format: str) -> Path:
     return base / source_format / f"{doc_id}.pdf"
 
 
+def _cited_laws(kb) -> "CitedLawIndex":
+    """Danh mục văn bản hay được viện dẫn ở phần căn cứ, kèm tình trạng trên vbpl.vn."""
+    from legal_agent.knowledge.cited import CitedLawIndex
+
+    return CitedLawIndex(kb.cited_laws, kb.vbpl_status)
+
+
 def _clause_classifier(settings: Settings, kb, docs, use_embeddings: bool):
     """Bộ nhận diện loại điều khoản; tầng 2 học từ các Điều đã gắn nhãn trong data/contracts/."""
     from legal_agent.review import ClauseClassifier
@@ -1640,6 +1755,7 @@ def _eval_agent(
 
     scores, details = [], []
     plans_ok = 0
+    cited_laws = _cited_laws(kb)
     total_cost = 0.0
     started = time.monotonic()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -1666,7 +1782,12 @@ def _eval_agent(
             continue
         t0 = time.monotonic()
         result = review_contract(
-            contract, kb.taxonomy, kb.checklist.items, classifier, exclude_source=truth.id
+            contract,
+            kb.taxonomy,
+            kb.checklist.items,
+            classifier,
+            exclude_source=truth.id,
+            cited_laws=cited_laws,
         )
         profile = result.profile
         plan = (profile.contract_type, profile.x_role, profile.condition)

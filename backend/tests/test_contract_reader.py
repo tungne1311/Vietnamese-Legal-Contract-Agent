@@ -426,6 +426,27 @@ def test_party_labels_seen_in_real_contracts(lines, expected):
     assert [a.number for a in contract.articles] == ["1"]
 
 
+def test_bulleted_basis_lines_and_xet_lines_are_preamble():
+    """Phần "Căn cứ" có gạch đầu dòng, và dòng "Xét …" — không mất khi đọc (việc 5.4)."""
+    c = _parse(
+        "HỢP ĐỒNG MUA BÁN HÀNG HÓA",
+        "- Căn cứ Bộ luật Dân sự số 91/2015/QH13;",
+        "– Căn cứ Luật Thương mại số 36/2005/QH11;",
+        "Xét nhu cầu và khả năng của hai bên,",
+        "Hôm nay, ngày 05 tháng 3 năm 2026, chúng tôi gồm:",
+        "BÊN A: CÔNG TY SEN",
+        "BÊN B: CÔNG TY CỔ PHẦN TẬP ĐOÀN X",
+        "Điều 1. Hàng hóa",
+        "Bên A bán máy in cho Bên B.",
+    )
+    assert c.preamble == [
+        "- Căn cứ Bộ luật Dân sự số 91/2015/QH13;",
+        "– Căn cứ Luật Thương mại số 36/2005/QH11;",
+        "Xét nhu cầu và khả năng của hai bên,",
+    ]
+    assert [p.name for p in c.parties] == ["CÔNG TY SEN", "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"]
+
+
 def test_preamble_mentioning_a_party_is_not_a_party_label():
     parties, _ = _parties(
         "Căn cứ hồ sơ năng lực của nhà thầu (Bên B);",

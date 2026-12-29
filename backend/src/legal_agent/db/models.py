@@ -69,7 +69,7 @@ RunStatus = Literal["dang_chay", "xong", "loi"]
 RUN_STATUSES: tuple[str, ...] = get_args(RunStatus)
 Outcome = Literal["finding", "needs_review"]  # = review.models.Finding.outcome
 OUTCOMES: tuple[str, ...] = get_args(Outcome)
-CheckMethod = Literal["missing", "rule", "llm"]  # = review.models.CheckMethod
+CheckMethod = Literal["missing", "rule", "llm", "can_cu"]  # = review.models.CheckMethod
 CHECK_METHODS: tuple[str, ...] = get_args(CheckMethod)
 Severity = Literal["cao", "trung_binh", "thap"]  # mức độ trong checklist.yaml
 SEVERITIES: tuple[str, ...] = get_args(Severity)

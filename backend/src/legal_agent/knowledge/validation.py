@@ -1,10 +1,19 @@
 """Kiểm tra chéo giữa taxonomy, checklist và danh mục văn bản luật."""
 
+import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from legal_agent.knowledge.cited import CitedLawIndex, name_key, number_key
 from legal_agent.knowledge.loader import KnowledgeBase
-from legal_agent.knowledge.models import ChecklistItem, Taxonomy
+from legal_agent.knowledge.models import (
+    IN_FORCE,
+    NAMED_TYPES,
+    NO_NUMBER,
+    ChecklistItem,
+    Taxonomy,
+)
 
 
 @dataclass
@@ -22,6 +31,7 @@ def validate_knowledge(kb: KnowledgeBase) -> ValidationReport:
     _check_taxonomy(kb, report)
     _check_items(kb, report)
     _check_mandatory_coverage(kb, report)
+    _check_cited_laws(kb, report)
     return report
 
 
@@ -175,3 +185,98 @@ def _check_mandatory_coverage(kb: KnowledgeBase, report: ValidationReport) -> No
                 report.errors.append(
                     f"'{c.code}' bắt buộc với '{ct}' nhưng chưa có item check_method: missing"
                 )
+
+
+# --- cited_laws.yaml (việc 5.4) --------------------------------------------------------------
+
+
+def _check_cited_laws(kb: KnowledgeBase, report: ValidationReport) -> None:
+    """Danh mục văn bản ở phần "Căn cứ": khớp vbpl.vn, legal_sources.yaml, và nhất quán với nhau."""
+    index = CitedLawIndex(kb.cited_laws, kb.vbpl_status)
+    sources = kb.legal_sources.sources
+    targets = {d.law.replaced_by for d in index.docs.values() if d.law.replaced_by}
+    for code, doc in index.docs.items():
+        law, err = doc.law, report.errors.append
+        if law.doc_type in NAMED_TYPES:
+            if not law.name.startswith(law.doc_type):
+                err(f"cited_laws {code}: name '{law.name}' phải bắt đầu bằng '{law.doc_type}'")
+        else:
+            if law.name != law.doc_type:
+                err(f"cited_laws {code}: {law.doc_type} thì name là '{law.doc_type}'")
+            if law.number == NO_NUMBER:
+                err(f"cited_laws {code}: {law.doc_type} phải có số hiệu")
+            if code in targets and not (law.issuer and law.about):
+                err(f"cited_laws {code}: thay cho văn bản khác thì cần issuer, about (đoạn sửa)")
+        if code in sources:
+            source = sources[code]
+            if (source.number, source.doc_type) != (law.number, law.doc_type):
+                err(f"cited_laws {code}: số hiệu / loại khác legal_sources.yaml ({source.number})")
+
+        if doc.vbpl is None:
+            err(
+                f"cited_laws {code}: chưa có tình trạng trên vbpl.vn"
+                " — chạy `legal-agent corpus status`"
+            )
+        else:
+            if doc.vbpl.number != law.number:
+                err(f"cited_laws {code}: số hiệu '{law.number}', vbpl.vn ghi '{doc.vbpl.number}'")
+            if doc.vbpl.doc_type != law.doc_type:
+                err(f"cited_laws {code}: loại '{law.doc_type}', vbpl.vn ghi '{doc.vbpl.doc_type}'")
+            if doc.vbpl.issued is None:
+                err(f"cited_laws {code}: vbpl.vn không có ngày ban hành")
+
+        if law.replaced_by:
+            target = index.docs.get(law.replaced_by)
+            if target is None:
+                err(f"cited_laws {code}: replaced_by '{law.replaced_by}' không có trong danh mục")
+            elif target.expired or target.law.replaced_by:
+                err(f"cited_laws {code}: văn bản thay thế {target.code} cũng đã hết hiệu lực")
+            elif target.vbpl is not None and target.vbpl.legal_force not in IN_FORCE:
+                err(f"cited_laws {code}: vbpl.vn chưa ghi {target.code} còn hiệu lực")
+            if not doc.expired:
+                err(
+                    f"cited_laws {code}: có replaced_by nhưng chưa hết hiệu lực — vbpl.vn ghi "
+                    f"'{doc.vbpl.legal_force_vi if doc.vbpl else '?'}' và không có ended_by"
+                )
+        elif doc.expired:
+            report.todos.append(f"cited_laws {code}: đã hết hiệu lực, chưa ghi văn bản thay thế")
+
+        if (law.ended_by is None) != (law.ended_on is None):
+            err(f"cited_laws {code}: ended_by và ended_on phải đi cùng nhau")
+        if law.ended_by:
+            ender = sources.get(law.ended_by.split("#", 1)[0])
+            if ender is None:
+                err(
+                    f"cited_laws {code}: ended_by '{law.ended_by}'"
+                    " không thuộc văn bản nào trong kho"
+                )
+            elif ender.effective_from != law.ended_on:
+                err(
+                    f"cited_laws {code}: ended_on {law.ended_on} khác ngày có hiệu lực của "
+                    f"{law.ended_by.split('#', 1)[0]} ({ender.effective_from})"
+                )
+    report.errors += [f"cited_laws: {p}" for p in index.duplicates()]
+
+
+def check_cited_law_texts(kb: KnowledgeBase, cite: Callable[[str], str]) -> list[str]:
+    """Nguyên văn `ended_by` phải nói văn bản đó hết hiệu lực: có số hiệu (hoặc tên) của nó và cụm
+    "hết hiệu lực". `cite`: tra nguyên văn trong kho luật (LegalCorpus.cite)."""
+    errors: list[str] = []
+    for code, law in kb.cited_laws.documents.items():
+        if not law.ended_by:
+            continue
+        try:
+            text = " ".join(cite(law.ended_by).split())
+        except Exception as exc:  # noqa: BLE001 — báo lỗi của từng căn cứ, không dừng
+            errors.append(f"cited_laws {code}: không đọc được {law.ended_by}: {exc}")
+            continue
+        names = [number_key(n) for n in (law.number, *law.other_numbers) if n != NO_NUMBER]
+        mentioned = any(n in number_key(text) for n in names) or name_key(law.name) in name_key(
+            text
+        )
+        if not mentioned or not re.search(r"hết\s+hiệu\s+lực", text, re.IGNORECASE):
+            errors.append(
+                f"cited_laws {code}: nguyên văn {law.ended_by}"
+                f" không ghi '{law.number}' hết hiệu lực"
+            )
+    return errors

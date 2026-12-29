@@ -4,7 +4,8 @@ Phiên bản mới của một hợp đồng thường chỉ sửa vài Điều.
 phụ lục có câu chữ giữ nguyên — đánh số lại vẫn tính là giữ nguyên) thì không hỏi LLM lại: chép đề
 xuất của lần rà soát trước sang, kèm đoạn sửa (và quyết định của luật sư, ở review/runs.py). Phần
 sửa / thêm được hỏi như thường; bước tóm tắt và câu hỏi "toàn bộ hợp đồng" chạy lại khi có gì đổi;
-rủi ro "thiếu" luôn do code kiểm lại.
+rủi ro "thiếu" và văn bản hết hiệu lực ở phần căn cứ (việc 5.4) luôn do code kiểm lại — đề xuất
+y hệt lần trước thì chép đề xuất cũ để giữ quyết định của luật sư.
 
 Rà soát cả hợp đồng (ghi lý do) khi kết quả cũ không còn dùng được:
 - checklist / câu lệnh cho LLM / mô hình đã đổi từ lần trước (so `fingerprint`);
@@ -62,12 +63,23 @@ class Reuse:
     everything: bool = False  # không phần nào đổi: dùng lại cả tóm tắt và câu hỏi toàn bộ HĐ
     findings: list[Finding] = field(default_factory=list)  # carried_from = mã đề xuất cũ
     missing: dict[str, Finding] = field(default_factory=dict)  # item "thiếu" → đề xuất cũ
+    # dòng căn cứ → đề xuất cũ cho dòng đó, khi bước plan tìm lại đúng đề xuất ấy (việc 5.4)
+    preamble: dict[str, Finding] = field(default_factory=dict)
     rule_checks: list[RuleCheck] = field(default_factory=list)
     digest: Digest | None = None  # chỉ khi everything
 
     @property
     def active(self) -> bool:
         return self.full_reason is None
+
+    def carry(self, finding: Finding) -> Finding:
+        """Đề xuất code tìm ở bước plan ("thiếu", phần căn cứ) → đề xuất cũ tương ứng, nếu có, để
+        giữ đoạn sửa và quyết định của luật sư."""
+        if finding.method == "missing":
+            return self.missing.get(finding.item, finding)
+        if finding.method == "can_cu":
+            return self.preamble.get(finding.quote or "", finding)
+        return finding
 
     def message(self) -> str | None:
         """Vì sao rà soát cả hợp đồng — câu hiển thị; None: có dùng lại."""
@@ -97,7 +109,7 @@ class Reuse:
             "parts_reused": len(self.parts),
             "reused_parts": list(self.parts),  # nhãn ở bản mới; None: thông tin các bên
             "everything": self.everything,
-            "findings_carried": len(self.findings) + len(self.missing),
+            "findings_carried": len(self.findings) + len(self.missing) + len(self.preamble),
             "questions_skipped": questions_skipped,
             "questions_asked": questions_asked,
         }
@@ -114,6 +126,12 @@ def _still_there(finding: Finding, text: str) -> bool:
         return False
     proposal = finding.proposal
     return not (proposal and proposal.kind == "thay" and norm(proposal.before) not in norm(text))
+
+
+def _same_finding(old: Finding, new: Finding) -> bool:
+    """Đề xuất code tìm lại y hệt lần trước — cùng kết luận, lời giải thích, căn cứ, đoạn sửa."""
+    fields = ("item", "outcome", "explanation", "quote", "legal_basis", "proposal")
+    return all(getattr(old, name) == getattr(new, name) for name in fields)
 
 
 def _where(label: str | None) -> str:
@@ -161,9 +179,12 @@ def plan_reuse(
     by_part: dict[str | None, list[tuple[int, Finding]]] = defaultdict(list)
     whole: list[tuple[int, Finding]] = []
     missing: dict[str, tuple[int, Finding]] = {}
+    preamble: dict[str, tuple[int, Finding]] = {}
     for finding_id, finding in previous.findings:
         if finding.method == "missing":
             missing.setdefault(finding.item, (finding_id, finding))
+        elif finding.method == "can_cu":
+            preamble.setdefault(finding.quote or "", (finding_id, finding))
         elif scope.get(finding.item) == "whole_contract":
             whole.append((finding_id, finding))
         else:
@@ -216,6 +237,7 @@ def plan_reuse(
             for finding_id, f in whole
         ]
     wanted = {f.item for f in base.findings if f.method == "missing"}
+    fresh = {f.quote or "": f for f in base.findings if f.method == "can_cu"}
     return Reuse(
         previous.run_id,
         previous.version_no,
@@ -227,6 +249,11 @@ def plan_reuse(
             item: f.model_copy(update={"carried_from": finding_id})
             for item, (finding_id, f) in missing.items()
             if item in wanted
+        },
+        preamble={
+            line: f.model_copy(update={"carried_from": finding_id})
+            for line, (finding_id, f) in preamble.items()
+            if line in fresh and _same_finding(f, fresh[line])
         },
         rule_checks=[
             c.model_copy(update={"article": renumber[c.article]})

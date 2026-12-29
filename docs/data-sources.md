@@ -22,6 +22,11 @@ Ghi lại nguồn nào được dùng, vì sao, và giới hạn đã biết. Kh
   Slug chứa số hiệu, vd `bo-luat-dan-su-so-91-2015-qh13--95942`. Bỏ qua bản dịch tiếng Anh (`--vbpqta_…`).
 - Ngoài văn bản chính, crawler liệt kê **gợi ý** văn bản hợp nhất / sửa đổi tìm thấy trong
   sitemap (dựa trên slug — cần người kiểm tra).
+- `legal-agent corpus status` (việc 5.4) đọc khối JSON-LD của 44 văn bản trong
+  `data/knowledge/cited_laws.yaml` (link trang chi tiết ghi sẵn, không cần sitemap) và ghi tình trạng
+  vào `cited_laws_vbpl.json`. Lệnh nghỉ 2 giây giữa 2 lần tải. vbpl.vn có khi chậm cập nhật: ngày
+  30/12/2026 vẫn ghi "Còn hiệu lực" cho hai Nghị định đã bị Nghị định 145/2020 bãi bỏ từ 2021. Vì vậy
+  danh mục ghi thêm nguyên văn câu bãi bỏ — [legal-bases.md](legal-bases.md).
 
 ## congbao.chinhphu.vn
 

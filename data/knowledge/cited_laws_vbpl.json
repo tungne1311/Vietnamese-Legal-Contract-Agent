@@ -1,0 +1,401 @@
+{
+  "checked": "2026-12-30",
+  "documents": {
+    "BLDS1995": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/bo-luat-dan-su-so-khong-so--9683",
+      "name": "Bộ luật Dân sự số Không số",
+      "number": "Không số",
+      "doc_type": "Bộ luật",
+      "issued": "1995-10-28",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "BLDS2005": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/bo-luat-dan-su-so-33-2005-qh11--18128",
+      "name": "Bộ luật Dân sự số 33/2005/QH11",
+      "number": "33/2005/QH11",
+      "doc_type": "Bộ luật",
+      "issued": "2005-06-14",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "BLDS2015": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/bo-luat-dan-su-so-91-2015-qh13--95942",
+      "name": "Bộ luật Dân sự số 91/2015/QH13",
+      "number": "91/2015/QH13",
+      "doc_type": "Bộ luật",
+      "issued": "2015-11-24",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "BLLD1994": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/bo-luat-lao-dong-so-khong-so--10427",
+      "name": "Bộ luật Lao động số Không số",
+      "number": "Không số",
+      "doc_type": "Bộ luật",
+      "issued": "1994-06-23",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "BLLD2012": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/bo-luat-lao-dong-so-10-2012-qh13--27615",
+      "name": "Bộ luật Lao động số 10/2012/QH13",
+      "number": "10/2012/QH13",
+      "doc_type": "Bộ luật",
+      "issued": "2012-06-18",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "BLLD2019": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/bo-luat-lao-dong-so-45-2019-qh14--139264",
+      "name": "Bộ Luật lao động số 45/2019/QH14",
+      "number": "45/2019/QH14",
+      "doc_type": "Bộ luật",
+      "issued": "2019-11-20",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "LBHXH2006": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-bao-hiem-xa-hoi-so-71-2006-qh11--15057",
+      "name": "Luật Bảo hiểm xã hội số 71/2006/QH11",
+      "number": "71/2006/QH11",
+      "doc_type": "Luật",
+      "issued": "2006-06-29",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "LBHXH2014": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-bao-hiem-xa-hoi-so-58-2014-qh13--46744",
+      "name": "Luật Bảo hiểm xã hội số 58/2014/QH13",
+      "number": "58/2014/QH13",
+      "doc_type": "Luật",
+      "issued": "2014-11-20",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "LBHXH2024": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-bao-hiem-xa-hoi-so-41-2024-qh15--175027",
+      "name": "Luật Bảo hiểm xã hội số 41/2024/QH15",
+      "number": "41/2024/QH15",
+      "doc_type": "Luật",
+      "issued": "2024-06-29",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "LBVDLCN2025": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-bao-ve-du-lieu-ca-nhan-so-91-2025-qh15--179252",
+      "name": "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+      "number": "91/2025/QH15",
+      "doc_type": "Luật",
+      "issued": "2025-06-26",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "LBVQLNTD2010": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-bao-ve-quyen-loi-nguoi-tieu-dung-so-59-2010-qh12--26356",
+      "name": "Luật Bảo vệ quyền lợi người tiêu dùng số 59/2010/QH12",
+      "number": "59/2010/QH12",
+      "doc_type": "Luật",
+      "issued": "2010-11-17",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "LBVQLNTD2023": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-bao-ve-quyen-loi-nguoi-tieu-dung-so-19-2023-qh15--161263",
+      "name": "Luật Bảo vệ quyền lợi người tiêu dùng số 19/2023/QH15",
+      "number": "19/2023/QH15",
+      "doc_type": "Luật",
+      "issued": "2023-06-20",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "LDN2005": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-doanh-nghiep-so-60-2005-qh11--16726",
+      "name": "Luật Doanh nghiệp số 60/2005/QH11",
+      "number": "60/2005/QH11",
+      "doc_type": "Luật",
+      "issued": "2005-11-29",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "LDN2014": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-doanh-nghiep-so-68-2014-qh13--46751",
+      "name": "Luật Doanh nghiệp số 68/2014/QH13",
+      "number": "68/2014/QH13",
+      "doc_type": "Luật",
+      "issued": "2014-11-26",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "LDN2020": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-doanh-nghiep-so-59-2020-qh14--142881",
+      "name": "Luật doanh nghiệp số 59/2020/QH14",
+      "number": "59/2020/QH14",
+      "doc_type": "Luật",
+      "issued": "2020-06-17",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "LGDDT2005": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-giao-dich-dien-tu-so-51-2005-qh11--17067",
+      "name": "Luật Giao dịch điện tử số 51/2005/QH11",
+      "number": "51/2005/QH11",
+      "doc_type": "Luật",
+      "issued": "2005-11-29",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "LGDDT2023": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-giao-dich-dien-tu-so-20-2023-qh15--165913",
+      "name": "Luật Giao dịch điện tử số 20/2023/QH15",
+      "number": "20/2023/QH15",
+      "doc_type": "Luật",
+      "issued": "2023-06-22",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "LSHTT": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-so-huu-tri-tue-so-50-2005-qh11--16748",
+      "name": "Luật Sở hữu trí tuệ số 50/2005/QH11",
+      "number": "50/2005/QH11",
+      "doc_type": "Luật",
+      "issued": "2005-11-29",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "LTM1997": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-thuong-mai-so-khong-so--8532",
+      "name": "Luật Thương mại số Không số",
+      "number": "Không số",
+      "doc_type": "Luật",
+      "issued": "1997-05-10",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "LTM2005": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-thuong-mai-so-36-2005-qh11--26117",
+      "name": "Luật Thương mại số 36/2005/QH11",
+      "number": "36/2005/QH11",
+      "doc_type": "Luật",
+      "issued": "2005-06-14",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "LTTTM2010": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-trong-tai-thuong-mai-so-54-2010-qh12--25700",
+      "name": "Luật Trọng tài thương mại số 54/2010/QH12",
+      "number": "54/2010/QH12",
+      "doc_type": "Luật",
+      "issued": "2010-06-17",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "LVL2013": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-viec-lam-so-38-2013-qh13--32912",
+      "name": "Luật Việc làm số 38/2013/QH13",
+      "number": "38/2013/QH13",
+      "doc_type": "Luật",
+      "issued": "2013-11-16",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "LVL2025": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/luat-viec-lam-so-74-2025-qh15--179273",
+      "name": "Luật Việc làm số 74/2025/QH15",
+      "number": "74/2025/QH15",
+      "doc_type": "Luật",
+      "issued": "2025-06-16",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "ND05_2015": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-05-2015-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-noi-dung-cua-bo-luat-lao-dong--48298",
+      "name": "Nghị định số 05/2015/NĐ-CP Quy định chi tiết và hướng dẫn thi hành một số nội dung của Bộ luật Lao động",
+      "number": "05/2015/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2015-01-12",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "ND115_2015": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-115-2015-nd-cp-quy-dinh-chi-tiet-mot-so-dieu-cua-luat-bao-hiem-xa-hoi-ve-bao-hiem-xa-hoi-bat-buoc--94953",
+      "name": "Nghị định số 115/2015/NĐ-CP Quy định chi tiết một số điều của Luật Bảo hiểm xã hội về bảo hiểm xã hội bắt buộc",
+      "number": "115/2015/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2015-11-11",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "ND123_2020": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-123-2020-nd-cp-quy-dinh-ve-hoa-don-chung-tu--146457",
+      "name": "Nghị định số 123/2020/NĐ-CP Quy định về hóa đơn, chứng từ",
+      "number": "123/2020/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2020-10-19",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "ND13_2023": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-13-2023-nd-cp-bao-ve-du-lieu-ca-nhan--161106",
+      "name": "Nghị định số 13/2023/NĐ-CP Bảo vệ dữ liệu cá nhân",
+      "number": "13/2023/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2023-04-17",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "ND145_2020": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-145-2020-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-cua-bo-luat-lao-dong-ve-dieu-kien-lao-dong-va-quan-he-lao-dong--152668",
+      "name": "Nghị định số 145/2020/NĐ-CP Quy định chi tiết và hướng dẫn thi hành một số điều của Bộ luật Lao động về điều kiện lao động và quan hệ lao động",
+      "number": "145/2020/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2020-12-14",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "ND148_2018": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-148-2018-nd-cp-sua-doi-bo-sung-mot-so-dieu-cua-nghi-dinh-so-05-2015-nd-cp-ngay-12-01-2015-cua-chinh-phu-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-noi-dung-cua-bo-luat-lao-dong--131643",
+      "name": "Nghị định số 148/2018/NĐ-CP Sửa đổi, bổ sung một số điều của Nghị định số 05/2015/NĐ-CP ngày 12/01/2015 của Chính phủ quy định chi tiết và hướng dẫn thi hành một số nội dung của Bộ luật lao động",
+      "number": "148/2018/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2018-10-24",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "ND158_2025": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-158-2025-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-cua-luat-bao-hiem-xa-hoi-ve-bao-hiem-xa-hoi-bat-buoc--178757",
+      "name": "Nghị định số 158/2025/NĐ-CP Quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm xã hội về bảo hiểm xã hội bắt buộc",
+      "number": "158/2025/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2025-06-25",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "ND22_2017": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-22-2017-nd-cp-ve-hoa-giai-thuong-mai--119091",
+      "name": "Nghị định số 22/2017/NĐ-CP Về hòa giải thương mại",
+      "number": "22/2017/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2017-02-24",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "ND356_2025": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-356-2025-nd-cp-quy-dinh-chi-tiet-mot-so-dieu-va-bien-phap-thi-hanh-luat-bao-ve-du-lieu-ca-nhan--187276",
+      "name": "Nghị định số 356/2025/NĐ-CP Quy định chi tiết một số điều và biện pháp thi hành Luật Bảo vệ dữ liệu cá nhân",
+      "number": "356/2025/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2025-12-31",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "ND38_2022": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-38-2022-nd-cp-quy-dinh-muc-luong-toi-thieu-doi-voi-nguoi-lao-dong-lam-viec-theo-hop-dong-lao-dong--154245",
+      "name": "Nghị định số 38/2022/NĐ-CP Quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động",
+      "number": "38/2022/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2022-06-12",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "ND44_2003": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-44-2003-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-cua-bo-luat-lao-dong-ve-hop-dong-lao-dong--21561",
+      "name": "Nghị định số 44/2003/NĐ-CP Quy định chi tiết và hướng dẫn thi hành một số điều của Bộ luật Lao động về hợp đồng lao động",
+      "number": "44/2003/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2003-05-09",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "ND44_2013": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-44-2013-nd-cp-quy-dinh-chi-tiet-thi-hanh-mot-so-dieu-cua-bo-luat-lao-dong-ve-hop-dong-lao-dong--32526",
+      "name": "Nghị định số 44/2013/NĐ-CP Quy định chi tiết thi hành một số điều của Bộ luật Lao động về hợp đồng lao động",
+      "number": "44/2013/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2013-05-10",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "ND45_2013": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-45-2013-nd-cp-quy-dinh-chi-tiet-mot-so-dieu-cua-bo-luat-lao-dong-ve-thoi-gio-lam-viec-thoi-gio-nghi-ngoi-va-an-toan-lao-dong-ve-sinh-lao-dong--30460",
+      "name": "Nghị định số 45/2013/NĐ-CP Quy định chi tiết một số điều của Bộ luật Lao động về thời giờ làm việc, thời giờ nghỉ ngơi và an toàn lao động, vệ sinh lao động",
+      "number": "45/2013/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2013-05-10",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "ND49_2013": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-49-2013-nd-cp-huong-dan-bo-luat-lao-dong-ve-tien-luong--30466",
+      "name": "Nghị định số 49/2013/NĐ-CP Hướng dẫn Bộ luật Lao động về tiền lương",
+      "number": "49/2013/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2013-05-14",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "ND63_2011": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-63-2011-nd-cp-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-cua-luat-trong-tai-thuong-mai--26687",
+      "name": "Nghị định số 63/2011/NĐ-CP Quy định chi tiết và hướng dẫn thi hành một số điều của Luật Trọng tài thương mại",
+      "number": "63/2011/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2011-07-28",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "ND74_2024": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-74-2024-nd-cp-quy-dinh-muc-luong-toi-thieu-doi-voi-nguoi-lao-dong-lam-viec-theo-hop-dong-lao-dong--168670",
+      "name": "Nghị định số 74/2024/NĐ-CP Quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động.",
+      "number": "74/2024/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2024-06-30",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "ND98_2021": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-98-2021-nd-cp-ve-quan-ly-trang-thiet-bi-y-te--153631",
+      "name": "Nghị định số 98/2021/NĐ-CP Về quản lý trang thiết bị y tế",
+      "number": "98/2021/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2021-11-08",
+      "legal_force": "PartiallyInForce",
+      "legal_force_vi": "Hết hiệu lực một phần"
+    },
+    "ND_LTTV": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-293-2025-nd-cp-quy-dinh-muc-luong-toi-thieu-doi-voi-nguoi-lao-dong-lam-viec-theo-hop-dong-lao-dong--183939",
+      "name": "Nghị định số 293/2025/NĐ-CP Quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động",
+      "number": "293/2025/NĐ-CP",
+      "doc_type": "Nghị định",
+      "issued": "2025-11-10",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "PLTTTM2003": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/phap-lenh-so-08-2003-pl-ubtvqh11-trong-tai-thuong-mai--21009",
+      "name": "Pháp lệnh số 08/2003/PL-UBTVQH11 Trọng tài thương mại",
+      "number": "08/2003/PL-UBTVQH11",
+      "doc_type": "Pháp lệnh",
+      "issued": "2003-02-25",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    },
+    "TT10_2020": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/thong-tu-so-10-2020-tt-bldtbxh-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-dieu-khoan-sau-day-cua-bo-luat-lao-dong-ve-noi-dung-cua-hop-dong-lao-dong-hoi-dong-thuong-luong-tap-the-va-nghe-cong-viec-co-anh-huong-xau-toi-chuc-nang-sinh-san-nuoi-con--146696",
+      "name": "Thông tư số 10/2020/TT-BLĐTBXH Quy định chi tiết và hướng dẫn thi hành một số điều, khoản sau đây của Bộ luật Lao động về nội dung của Hợp đồng lao động, hội đồng thương lượng tập thể và nghề, công việc có ảnh hưởng xấu tới chức năng sinh sản, nuôi con",
+      "number": "10/2020/TT-BLĐTBXH",
+      "doc_type": "Thông tư",
+      "issued": "2020-11-12",
+      "legal_force": "InForce",
+      "legal_force_vi": "Còn hiệu lực"
+    },
+    "TT47_2015": {
+      "url": "https://vbpl.vn/van-ban/chi-tiet/thong-tu-so-47-2015-tt-bldtbxh-huong-dan-thuc-hien-mot-so-dieu-ve-hop-dong-lao-dong-ky-luat-lao-dong-trach-nhiem-vat-chat-cua-nghi-dinh-so-05-2015-nd-cp-ngay-12-thang-01-nam-2015-cua-chinh-phu-quy-dinh-chi-tiet-va-huong-dan-thi-hanh-mot-so-noi-dung-cua-bo-luat-lao-dong--122203",
+      "name": "Thông tư số 47/2015/TT-BLĐTBXH Hướng dẫn thực hiện một số điều về hợp đồng lao động, kỷ luật lao động, trách nhiệm vật chất của Nghị định số 05/2015/NĐ-CP ngày 12 tháng 01 năm 2015 của Chính phủ quy định chi tiết và hướng dẫn thi hành một số nội dung của Bộ luật lao động",
+      "number": "47/2015/TT-BLĐTBXH",
+      "doc_type": "Thông tư",
+      "issued": "2015-11-16",
+      "legal_force": "NotInForce",
+      "legal_force_vi": "Hết hiệu lực toàn bộ"
+    }
+  }
+}

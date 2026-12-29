@@ -69,7 +69,8 @@ Khi trưởng phòng duyệt, trong **cùng giao dịch** (hợp đồng vẫn �
    hệ thống đề xuất; **Sửa rồi chấp nhận**: dùng câu luật sư sửa. Chấp nhận một đề xuất không có đoạn
    sửa nào: văn bản giữ nguyên, ghi "Chấp nhận nhưng không có đoạn sửa".
 3. **Thay câu** (`review/apply.py`): tìm câu gốc (câu "trước" của đoạn sửa; đề xuất không có đoạn
-   sửa thì là đoạn trích) trong đúng Điều / phụ lục / phần thông tin các bên của đề xuất, so như bước
+   sửa thì là đoạn trích) trong đúng Điều / phụ lục / phần thông tin các bên / phần căn cứ (`"CC"`,
+   mỗi dòng căn cứ là một đoạn — việc 5.4, [legal-bases.md](legal-bases.md)) của đề xuất, so như bước
    kiểm chứng (khoảng trắng, xuống dòng, ngoặc kép cong / thẳng coi như nhau), rồi thay. Khoản / điểm
    của Điều được xếp lại như khi đọc file.
 4. **Chèn điều khoản** (rủi ro "thiếu", đề xuất chèn): đặt đúng chỗ màn rà soát hiển thị, theo số Điều

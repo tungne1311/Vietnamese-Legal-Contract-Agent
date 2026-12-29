@@ -89,7 +89,7 @@ loại mọi thứ, chỉ mở đúng những gì cần.
 |---|---|
 | `backend/src`, `backend/pyproject.toml`, `backend/migrations` | Mã nguồn; migration chạy được bằng chính image |
 | Mô hình embedding (~2,3 GB) | Tải lúc build, máy mới bật không phải tải lại |
-| `data/knowledge` | Taxonomy, checklist 88 câu, danh mục văn bản luật |
+| `data/knowledge` | Taxonomy, checklist 89 câu, danh mục văn bản luật, danh mục văn bản ở phần căn cứ kèm tình trạng vbpl.vn (việc 5.4) |
 | `data/contracts/templates`, `data/contracts/test` | Bộ xếp loại Điều học từ các Điều đã gắn nhãn |
 | `data/processed/legal/*.json` (10 văn bản) | Nguyên văn căn cứ luật |
 | `data/processed/contracts/embeddings` | Vector các Điều mẫu — khỏi nhúng lại vài phút mỗi lần máy bật |

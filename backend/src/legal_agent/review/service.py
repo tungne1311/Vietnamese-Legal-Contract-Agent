@@ -14,6 +14,7 @@ import numpy as np
 from legal_agent.config import Settings
 from legal_agent.contracts import load_contracts
 from legal_agent.knowledge import load_knowledge
+from legal_agent.knowledge.cited import CitedLawIndex
 from legal_agent.knowledge.models import ChecklistItem, Taxonomy
 from legal_agent.legal_corpus.citations import LegalCorpus
 from legal_agent.llm import StructuredLlm
@@ -113,6 +114,8 @@ class ReviewToolkit:
     template_clauses: TemplateClauses | None = None  # None: không có điều khoản mẫu
     redact: bool = True
     workers: int = 4
+    # danh mục văn bản + tình trạng hiệu lực: kiểm phần "Căn cứ" (việc 5.4); None: không kiểm
+    cited_laws: CitedLawIndex | None = None
 
     def build_graph(self, llm: StructuredLlm):
         """Đồ thị cho MỘT lần rà soát; đầu vào {"contract": ParsedContract}, bắt đầu từ plan."""
@@ -126,7 +129,8 @@ class ReviewToolkit:
             template_clauses=self.template_clauses,
         )
         return build_review_graph(
-            agent, planner=make_planner(self.taxonomy, list(self.items), self.classifier)
+            agent,
+            planner=make_planner(self.taxonomy, list(self.items), self.classifier, self.cited_laws),
         )
 
 
@@ -143,6 +147,7 @@ def load_review_toolkit(settings: Settings, embedder: Embedder) -> ReviewToolkit
         template_clauses=template_clauses_for(settings, docs, embedder),
         redact=settings.llm_redact,
         workers=settings.llm_workers,
+        cited_laws=CitedLawIndex(kb.cited_laws, kb.vbpl_status),
     )
 
 
