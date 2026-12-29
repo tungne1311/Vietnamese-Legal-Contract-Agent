@@ -202,12 +202,6 @@ function ContractMeta({
   version: Schemas["VersionDetail"];
   canDelete: boolean;
 }) {
-  const facts = [
-    contract.versions.length > 1 ? `Phiên bản ${version.version_no}` : null,
-    version.file_name,
-    version.article_count !== null ? `${version.article_count} Điều` : null,
-    version.x_party ? `Tập đoàn X là Bên ${version.x_party}` : "Chưa nhận ra Tập đoàn X là bên nào",
-  ].filter(Boolean);
   const linkClass =
     "inline-flex w-fit items-center gap-1 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
   return (
@@ -230,7 +224,6 @@ function ContractMeta({
         <h1 className="text-2xl font-semibold text-balance">{contract.title}</h1>
         <ContractStatusBadge status={contract.status} />
       </div>
-      <p className="text-sm text-muted-foreground">{facts.join(" · ")}</p>
       {version.warnings.length > 0 ? (
         <p className="text-sm text-muted-foreground">Lưu ý khi đọc file: {version.warnings.join("; ")}.</p>
       ) : null}

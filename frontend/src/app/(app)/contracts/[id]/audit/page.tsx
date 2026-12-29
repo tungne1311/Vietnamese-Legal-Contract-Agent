@@ -48,10 +48,6 @@ export default async function ContractAuditPage({ params, searchParams }: Props)
           Về hợp đồng
         </Link>
         <h1 className="text-2xl font-semibold text-balance">Nhật ký: {contract.data.title}</h1>
-        <p className="text-sm text-muted-foreground">
-          Ai làm gì với hợp đồng này, lúc nào — mới nhất trước. Nhật ký chỉ thêm, không ai sửa hay xóa
-          được.
-        </p>
       </div>
       <AuditLog entries={log.data.entries} showContract={false} />
       <AuditPager path={`/contracts/${contractId}/audit`} filters={{ before }} nextBefore={log.data.next_before} />

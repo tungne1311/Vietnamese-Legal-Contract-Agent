@@ -162,8 +162,10 @@ Trang `/contracts` (`src/app/(app)/contracts/`):
 
 Trang `/contracts/{id}` (`src/app/(app)/contracts/[id]/`), mở từ tên hợp đồng trong danh sách:
 
-- **Đầu trang:** tên hợp đồng, file, số Điều, X là bên nào; lần rà soát gần nhất (giờ, số rủi ro / cần
-  xem xét, chi phí). Lần mới nhất lỗi thì báo lỗi và vẫn hiện kết quả của lần xong trước đó.
+- **Đầu trang:** tên hợp đồng và trạng thái; lần rà soát gần nhất (giờ, số rủi ro / cần xem xét, chi
+  phí). Không có dòng phụ "file · số Điều · X là bên nào" (bỏ ngày 30/12 cho gọn): tên file xem ở danh sách
+  hợp đồng và khung "Các phiên bản" (khi có từ 2 bản); X là bên nào có nhãn "Tập đoàn X" trong văn bản,
+  chưa nhận ra thì khung rà soát bắt chọn. Lần mới nhất lỗi thì báo lỗi và vẫn hiện kết quả của lần xong trước đó.
 - **Rà soát / Rà soát lại** (chỉ chuyên viên phụ trách): tiến độ từng bước hiện ngay qua SSE (hàm
   `streamReview`) kèm số giây; xong thì trang tự hiện kết quả. Chưa nhận ra X là bên nào thì phải chọn
   "X là Bên A / B" trước. "Rà soát lại" hỏi xác nhận (tốn chi phí, đề xuất mới phải quyết định lại).

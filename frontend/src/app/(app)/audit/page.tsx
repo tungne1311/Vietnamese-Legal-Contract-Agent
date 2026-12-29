@@ -41,14 +41,7 @@ export default async function AuditPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Nhật ký</h1>
-        <p className="text-sm text-muted-foreground">
-          Ai làm gì, lúc nào: tải lên, rà soát, quyết định, trình, duyệt, đăng nhập. Mới nhất trước; nhật ký
-          chỉ thêm, không ai sửa hay xóa được — kể cả khi hợp đồng đã bị xóa. Mặc định hiện việc với hợp
-          đồng; chọn nhóm “Đăng nhập, tài khoản” hoặc “Tất cả” để xem phần còn lại.
-        </p>
-      </div>
+      <h1 className="text-2xl font-semibold">Nhật ký</h1>
 
       {/* GET form: bộ lọc nằm trên địa chỉ trang, gửi lại / đánh dấu trang được */}
       <form method="get" action="/audit" className="flex flex-wrap items-end gap-3" aria-label="Lọc nhật ký">
