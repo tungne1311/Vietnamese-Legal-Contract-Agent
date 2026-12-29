@@ -253,6 +253,19 @@ Ngày 29/12/2026: deploy cùng lúc việc 5.1 (phiên bản mới, so sánh) v�
 - `demo smoke` không gọi LLM và không tải phiên bản mới, nên luồng tải bản sửa và rà soát phần đã đổi
   chưa được chạy thử trên cloud.
 
+Ngày 29/12/2026: deploy việc 5.3 (cảnh báo trái luật thành mức riêng).
+- Commit `8148e3b`. Image `api:8148e3b` build 6 phút 20 giây; image `web:8148e3b` build 1 phút 27
+  giây (hai bản build chạy song song).
+- Có migration: job `legal-agent-migrate` với image mới lên 0005 → 0006 (`findings.risk_kind`, điền cho
+  đề xuất cũ), 52 giây.
+- Revision `legal-agent-api-00020-2hw` và `legal-agent-web-00015-6vp`.
+- `demo smoke` đạt 9/9 bước. Log của hai revision không có lỗi; các cảnh báo 401/403 do chính
+  `demo smoke`.
+- Kiểm thêm bằng API (chỉ đọc): 6 lần rà soát gần nhất của 8 hợp đồng có `illegal_count` và
+  `illegal_rejected`. Mọi đề xuất cũ đều đã có `risk_kind`, không còn `null`. Có 2 đề xuất thuộc item
+  trái luật, cả hai ở mức cần xem xét ("Có thể trái luật"), nên dữ liệu demo hiện chưa có nhóm "Trái
+  luật".
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
