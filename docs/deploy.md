@@ -266,6 +266,22 @@ Ngày 29/12/2026: deploy việc 5.3 (cảnh báo trái luật thành mức riên
   trái luật, cả hai ở mức cần xem xét ("Có thể trái luật"), nên dữ liệu demo hiện chưa có nhóm "Trái
   luật".
 
+Ngày 29/12/2026: deploy bản sửa 6 điểm sau đợt chụp màn hình việc 5.3.
+- Commit `ce334d4`. Image `api:ce334d4` build 6 phút 51 giây; image `web:ce334d4` build 1 phút 31
+  giây (hai bản build chạy song song).
+- Không có migration mới (vẫn 0006).
+- Revision `legal-agent-api-00021-87r` và `legal-agent-web-00016-kgb`.
+- `demo smoke` đạt 9/9 bước. Log của hai revision không có lỗi; các cảnh báo 401/403 do chính
+  `demo smoke`.
+- Chụp lại trên hợp đồng #9 (HD-LD-07), mỗi vai trò đăng nhập một lần:
+  - lời giải thích của LD-24 hiện tên nhóm, không còn mã. Lần rà soát này lưu trước khi sửa, nên đây
+    chính là phần API đổi lúc trả về;
+  - thẻ trái luật chỉ còn một nhãn đỏ;
+  - nguyên văn khoản 2 Điều 107 của LD-23 cắt còn 6 dòng, có nút "Xem đủ điều luật";
+  - khung "Đã từ chối 1 cảnh báo trái luật" có tiêu đề đỏ, phần chữ màu thường;
+  - nhật ký chung mặc định nhóm "Hợp đồng";
+  - header hiện đủ "Chuyên viên pháp chế (mẫu)" ở màn 820px và 1440px.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
