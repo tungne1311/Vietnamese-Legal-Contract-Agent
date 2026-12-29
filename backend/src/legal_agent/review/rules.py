@@ -104,16 +104,29 @@ def group_label(item: ChecklistItem, extract: str, code: str, groups: GroupNames
 # Mã có dấu gạch dưới (vd chua_thanh_nien_khuyet_tat_nang_nhoc_doc_hai). Mã một từ ("co",
 # "khong") không thay: dễ trùng chữ thường trong câu.
 _CODE = re.compile(r"(?<!\w)[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+(?!\w)")
+# Ghi chú của LLM hay hết câu bằng dấu chấm; đặt trong ngoặc hoặc nối bằng "; " thì thành
+# ".)" / ".;".
+# Giữ dấu chấm của "..." và "v.v.".
+_STRAY_STOP = re.compile(r"(?<!\.)(?<!v\.v)\.(?=[);])")
 
 
 def readable(text: str, groups: GroupNames) -> str:
-    """Thay mã nhóm còn sót trong câu bằng tên: ghi chú của LLM chép mã từ câu hỏi, hoặc câu của
-    đề xuất lưu trước khi có tên nhóm. Mã lạ giữ nguyên."""
+    """Câu giải thích cho người đọc: thay mã nhóm còn sót bằng tên (ghi chú của LLM chép mã từ câu
+    hỏi, hoặc câu của đề xuất lưu trước khi có tên nhóm; mã lạ giữ nguyên) và bỏ dấu chấm thừa
+    trước ")" / ";"."""
     names: dict[str, str] = {}
     for value_by, group in groups.items():
         names[value_by] = group.label
         names.update({code: f"“{name}”" for code, name in group.values.items()})
-    return _CODE.sub(lambda m: names.get(m.group(0), m.group(0)), text) if names else text
+    if names:
+        text = _CODE.sub(lambda m: names.get(m.group(0), m.group(0)), text)
+    return _STRAY_STOP.sub("", text)
+
+
+def _aside(note: str) -> str:
+    """Ghi chú đặt trong ngoặc sau câu chính; không có ghi chú thì không có ngoặc rỗng."""
+    note = note.strip()
+    return f" ({note})" if note else ""
 
 
 @dataclass(frozen=True)
@@ -222,7 +235,7 @@ def evaluate(
             return RuleResult(
                 "needs_review",
                 f"Chưa xác định được {_dimension(cond.value_by, groups)} để chọn ngưỡng"
-                f" ({value.note})".strip(),
+                f"{_aside(value.note)}",
                 value.quote,
             )
         if value.group not in (cond.values or {}):
@@ -287,10 +300,10 @@ def _across_groups(
         for outcome, name in (("finding", "vi phạm"), ("ok", "đạt"), ("needs_review", "chưa rõ"))
     }
     depends = "; ".join(f"{name} nếu là {', '.join(gs)}" for name, gs in by_outcome.items() if gs)
-    note = f" ({value.note})" if value.note else ""
     return RuleResult(
         "needs_review",
-        f"Chưa xác định được {dimension} để chọn ngưỡng{note}; kết luận tùy nhóm: {depends}",
+        f"Chưa xác định được {dimension} để chọn ngưỡng{_aside(value.note)}; kết luận tùy nhóm:"
+        f" {depends}",
         value.quote,
     )
 

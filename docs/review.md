@@ -587,6 +587,9 @@ Cách làm:
   nhóm …" của F3 cũng dùng tên. Hàm `readable` đổi nốt mã còn sót sang tên, kể cả mã LLM chép từ câu hỏi
   vào ghi chú. Hàm chỉ đổi mã có dấu gạch dưới; mã một từ như `co`, `khong` để nguyên, vì có thể trùng
   chữ thường.
+- Ghi chú của LLM hay hết câu bằng dấu chấm. Khi ghi chú nằm trong ngoặc hoặc nối bằng "; ", câu thành
+  "(… 16 ngày).); kết luận…". `readable` bỏ dấu chấm đứng ngay trước ")" hoặc ";", trừ "..." và
+  "v.v.". Không có ghi chú thì câu cũng không còn cặp ngoặc rỗng "()".
 - **Đề xuất cũ:** API chạy `readable` khi trả đề xuất kiểu `rule`. Lần rà soát đã lưu (ví dụ hợp đồng
   #9 trên Cloud Run) hiện đúng ngay, không phải rà soát lại.
 - Câu hỏi gửi LLM vẫn dùng mã: LLM phải trả đúng mã nhóm. Dấu vân tay của item (việc 5.2) không đổi,

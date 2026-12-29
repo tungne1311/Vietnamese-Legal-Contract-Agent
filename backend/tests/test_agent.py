@@ -228,6 +228,23 @@ def test_rule_explanations_name_groups_instead_of_codes(kb, items, units):
     explained = evaluate_item(items["LD-24"], [noted], units, groups).explanation
     assert "nhóm “điều kiện bình thường” hay không" in explained
 
+    # Ghi chú hết câu bằng dấu chấm: không thành ".)", cả câu mới lẫn câu đã lưu
+    # (API đổi khi trả về)
+    stopped = _value("LD-24", extract, 12, "ngay_lam_viec").model_copy(
+        update={"note": "nếu nặng nhọc thì mức luật cao hơn (14 hoặc 16 ngày)."}
+    )
+    explained = evaluate_item(items["LD-24"], [stopped], units, groups).explanation
+    assert "(nếu nặng nhọc thì mức luật cao hơn (14 hoặc 16 ngày)); kết luận tùy nhóm" in explained
+    stored = "để chọn ngưỡng (Hợp đồng ghi 12 ngày.); kết luận tùy nhóm: x.; y"
+    assert (
+        readable(stored, groups) == "để chọn ngưỡng (Hợp đồng ghi 12 ngày); kết luận tùy nhóm: x; y"
+    )
+    assert readable("(bốc xếp, v.v.); (ghi ...)", groups) == "(bốc xếp, v.v.); (ghi ...)"
+    assert readable("mức 5.31 triệu (vùng I)", {}) == "mức 5.31 triệu (vùng I)"
+    # Không có ghi chú: không có ngoặc rỗng
+    bare = _value("LD-24", extract, 12, "ngay_lam_viec").model_copy(update={"note": ""})
+    assert "()" not in evaluate_item(items["LD-24"], [bare], units, groups).explanation
+
 
 def test_rule_without_group_decides_when_every_group_agrees(items, units):
     extract = (
