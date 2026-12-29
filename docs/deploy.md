@@ -282,6 +282,16 @@ Ngày 29/12/2026: deploy bản sửa 6 điểm sau đợt chụp màn hình vi�
   - nhật ký chung mặc định nhóm "Hợp đồng";
   - header hiện đủ "Chuyên viên pháp chế (mẫu)" ở màn 820px và 1440px.
 
+Ngày 30/12/2026: deploy lại riêng API để bỏ dấu chấm thừa trong lời giải thích của quy tắc.
+- Commit `3416110`. Image `api:3416110` build 6 phút 30 giây. Web giữ `web:ce334d4`, không có
+  migration.
+- Revision `legal-agent-api-00022-tz9`.
+- `demo smoke` đạt 9/9 bước. Log của revision không có lỗi; các cảnh báo 401/403 do chính
+  `demo smoke`.
+- Đọc qua API (một lần đăng nhập chuyên viên): LD-24 của hợp đồng #9 hiện "(… (14 hoặc 16 ngày));
+  kết luận tùy nhóm…", không còn ".)". Cả đề xuất kiểu `rule` của lần rà soát này không còn ".)",
+  ".;", "()" hay mã có dấu gạch dưới.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
