@@ -302,9 +302,17 @@ Ngày 30/12/2026: deploy việc 5.4 (văn bản hết hiệu lực ở phần "C
   `demo smoke`.
 - Đọc qua API (một lần đăng nhập chuyên viên): 3 lần rà soát gần nhất (#5, #6, #7) đều có trường
   `legal_bases`, rỗng vì chạy trước việc 5.4. Không có đề xuất `can_cu` nào.
-- Chưa rà soát lần nào trên cloud sau deploy (cần gọi LLM), nên phần kiểm tra căn cứ mới chạy thử ở
-  máy và e2e. Checklist có thêm `CC-01` nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy
-  sẽ rà soát toàn bộ hợp đồng.
+- Rà soát thử trên cloud (một lần đăng nhập chuyên viên): tải hợp đồng thử giả lập
+  `HD-DV-03-can-cu-cu.docx` (HD-DV-03, dòng căn cứ đầu đổi thành Bộ luật Dân sự số 33/2005/QH11) thành
+  hợp đồng #10. Lần rà soát #8 xong sau 143 giây, tốn 0,027 US$: 8 rủi ro, 0 cần xem xét, 8 đề xuất có
+  đoạn sửa. Trong đó CC-01 ở "Phần căn cứ" ghi đã hết hiệu lực từ 01/01/2017, có nguyên văn Điều 689 Bộ
+  luật Dân sự 2015, đoạn sửa thành "Căn cứ Bộ luật Dân sự số 91/2015/QH13;". `legal_bases` có 3 văn
+  bản: 1 hết hiệu lực, 1 hết hiệu lực một phần, 1 còn hiệu lực. Hợp đồng #10 để lại trên cloud, chưa
+  quyết định đề xuất nào.
+- Chụp màn rà soát của hợp đồng #10 (`data/processed/screenshots/2026-12-30-5.4/`, không vào git): thẻ
+  CC-01, "Xem phần căn cứ" tô đúng dòng, khung "Phần căn cứ" thu gọn / mở ra, chế độ tối, điện thoại.
+- Checklist có thêm `CC-01` nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy sẽ rà soát
+  toàn bộ hợp đồng.
 
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
