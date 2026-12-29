@@ -74,12 +74,17 @@ này. Item không có trong bảng thì để `NULL`.
 - Với mức "Trái luật", căn cứ đầu tiên mở sẵn nguyên văn. Các căn cứ sau thường là ngoại lệ hoặc dẫn
   chiếu nên vẫn thu gọn. Ví dụ với CH-13: Điều 301 Luật Thương mại (mức phạt tối đa 8%) mở sẵn, còn Điều
   266 (ngoại lệ cho dịch vụ giám định) thu gọn.
+- Thẻ trái luật chỉ có một nhãn đỏ là "Trái luật". Nhãn mức độ ("Mức cao") của thẻ này để viền xám, vì
+  hai nhãn đỏ cạnh nhau làm người đọc không biết nhãn nào quan trọng hơn.
+- Nguyên văn điều luật dài (quá 360 ký tự, ví dụ khoản 2 Điều 107 BLLĐ của LD-23) chỉ hiện 6 dòng đầu,
+  kèm nút "Xem đủ điều luật". Nhờ vậy thẻ không dài hơn màn hình và vẫn thấy được ô quyết định.
 - Dòng đếm "3 rủi ro (1 trái luật), 2 cần xem xét" hiện ở màn rà soát, danh sách hợp đồng và hàng chờ
   duyệt.
 - Từ chối một cảnh báo trái luật vẫn bắt buộc ghi lý do như mọi đề xuất. Ô lý do nhắc chuyên viên ghi
   rõ vì sao điều khoản không trái luật, hoặc vì sao vẫn giữ.
 - Nếu có cảnh báo trái luật bị từ chối, hệ thống hiện "Đã từ chối N cảnh báo trái luật":
-  - ở màn rà soát, cho cả chuyên viên và trưởng phòng, kèm danh sách item và Điều;
+  - ở màn rà soát, cho cả chuyên viên và trưởng phòng, kèm danh sách item và Điều (tiêu đề và viền
+    đỏ, danh sách chữ thường cho dễ đọc);
   - ở danh sách hợp đồng;
   - ở hàng chờ duyệt.
 - Cảnh báo bị từ chối **không chặn** việc trình. Chuyên viên có thể có lý do: Agent báo nhầm, hoặc

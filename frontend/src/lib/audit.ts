@@ -38,8 +38,15 @@ export const GROUP_LABELS: Record<AuditGroup, string> = {
   tai_khoan: "Đăng nhập, tài khoản",
 };
 
+/** Nhóm của nhật ký chung khi chưa chọn: việc với hợp đồng — không để đăng nhập / đăng xuất lấn hết. */
+export const DEFAULT_GROUP: AuditGroup = "hop_dong";
+/** Giá trị bộ lọc "Tất cả" (mọi nhóm). */
+export const ALL_GROUPS = "tat_ca";
+export type GroupFilter = AuditGroup | typeof ALL_GROUPS;
+
 export type AuditFilters = {
-  group?: AuditGroup;
+  /** Không có: chưa chọn (nhật ký chung dùng DEFAULT_GROUP). */
+  group?: GroupFilter;
   actorId?: number;
   before?: number;
 };
@@ -57,10 +64,16 @@ function positiveInt(value: string | string[] | undefined): number | undefined {
 export function parseFilters(params: SearchParams): AuditFilters {
   const group = Array.isArray(params.group) ? params.group[0] : params.group;
   return {
-    group: group === "hop_dong" || group === "tai_khoan" ? group : undefined,
+    group: group === "hop_dong" || group === "tai_khoan" || group === ALL_GROUPS ? group : undefined,
     actorId: positiveInt(params.actor),
     before: positiveInt(params.before),
   };
+}
+
+/** Nhóm gửi sang API: chưa chọn → DEFAULT_GROUP; "Tất cả" → không lọc theo nhóm. */
+export function apiGroup(group: GroupFilter | undefined): AuditGroup | undefined {
+  const chosen = group ?? DEFAULT_GROUP;
+  return chosen === ALL_GROUPS ? undefined : chosen;
 }
 
 /** Địa chỉ trang với bộ lọc này; bỏ các tham số trống. */

@@ -55,7 +55,7 @@ export function UserMenu({ fullName, email, role }: UserMenuProps) {
         <Avatar className="size-7">
           <AvatarFallback className="text-xs">{initials(fullName)}</AvatarFallback>
         </Avatar>
-        <span className="hidden max-w-40 truncate sm:inline">{fullName}</span>
+        <span className="hidden max-w-40 truncate sm:inline md:max-w-72">{fullName}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>

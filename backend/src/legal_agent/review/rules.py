@@ -17,13 +17,17 @@ việc kiểm câu đó nằm ở agent.py (cần cả hợp đồng); nhóm kh�
 """
 
 import operator
-from collections.abc import Callable, Sequence
+import re
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from legal_agent.knowledge.models import ChecklistItem, GroupIfFound, RuleCondition
+from legal_agent.knowledge.models import ChecklistItem, GroupIfFound, RuleCondition, RuleGroup
+
+# value_by → tên hiển thị và tên các nhóm (taxonomy.rule_groups)
+GroupNames = Mapping[str, RuleGroup]
 
 
 class ExtractedValue(BaseModel):
@@ -79,6 +83,39 @@ def _fmt(value: float) -> str:
     return f"{value:.4g}".replace(".", ",")
 
 
+def _dimension(value_by: str, groups: GroupNames) -> str:
+    """ "dieu_kien_lam_viec" → "điều kiện làm việc"; chưa có tên thì giữ mã."""
+    group = groups.get(value_by)
+    return group.label if group else value_by
+
+
+def _member(value_by: str, code: str, groups: GroupNames) -> str:
+    """ "binh_thuong" → "“điều kiện bình thường”" (trong ngoặc kép vì tên có thể có dấu phẩy)."""
+    group = groups.get(value_by)
+    return f"“{group.values[code]}”" if group and code in group.values else code
+
+
+def group_label(item: ChecklistItem, extract: str, code: str, groups: GroupNames) -> str:
+    """Tên của nhóm `code` cho đại lượng `extract` của item, trong ngoặc kép; không có thì mã."""
+    value_by = next((c.value_by for c in item.rules if c.extract == extract and c.value_by), None)
+    return _member(value_by, code, groups) if value_by else code
+
+
+# Mã có dấu gạch dưới (vd chua_thanh_nien_khuyet_tat_nang_nhoc_doc_hai). Mã một từ ("co",
+# "khong") không thay: dễ trùng chữ thường trong câu.
+_CODE = re.compile(r"(?<!\w)[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+(?!\w)")
+
+
+def readable(text: str, groups: GroupNames) -> str:
+    """Thay mã nhóm còn sót trong câu bằng tên: ghi chú của LLM chép mã từ câu hỏi, hoặc câu của
+    đề xuất lưu trước khi có tên nhóm. Mã lạ giữ nguyên."""
+    names: dict[str, str] = {}
+    for value_by, group in groups.items():
+        names[value_by] = group.label
+        names.update({code: f"“{name}”" for code, name in group.values.items()})
+    return _CODE.sub(lambda m: names.get(m.group(0), m.group(0)), text) if names else text
+
+
 @dataclass(frozen=True)
 class RuleResult:
     outcome: Outcome
@@ -87,11 +124,25 @@ class RuleResult:
 
 
 def evaluate_item(
-    item: ChecklistItem, values: Sequence[ExtractedValue], unit_names: dict[str, str]
+    item: ChecklistItem,
+    values: Sequence[ExtractedValue],
+    unit_names: dict[str, str],
+    groups: GroupNames | None = None,
 ) -> RuleResult:
     """Ghép kết quả các điều kiện của một item: có điều kiện vi phạm → finding; còn không, có
     điều kiện chưa kết luận được → needs_review; còn lại → ok. Một đại lượng có nhiều giá trị
-    thì xét từng giá trị — kết luận xấu nhất thắng."""
+    thì xét từng giá trị — kết luận xấu nhất thắng. `groups`: tên hiển thị của các nhóm, để câu
+    giải thích không có mã."""
+    result = _evaluate_item(item, values, unit_names, groups or {})
+    return RuleResult(result.outcome, readable(result.explanation, groups or {}), result.quote)
+
+
+def _evaluate_item(
+    item: ChecklistItem,
+    values: Sequence[ExtractedValue],
+    unit_names: dict[str, str],
+    groups: GroupNames,
+) -> RuleResult:
     by_extract: dict[str, list[ExtractedValue]] = {}
     for v in values:
         if v.item == item.id:
@@ -101,7 +152,9 @@ def evaluate_item(
     for cond in item.rules:
         when = cond.group_if_found
         if when and any(v.found and v.value is not None for v in by_extract.get(when.extract, [])):
-            by_extract[cond.extract] = [_regroup(v, when) for v in by_extract.get(cond.extract, [])]
+            by_extract[cond.extract] = [
+                _regroup(v, when, cond.value_by, groups) for v in by_extract.get(cond.extract, [])
+            ]
     results: list[RuleResult] = []
     # Chưa biết nhóm: xét chung mọi nhóm của các điều kiện cùng đại lượng (LD-12 chia nhóm vị trí
     # ra hai điều kiện: ngày theo lịch và ngày làm việc) — riêng cho từng giá trị
@@ -111,12 +164,12 @@ def evaluate_item(
             if _group_unknown(cond, value):
                 assert cond.value_by
                 no_group.setdefault((cond.extract, cond.value_by, n), []).extend(
-                    _per_group(cond, value, unit_names)
+                    _per_group(cond, value, unit_names, groups)
                 )
-            elif (result := evaluate(cond, value, unit_names)) is not None:
+            elif (result := evaluate(cond, value, unit_names, groups)) is not None:
                 results.append(result)
     for (extract, value_by, n), per_group in no_group.items():
-        results.append(_across_groups(value_by, by_extract[extract][n], per_group))
+        results.append(_across_groups(value_by, by_extract[extract][n], per_group, groups))
     for outcome in ("finding", "needs_review"):
         hits = [r for r in results if r.outcome == outcome]
         if hits:
@@ -135,32 +188,41 @@ def evaluate_item(
     return RuleResult("ok", "; ".join(r.explanation for r in results))
 
 
-def _regroup(value: ExtractedValue, when: GroupIfFound) -> ExtractedValue:
+def _regroup(
+    value: ExtractedValue, when: GroupIfFound, value_by: str | None, groups: GroupNames
+) -> ExtractedValue:
     """Xếp giá trị vào nhóm `when.group`; ghi lý do vào note (hiện trong báo cáo)."""
     if not value.found or value.group == when.group:
         return value
-    why = f"xếp nhóm {when.group} vì phần này có {when.extract}"
+    name = _member(value_by, when.group, groups) if value_by else when.group
+    why = f"xếp vào nhóm {name} vì cùng phần đã có mốc tính riêng cho nhóm còn lại"
     return value.model_copy(
         update={"group": when.group, "note": "; ".join(filter(None, [value.note, why]))}
     )
 
 
 def evaluate(
-    cond: RuleCondition, value: ExtractedValue | None, unit_names: dict[str, str]
+    cond: RuleCondition,
+    value: ExtractedValue | None,
+    unit_names: dict[str, str],
+    groups: GroupNames | None = None,
 ) -> RuleResult | None:
     """Một điều kiện. None = điều kiện không áp dụng (hợp đồng không nói tới, hoặc khác nhóm)."""
+    groups = groups or {}
     if value is None or not value.found:
         return None
     if _group_unknown(cond, value):
         assert cond.value_by
-        return _across_groups(cond.value_by, value, _per_group(cond, value, unit_names))
+        per_group = _per_group(cond, value, unit_names, groups)
+        return _across_groups(cond.value_by, value, per_group, groups)
 
     threshold = cond.value
     if cond.value_by:
         if not value.group:
             return RuleResult(
                 "needs_review",
-                f"Chưa xác định được {cond.value_by} để chọn ngưỡng ({value.note})".strip(),
+                f"Chưa xác định được {_dimension(cond.value_by, groups)} để chọn ngưỡng"
+                f" ({value.note})".strip(),
                 value.quote,
             )
         if value.group not in (cond.values or {}):
@@ -189,37 +251,46 @@ def _group_unknown(cond: RuleCondition, value: ExtractedValue | None) -> bool:
 
 
 def _per_group(
-    cond: RuleCondition, value: ExtractedValue, unit_names: dict[str, str]
+    cond: RuleCondition, value: ExtractedValue, unit_names: dict[str, str], groups: GroupNames
 ) -> list[tuple[str, RuleResult]]:
     """Kết quả so với ngưỡng của từng nhóm. Nhóm không có ngưỡng (null) là không có rủi ro."""
+    assert cond.value_by
     return [
         (group, _compare(cond, value, threshold, unit_names))
         if threshold is not None
-        else (group, RuleResult("ok", f"nhóm {group} không có ngưỡng"))
+        else (
+            group,
+            RuleResult("ok", f"nhóm {_member(cond.value_by, group, groups)} không có ngưỡng"),
+        )
         for group, threshold in (cond.values or {}).items()
     ]
 
 
 def _across_groups(
-    value_by: str, value: ExtractedValue, per_group: Sequence[tuple[str, RuleResult]]
+    value_by: str,
+    value: ExtractedValue,
+    per_group: Sequence[tuple[str, RuleResult]],
+    groups: GroupNames,
 ) -> RuleResult:
     """Kết luận khi không rõ nhóm: chỉ khi mọi nhóm cho cùng một kết luận."""
-    outcomes = {r.outcome for _, r in per_group}
+    dimension = _dimension(value_by, groups)
+    named = [(_member(value_by, g, groups), r) for g, r in per_group]
+    outcomes = {r.outcome for _, r in named}
     if outcomes == {"ok"}:
-        details = "; ".join(f"{g}: {r.explanation}" for g, r in per_group)
-        return RuleResult("ok", f"Đạt với mọi {value_by} ({details})", value.quote)
+        details = "; ".join(f"{g}: {r.explanation}" for g, r in named)
+        return RuleResult("ok", f"Đạt với mọi {dimension} ({details})", value.quote)
     if outcomes == {"finding"}:
-        details = "; ".join(f"{g}: {r.explanation}" for g, r in per_group)
-        return RuleResult("finding", f"Vi phạm với mọi {value_by} ({details})", value.quote)
+        details = "; ".join(f"{g}: {r.explanation}" for g, r in named)
+        return RuleResult("finding", f"Vi phạm với mọi {dimension} ({details})", value.quote)
     by_outcome = {
-        name: [g for g, r in per_group if r.outcome == outcome]
+        name: [g for g, r in named if r.outcome == outcome]
         for outcome, name in (("finding", "vi phạm"), ("ok", "đạt"), ("needs_review", "chưa rõ"))
     }
     depends = "; ".join(f"{name} nếu là {', '.join(gs)}" for name, gs in by_outcome.items() if gs)
     note = f" ({value.note})" if value.note else ""
     return RuleResult(
         "needs_review",
-        f"Chưa xác định được {value_by} để chọn ngưỡng{note}; kết luận tùy nhóm: {depends}",
+        f"Chưa xác định được {dimension} để chọn ngưỡng{note}; kết luận tùy nhóm: {depends}",
         value.quote,
     )
 

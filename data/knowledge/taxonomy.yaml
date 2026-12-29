@@ -83,6 +83,40 @@ units:
   vnd_thang: đồng/tháng
   vnd_gio: đồng/giờ
 
+# --- Nhóm chọn ngưỡng của rule (`value_by` trong checklist): tên hiển thị cho người dùng ---
+# Câu giải thích của bước kiểm ngưỡng dùng các tên này thay cho mã (vd "dieu_kien_lam_viec").
+rule_groups:
+  nhom_vi_tri:
+    label: vị trí công việc
+    values:
+      quan_ly_doanh_nghiep: người quản lý doanh nghiệp
+      cao_dang_tro_len: công việc cần trình độ cao đẳng trở lên
+      trung_cap_cnkt_nghiep_vu: công việc cần trình độ trung cấp, công nhân kỹ thuật, nhân viên nghiệp vụ
+      cong_viec_khac: công việc khác
+  vung_luong_toi_thieu:
+    label: vùng lương tối thiểu
+    values:
+      vung_I: vùng I
+      vung_II: vùng II
+      vung_III: vùng III
+      vung_IV: vùng IV
+  che_do_gio_lam_viec:
+    label: chế độ giờ làm việc
+    values:
+      theo_ngay: giờ làm việc quy định theo ngày
+      theo_tuan: giờ làm việc quy định theo tuần
+  dieu_kien_lam_viec:
+    label: điều kiện làm việc
+    values:
+      binh_thuong: điều kiện bình thường
+      chua_thanh_nien_khuyet_tat_nang_nhoc_doc_hai: chưa thành niên, khuyết tật, hoặc nghề nặng nhọc, độc hại, nguy hiểm
+      dac_biet_nang_nhoc_doc_hai: nghề đặc biệt nặng nhọc, độc hại, nguy hiểm
+  hang_hoa_co_bao_hanh:
+    label: loại hàng (có bảo hành hay không)
+    values:
+      co: hàng có bảo hành
+      khong: hàng không có bảo hành
+
 # =============================================================================
 # CÁC LOẠI ĐIỀU KHOẢN
 #   contract_types : loại hợp đồng có thể chứa điều khoản này

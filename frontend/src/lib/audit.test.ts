@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { actorLabel, auditHref, contractLabel, parseFilters, subjectLabel } from "./audit.ts";
+import { actorLabel, apiGroup, auditHref, contractLabel, parseFilters, subjectLabel } from "./audit.ts";
 
 test("người làm: tài khoản, quản trị, hệ thống, không rõ", () => {
   assert.equal(actorLabel({ actor_kind: "nguoi_dung", actor_id: 3, actor_name: "Trần Thị B" }), "Trần Thị B");
@@ -41,7 +41,14 @@ test("bộ lọc trên địa chỉ trang", () => {
     before: undefined,
   });
 
+  assert.equal(parseFilters({ group: "tat_ca" }).group, "tat_ca");
+  // chưa chọn nhóm: việc với hợp đồng; "Tất cả": không lọc theo nhóm
+  assert.equal(apiGroup(undefined), "hop_dong");
+  assert.equal(apiGroup("tai_khoan"), "tai_khoan");
+  assert.equal(apiGroup("tat_ca"), undefined);
+
   assert.equal(auditHref("/audit", {}), "/audit");
+  assert.equal(auditHref("/audit", { group: "tat_ca" }), "/audit?group=tat_ca");
   assert.equal(auditHref("/audit", { group: "tai_khoan", actorId: 2, before: 50 }), "/audit?group=tai_khoan&actor=2&before=50");
   assert.equal(auditHref("/contracts/7/audit", { before: 9 }), "/contracts/7/audit?before=9");
 });

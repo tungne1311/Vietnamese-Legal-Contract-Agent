@@ -260,6 +260,13 @@ test("trưởng phòng duyệt từ hàng chờ; đã duyệt thì khóa và có
   await page.getByRole("link", { name: "Nhật ký", exact: true }).click();
   await expect(page).toHaveURL(/\/audit$/);
   await expect(entries.first().getByRole("link")).toHaveAttribute("href", /^\/contracts\/\d+$/);
+  // Mặc định chỉ việc với hợp đồng: đăng nhập / đăng xuất không lấn hết; "Tất cả" thì có
+  await expect(page.getByLabel("Nhóm")).toHaveValue("hop_dong");
+  await expect(auditLog(page)).not.toContainText("Đăng nhập");
+  await page.getByLabel("Nhóm").selectOption({ label: "Tất cả" });
+  await page.getByRole("button", { name: "Lọc", exact: true }).click();
+  await expect(page).toHaveURL(/\/audit\?group=tat_ca(&actor=)?$/);
+  await expect(auditLog(page)).toContainText("Đăng nhập");
   await page.getByLabel("Nhóm").selectOption({ label: "Đăng nhập, tài khoản" });
   await page.getByLabel("Người làm").selectOption({ label: "Chuyên viên thử (chuyên viên pháp chế)" });
   await page.getByRole("button", { name: "Lọc", exact: true }).click();

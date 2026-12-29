@@ -195,6 +195,40 @@ def test_rule_threshold_by_group(items, units):
     assert run(10, "ngay_lam_viec", "quan_ly_doanh_nghiep") == "needs_review"
 
 
+def test_rule_explanations_name_groups_instead_of_codes(kb, items, units):
+    """Câu giải thích cho người dùng dùng tên nhóm (taxonomy.rule_groups), không hiện mã."""
+    from legal_agent.review.rules import readable
+
+    groups = kb.taxonomy.rule_groups
+    extract = "so_ngay_nghi_hang_nam_khi_du_12_thang"  # LD-24: 12 / 14 / 16 ngày tùy điều kiện
+    value = _value("LD-24", extract, 12, "ngay_lam_viec")
+    result = evaluate_item(items["LD-24"], [value], units, groups)
+    assert result.outcome == "needs_review"
+    assert result.explanation.startswith("Chưa xác định được điều kiện làm việc để chọn ngưỡng")
+    assert "vi phạm nếu là “chưa thành niên, khuyết tật, hoặc nghề nặng nhọc" in result.explanation
+    assert "đạt nếu là “điều kiện bình thường”" in result.explanation
+    assert "_" not in result.explanation
+    # Không truyền tên nhóm (vd công cụ đo cũ): vẫn chạy, giữ mã
+    assert "dieu_kien_lam_viec" in evaluate_item(items["LD-24"], [value], units).explanation
+
+    # Đề xuất lưu trước khi có tên nhóm: API đổi mã sang tên khi trả về; mã lạ, mã một từ giữ nguyên
+    old = (
+        "Chưa xác định được dieu_kien_lam_viec để chọn ngưỡng; kết luận tùy nhóm: vi phạm nếu là"
+        " dac_biet_nang_nhoc_doc_hai; đạt nếu là binh_thuong, khong, ma_la"
+    )
+    assert readable(old, groups) == (
+        "Chưa xác định được điều kiện làm việc để chọn ngưỡng; kết luận tùy nhóm: vi phạm nếu là"
+        " “nghề đặc biệt nặng nhọc, độc hại, nguy hiểm”; đạt nếu là “điều kiện bình thường”,"
+        " khong, ma_la"
+    )
+    # Ghi chú của LLM chép mã từ câu hỏi cũng được đổi
+    noted = _value("LD-24", extract, 13, "ngay_lam_viec").model_copy(
+        update={"note": "không rõ nhóm binh_thuong hay không"}
+    )
+    explained = evaluate_item(items["LD-24"], [noted], units, groups).explanation
+    assert "nhóm “điều kiện bình thường” hay không" in explained
+
+
 def test_rule_without_group_decides_when_every_group_agrees(items, units):
     extract = (
         "muc_luong_theo_thang"  # LD-16: lương tối thiểu vùng I–IV: 5,31 / 4,73 / 4,14 / 3,70 tr
@@ -567,7 +601,9 @@ def test_rule_group_counts_only_with_a_verbatim_proof(kb, hd_ld_02, group, group
     (ld12,) = [f for f in review.findings if f.item == "LD-12"]
     assert (ld12.article, ld12.outcome, ld12.quote) == ("2", outcome, _PROBATION)
     if outcome == "needs_review":
-        assert f"bỏ nhóm {group}" in ld12.explanation  # luật sư thấy vì sao chưa kết luận
+        # luật sư thấy vì sao chưa kết luận, bằng tên nhóm
+        label = kb.taxonomy.rule_groups["nhom_vi_tri"].values[group]
+        assert f"bỏ nhóm “{label}”" in ld12.explanation
     # mỗi dòng đại lượng của LD-12 đều đủ danh sách nhóm (hai đơn vị: ngày, ngày làm việc)
     groups = "quan_ly_doanh_nghiep, cao_dang_tro_len, trung_cap_cnkt_nghiep_vu, cong_viec_khac"
     assert "\n".join(llm.sent).count(f"group `nhom_vi_tri`: một trong {groups}") == 2

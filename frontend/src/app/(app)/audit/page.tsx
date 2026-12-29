@@ -5,7 +5,7 @@ import { AuditLog, AuditPager } from "@/components/audit-log";
 import { NoAccess } from "@/components/no-access";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ROLE_LABELS } from "@/lib/api/labels";
-import { GROUP_LABELS, parseFilters, type AuditGroup } from "@/lib/audit";
+import { ALL_GROUPS, apiGroup, DEFAULT_GROUP, GROUP_LABELS, parseFilters, type AuditGroup } from "@/lib/audit";
 import { requireAccess, serverApi } from "@/lib/server/session";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ export default async function AuditPage({ searchParams }: Props) {
   const [log, users] = await Promise.all([
     api.GET("/audit", {
       params: {
-        query: { group: filters.group, actor_id: filters.actorId, before: filters.before, limit: PAGE_SIZE },
+        query: { group: apiGroup(filters.group), actor_id: filters.actorId, before: filters.before, limit: PAGE_SIZE },
       },
       cache: "no-store",
     }),
@@ -36,7 +36,8 @@ export default async function AuditPage({ searchParams }: Props) {
   ]);
   if (!log.data) throw new Error(`GET /audit trả mã ${log.response.status}`);
   if (!users.data) throw new Error(`GET /users trả mã ${users.response.status}`);
-  const filtered = filters.group !== undefined || filters.actorId !== undefined;
+  const group = filters.group ?? DEFAULT_GROUP;
+  const filtered = group !== DEFAULT_GROUP || filters.actorId !== undefined;
 
   return (
     <>
@@ -44,7 +45,8 @@ export default async function AuditPage({ searchParams }: Props) {
         <h1 className="text-2xl font-semibold">Nhật ký</h1>
         <p className="text-sm text-muted-foreground">
           Ai làm gì, lúc nào: tải lên, rà soát, quyết định, trình, duyệt, đăng nhập. Mới nhất trước; nhật ký
-          chỉ thêm, không ai sửa hay xóa được — kể cả khi hợp đồng đã bị xóa.
+          chỉ thêm, không ai sửa hay xóa được — kể cả khi hợp đồng đã bị xóa. Mặc định hiện việc với hợp
+          đồng; chọn nhóm “Đăng nhập, tài khoản” hoặc “Tất cả” để xem phần còn lại.
         </p>
       </div>
 
@@ -52,13 +54,13 @@ export default async function AuditPage({ searchParams }: Props) {
       <form method="get" action="/audit" className="flex flex-wrap items-end gap-3" aria-label="Lọc nhật ký">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Nhóm
-          <select name="group" defaultValue={filters.group ?? ""} className={SELECT_CLASS}>
-            <option value="">Tất cả</option>
-            {(Object.keys(GROUP_LABELS) as AuditGroup[]).map((group) => (
-              <option key={group} value={group}>
-                {GROUP_LABELS[group]}
+          <select name="group" defaultValue={group} className={SELECT_CLASS}>
+            {(Object.keys(GROUP_LABELS) as AuditGroup[]).map((value) => (
+              <option key={value} value={value}>
+                {GROUP_LABELS[value]}
               </option>
             ))}
+            <option value={ALL_GROUPS}>Tất cả</option>
           </select>
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">

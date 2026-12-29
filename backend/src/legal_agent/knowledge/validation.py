@@ -4,7 +4,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from legal_agent.knowledge.loader import KnowledgeBase
-from legal_agent.knowledge.models import ChecklistItem
+from legal_agent.knowledge.models import ChecklistItem, Taxonomy
 
 
 @dataclass
@@ -111,6 +111,27 @@ def _check_items(kb: KnowledgeBase, report: ValidationReport) -> None:
             )
 
         _check_rule(item, set(tax.units), report)
+        _check_rule_groups(item, tax, report)
+
+
+def _check_rule_groups(item: ChecklistItem, tax: Taxonomy, report: ValidationReport) -> None:
+    """Mỗi `value_by` và mỗi nhóm của nó phải có tên trong taxonomy.rule_groups: câu giải thích
+    cho người dùng không được hiện mã."""
+    for rule in item.rules:
+        if not rule.value_by:
+            continue
+        group = tax.rule_groups.get(rule.value_by)
+        if group is None:
+            report.errors.append(
+                f"{item.id}: value_by '{rule.value_by}' không có trong taxonomy.rule_groups"
+            )
+            continue
+        for code in rule.values or {}:
+            if code not in group.values:
+                report.errors.append(
+                    f"{item.id}: nhóm '{code}' của '{rule.value_by}' chưa có tên trong "
+                    f"taxonomy.rule_groups"
+                )
 
 
 def _check_rule(item: ChecklistItem, units: set[str], report: ValidationReport) -> None:

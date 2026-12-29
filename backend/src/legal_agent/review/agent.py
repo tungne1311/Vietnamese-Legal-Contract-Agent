@@ -31,7 +31,7 @@ LLM và báo cho luật sư (review/injection.py, việc 4.6).
 import hashlib
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from typing import Literal, Protocol
@@ -59,7 +59,7 @@ from legal_agent.review.injection import (
     suspicious_reason,
 )
 from legal_agent.review.models import Finding, Proposal, ReviewResult, is_illegal
-from legal_agent.review.rules import ExtractedValue, Outcome, evaluate_item
+from legal_agent.review.rules import ExtractedValue, Outcome, evaluate_item, group_label
 
 DIGEST_CHUNK_CHARS = 24_000  # ~8–10 nghìn token tiếng Việt cho mỗi lần tóm tắt
 LEGAL_TEXT_CHARS = 1_200  # nguyên văn mỗi căn cứ luật đưa vào câu hỏi (cắt bớt nếu dài)
@@ -406,11 +406,15 @@ def quote_in(quote: str, text: str) -> bool:
 
 
 def _restored_value(
-    value: ExtractedValue, redactor: "_Redaction", contract_text: str
+    value: ExtractedValue,
+    redactor: "_Redaction",
+    contract_text: str,
+    name: Callable[[str], str] = str,
 ) -> ExtractedValue:
     """Giá trị LLM trích, đã khôi phục ẩn danh. Nhóm không có câu chứng minh nguyên văn ở đâu
     trong hợp đồng thì bị bỏ (coi như chưa rõ nhóm, code tự xét mọi nhóm) — LLM hay đoán nhóm
-    "bình thường", "quản lý" khi hợp đồng không ghi; lý do ghi vào note để luật sư thấy."""
+    "bình thường", "quản lý" khi hợp đồng không ghi; lý do ghi vào note để luật sư thấy.
+    `name`: mã nhóm → tên hiển thị."""
     restored = value.model_copy(
         update={
             "quote": redactor.restore(value.quote),
@@ -419,7 +423,9 @@ def _restored_value(
         }
     )
     if restored.group and not quote_in(restored.group_quote, contract_text):
-        dropped = f"bỏ nhóm {restored.group}: không có câu nguyên văn trong hợp đồng chứng minh"
+        dropped = (
+            f"bỏ nhóm {name(restored.group)}: không có câu nguyên văn trong hợp đồng chứng minh"
+        )
         restored = restored.model_copy(
             update={"group": None, "note": "; ".join(filter(None, [restored.note, dropped]))}
         )
@@ -519,6 +525,7 @@ class ContractAgent:
         self._review_system = build_review_system(taxonomy)
         self._digest_system = build_digest_system()
         self._units = dict(taxonomy.units)
+        self._groups = dict(taxonomy.rule_groups)  # tên nhóm chọn ngưỡng, cho câu giải thích
         self._legal_cache: dict[str, str] = {}
         self._graph = None  # đồ thị LangGraph, dựng lần đầu khi gọi review()
         self._propose = propose
@@ -1189,9 +1196,15 @@ class ContractAgent:
             )
 
         values: dict[str, list[ExtractedValue]] = {}
+        by_id = {item.id: item for item in task.items}
         for value in answers.values:
+            item = by_id.get(value.item)
+
+            def name(code: str, item=item, extract=value.extract) -> str:
+                return group_label(item, extract, code, self._groups) if item else code
+
             values.setdefault(value.item, []).append(
-                _restored_value(value, redactor, contract_text)
+                _restored_value(value, redactor, contract_text, name)
             )
         for item in task.items:
             if item.check_method == "llm":
@@ -1228,7 +1241,7 @@ class ContractAgent:
                     )
                     continue
                 errors.append(f"{part.name}: {item.id} có {why} (sau khi hỏi lại)")
-            result = evaluate_item(item, got, self._units)
+            result = evaluate_item(item, got, self._units, self._groups)
             bad_quote = result.outcome != "ok" and not quote_in(result.quote, text)
             checks.append(
                 RuleCheck(

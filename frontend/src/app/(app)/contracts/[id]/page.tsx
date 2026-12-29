@@ -288,7 +288,8 @@ function RejectedIllegal({ findings }: { findings: readonly Schemas["FindingOut"
     <Alert variant="destructive">
       <ScaleIcon />
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription className="flex flex-col gap-1">
+      {/* Tiêu đề đỏ; đoạn giải thích và danh sách màu chữ thường cho dễ đọc */}
+      <AlertDescription className="flex flex-col gap-1 text-foreground!">
         <span>
           Điều khoản trái quy định bắt buộc có thể vô hiệu hoặc bị xử phạt dù hai bên đã ký. Đọc lý do từ chối ở
           từng đề xuất (lọc “Từ chối”) trước khi trình / duyệt.

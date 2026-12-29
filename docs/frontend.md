@@ -133,6 +133,8 @@ Vài lựa chọn và lý do:
   21 phút API không ai dùng: lệnh đánh thức gửi ở giây thứ 3, API khởi động mất 36 giây; bấm "Đăng
   nhập" ở giây thứ 33 thì chỉ còn chờ **6,5 giây** (trước đây ~37 giây).
 - Trang tiếng Việt viết hoa chữ đầu câu, không viết hoa mọi chữ đầu từ như tiếng Anh.
+- **Tên người dùng trên header** (`user-menu.tsx`) rộng tối đa 10rem ở màn nhỏ, 18rem từ màn `md`, nên
+  "Chuyên viên pháp chế" hiện đủ; tên dài hơn mới bị cắt "…". Màn điện thoại chỉ hiện ô tròn với chữ viết tắt của tên.
 
 ## Danh sách hợp đồng và tải lên (việc 3.2)
 
@@ -259,7 +261,8 @@ Chi tiết: [audit.md](audit.md). Tóm tắt:
   xem được hợp đồng thì xem được.
 - `/audit`: toàn bộ nhật ký, mục "Nhật ký" trên thanh điều hướng, chỉ trưởng phòng (`NAV_ITEMS`). Lọc
   theo nhóm và người làm bằng form `GET`; bộ lọc nằm trên địa chỉ trang (`parseFilters`, `auditHref` trong
-  `src/lib/audit.ts`, có test).
+  `src/lib/audit.ts`, có test). Mặc định nhóm "Hợp đồng" (`DEFAULT_GROUP`); chọn "Tất cả"
+  (`?group=tat_ca`, `apiGroup`) mới thấy cả việc đăng nhập, tài khoản.
 - Hai màn dùng chung `components/audit-log.tsx`: danh sách `<ol>` mới nhất trước (giờ · người làm · câu
   mô tả do backend viết), nút "Cũ hơn" / "Mới nhất". Chỉ có Server Component, không có nút sửa / xóa.
 
@@ -325,12 +328,15 @@ Chi tiết: [illegal.md](illegal.md).
 - `FindingCard`:
   - nhãn "Trái luật" (nền đỏ, viền trái đỏ) hoặc "Có thể trái luật" (mức cần xem xét);
   - "Quy định bị vi phạm" ngay sau đoạn trích, căn cứ đầu tiên mở sẵn (`Collapsible defaultOpen`);
+  - nhãn mức độ của thẻ trái luật để viền xám (`variant="outline"`), để chỉ có một nhãn đỏ;
+  - nguyên văn dài hơn 360 ký tự thì `LawText` cắt còn 6 dòng (`line-clamp-6`), nút "Xem đủ điều
+    luật" hiện phần còn lại;
   - `DecisionPanel illegal` đổi lời nhắc của ô lý do từ chối.
 - Dòng đếm `countsLabel` ("3 rủi ro (1 trái luật), …") dùng chung cho ba nơi: màn rà soát, danh sách
   hợp đồng (`reviewState`), hàng chờ duyệt.
 - Có cảnh báo trái luật bị từ chối (`illegal_rejected`, `rejectedIllegal`) thì hiện "Đã từ chối N cảnh
   báo trái luật":
-  - ở màn rà soát: khung cảnh báo đỏ kèm danh sách item;
+  - ở màn rà soát: khung cảnh báo tiêu đề và viền đỏ, danh sách item chữ thường (`text-foreground!`);
   - ở danh sách hợp đồng và hàng chờ: một dòng chữ đỏ.
 - Các hàm nằm trong `src/lib/review.ts` và `src/lib/contracts.ts`, có test.
 

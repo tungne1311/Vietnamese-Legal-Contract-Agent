@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, LocateFixedIcon, ScaleIcon } from "lucide-react";
+import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -74,8 +75,14 @@ export function FindingCard({
             Có thể trái luật
           </Badge>
         ) : null}
+        {/* Thẻ trái luật đã có nhãn đỏ: mức độ để màu trung tính, không thành hai nhãn đỏ */}
         {finding.severity ? (
-          <Badge className={SEVERITY_STYLE[finding.severity]}>Mức {SEVERITY_LABELS[finding.severity].toLowerCase()}</Badge>
+          <Badge
+            variant={lawFirst ? "outline" : "default"}
+            className={lawFirst ? "text-muted-foreground" : SEVERITY_STYLE[finding.severity]}
+          >
+            Mức {SEVERITY_LABELS[finding.severity].toLowerCase()}
+          </Badge>
         ) : null}
         <h3 id={`finding-${finding.id}-title`} className="font-semibold">
           {title}
@@ -231,8 +238,16 @@ function DecisionNote({
   );
 }
 
-/** Một căn cứ: tên điều luật, bấm để xem nguyên văn trong kho luật. `open`: mở sẵn (cảnh báo trái luật). */
+/** Nguyên văn dài hơn ngần này dòng thì mở sẵn chỉ hiện phần đầu, kèm nút xem đủ. */
+const CLAMP_LINES = 6;
+const CLAMP_CHARS = 360;
+
+/**
+ * Một căn cứ: tên điều luật, bấm để xem nguyên văn trong kho luật. `open`: mở sẵn (cảnh báo trái
+ * luật) — điều luật dài thì chỉ hiện vài dòng đầu để thẻ không quá dài, bấm "Xem đủ" để đọc hết.
+ */
 function Citation({ citation, open }: { citation: Schemas["CitationOut"]; open: boolean }) {
+  const [full, setFull] = useState(false);
   const name = [
     citation.label,
     citation.document ? `${citation.document}${citation.document_number ? ` (${citation.document_number})` : ""}` : null,
@@ -254,10 +269,27 @@ function Citation({ citation, open }: { citation: Schemas["CitationOut"]; open: 
         <span>{name}</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <p className="mt-1 rounded-md border bg-background p-2 font-serif text-[0.85rem] whitespace-pre-line">
-          {citation.text}
-        </p>
+        <LawText text={citation.text} clamp={open && !full} onExpand={() => setFull(true)} />
       </CollapsibleContent>
     </Collapsible>
+  );
+}
+
+function LawText({ text, clamp, onExpand }: { text: string; clamp: boolean; onExpand: () => void }) {
+  const long = text.length > CLAMP_CHARS || text.split("\n").length > CLAMP_LINES;
+  const clamped = clamp && long;
+  return (
+    <div className="mt-1 flex flex-col items-start gap-1 rounded-md border bg-background p-2">
+      <p className={cn("font-serif text-[0.85rem] whitespace-pre-line", clamped && "line-clamp-6")}>{text}</p>
+      {clamped ? (
+        <button
+          type="button"
+          onClick={onExpand}
+          className="rounded-sm text-xs text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Xem đủ điều luật
+        </button>
+      ) : null}
+    </div>
   );
 }

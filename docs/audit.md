@@ -133,6 +133,10 @@ Các truy vấn dùng các index có sẵn:
 
 Bộ lọc là form `GET` (`?group=tai_khoan&actor=3&before=120`):
 
+- **Mặc định nhóm "Hợp đồng".** Mỗi lần đăng nhập, đăng xuất đều ghi một dòng. Nếu hiện tất cả, vài lần
+  đăng nhập là lấn hết trang đầu (chụp màn hình 29/12/2026: 10 dòng đăng nhập / đăng xuất liền nhau).
+  Muốn xem cả hai nhóm thì chọn "Tất cả" (`?group=tat_ca`; trang web không gửi `group` sang API).
+  "Bỏ lọc" quay về mặc định.
 - Gửi lại hay đánh dấu trang đều giữ nguyên bộ lọc.
 - Không cần JavaScript.
 - Giá trị lạ trên địa chỉ trang bị bỏ qua (`parseFilters`, có test), nên không gửi sang API rồi nhận
@@ -151,11 +155,13 @@ Trên điện thoại, mỗi dòng xếp dọc: giờ, người, câu mô tả. 
   - Phân trang và lọc.
   - Hợp đồng đã xóa.
   - Rà soát quá hạn và chỉ định bên.
-- `frontend/src/lib/audit.test.ts`: cách gọi người làm, hợp đồng đã xóa, đọc và ghép bộ lọc.
+- `frontend/src/lib/audit.test.ts`: cách gọi người làm, hợp đồng đã xóa, đọc và ghép bộ lọc, nhóm mặc
+  định và "Tất cả" (`apiGroup`).
   `roles.test.ts`: mục "Nhật ký" chỉ của trưởng phòng.
 - `e2e/main-flow.spec.ts`:
   - Trưởng phòng duyệt xong, mở "Nhật ký hợp đồng" và thấy đúng thứ tự: bản đã duyệt, duyệt, trình lại,
     …, tải lên.
+  - Mở `/audit`: mặc định nhóm "Hợp đồng", không có dòng đăng nhập; chọn "Tất cả" thì có.
   - Ở `/audit`, lọc "Đăng nhập, tài khoản" + chuyên viên thì thấy lần đăng nhập sai của test đầu.
   - Chuyên viên không có mục "Nhật ký"; mở `/audit` thấy "Không có quyền".
 

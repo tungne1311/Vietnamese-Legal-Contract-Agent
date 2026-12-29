@@ -34,6 +34,13 @@ class ClauseType(_Strict):
     mandatory_for: list[str]
 
 
+class RuleGroup(_Strict):
+    """Một cách chia nhóm để chọn ngưỡng (`value_by` của rule): tên hiển thị của nó và các nhóm."""
+
+    label: str  # "điều kiện làm việc"
+    values: dict[str, str]  # mã nhóm → tên, vd binh_thuong → "điều kiện bình thường"
+
+
 class Taxonomy(_Strict):
     version: str
     status: str
@@ -44,6 +51,7 @@ class Taxonomy(_Strict):
     risk_kinds: dict[str, str]
     check_methods: dict[str, str]
     units: dict[str, str]
+    rule_groups: dict[str, RuleGroup] = {}
     clause_types: list[ClauseType]
 
 

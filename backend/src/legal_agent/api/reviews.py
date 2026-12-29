@@ -46,11 +46,12 @@ from legal_agent.db.models import (
 )
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.knowledge import KnowledgeBase, load_knowledge
-from legal_agent.knowledge.models import ChecklistItem, LegalSource
+from legal_agent.knowledge.models import ChecklistItem, LegalSource, RuleGroup
 from legal_agent.legal_corpus.citations import CitationError, LegalCorpus, LegalRef
 from legal_agent.llm import StructuredLlm
 from legal_agent.review import approvals, decisions, runs
 from legal_agent.review.incremental import PreviousReview
+from legal_agent.review.rules import readable
 
 logger = logging.getLogger("uvicorn.error")
 router = APIRouter(tags=["rà soát"])
@@ -337,6 +338,7 @@ class _Reference:
     clause_types: dict[str, str]
     sources: dict[str, LegalSource]
     corpus: LegalCorpus
+    groups: dict[str, RuleGroup]  # tên nhóm chọn ngưỡng (taxonomy.rule_groups)
 
     @classmethod
     def load(cls, settings: Settings) -> "_Reference":
@@ -346,6 +348,7 @@ class _Reference:
             clause_types={ct.code: ct.name for ct in kb.taxonomy.clause_types},
             sources=kb.legal_sources.sources,
             corpus=_corpus(settings.processed_dir / "legal"),
+            groups=dict(kb.taxonomy.rule_groups),
         )
 
     def citation(self, ref: str) -> CitationOut:
@@ -398,7 +401,10 @@ def _finding_out(
         method=row.method,
         severity=row.severity,
         risk_kind=row.risk_kind,
-        explanation=row.explanation,
+        # Đề xuất kiểm ngưỡng lưu trước khi có tên nhóm còn mã (vd "dieu_kien_lam_viec")
+        explanation=readable(row.explanation, reference.groups)
+        if row.method == "rule"
+        else row.explanation,
         quote=row.quote,
         legal_basis=list(row.legal_basis),
         citations=[reference.citation(ref) for ref in row.legal_basis],

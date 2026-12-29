@@ -68,6 +68,18 @@ def test_rule_unit_must_exist_in_taxonomy(kb):
     assert any("X-04: đơn vị 'ngay_am_lich'" in e for e in report.errors)
 
 
+def test_rule_groups_need_display_names(kb):
+    item = next(i for i in kb.checklist.items if any(r.value_by for r in i.rules))
+    rule = next(r for r in item.rules if r.value_by)
+    renamed = rule.model_copy(update={"values": {**(rule.values or {}), "nhom_la": 1.0}})
+    unknown = rule.model_copy(update={"value_by": "chieu_la"})
+    for n, bad in enumerate((renamed, unknown)):
+        broken = item.model_copy(update={"id": f"X-1{n}", "rule": bad})
+        report = validate_knowledge(_with_items(kb, [*kb.checklist.items, broken]))
+        expected = "nhóm 'nhom_la'" if n == 0 else "value_by 'chieu_la'"
+        assert any(e.startswith(f"X-1{n}: {expected}") for e in report.errors), report.errors
+
+
 def test_group_if_found_must_name_another_quantity_and_a_known_group(kb):
     item = next(i for i in kb.checklist.items if any(r.group_if_found for r in i.rules))
     cond = next(r for r in item.rules if r.group_if_found)

@@ -568,6 +568,32 @@ Về tính khách quan:
   từ 14/11). Nếu MB-04 ở R-MB-04 được tìm ra sau bản sửa, đó là cùng một bản sửa, không phải bằng
   chứng độc lập rằng quy tắc mới đúng trên hợp đồng thật.
 
+### Lời giải thích của quy tắc dùng tên nhóm (29/12/2026)
+
+Chụp màn hình sau việc 5.3 thấy lời giải thích của item kiểu `rule` hiện mã nhóm cho luật sư đọc, ví
+dụ LD-24 (12 ngày nghỉ hằng năm, hợp đồng không ghi điều kiện làm việc):
+
+| | Lời giải thích |
+|---|---|
+| Trước | Chưa xác định được dieu_kien_lam_viec để chọn ngưỡng; kết luận tùy nhóm: vi phạm nếu là chua_thanh_nien_khuyet_tat_nang_nhoc_doc_hai, dac_biet_nang_nhoc_doc_hai; đạt nếu là binh_thuong |
+| Sau | Chưa xác định được điều kiện làm việc để chọn ngưỡng; kết luận tùy nhóm: vi phạm nếu là “chưa thành niên, khuyết tật, hoặc nghề nặng nhọc, độc hại, nguy hiểm”, “nghề đặc biệt nặng nhọc, độc hại, nguy hiểm”; đạt nếu là “điều kiện bình thường” |
+
+Cách làm:
+
+- `taxonomy.yaml` có thêm `rule_groups`: mỗi cách chia nhóm (`value_by` trong checklist) có tên đọc được
+  và tên của từng nhóm. Kiểm tra kho tri thức (`knowledge validate`, `test_knowledge.py`) báo lỗi nếu
+  checklist dùng cách chia nhóm hay nhóm chưa có tên.
+- `rules.py` viết câu bằng tên: tên cách chia nhóm để nguyên, tên nhóm đặt trong ngoặc kép. Câu "bỏ
+  nhóm …" của F3 cũng dùng tên. Hàm `readable` đổi nốt mã còn sót sang tên, kể cả mã LLM chép từ câu hỏi
+  vào ghi chú. Hàm chỉ đổi mã có dấu gạch dưới; mã một từ như `co`, `khong` để nguyên, vì có thể trùng
+  chữ thường.
+- **Đề xuất cũ:** API chạy `readable` khi trả đề xuất kiểu `rule`. Lần rà soát đã lưu (ví dụ hợp đồng
+  #9 trên Cloud Run) hiện đúng ngay, không phải rà soát lại.
+- Câu hỏi gửi LLM vẫn dùng mã: LLM phải trả đúng mã nhóm. Dấu vân tay của item (việc 5.2) không đổi,
+  nên lần rà soát sau vẫn dùng lại được kết quả cũ.
+- Test: `test_rule_explanations_name_groups_instead_of_codes` (câu mới không còn mã; gọi không có tên
+  nhóm thì giữ mã; đổi câu cũ; đổi ghi chú của LLM), `test_rule_groups_need_display_names`.
+
 ## Giới hạn đã biết
 
 - **Ẩn danh hóa chỉ giảm rủi ro.** Nội dung điều khoản vẫn được gửi tới Anthropic; tên riêng nằm
