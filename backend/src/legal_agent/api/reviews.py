@@ -49,6 +49,7 @@ from legal_agent.knowledge.models import ChecklistItem, LegalSource
 from legal_agent.legal_corpus.citations import CitationError, LegalCorpus, LegalRef
 from legal_agent.llm import StructuredLlm
 from legal_agent.review import approvals, decisions, runs
+from legal_agent.review.incremental import PreviousReview
 
 logger = logging.getLogger("uvicorn.error")
 router = APIRouter(tags=["rà soát"])
@@ -62,6 +63,13 @@ class ReviewRequest(BaseModel):
     x_party: Literal["A", "B"] | None = Field(
         default=None,
         description="Chỉ định X là Bên A hay Bên B khi hệ thống không tự nhận ra (x_party = null)",
+    )
+    scope: Literal["thay_doi", "toan_bo"] = Field(
+        default="thay_doi",
+        description=(
+            "thay_doi: phần không đổi so với bản trước đã rà soát thì dùng lại kết quả và quyết "
+            "định của lần đó, chỉ hỏi lại phần sửa / thêm (việc 5.2); toan_bo: rà soát cả hợp đồng"
+        ),
     )
 
 
@@ -82,6 +90,14 @@ class CitationOut(BaseModel):
     text: str | None  # nguyên văn; None: kho luật chưa có (chưa crawl) hoặc chưa xác định Điều
 
 
+class CarriedFrom(BaseModel):
+    """Đề xuất chép từ lần rà soát bản trước, vì phần đó không đổi (việc 5.2)."""
+
+    finding_id: int
+    version_no: int  # phiên bản của lần rà soát đó
+    article: str | None  # số Điều ở bản đó (khác rticle khi Điều đã đổi số)
+
+
 class FindingOut(BaseModel):
     id: int
     position: int
@@ -100,6 +116,7 @@ class FindingOut(BaseModel):
     fix: str | None  # hướng sửa chung của checklist
     proposal: ProposalOut | None  # đoạn sửa riêng cho hợp đồng này
     decision: DecisionOut | None  # quyết định hiện hành của luật sư; null: chưa quyết định
+    carried_from: CarriedFrom | None  # chép từ lần rà soát bản trước; null: tìm ở lần này
 
 
 class SuspiciousLine(BaseModel):
@@ -137,6 +154,7 @@ def _work(
     contract: ParsedContract,
     llm: StructuredLlm,
     events: "queue.Queue[runs.AnyReviewEvent | None]",
+    previous: PreviousReview | None = None,
 ) -> None:
     """Chạy trong luồng riêng: chờ mô hình nếu máy chủ vừa khởi động, rồi chạy đồ thị."""
     emit = events.put
@@ -154,7 +172,7 @@ def _work(
             return
         if waiting:
             emit(runs.step_event("nap_mo_hinh", "xong"))
-        runs.execute_run(state.engine, run_id, contract, toolkit, llm, emit)
+        runs.execute_run(state.engine, run_id, contract, toolkit, llm, emit, previous)
     except Exception as exc:  # lỗi ngoài đồ thị (cơ sở dữ liệu…) — không để luồng chết im lặng
         logger.warning("Rà soát %s lỗi: %s", run_id, type(exc).__name__)
         try:
@@ -210,6 +228,9 @@ def start_review(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "Máy chủ chưa cấu hình khóa Anthropic (LCA_ANTHROPIC_API_KEY)",
         )
+    # Lần rà soát bản trước: phần không đổi dùng lại kết quả (việc 5.2)
+    wanted = body.scope if body else "thay_doi"
+    previous = runs.previous_review(db, version) if wanted == "thay_doi" else None
     if not state.review_slots.acquire(blocking=False):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
@@ -246,7 +267,7 @@ def start_review(
     events: queue.Queue[runs.AnyReviewEvent | None] = queue.Queue()
     threading.Thread(
         target=_work,
-        args=(state, run.id, parsed, llm, events),
+        args=(state, run.id, parsed, llm, events, previous),
         name=f"review-{run.id}",
         daemon=True,
     ).start()
@@ -344,7 +365,10 @@ class _Reference:
 
 
 def _finding_out(
-    row: FindingRow, decision: DecisionOut | None, reference: _Reference
+    row: FindingRow,
+    decision: DecisionOut | None,
+    reference: _Reference,
+    carried: CarriedFrom | None = None,
 ) -> FindingOut:
     proposal = (
         ProposalOut(
@@ -376,7 +400,25 @@ def _finding_out(
         fix=row.fix,
         proposal=proposal,
         decision=decision,
+        carried_from=carried,
     )
+
+
+def _carried(db: Session, rows: Iterable[FindingRow]) -> dict[int, CarriedFrom]:
+    """Đề xuất gốc (ở lần rà soát bản trước) của các đề xuất được chép: mã đề xuất gốc → nguồn."""
+    ids = {row.carried_from_id for row in rows if row.carried_from_id is not None}
+    if not ids:
+        return {}
+    found = db.exec(
+        select(FindingRow.id, FindingRow.article, ContractVersion.version_no)
+        .join(ReviewRun, col(ReviewRun.id) == col(FindingRow.run_id))
+        .join(ContractVersion, col(ContractVersion.id) == col(ReviewRun.version_id))
+        .where(col(FindingRow.id).in_(ids))
+    ).all()
+    return {
+        finding_id: CarriedFrom(finding_id=finding_id, version_no=version_no, article=article)
+        for finding_id, article, version_no in found
+    }
 
 
 @router.get("/contracts/{contract_id}/versions/{version_no}/reviews")
@@ -413,6 +455,7 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsD
         select(FindingRow).where(FindingRow.run_id == run_id).order_by(col(FindingRow.position))
     ).all()
     current = decisions.latest_decisions(db, [row.id for row in findings if row.id is not None])
+    sources = _carried(db, findings)
     names = user_names(db, {decision.decided_by for decision in current.values()})
     assert contract.id is not None
     return ReviewDetail(
@@ -433,6 +476,7 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsD
                 row,
                 decision_out(current[row.id], names) if row.id in current else None,
                 reference,
+                sources.get(row.carried_from_id or 0),
             )
             for row in findings
         ],

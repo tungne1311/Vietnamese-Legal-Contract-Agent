@@ -11,12 +11,16 @@ Các bước của Agent: [review.md](review.md), sơ đồ ở đầu `review/g
 
 | Endpoint | Làm gì |
 |---|---|
-| `POST /contracts/{id}/versions/{no}/reviews` (JSON tùy chọn `{"x_party": "A"\|"B"}`) | Chạy rà soát; trả **Server-Sent Events** báo tiến độ từng bước |
+| `POST /contracts/{id}/versions/{no}/reviews` (JSON tùy chọn `{"x_party": "A"\|"B", "scope": "thay_doi"\|"toan_bo"}`) | Chạy rà soát; trả **Server-Sent Events** báo tiến độ từng bước |
 | `GET /contracts/{id}/versions/{no}/reviews` | Các lần rà soát của một phiên bản, mới nhất trước |
 | `GET /reviews/{run_id}` | Kết quả: hồ sơ Plan, loại điều khoản từng Điều, tóm tắt, đề xuất (kèm đoạn sửa), lỗi, token, chi phí. Mỗi đề xuất kèm câu hỏi kiểm tra, tên loại điều khoản và **nguyên văn căn cứ luật** (`citations`, việc 3.3). `suspicious`: câu trong hợp đồng giống lệnh cho công cụ AI — nơi có, nguyên văn, lý do (việc 4.6, [prompt-injection.md](prompt-injection.md)) |
 
 `x_party`: chỉ định X là Bên A hay B khi hệ thống không tự nhận ra (vd hợp đồng thật không có Tập
 đoàn X) — giống `--x-party` của CLI.
+
+`scope` (việc 5.2, [rereview.md](rereview.md)): bản sửa của một bản đã rà soát mặc định chỉ hỏi lại
+phần đã đổi (`thay_doi`); phần không đổi giữ đề xuất và quyết định của lần trước. `toan_bo`: rà soát cả
+hợp đồng. Rà soát lại một bản đã có kết quả luôn là rà soát toàn bộ.
 
 Mã lỗi trước khi bắt đầu: hợp đồng của người khác → 404; phiên bản chưa đọc xong (bản scan chưa
 OCR) → 409; phiên bản đang được rà soát → 409; máy chủ đang chạy đủ số lần rà soát cùng lúc → 429
@@ -116,8 +120,11 @@ Bảng `review_runs` (một dòng mỗi lần) và `findings` (một dòng mỗi
 - Chẩn đoán (để chỉnh prompt): câu trả lời bị loại ở bước kiểm chứng, đoạn sửa bị loại, câu đã hỏi
   lại, số giây; câu giống lệnh cho công cụ AI (`diagnostics.suspicious`, việc 4.6).
 - Token trong `usage`, chi phí trong cột `cost_usd` (NUMERIC).
-- Nhật ký: `ra_soat`, `ra_soat_xong` (số đề xuất, chi phí, số câu nghi cài lệnh cho AI), `ra_soat_loi`
-  — không có nội dung hợp đồng.
+- Nhật ký: `ra_soat`, `ra_soat_xong` (số đề xuất, chi phí, số câu nghi cài lệnh cho AI, dùng lại bao
+  nhiêu phần của phiên bản nào), `ra_soat_loi` — không có nội dung hợp đồng.
+- Dùng lại lần rà soát bản trước (việc 5.2): `base_run_id`, `diagnostics.reuse`, dấu vân tay
+  `diagnostics.fingerprint`; đề xuất và quyết định chép sang có `carried_from_id`
+  ([rereview.md](rereview.md)).
 
 ## Việc cho 2.7 (triển khai)
 
@@ -136,7 +143,3 @@ từng đoạn của hợp đồng) 83 giây so với 9 giây trên máy phát t
 hơn thì tăng 2 vCPU. Mô hình nạp ở luồng nền chỉ chạy được khi Cloud Run để CPU luôn được cấp — xem
 [deploy.md](deploy.md).
 
-## Chưa làm
-
-- Chạy lại chỉ các Điều đã đổi giữa hai phiên bản: Sprint 5.2 (cột `base_run_id`, `carried_from_id`
-  đã có sẵn).

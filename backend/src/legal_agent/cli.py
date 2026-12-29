@@ -1078,6 +1078,121 @@ def review_eval_injection(
     console.print(f"Báo cáo: {out}")
 
 
+REREVIEW_CONTRACTS = ["HD-MB-02", "HD-DV-03", "HD-LD-02"]
+
+
+@review_app.command("eval-rereview")
+def review_eval_rereview(
+    only: Annotated[
+        list[str] | None,
+        typer.Option("--only", help="Hợp đồng thử (lặp lại được). Mặc định: 3 hợp đồng chọn sẵn."),
+    ] = None,
+    edit: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--edit", help="Kiểu sửa (lặp lại được): sua_dieu, them_dieu. Mặc định: cả hai."
+        ),
+    ] = None,
+    label: Annotated[
+        str, typer.Option(help="Tên báo cáo trong data/processed/review/.")
+    ] = "rereview",
+) -> None:
+    """Đo việc chỉ rà soát lại phần đã đổi (việc 5.2) bằng LLM thật (tốn phí) — docs/rereview.md.
+
+    Mỗi hợp đồng: rà soát đầy đủ bản 1; mỗi kiểu sửa: bản 2 rà soát chỉ phần đã đổi và rà soát
+    toàn bộ. So lời gọi LLM, token, chi phí, thời gian, và kết quả của hai cách.
+    """
+    import time
+
+    from legal_agent.contract_reader import read_contract
+    from legal_agent.review import review_contract
+    from legal_agent.review.rereview_eval import EDITS, measure, timed_review
+
+    settings = get_settings()
+    chosen = edit or list(EDITS)
+    if unknown := [e for e in chosen if e not in EDITS]:
+        console.print(f"[red]Không có kiểu sửa: {', '.join(unknown)}[/red]")
+        raise typer.Exit(1)
+    try:
+        kb = load_knowledge(settings.knowledge_dir)
+        all_docs = load_contracts(settings.contracts_dir)
+    except (KnowledgeFileError, ContractFileError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    wanted = only or REREVIEW_CONTRACTS
+    docs = [d for d in all_docs if d.id in set(wanted)]
+    if len(docs) != len(set(wanted)):
+        console.print("[red]Có mã hợp đồng không tồn tại trong --only[/red]")
+        raise typer.Exit(1)
+    agent = _contract_agent(settings)
+    classifier = _clause_classifier(settings, kb, all_docs, True)
+    base_dir = settings.processed_dir / "contracts"
+    out = settings.processed_dir / "review" / f"{label}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rows: list[dict] = []
+
+    for doc in docs:
+        contract = read_contract(
+            _test_file(base_dir, doc.id, doc.kind, "docx"),
+            x_tax_codes=settings.x_tax_codes,
+            x_name_pattern=settings.x_name_pattern,
+        )
+
+        def plan(c, doc_id=doc.id):
+            return review_contract(
+                c, kb.taxonomy, kb.checklist.items, classifier, exclude_source=doc_id
+            )
+
+        t0 = time.monotonic()
+        first_base = plan(contract)
+        first, first_cost = timed_review(agent, contract, first_base)
+        first_cost["seconds"] = round(time.monotonic() - t0, 1)
+        for name in chosen:
+            row = {"contract": doc.id, "v1": first_cost}
+            row |= measure(agent, plan, contract, first, first_base, name)  # type: ignore[arg-type]
+            rows.append(row)
+            inc, full, agree = row["incremental"], row["full"], row["incremental_vs_full"]
+            console.print(
+                f"{doc.id} · {row['description']}: dùng lại {row['parts_reused']}/"
+                f"{row['parts_total']} phần · lời gọi {inc['calls']}/{full['calls']} · "
+                f"{inc['cost_usd']:.4f}/{full['cost_usd']:.4f} USD · "
+                f"{inc['seconds']:.0f}/{full['seconds']:.0f}s · khớp {agree['jaccard']:.0%}"
+            )
+            report = {
+                "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                "model": settings.llm_model,
+                "effort": settings.llm_effort,
+                "redact": settings.llm_redact,
+                "rows": rows,
+            }
+            out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    table = Table(title=f"Chỉ rà soát phần đã đổi — {len(docs)} hợp đồng ({label})")
+    for column in ("Kiểu sửa", "Phần dùng lại", "Lời gọi", "Token vào", "Chi phí", "Thời gian"):
+        table.add_column(column, justify="left" if column == "Kiểu sửa" else "right")
+    for name in chosen:
+        group = [r for r in rows if r["edit"] == name]
+
+        def pair(key: str, fmt: str = "{:,.0f}", group=group) -> str:
+            inc = sum(r["incremental"][key] for r in group)
+            full = sum(r["full"][key] for r in group)
+            saved = f" (−{1 - inc / full:.0%})" if full else ""
+            return f"{fmt.format(inc)} / {fmt.format(full)}{saved}"
+
+        reused = sum(r["parts_reused"] or 0 for r in group)
+        table.add_row(
+            name,
+            f"{reused}/{sum(r['parts_total'] or 0 for r in group)}",
+            pair("calls"),
+            pair("input_tokens"),
+            pair("cost_usd", "{:.4f}"),
+            pair("seconds", "{:.0f}s"),
+        )
+    console.print(table)
+    console.print("Mỗi ô: chỉ phần đã đổi / rà soát toàn bộ bản 2 (tiết kiệm).")
+    console.print(f"Báo cáo: {out}")
+
+
 @index_app.command("embed")
 def index_embed() -> None:
     """Nhúng vector cho mọi chunk và lưu đệm (không cần Qdrant). Lần đầu mất hàng chục phút."""

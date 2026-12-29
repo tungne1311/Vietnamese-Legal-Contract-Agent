@@ -152,6 +152,15 @@ def _review_done(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
         text += f", chi phí {_decimal(cost, 3)} US$"
     if suspicious := d.get("cau_nghi_cai_lenh"):
         text += f"; {suspicious} câu nghi cài lệnh cho AI"
+    if (base := d.get("dung_lai_tu_phien_ban")) is not None:  # việc 5.2
+        text += (
+            f"; dùng lại kết quả phiên bản {base} cho {d.get('phan_dung_lai', 0)}/"
+            f"{d.get('so_phan', 0)} phần không đổi"
+        )
+        if kept := d.get("giu_quyet_dinh"):
+            text += f", giữ {kept} quyết định"
+    elif (base := d.get("toan_bo_so_voi_phien_ban")) is not None:
+        text += f"; rà soát toàn bộ, không dùng lại kết quả phiên bản {base}"
     return text
 
 

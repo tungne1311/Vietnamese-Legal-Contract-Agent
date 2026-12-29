@@ -57,6 +57,7 @@ function finding(id: number, overrides: Partial<Finding>): Finding {
     fix: null,
     proposal: null,
     decision: null,
+    carried_from: null,
     ...overrides,
   };
 }

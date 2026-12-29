@@ -56,6 +56,7 @@ from legal_agent.db.models import (
     SourceFormat,
     VersionOrigin,
 )
+from legal_agent.review import runs
 from legal_agent.review.apply import ChangeResult
 from legal_agent.review.versions import delete_quietly
 from legal_agent.storage import Storage, StorageError, new_contract_key
@@ -102,6 +103,9 @@ class VersionDetail(VersionInfo):
     parent_version_no: int | None  # bản ap_dung: sinh từ phiên bản nào
     # Bản ap_dung: từng đề xuất đã chấp nhận có vào văn bản không, ở Điều nào, vì sao không
     applied_changes: list[ChangeResult] | None
+    # Việc 5.2: bản trước gần nhất đã rà soát xong — rà soát bản này thì phần không đổi dùng lại
+    # kết quả của lần đó; null: không có (bản đầu tiên, bản trước chưa rà soát)
+    review_base_version_no: int | None
 
 
 class _ContractBase(BaseModel):
@@ -161,7 +165,10 @@ def _version_info(version: ContractVersion, settings: Settings) -> VersionInfo:
 
 
 def _version_detail(
-    version: ContractVersion, settings: Settings, numbers: dict[int, int]
+    version: ContractVersion,
+    settings: Settings,
+    numbers: dict[int, int],
+    review_base: int | None = None,
 ) -> VersionDetail:
     parsed = ParsedContract.model_validate(version.parsed) if version.parsed is not None else None
     changes = version.applied_changes
@@ -177,6 +184,7 @@ def _version_detail(
             if changes is not None
             else None
         ),
+        review_base_version_no=review_base,
     )
 
 
@@ -193,9 +201,19 @@ def contract_detail(db: Session, contract: Contract, settings: Settings) -> Cont
         .order_by(col(ContractVersion.version_no))
     ).all()
     numbers = {version.id: version.version_no for version in versions if version.id is not None}
+    by_id = {version.id: version for version in versions if version.id is not None}
+    reviewed = runs.reviewed_runs(db, list(by_id))
+    bases = {
+        version.id: base.version_no
+        for version in versions
+        if (base := runs.base_version(version, by_id, reviewed)) is not None
+    }
     return ContractDetail(
         **_contract_fields(contract),
-        versions=[_version_detail(version, settings, numbers) for version in versions],
+        versions=[
+            _version_detail(version, settings, numbers, bases.get(version.id))
+            for version in versions
+        ],
     )
 
 

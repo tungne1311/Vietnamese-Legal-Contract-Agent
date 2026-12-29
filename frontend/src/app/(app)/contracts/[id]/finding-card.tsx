@@ -8,6 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { Schemas } from "@/lib/api/client";
 import { DECISION_LABELS, PROPOSAL_KIND_LABELS, SEVERITY_LABELS } from "@/lib/api/labels";
 import { formatDateTime } from "@/lib/format";
+import { carriedLabel } from "@/lib/rereview";
 import { articleLabel, isInsertion, type Finding } from "@/lib/review";
 import { originalText } from "@/lib/track-changes";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,8 @@ export function FindingCard({
 }) {
   const title = finding.clause_type_label ?? finding.item;
   const insertion = isInsertion(finding);
+  // Phần không đổi so với bản trước (việc 5.2): đề xuất và quyết định chép từ lần rà soát đó
+  const carried = carriedLabel(finding);
   return (
     <article
       aria-labelledby={`finding-${finding.id}-title`}
@@ -51,6 +54,11 @@ export function FindingCard({
           {title}
         </h3>
         <span className="text-xs text-muted-foreground">{finding.item}</span>
+        {carried ? (
+          <Badge variant="outline" title="Phần này không đổi so với bản đó: không hỏi lại mô hình ngôn ngữ">
+            {carried}
+          </Badge>
+        ) : null}
         {finding.decision ? (
           <Badge variant={finding.decision.action === "tu_choi" ? "outline" : "secondary"} className="ml-auto">
             {DECISION_LABELS[finding.decision.action]}
@@ -100,7 +108,9 @@ export function FindingCard({
 
       {finding.decision || canDecide ? (
         <div className="flex flex-col gap-2 border-t pt-3">
-          {finding.decision ? <DecisionNote decision={finding.decision} /> : null}
+          {finding.decision ? (
+            <DecisionNote decision={finding.decision} carriedFrom={finding.carried_from?.version_no ?? null} />
+          ) : null}
           {canDecide ? <DecisionPanel finding={finding} /> : null}
         </div>
       ) : null}
@@ -170,7 +180,14 @@ function MissingClause({ guidance, canDecide }: { guidance: string | null; canDe
   );
 }
 
-function DecisionNote({ decision }: { decision: NonNullable<Finding["decision"]> }) {
+function DecisionNote({
+  decision,
+  carriedFrom,
+}: {
+  decision: NonNullable<Finding["decision"]>;
+  /** Phiên bản mà đề xuất được chép từ đó; quyết định chép kèm thì ghi rõ. */
+  carriedFrom: number | null;
+}) {
   return (
     <div className="flex flex-col gap-0.5 text-xs">
       <p>
@@ -178,6 +195,9 @@ function DecisionNote({ decision }: { decision: NonNullable<Finding["decision"]>
         <span className="text-muted-foreground">
           {" "}
           bởi {decision.decided_by_name}, {formatDateTime(decision.created_at)}
+          {decision.carried_from_id !== null && carriedFrom !== null
+            ? ` · giữ từ phiên bản ${carriedFrom}`
+            : ""}
         </span>
       </p>
       {decision.reason ? (

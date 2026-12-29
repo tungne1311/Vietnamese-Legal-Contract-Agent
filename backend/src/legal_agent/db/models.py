@@ -388,6 +388,9 @@ class Decision(SQLModel, table=True):
     reason: str | None = Field(default=None, sa_type=Text)  # bắt buộc khi từ chối
     edited_text: str | None = Field(default=None, sa_type=Text)  # câu luật sư sửa lại
     created_at: datetime = _timestamp()
+    # Việc 5.2: chép từ quyết định của đề xuất cũ (phần không đổi) — migration 0005. CASCADE, không
+    # SET NULL: trigger chỉ-thêm chặn mọi UPDATE
+    carried_from_id: int | None = _fk("decisions.id", ondelete="CASCADE", nullable=True)
 
 
 class Approval(SQLModel, table=True):

@@ -66,6 +66,9 @@ class DecisionOut(BaseModel):
     decided_by: int
     decided_by_name: str
     created_at: datetime
+    # Việc 5.2: giữ từ quyết định này của lần rà soát bản trước (phần hợp đồng không đổi); người
+    # quyết định và lúc quyết định là của quyết định gốc
+    carried_from_id: int | None
 
 
 class ContractDecisionOut(DecisionOut):
@@ -91,6 +94,7 @@ def decision_out(decision: Decision, names: dict[int, str]) -> DecisionOut:
         decided_by=decision.decided_by,
         decided_by_name=names.get(decision.decided_by, ""),
         created_at=decision.created_at,
+        carried_from_id=decision.carried_from_id,
     )
 
 

@@ -639,6 +639,18 @@ export interface components {
             file: string;
         };
         /**
+         * CarriedFrom
+         * @description Đề xuất chép từ lần rà soát bản trước, vì phần đó không đổi (việc 5.2).
+         */
+        CarriedFrom: {
+            /** Finding Id */
+            finding_id: number;
+            /** Version No */
+            version_no: number;
+            /** Article */
+            article: string | null;
+        };
+        /**
          * ChangeResult
          * @description Kết quả áp dụng một đề xuất — lưu ở contract_versions.applied_changes, không chứa nội dung
          *     hợp đồng.
@@ -703,6 +715,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Carried From Id */
+            carried_from_id: number | null;
             /** Run Id */
             run_id: number;
             /** Version No */
@@ -824,6 +838,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Carried From Id */
+            carried_from_id: number | null;
         };
         /** DecisionRequest */
         DecisionRequest: {
@@ -948,6 +964,7 @@ export interface components {
             fix: string | null;
             proposal: components["schemas"]["ProposalOut"] | null;
             decision: components["schemas"]["DecisionOut"] | null;
+            carried_from: components["schemas"]["CarriedFrom"] | null;
         };
         /**
          * FindingsComparison
@@ -1142,6 +1159,44 @@ export interface components {
             /** Note */
             note: string | null;
         };
+        /**
+         * ReuseInfo
+         * @description Dùng lại kết quả của lần rà soát bản trước cho phần không đổi (việc 5.2) — chỉ số.
+         */
+        ReuseInfo: {
+            /** Base Version No */
+            base_version_no: number;
+            /** Parts Reused */
+            parts_reused: number;
+            /** Parts Total */
+            parts_total: number;
+            /** Questions Skipped */
+            questions_skipped: number;
+            /** Message */
+            message: string | null;
+        };
+        /**
+         * ReuseOut
+         * @description Lần rà soát này dùng lại kết quả của lần rà soát bản trước ra sao (việc 5.2).
+         */
+        ReuseOut: {
+            /** Base Version No */
+            base_version_no: number;
+            /** Full Reason */
+            full_reason: ("checklist" | "ho_so" | "bo_phan") | null;
+            /** Message */
+            message: string | null;
+            /** Parts Reused */
+            parts_reused: number;
+            /** Parts Total */
+            parts_total: number;
+            /** Questions Skipped */
+            questions_skipped: number;
+            /** Findings Carried */
+            findings_carried: number;
+            /** Decisions Carried */
+            decisions_carried: number;
+        };
         /** ReviewDetail */
         ReviewDetail: {
             /** Id */
@@ -1184,6 +1239,7 @@ export interface components {
             };
             /** Errors */
             errors: string[];
+            reuse: components["schemas"]["ReuseOut"] | null;
             /** X Party Override */
             x_party_override: string | null;
             /** Profile */
@@ -1212,6 +1268,13 @@ export interface components {
              * @description Chỉ định X là Bên A hay Bên B khi hệ thống không tự nhận ra (x_party = null)
              */
             x_party?: ("A" | "B") | null;
+            /**
+             * Scope
+             * @description thay_doi: phần không đổi so với bản trước đã rà soát thì dùng lại kết quả và quyết định của lần đó, chỉ hỏi lại phần sửa / thêm (việc 5.2); toan_bo: rà soát cả hợp đồng
+             * @default thay_doi
+             * @enum {string}
+             */
+            scope: "thay_doi" | "toan_bo";
         };
         /** ReviewSummary */
         ReviewSummary: {
@@ -1255,6 +1318,7 @@ export interface components {
             };
             /** Errors */
             errors: string[];
+            reuse: components["schemas"]["ReuseOut"] | null;
         };
         /**
          * RunEvent
@@ -1321,6 +1385,7 @@ export interface components {
             plan: components["schemas"]["PlanSummary"] | null;
             /** Findings So Far */
             findings_so_far: number | null;
+            reuse: components["schemas"]["ReuseInfo"] | null;
         };
         /**
          * SuspiciousLine
@@ -1444,6 +1509,8 @@ export interface components {
             parent_version_no: number | null;
             /** Applied Changes */
             applied_changes: components["schemas"]["ChangeResult"][] | null;
+            /** Review Base Version No */
+            review_base_version_no: number | null;
         };
         /** VersionInfo */
         VersionInfo: {

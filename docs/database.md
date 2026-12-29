@@ -27,8 +27,8 @@ erDiagram
 | `contracts` | Một hợp đồng cần rà soát | `status`: `dang_ra_soat` → `da_trinh` → `da_duyet` / `tra_lai` (Sprint 4) |
 | `contract_versions` | Một file hợp đồng đã tải lên | Số phiên bản 1, 2, 3… trong mỗi hợp đồng; thông tin file (tên, dung lượng, SHA-256, vị trí trên Cloud Storage); kết quả đọc thành cấu trúc (`parsed`, JSONB). Đã thiết kế sẵn cho Sprint 5 (so sánh phiên bản): `parent_version_id`, `origin = ap_dung` cho bản sinh ra từ các đề xuất đã chấp nhận khi trưởng phòng duyệt (việc 4.3), kèm `applied_changes` (JSONB: đề xuất nào đã / chưa vào văn bản và vì sao — chỉ mã và số; migration 0004) |
 | `review_runs` | Một lần chạy Agent rà soát trên một phiên bản | Trạng thái, bước đang chạy (để báo tiến độ), mô hình, hồ sơ hợp đồng (Plan), tóm tắt, lỗi, token, chi phí |
-| `findings` | Một đề xuất cho luật sư | Item checklist, Điều, mức độ, giải thích, nguyên văn trích, căn cứ luật, đoạn sửa riêng (thay / chèn) |
-| `decisions` | Một quyết định của luật sư | `chap_nhan` / `tu_choi` (bắt buộc lý do) / `sua_chap_nhan` (bắt buộc câu đã sửa). **Chỉ thêm** |
+| `findings` | Một đề xuất cho luật sư | Item checklist, Điều, mức độ, giải thích, nguyên văn trích, căn cứ luật, đoạn sửa riêng (thay / chèn). Đề xuất chép từ lần rà soát bản trước cho phần không đổi có `carried_from_id` (việc 5.2) |
+| `decisions` | Một quyết định của luật sư | `chap_nhan` / `tu_choi` (bắt buộc lý do) / `sua_chap_nhan` (bắt buộc câu đã sửa). **Chỉ thêm**. Quyết định giữ từ lần rà soát bản trước có `carried_from_id` trỏ về quyết định gốc (việc 5.2) |
 | `approvals` | Một lần trình / duyệt / trả lại | Trả lại bắt buộc có nhận xét. **Chỉ thêm** |
 | `audit_log` | Một việc ai đó đã làm | Ai, lúc nào, làm gì, với đối tượng nào. **Chỉ thêm, không bao giờ xóa** |
 
@@ -122,6 +122,7 @@ sinh ra (autogenerate không biết trigger, không so ràng buộc CHECK, khôn
 | 0002 | 2.2 | `user_sessions` |
 | 0003 | 2.3 | Trạng thái đọc `dang_doc` |
 | 0004 | 4.3 | `contract_versions.applied_changes` cho bản đã duyệt; CHECK: có khi và chỉ khi `origin = ap_dung` |
+| 0005 | 5.2 | `decisions.carried_from_id`: quyết định giữ từ lần rà soát bản trước, trỏ về quyết định gốc (`ON DELETE CASCADE`: trigger chỉ-thêm chặn `SET NULL`) — [rereview.md](rereview.md) |
 
 Test: `pytest tests/test_db.py`. Mỗi lần chạy tạo một database tạm (`legal_agent_test_…`), chạy
 migration, test rồi xóa. Không có PostgreSQL thì các test này bị bỏ qua và cuối kết quả pytest có

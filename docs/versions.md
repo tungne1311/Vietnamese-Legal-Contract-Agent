@@ -131,6 +131,4 @@ Chỉ tính "rủi ro" và "cần xem xét", không tính item đạt.
 
 ## Để sau
 
-- Chỉ rà soát lại các Điều đã đổi và giữ quyết định cũ cho phần không đổi: việc 5.2 (cột `base_run_id`,
-  `carried_from_id` đã có sẵn). Hiện bản mới được rà soát lại cả hợp đồng và quyết định từ đầu.
 - Xếp loại điều khoản tới từng khoản (5.6) sẽ cho ghép rủi ro theo khoản thay vì theo Điều.

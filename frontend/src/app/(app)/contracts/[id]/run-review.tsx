@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircleIcon, CheckIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
+import { AlertCircleIcon, CheckIcon, LayersIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -21,19 +21,24 @@ import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ApiError, type Schemas } from "@/lib/api/client";
 import { streamReview } from "@/lib/api/review-stream";
+import { reuseProgress, type ReviewScope } from "@/lib/rereview";
 
-type Step = Pick<Schemas["StepEvent"], "step" | "label" | "status">;
+type Step = Pick<Schemas["StepEvent"], "step" | "label" | "status" | "reuse">;
 type Party = "A" | "B";
 
 /**
  * Chạy rà soát và hiện tiến độ từng bước (Server-Sent Events, docs/review-api.md). Rời trang giữa
  * chừng thì lần rà soát vẫn chạy nốt ở máy chủ và lưu kết quả.
+ *
+ * Bản sửa của một bản đã rà soát (việc 5.2, docs/rereview.md): mặc định chỉ rà soát phần đã đổi,
+ * phần không đổi giữ đề xuất và quyết định của lần trước; vẫn chọn được rà soát toàn bộ.
  */
 export function RunReview({
   contractId,
   versionNo,
   xParty,
   rerun,
+  baseVersionNo,
 }: {
   contractId: number;
   versionNo: number;
@@ -41,6 +46,8 @@ export function RunReview({
   xParty: Party | null;
   /** Đã có kết quả: hỏi lại trước khi chạy (tốn chi phí, phải quyết định lại). */
   rerun: boolean;
+  /** Bản trước đã rà soát mà lần này dùng lại được kết quả; null: rà soát toàn bộ. */
+  baseVersionNo: number | null;
 }) {
   const router = useRouter();
   const [party, setParty] = useState<Party | null>(null);
@@ -56,19 +63,19 @@ export function RunReview({
     return () => window.clearInterval(timer);
   }, [running]);
 
-  async function start() {
+  async function start(scope: ReviewScope = "thay_doi") {
     setRunning(true);
     setSteps([]);
     setError(null);
     setStartedAt(Date.now());
     setNow(Date.now());
     try {
-      const body = xParty === null && party ? { x_party: party } : {};
+      const body = { scope, ...(xParty === null && party ? { x_party: party } : {}) };
       for await (const event of streamReview(contractId, versionNo, { body })) {
         if (event.type === "step") {
           setSteps((previous) => {
             const rest = previous.filter((step) => step.step !== event.step);
-            return [...rest, { step: event.step, label: event.label, status: event.status }];
+            return [...rest, { step: event.step, label: event.label, status: event.status, reuse: event.reuse }];
           });
         } else if (event.type === "error") {
           setError(event.message);
@@ -105,7 +112,10 @@ export function RunReview({
               ) : (
                 <Spinner className="size-4" />
               )}
-              <span className={step.status === "xong" ? "text-muted-foreground" : undefined}>{step.label}</span>
+              <span className={step.status === "xong" ? "text-muted-foreground" : undefined}>
+                {step.label}
+                {step.reuse ? <span className="block text-xs">{reuseProgress(step.reuse)}</span> : null}
+              </span>
             </li>
           ))}
         </ol>
@@ -116,11 +126,12 @@ export function RunReview({
     );
   }
 
+  const incremental = !rerun && baseVersionNo !== null;
   const button = (
     // Đã có kết quả thì việc chính là quyết định rồi trình; rà soát lại là việc phụ
-    <Button variant={rerun ? "outline" : "default"} disabled={needsParty} onClick={rerun ? undefined : start}>
+    <Button variant={rerun ? "outline" : "default"} disabled={needsParty} onClick={rerun ? undefined : () => start()}>
       {rerun ? <RotateCcwIcon data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
-      {rerun ? "Rà soát lại" : "Rà soát hợp đồng"}
+      {rerun ? "Rà soát lại" : incremental ? "Rà soát phần đã đổi" : "Rà soát hợp đồng"}
     </Button>
   );
 
@@ -157,10 +168,24 @@ export function RunReview({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Thôi</AlertDialogCancel>
-              <AlertDialogAction onClick={start}>Rà soát lại</AlertDialogAction>
+              <AlertDialogAction onClick={() => start("toan_bo")}>Rà soát lại</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+      ) : incremental ? (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap gap-2">
+            {button}
+            <Button variant="outline" disabled={needsParty} onClick={() => start("toan_bo")}>
+              <LayersIcon data-icon="inline-start" />
+              Rà soát toàn bộ
+            </Button>
+          </div>
+          <p className="max-w-prose text-xs text-muted-foreground">
+            Phiên bản {baseVersionNo} đã được rà soát: chỉ hỏi lại các Điều đã sửa hoặc thêm; phần không đổi
+            giữ đề xuất và quyết định của lần đó.
+          </p>
+        </div>
       ) : (
         button
       )}

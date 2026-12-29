@@ -24,6 +24,10 @@
 | propose       | Đoạn sửa riêng cho rủi ro đã kết luận; code kiểm nguyên văn, con số  | có      |
 | finalize      | Xếp đề xuất theo mức độ; chi phí                                     | không   |
 
+Có `previous` (lần rà soát bản trước — việc 5.2, review/incremental.py): prepare tính phần nào
+không đổi và chép đề xuất cũ của các phần đó; assign bỏ câu hỏi cho các phần đó; digest và câu hỏi
+toàn bộ hợp đồng chỉ được dùng lại khi không phần nào đổi; propose không soạn lại đề xuất đã chép.
+
 Logic của từng bước nằm ở ContractAgent (agent.py) và review_contract (__init__.py); file này chỉ
 quyết định thứ tự và rẽ nhánh. HITL (Chấp nhận / Từ chối) nằm ở tầng ứng dụng, không dùng
 `interrupt` của LangGraph: người duyệt quyết định sau nhiều giờ, qua hai vai trò.
@@ -45,6 +49,7 @@ from legal_agent.review.agent import (
     Rejected,
     RuleCheck,
 )
+from legal_agent.review.incremental import PreviousReview, Reuse, plan_reuse
 from legal_agent.review.models import Finding, ReviewResult
 
 Reader = Callable[[Path], ParsedContract]
@@ -72,7 +77,12 @@ class ReviewState(TypedDict, total=False):
     contract: ParsedContract
     base: ReviewResult  # Plan + loại điều khoản + rủi ro "thiếu"
     exclude_source: str  # khi chấm điểm: tầng 2 không được nhìn nhãn của chính hợp đồng
+    # lần rà soát bản trước: phần không đổi dùng lại kết quả (việc 5.2, review/incremental.py)
+    previous: PreviousReview
     # giữa chừng
+    reuse: Reuse
+    questions_skipped: int
+    questions_asked: int
     usage_before: dict[str, float]
     redactor: Any
     parts: list[Part]
@@ -119,19 +129,44 @@ def build_review_graph(
 
     def prepare(state: ReviewState) -> ReviewState:
         redactor, parts, suspicious = agent.prepare(state["contract"])
-        return {
+        findings = list(state["base"].findings)  # rủi ro "thiếu" của bước plan
+        update: ReviewState = {}
+        checks = []
+        if "previous" in state:
+            reuse = plan_reuse(
+                state["previous"],
+                state["contract"],
+                state["base"],
+                parts,
+                agent.items,
+                agent.fingerprint,
+            )
+            update["reuse"] = reuse
+            if reuse.active:
+                # rủi ro "thiếu" cũng thiếu ở lần trước: giữ đề xuất cũ (đoạn chèn, quyết định)
+                findings = [
+                    reuse.missing.get(f.item, f) if f.method == "missing" else f for f in findings
+                ] + reuse.findings
+                checks = list(reuse.rule_checks)
+        return update | {
             "usage_before": agent.usage_snapshot(),
             "redactor": redactor,
             "parts": parts,
             "suspicious": suspicious,
-            "findings": list(state["base"].findings),  # rủi ro "thiếu" của bước plan
+            "findings": findings,
             "rejected": [],
             "errors": [],
             "retried": [],
-            "rule_checks": [],
+            "rule_checks": checks,
         }
 
     def digest(state: ReviewState) -> ReviewState:
+        reuse = state.get("reuse")
+        if reuse is not None and reuse.active and reuse.digest is not None:
+            summary, context = agent.reuse_summary(
+                state["contract"], state["base"], state["parts"], reuse.digest, state["redactor"]
+            )
+            return {"digest": summary, "context": context}
         errors = list(state["errors"])
         summary, context = agent.summarize(
             state["contract"], state["base"], state["parts"], state["redactor"], errors
@@ -139,7 +174,23 @@ def build_review_graph(
         return {"digest": summary, "context": context, "errors": errors}
 
     def assign(state: ReviewState) -> ReviewState:
-        return {"tasks": agent.assign(state["base"], state["parts"])}
+        tasks = agent.assign(state["base"], state["parts"])
+        reuse = state.get("reuse")
+        if reuse is None or not reuse.active:
+            return {"tasks": tasks, "questions_asked": sum(len(t.items) for t in tasks)}
+        # Phần không đổi: không hỏi lại; câu hỏi toàn bộ hợp đồng chỉ bỏ khi không gì đổi
+        kept = [
+            task
+            for task in tasks
+            if not (task.whole and reuse.everything)
+            and (task.whole or task.part.label not in reuse.parts)
+        ]
+        asked = sum(len(t.items) for t in kept)
+        return {
+            "tasks": kept,
+            "questions_asked": asked,
+            "questions_skipped": sum(len(t.items) for t in tasks) - asked,
+        }
 
     def ask(state: ReviewState) -> ReviewState:
         asked = agent.ask(state["tasks"], state["context"], state["redactor"], warm_cache=True)
@@ -210,6 +261,14 @@ def build_review_graph(
             rule_checks=state["rule_checks"],
             proposals_rejected=state.get("proposals_rejected", []),
             suspicious=state["suspicious"],
+            fingerprint=agent.fingerprint,
+            reuse=(
+                state["reuse"].summary(
+                    state.get("questions_skipped", 0), state.get("questions_asked", 0)
+                )
+                if "reuse" in state
+                else None
+            ),
         )
         return {"result": result}
 

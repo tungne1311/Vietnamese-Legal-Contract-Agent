@@ -82,6 +82,7 @@ function finding(overrides: Partial<Finding>): Finding {
     fix: null,
     proposal: { kind: "thay", before: "Phạt 12% giá trị.", after: "Phạt 8% giá trị.", note: null },
     decision: null,
+    carried_from: null,
     ...overrides,
   };
 }
@@ -96,6 +97,7 @@ function decision(action: "chap_nhan" | "tu_choi" | "sua_chap_nhan", edited: str
     decided_by: 1,
     decided_by_name: "Chuyên viên",
     created_at: "2026-12-08T10:00:00Z",
+    carried_from_id: null,
   };
 }
 

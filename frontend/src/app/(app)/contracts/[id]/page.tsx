@@ -11,6 +11,7 @@ import type { Schemas } from "@/lib/api/client";
 import { READ_STATUS_LABELS } from "@/lib/api/labels";
 import { decisionSummary, isEditable, splitVersions, submitBlocker } from "@/lib/approvals";
 import { formatDateTime } from "@/lib/format";
+import { reuseSummary } from "@/lib/rereview";
 import { insertAfter, isInsertion } from "@/lib/review";
 import { requireAccess, serverApi } from "@/lib/server/session";
 import { decidedText } from "@/lib/track-changes";
@@ -158,6 +159,7 @@ export default async function ContractReviewPage({ params }: Params) {
               versionNo={version.version_no}
               xParty={version.x_party}
               rerun={shown !== null}
+              baseVersionNo={version.review_base_version_no}
             />
           </div>
           {detail && blocker ? (
@@ -267,6 +269,8 @@ function ReviewStatus({
           </span>
         </p>
       ) : null}
+      {/* Bản sửa của bản đã rà soát (việc 5.2): dùng lại gì, hay vì sao rà soát toàn bộ */}
+      {shown?.reuse ? <p className="text-sm text-muted-foreground">{reuseSummary(shown.reuse)}</p> : null}
       {detail && detail.findings.length > 0 ? <DecisionProgress detail={detail} /> : null}
     </div>
   );

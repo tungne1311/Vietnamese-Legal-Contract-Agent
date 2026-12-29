@@ -4,7 +4,7 @@
 
 from collections.abc import Iterable
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
 from sqlalchemy import func
@@ -15,6 +15,21 @@ from sqlmodel import Session, col, select
 from legal_agent.db.models import DECISION_ACTIONS, ContractVersion, ReviewRun, RunStatus
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.review import decisions, runs
+
+
+class ReuseOut(BaseModel):
+    """Lần rà soát này dùng lại kết quả của lần rà soát bản trước ra sao (việc 5.2)."""
+
+    base_version_no: int  # phiên bản có lần rà soát được dùng lại
+    # null: có dùng lại; khác null: rà soát toàn bộ vì checklist đã đổi (checklist), loại hợp
+    # đồng / vai trò của X khác (ho_so), bản mới bỏ Điều / phụ lục (bo_phan)
+    full_reason: Literal["checklist", "ho_so", "bo_phan"] | None
+    message: str | None  # câu giải thích khi rà soát toàn bộ
+    parts_reused: int  # số phần (thông tin các bên, Điều, phụ lục) không hỏi lại
+    parts_total: int
+    questions_skipped: int  # số câu hỏi checklist không phải hỏi lại
+    findings_carried: int  # số đề xuất chép từ lần trước
+    decisions_carried: int  # số quyết định của luật sư giữ lại
 
 
 class ReviewSummary(BaseModel):
@@ -35,6 +50,8 @@ class ReviewSummary(BaseModel):
     # quyết định hiện hành: {chap_nhan, tu_choi, sua_chap_nhan, chua_quyet_dinh: số đề xuất}
     decision_counts: dict[str, int]
     errors: list[str]
+    # Dùng lại kết quả của lần rà soát bản trước (việc 5.2); null: không có lần trước để dùng
+    reuse: ReuseOut | None
 
 
 # Cột lớn (JSONB) không cần cho bản tóm tắt
@@ -80,7 +97,14 @@ def summary_fields(
         "decided_count": sum(current.values()),
         "decision_counts": by_action | {"chua_quyet_dinh": total - sum(current.values())},
         "errors": list(run.errors),
+        "reuse": _reuse(run.diagnostics.get("reuse")),
     }
+
+
+def _reuse(data: Any) -> ReuseOut | None:
+    if not isinstance(data, dict):
+        return None
+    return ReuseOut.model_validate({"decisions_carried": 0, **data})
 
 
 def expire_stale(db: Session) -> None:

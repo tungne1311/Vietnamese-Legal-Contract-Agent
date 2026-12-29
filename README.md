@@ -67,7 +67,7 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
 | Quyết định | Chấp nhận / Từ chối / Sửa; lịch sử **chỉ thêm**, cơ sở dữ liệu chặn sửa, xóa bằng trigger |
 | Trình – duyệt | Chuyên viên trình, trưởng phòng duyệt hoặc trả lại kèm nhận xét (hàng chờ "Chờ duyệt"). Duyệt xong sinh **phiên bản mới chỉ gồm các thay đổi đã chấp nhận**, tải về dạng file Word; chỗ nào không áp dụng tự động được thì ghi rõ để sửa tay |
-| Phiên bản | Tải **bản sửa** của hợp đồng (vd bản đối tác gửi lại) rồi xem khác gì bản trước: Điều nào sửa / thêm / bỏ / chỉ đổi số (ghép theo nội dung nên đúng cả khi bị đánh số lại), từng đoạn kiểu track-changes, câu tóm tắt, và **rủi ro nào mới phát sinh, rủi ro nào không còn** so với lần rà soát trước ([docs/versions.md](docs/versions.md)) |
+| Phiên bản | Tải **bản sửa** của hợp đồng (vd bản đối tác gửi lại) rồi xem khác gì bản trước: Điều nào sửa / thêm / bỏ / chỉ đổi số (ghép theo nội dung nên đúng cả khi bị đánh số lại), từng đoạn kiểu track-changes, câu tóm tắt, và **rủi ro nào mới phát sinh, rủi ro nào không còn** so với lần rà soát trước ([docs/versions.md](docs/versions.md)). Rà soát bản sửa **chỉ hỏi lại phần đã đổi**: phần không đổi giữ đề xuất và quyết định của lần trước ([docs/rereview.md](docs/rereview.md)) |
 | Nhật ký | Ai, lúc nào, làm gì với hợp đồng và tài khoản, viết thành câu tiếng Việt; **chỉ thêm** (trigger, API chỉ đọc); xem theo hợp đồng, hoặc toàn bộ (trưởng phòng) có lọc; còn lại sau khi hợp đồng bị xóa |
 | Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint; giao diện web đăng nhập, ẩn và chặn trang theo vai trò |
 | Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký và log không chứa nội dung hợp đồng |
@@ -76,8 +76,8 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 
 **Đang làm / kế tiếp:** Sprint 4 xong 09/12 — MVP đã phát hành trên Cloud Run, có dữ liệu demo
 (`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Sprint 5:
-xong 5.1 (phiên bản mới, so sánh hai phiên bản); tiếp theo là chỉ rà soát lại Điều đã đổi (5.2),
-cảnh báo trái luật (5.3).
+xong 5.1 (phiên bản mới, so sánh hai phiên bản) và 5.2 (rà soát bản sửa chỉ hỏi lại phần đã đổi,
+giữ đề xuất và quyết định của phần không đổi); tiếp theo là cảnh báo trái luật (5.3).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo

@@ -104,6 +104,7 @@ class AnthropicLlm:
         timeout: float = 300.0,
     ) -> None:
         self.model = model
+        self.effort = effort  # vào dấu vân tay của lần rà soát (review/incremental.py)
         self.usage = Usage()
         self._effort = effort
         self._max_tokens = max_tokens

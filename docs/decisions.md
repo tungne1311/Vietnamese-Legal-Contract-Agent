@@ -53,5 +53,4 @@ kiểu track-changes — [frontend.md](frontend.md#track-changes-và-quyết-đ�
 
 ## Để sau
 
-- Giữ quyết định cũ cho các Điều không đổi khi có phiên bản mới: Sprint 5.2 (cột `carried_from_id`).
 - Học từ lý do Từ chối (FR-43): sau MVP.

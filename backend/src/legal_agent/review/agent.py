@@ -28,6 +28,8 @@ Nội dung gửi đi được ẩn danh hóa (llm/redact.py) và khôi phục tr
 LLM và báo cho luật sư (review/injection.py, việc 4.6).
 """
 
+import hashlib
+import json
 import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -194,6 +196,9 @@ class AgentReview(BaseModel):
     suspicious: list[Suspicion] = Field(default_factory=list)
     digest: Digest  # đã khôi phục ẩn danh; chỉ giữ dữ kiện có trích dẫn đúng
     usage: dict[str, float]
+    fingerprint: str = ""  # checklist + câu lệnh + mô hình (việc 5.2)
+    # Dùng lại kết quả của lần rà soát bản trước (Reuse.summary); None: không có lần trước
+    reuse: dict | None = None
 
 
 class LegalTexts(Protocol):
@@ -526,16 +531,46 @@ class ContractAgent:
         # (loại hợp đồng, item, đoạn rủi ro) → Điều mẫu; soạn câu hỏi và kiểm tra con số của
         # cùng một đề xuất phải thấy cùng các Điều mẫu
         self._template_cache: dict[tuple[str, str, str], list[TemplateClause]] = {}
+        # Dấu vân tay của checklist + câu lệnh + mô hình: kết quả của lần rà soát trước chỉ được
+        # dùng lại cho phần không đổi khi dấu này khớp (việc 5.2, review/incremental.py)
+        self.fingerprint = hashlib.sha256(
+            json.dumps(
+                [
+                    self._review_system,
+                    self._digest_system,
+                    self._propose_system,
+                    [item.model_dump(mode="json") for item in self._items],
+                    getattr(llm, "model", None),
+                    getattr(llm, "effort", None),
+                    redact,
+                    propose,
+                ],
+                ensure_ascii=False,
+                sort_keys=True,
+            ).encode()
+        ).hexdigest()[:16]
+
+    @property
+    def items(self) -> list[ChecklistItem]:
+        return self._items
 
     # -- điểm vào --
 
-    def review(self, contract: ParsedContract, base: ReviewResult) -> AgentReview:
-        """Rà soát một hợp đồng đã có Plan — chạy đồ thị LangGraph trong review/graph.py."""
+    def review(
+        self, contract: ParsedContract, base: ReviewResult, previous: object | None = None
+    ) -> AgentReview:
+        """Rà soát một hợp đồng đã có Plan — chạy đồ thị LangGraph trong review/graph.py.
+
+        previous: lần rà soát bản trước (incremental.PreviousReview) — phần không đổi dùng lại
+        kết quả của lần đó (việc 5.2)."""
         from legal_agent.review.graph import build_review_graph  # graph.py import module này
 
         if self._graph is None:
             self._graph = build_review_graph(self)
-        return self._graph.invoke({"contract": contract, "base": base})["result"]
+        state: dict = {"contract": contract, "base": base}
+        if previous is not None:
+            state["previous"] = previous
+        return self._graph.invoke(state)["result"]
 
     # -- các bước; mỗi bước là một nút của đồ thị (review/graph.py) --
 
@@ -569,6 +604,22 @@ class ContractAgent:
         """Bản tóm tắt (đã khôi phục ẩn danh) và bối cảnh chung gửi kèm mọi câu hỏi (ẩn danh)."""
         digest, redacted_digest = self._digest(contract, base, parts, redactor, errors)
         return digest, self._context(contract, base, parts, redacted_digest, redactor)
+
+    def reuse_summary(
+        self,
+        contract: ParsedContract,
+        base: ReviewResult,
+        parts: list[Part],
+        digest: Digest,
+        redactor: "_Redaction",
+    ) -> tuple[Digest, str]:
+        """Như summarize, nhưng dùng lại bản tóm tắt của lần rà soát trước (hợp đồng không đổi
+        chữ nào — việc 5.2): không gọi LLM."""
+        redacted = Digest(
+            summary=redactor.redact(digest.summary),
+            facts=[f.model_copy(update={"quote": redactor.redact(f.quote)}) for f in digest.facts],
+        )
+        return digest, self._context(contract, base, parts, redacted, redactor)
 
     def assign(self, base: ReviewResult, parts: list[Part]) -> list["_Task"]:
         """Phần nào được hỏi câu nào trong checklist."""
@@ -661,8 +712,10 @@ class ContractAgent:
         groups: dict[tuple[str, str | None], list[int]] = {}
         for n, f in enumerate(findings):
             item = items.get(f.item)
-            if item is None or f.outcome != "finding":
-                continue  # "cần xem xét": chưa chắc là rủi ro → không viết lại câu
+            if item is None or f.outcome != "finding" or f.carried_from is not None:
+                # "cần xem xét": chưa chắc là rủi ro → không viết lại câu; chép từ lần rà soát
+                # trước (việc 5.2): giữ đoạn sửa cũ, luật sư đã quyết định trên đoạn đó
+                continue
             if f.method == "missing":
                 if item.clause_type != "chu_the":
                     groups.setdefault(("chen", None), []).append(n)

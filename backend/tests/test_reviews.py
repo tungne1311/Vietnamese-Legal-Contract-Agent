@@ -6,6 +6,7 @@ Cần PostgreSQL (conftest.pg_engine); không có server thì tự bỏ qua.
 
 import json
 import logging
+import re
 import threading
 import time
 import uuid
@@ -23,9 +24,10 @@ from sqlmodel import Session, col, select
 
 from legal_agent import auth
 from legal_agent.api.main import create_app
+from legal_agent.audit import describe
 from legal_agent.config import REPO_ROOT, Settings
 from legal_agent.contracts import load_contracts, render_docx
-from legal_agent.db.models import AuditLog, ReviewRun
+from legal_agent.db.models import AuditLog, Decision, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.knowledge import load_knowledge
 from legal_agent.review import ClauseClassifier, runs
@@ -209,6 +211,7 @@ def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03, kb) -> N
         "fix": None,
         "proposal": None,
         "decision": None,  # chưa ai quyết định
+        "carried_from": None,  # tìm ở lần này, không chép từ lần rà soát bản trước
     }
     # Mỗi căn cứ luật đi kèm nguyên văn, cùng thứ tự với legal_basis
     for finding in detail["findings"]:
@@ -537,3 +540,212 @@ def test_logs_never_contain_contract_text(
     logged = "\n".join(r.getMessage() + (r.exc_text or "") for r in server)
     # Luồng bình thường hiện không ghi dòng log nào; test giữ cho sau này thêm log cũng không lộ
     assert [piece for piece in pieces if piece in logged] == []
+
+
+# --- Phiên bản mới: chỉ rà soát lại phần đã đổi (việc 5.2) -----------------------------------
+
+REASON = "Đã thương lượng với đối tác, giữ nguyên"
+V2_LINE = "9.5. Nghĩa vụ bảo mật kéo dài 05 năm kể từ ngày Hợp đồng chấm dứt."
+
+
+def _review_version(env: Env, token: str, contract_id: int, version_no: int, **body):
+    response = env.client.post(
+        f"/contracts/{contract_id}/versions/{version_no}/reviews",
+        headers=_auth(token),
+        json=body or None,
+    )
+    assert response.status_code == 200, response.text
+    events = sse(response.text)
+    assert events[-1][0] == "done", events[-1]
+    return events
+
+
+def _decide(env: Env, token: str, finding_id: int, **body) -> dict:
+    response = env.client.post(f"/findings/{finding_id}/decisions", headers=_auth(token), json=body)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _asked_parts(llm: FakeLlm) -> list[str]:
+    heading = r"^# PHẦN CẦN RÀ SOÁT: (Điều \S+|Phụ lục \d+|Thông tin.*)$"
+    return sorted({m for body in llm.sent for m in re.findall(heading, body, re.M)})
+
+
+def test_new_version_reviews_only_what_changed_and_keeps_decisions(env: Env, hd_dv_03) -> None:
+    data, _ = hd_dv_03
+    token = env.token()
+    contract_id = env.upload(token, data)
+    run1 = _review_version(env, token, contract_id, 1)[0][1]["run_id"]
+    first = env.client.get(f"/reviews/{run1}", headers=_auth(token)).json()
+    assert first["reuse"] is None  # bản đầu tiên: không có gì để dùng lại
+    old = {f["item"]: f for f in first["findings"]}
+    accepted = _decide(env, token, old["CH-23"]["id"], action="chap_nhan")
+    rejected = _decide(env, token, old["NB-08"]["id"], action="tu_choi", reason=REASON)
+
+    # Bản 2: thêm một khoản vào Điều 9, phần còn lại giữ nguyên
+    v2 = with_paragraph_after(data, "9.4.", V2_LINE)
+    uploaded = env.client.post(
+        f"/contracts/{contract_id}/versions",
+        headers=_auth(token),
+        files={"file": ("HD-DV-03 v2.docx", v2)},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    assert [v["review_base_version_no"] for v in uploaded.json()["versions"]] == [None, 1]
+    events = _review_version(env, token, contract_id, 2)
+    run2 = events[0][1]["run_id"]
+
+    # Chỉ Điều 9 được hỏi lại; tóm tắt và câu hỏi toàn bộ hợp đồng chạy lại; không soạn đề xuất
+    llm = env.llms[-1]
+    assert _asked_parts(llm) == ["Điều 9"]
+    assert sorted({name for name, _ in llm.calls}) == ["Digest", "PartAnswers", "WholeAnswers"]
+    assign = next(
+        d for n, d in events if n == "step" and d["step"] == "assign" and d["status"] == "xong"
+    )
+    total = len(first["articles"]) + 1  # các Điều + phụ lục (đã ở articles) + thông tin các bên
+    assert assign["reuse"] | {"questions_skipped": 0} == {
+        "base_version_no": 1,
+        "parts_reused": total - 1,
+        "parts_total": total,
+        "questions_skipped": 0,
+        "message": None,
+    }
+    assert assign["reuse"]["questions_skipped"] > 0
+
+    second = env.client.get(f"/reviews/{run2}", headers=_auth(token)).json()
+    assert second["reuse"] | {"questions_skipped": 0} == {
+        "base_version_no": 1,
+        "full_reason": None,
+        "message": None,
+        "parts_reused": total - 1,
+        "parts_total": total,
+        "questions_skipped": 0,
+        "findings_carried": 2,
+        "decisions_carried": 2,
+    }
+    new = {f["item"]: f for f in second["findings"]}
+    assert new["CH-23"]["carried_from"] == {
+        "finding_id": old["CH-23"]["id"],
+        "version_no": 1,
+        "article": "17",
+    }
+    assert new["CH-23"]["id"] != old["CH-23"]["id"]
+    # quyết định được giữ: cùng người, cùng lúc, trỏ về dòng gốc
+    kept = new["CH-23"]["decision"]
+    assert kept["action"] == "chap_nhan" and kept["carried_from_id"] == accepted["id"]
+    assert (kept["decided_by"], kept["created_at"]) == (
+        accepted["decided_by"],
+        accepted["created_at"],
+    )
+    assert new["NB-08"]["decision"]["reason"] == REASON
+    assert new["NB-08"]["decision"]["carried_from_id"] == rejected["id"]
+    assert second["decided_count"] == 2
+    # rủi ro tìm lần này (nếu có) không mang dấu "giữ từ phiên bản trước"
+    assert all(f["carried_from"] is not None for f in second["findings"] if f["decision"])
+
+    with Session(env.engine) as session:
+        run = session.get_one(ReviewRun, run2)
+        assert run.base_run_id == run1
+        assert (
+            run.diagnostics["fingerprint"]
+            == session.get_one(ReviewRun, run1).diagnostics["fingerprint"]
+        )
+        log = session.exec(
+            select(AuditLog)
+            .where(AuditLog.entity_id == contract_id, AuditLog.action == "ra_soat_xong")
+            .order_by(col(AuditLog.id).desc())
+        ).first()
+    assert log is not None
+    assert describe(log.action, log.details, {}).endswith(
+        f"; dùng lại kết quả phiên bản 1 cho {total - 1}/{total} phần không đổi, giữ 2 quyết định"
+    )
+
+    # Bản 2 đã có kết quả: rà soát lại bản này là rà soát toàn bộ
+    versions = env.client.get(f"/contracts/{contract_id}", headers=_auth(token)).json()["versions"]
+    assert [v["review_base_version_no"] for v in versions] == [None, None]
+
+    # Quyết định giữ lại vẫn đổi được như thường: thêm dòng mới, không sửa dòng đã chép
+    _decide(env, token, new["CH-23"]["id"], action="tu_choi", reason=REASON)
+    history = env.client.get(f"/findings/{new['CH-23']['id']}/decisions", headers=_auth(token))
+    assert [(d["action"], d["carried_from_id"]) for d in history.json()] == [
+        ("chap_nhan", accepted["id"]),
+        ("tu_choi", None),
+    ]
+
+    run3 = _review_version(env, token, contract_id, 2)[0][1]["run_id"]
+    again = env.client.get(f"/reviews/{run3}", headers=_auth(token)).json()
+    assert again["reuse"] is None and again["decided_count"] == 0
+    assert all(f["carried_from"] is None for f in again["findings"])
+    assert "Điều 17" in _asked_parts(env.llms[-1])
+
+    # Bản 3, người dùng chọn rà soát toàn bộ: hỏi lại mọi phần, không chép đề xuất hay quyết định
+    v3 = with_paragraph_after(v2, "9.4.", "9.6. Thông báo về bảo mật được gửi bằng văn bản.")
+    uploaded = env.client.post(
+        f"/contracts/{contract_id}/versions",
+        headers=_auth(token),
+        files={"file": ("HD-DV-03 v3.docx", v3)},
+    )
+    assert uploaded.json()["versions"][-1]["review_base_version_no"] == 2
+    run4 = _review_version(env, token, contract_id, 3, scope="toan_bo")[0][1]["run_id"]
+    full = env.client.get(f"/reviews/{run4}", headers=_auth(token)).json()
+    assert full["reuse"] is None and full["decided_count"] == 0
+    assert all(f["carried_from"] is None for f in full["findings"])
+    assert "Điều 17" in _asked_parts(env.llms[-1])
+
+    # Xóa hẳn hợp đồng: cả quyết định gốc lẫn quyết định đã chép (bảng chỉ-thêm)
+    manager = env.token("truong_phong")
+    assert env.client.delete(f"/contracts/{contract_id}", headers=_auth(manager)).status_code == 200
+    with Session(env.engine) as session:
+        assert session.get(ReviewRun, run1) is None
+        assert not session.exec(
+            select(Decision).where(col(Decision.id).in_([accepted["id"], rejected["id"]]))
+        ).all()
+
+
+def test_removed_article_reviews_the_whole_contract(env: Env, hd_dv_03, tmp_path) -> None:
+    data, _ = hd_dv_03
+    token = env.token()
+    contract_id = env.upload(token, data)
+    run1 = _review_version(env, token, contract_id, 1)[0][1]["run_id"]
+    ch23 = next(
+        f
+        for f in env.client.get(f"/reviews/{run1}", headers=_auth(token)).json()["findings"]
+        if f["item"] == "CH-23"
+    )
+    _decide(env, token, ch23["id"], action="chap_nhan")
+
+    # Bản 2 bỏ Điều cuối (Điều 20 — điều khoản chung), các Điều khác giữ nguyên
+    doc = next(d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.id == "HD-DV-03")
+    shorter = doc.model_copy(update={"articles": [a for a in doc.articles if a.number != "20"]})
+    render_docx(shorter, path := tmp_path / "HD-DV-03 v2.docx")
+    uploaded = env.client.post(
+        f"/contracts/{contract_id}/versions",
+        headers=_auth(token),
+        files={"file": (path.name, path.read_bytes())},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    events = _review_version(env, token, contract_id, 2)
+
+    message = (
+        "Bản mới bỏ Điều 20 so với phiên bản 1 — câu trả lời ở các phần khác có thể đã dựa vào "
+        "phần này"
+    )
+    assign = next(
+        d for n, d in events if n == "step" and d["step"] == "assign" and d["status"] == "xong"
+    )
+    assert assign["reuse"]["message"] == message and assign["reuse"]["parts_reused"] == 0
+    second = env.client.get(f"/reviews/{events[0][1]['run_id']}", headers=_auth(token)).json()
+    assert second["reuse"]["full_reason"] == "bo_phan" and second["reuse"]["message"] == message
+    assert second["reuse"]["decisions_carried"] == 0 and second["decided_count"] == 0
+    assert "Điều 17" in _asked_parts(env.llms[-1])
+    with Session(env.engine) as session:
+        run = session.get_one(ReviewRun, events[0][1]["run_id"])
+        assert run.base_run_id is None
+        log = session.exec(
+            select(AuditLog)
+            .where(AuditLog.entity_id == contract_id, AuditLog.action == "ra_soat_xong")
+            .order_by(col(AuditLog.id).desc())
+        ).first()
+    assert log is not None
+    assert describe(log.action, log.details, {}).endswith(
+        "; rà soát toàn bộ, không dùng lại kết quả phiên bản 1"
+    )

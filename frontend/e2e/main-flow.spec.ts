@@ -336,7 +336,7 @@ test("hợp đồng có câu cài lệnh cho AI: cảnh báo, bấm xem thì tô
     .toBe(PLANTED);
 });
 
-test("bản sửa của hợp đồng: so với bản trước, rà soát bản mới rồi xem rủi ro nào còn, nào mới", async ({ page }) => {
+test("bản sửa của hợp đồng: so với bản trước, chỉ rà soát phần đã đổi, giữ quyết định; rủi ro nào còn, nào mới", async ({ page }) => {
   await page.goto("/contracts");
   await login(page, SPECIALIST);
   await page.locator("#contract-file").setInputFiles(CONTRACT_FILE);
@@ -345,6 +345,8 @@ test("bản sửa của hợp đồng: so với bản trước, rà soát bản 
   await expect(page).toHaveURL(/\/contracts\/\d+$/);
   await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
   await expect(page.getByText(/^Rà soát lúc/)).toContainText("2 rủi ro", { timeout: 30_000 });
+  await finding(page, "CH-23").getByRole("button", { name: "Chấp nhận" }).click();
+  await expect(page.getByText(/^Đã quyết định/)).toContainText("1/2");
 
   // Tải bản sửa (việc 5.1): file giống hệt bản đang có bị từ chối; bản sửa đọc xong thì sang trang so sánh
   await page.getByRole("button", { name: "Tải phiên bản mới" }).click();
@@ -377,8 +379,22 @@ test("bản sửa của hợp đồng: so với bản trước, rà soát bản 
   await expect(page).toHaveURL(/\/contracts\/\d+$/);
   await expect(page.getByText("Phiên bản 2 là bản sửa tiếp từ phiên bản 1.")).toBeVisible();
   await expect(contractText(page)).toContainText(REVISED);
-  await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
+
+  // Chỉ rà soát phần đã đổi (việc 5.2): Điều 8 hỏi lại; phần không đổi giữ đề xuất và quyết định
+  await expect(page.getByRole("button", { name: "Rà soát toàn bộ" })).toBeVisible();
+  await expect(page.getByText(/^Phiên bản 1 đã được rà soát: chỉ hỏi lại các Điều đã sửa/)).toBeVisible();
+  await page.getByRole("button", { name: "Rà soát phần đã đổi" }).click();
   await expect(page.getByText(/^Rà soát lúc/)).toContainText("2 rủi ro", { timeout: 30_000 });
+  await expect(page.getByText("Dùng lại kết quả phiên bản 1 cho 21/22 phần không đổi, giữ 1 quyết định.")).toBeVisible();
+  const ch23 = finding(page, "CH-23");
+  await expect(ch23).toContainText("Giữ từ phiên bản 1");
+  await expect(ch23.getByRole("button", { name: "Chấp nhận" })).toHaveAttribute("aria-pressed", "true");
+  await expect(ch23).toContainText("· giữ từ phiên bản 1");
+  await expect(ch23.locator("del")).not.toHaveCount(0); // đoạn sửa đề xuất cũ vẫn còn
+  await expect(page.getByText(/^Đã quyết định/)).toContainText("1/2");
+  // Bản đã có kết quả: rà soát lại là rà soát toàn bộ
+  await expect(page.getByRole("button", { name: "Rà soát lại" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rà soát phần đã đổi" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Xem khác gì phiên bản 1" }).click();
   await expect(risks).toContainText("2 rủi ro vẫn còn, 0 mới phát sinh, 0 không còn.");

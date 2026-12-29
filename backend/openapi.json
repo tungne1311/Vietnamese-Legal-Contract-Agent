@@ -1925,6 +1925,37 @@
         ],
         "title": "Body_upload_version"
       },
+      "CarriedFrom": {
+        "properties": {
+          "finding_id": {
+            "type": "integer",
+            "title": "Finding Id"
+          },
+          "version_no": {
+            "type": "integer",
+            "title": "Version No"
+          },
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finding_id",
+          "version_no",
+          "article"
+        ],
+        "title": "CarriedFrom",
+        "description": "Đề xuất chép từ lần rà soát bản trước, vì phần đó không đổi (việc 5.2)."
+      },
       "ChangeResult": {
         "properties": {
           "finding_id": {
@@ -2090,6 +2121,17 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "carried_from_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carried From Id"
+          },
           "run_id": {
             "type": "integer",
             "title": "Run Id"
@@ -2152,6 +2194,7 @@
           "decided_by",
           "decided_by_name",
           "created_at",
+          "carried_from_id",
           "run_id",
           "version_no",
           "item",
@@ -2398,6 +2441,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "carried_from_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carried From Id"
           }
         },
         "type": "object",
@@ -2409,7 +2463,8 @@
           "edited_text",
           "decided_by",
           "decided_by_name",
-          "created_at"
+          "created_at",
+          "carried_from_id"
         ],
         "title": "DecisionOut"
       },
@@ -2777,6 +2832,16 @@
                 "type": "null"
               }
             ]
+          },
+          "carried_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CarriedFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2797,7 +2862,8 @@
           "citations",
           "fix",
           "proposal",
-          "decision"
+          "decision",
+          "carried_from"
         ],
         "title": "FindingOut"
       },
@@ -3458,6 +3524,115 @@
         ],
         "title": "ProposalOut"
       },
+      "ReuseInfo": {
+        "properties": {
+          "base_version_no": {
+            "type": "integer",
+            "title": "Base Version No"
+          },
+          "parts_reused": {
+            "type": "integer",
+            "title": "Parts Reused"
+          },
+          "parts_total": {
+            "type": "integer",
+            "title": "Parts Total"
+          },
+          "questions_skipped": {
+            "type": "integer",
+            "title": "Questions Skipped"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_version_no",
+          "parts_reused",
+          "parts_total",
+          "questions_skipped",
+          "message"
+        ],
+        "title": "ReuseInfo",
+        "description": "Dùng lại kết quả của lần rà soát bản trước cho phần không đổi (việc 5.2) — chỉ số."
+      },
+      "ReuseOut": {
+        "properties": {
+          "base_version_no": {
+            "type": "integer",
+            "title": "Base Version No"
+          },
+          "full_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "checklist",
+                  "ho_so",
+                  "bo_phan"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Reason"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "parts_reused": {
+            "type": "integer",
+            "title": "Parts Reused"
+          },
+          "parts_total": {
+            "type": "integer",
+            "title": "Parts Total"
+          },
+          "questions_skipped": {
+            "type": "integer",
+            "title": "Questions Skipped"
+          },
+          "findings_carried": {
+            "type": "integer",
+            "title": "Findings Carried"
+          },
+          "decisions_carried": {
+            "type": "integer",
+            "title": "Decisions Carried"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_version_no",
+          "full_reason",
+          "message",
+          "parts_reused",
+          "parts_total",
+          "questions_skipped",
+          "findings_carried",
+          "decisions_carried"
+        ],
+        "title": "ReuseOut",
+        "description": "Lần rà soát này dùng lại kết quả của lần rà soát bản trước ra sao (việc 5.2)."
+      },
       "ReviewDetail": {
         "properties": {
           "id": {
@@ -3585,6 +3760,16 @@
             "type": "array",
             "title": "Errors"
           },
+          "reuse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReuseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "x_party_override": {
             "anyOf": [
               {
@@ -3670,6 +3855,7 @@
           "decided_count",
           "decision_counts",
           "errors",
+          "reuse",
           "x_party_override",
           "profile",
           "articles",
@@ -3697,6 +3883,16 @@
             ],
             "title": "X Party",
             "description": "Chỉ định X là Bên A hay Bên B khi hệ thống không tự nhận ra (x_party = null)"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "thay_doi",
+              "toan_bo"
+            ],
+            "title": "Scope",
+            "description": "thay_doi: phần không đổi so với bản trước đã rà soát thì dùng lại kết quả và quyết định của lần đó, chỉ hỏi lại phần sửa / thêm (việc 5.2); toan_bo: rà soát cả hợp đồng",
+            "default": "thay_doi"
           }
         },
         "type": "object",
@@ -3828,6 +4024,16 @@
             },
             "type": "array",
             "title": "Errors"
+          },
+          "reuse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReuseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3847,7 +4053,8 @@
           "needs_review_count",
           "decided_count",
           "decision_counts",
-          "errors"
+          "errors",
+          "reuse"
         ],
         "title": "ReviewSummary"
       },
@@ -4025,6 +4232,16 @@
               }
             ],
             "title": "Findings So Far"
+          },
+          "reuse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReuseInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -4034,7 +4251,8 @@
           "label",
           "status",
           "plan",
-          "findings_so_far"
+          "findings_so_far",
+          "reuse"
         ],
         "title": "StepEvent",
         "description": "Một bước của Agent bắt đầu hoặc xong."
@@ -4414,6 +4632,17 @@
               }
             ],
             "title": "Applied Changes"
+          },
+          "review_base_version_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Base Version No"
           }
         },
         "type": "object",
@@ -4435,7 +4664,8 @@
           "x_party",
           "warnings",
           "parent_version_no",
-          "applied_changes"
+          "applied_changes",
+          "review_base_version_no"
         ],
         "title": "VersionDetail"
       },

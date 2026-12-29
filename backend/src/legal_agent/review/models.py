@@ -58,6 +58,8 @@ class Finding(BaseModel):
     fix: str | None = None  # hướng sửa chung của checklist — luôn qua luật sư Accept/Reject
     # đoạn sửa viết riêng cho hợp đồng này (bước propose); None thì chỉ có `fix`
     proposal: Proposal | None = None
+    # Việc 5.2: chép từ lần rà soát bản trước (phần không đổi) — mã đề xuất cũ; None: tìm lần này
+    carried_from: int | None = None
 
 
 class ReviewResult(BaseModel):
