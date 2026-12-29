@@ -292,6 +292,20 @@ Ngày 30/12/2026: deploy lại riêng API để bỏ dấu chấm thừa trong l
   kết luận tùy nhóm…", không còn ".)", ".;", "()" hay mã có dấu gạch dưới. LD-24 là đề xuất kiểu
   `rule` duy nhất của lần rà soát này.
 
+Ngày 30/12/2026: deploy việc 5.4 (văn bản hết hiệu lực ở phần "Căn cứ").
+- Commit `5b2c824`. Image `api:5b2c824` build 6 phút 14 giây; image `web:5b2c824` build 1 phút 34
+  giây (hai bản build chạy song song).
+- Có migration: job `legal-agent-migrate` với image mới lên 0006 → 0007 (`findings.method` nhận thêm
+  `can_cu`), khoảng 2 phút kể cả lúc khởi động job.
+- Revision `legal-agent-api-00023-vqj` và `legal-agent-web-00017-bcv`.
+- `demo smoke` đạt 9/9 bước. Log của hai revision không có lỗi; các cảnh báo 401/403 do chính
+  `demo smoke`.
+- Đọc qua API (một lần đăng nhập chuyên viên): 3 lần rà soát gần nhất (#5, #6, #7) đều có trường
+  `legal_bases`, rỗng vì chạy trước việc 5.4. Không có đề xuất `can_cu` nào.
+- Chưa rà soát lần nào trên cloud sau deploy (cần gọi LLM), nên phần kiểm tra căn cứ mới chạy thử ở
+  máy và e2e. Checklist có thêm `CC-01` nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy
+  sẽ rà soát toàn bộ hợp đồng.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
