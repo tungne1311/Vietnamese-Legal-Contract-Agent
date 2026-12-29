@@ -242,6 +242,17 @@ LLM, nên đường rà soát mới chưa được chạy thử trên cloud. Ima
 khoảng của `pyproject.toml` lúc build (không có file khóa phiên bản): lần này anthropic 2.25.0,
 langgraph 1.3.6, fastapi 0.168.5 — mới hơn bản trên máy dùng để chạy test (2.18.0, 1.3.0, 0.165.0).
 
+Ngày 29/12/2026: deploy cùng lúc việc 5.1 (phiên bản mới, so sánh) và 5.2 (chỉ rà soát phần đã đổi).
+- Commit `a0d9df5`. Image `api:a0d9df5` build 5 phút 59 giây; image `web:a0d9df5` build 1 phút 35
+  giây.
+- Có migration: chạy job `legal-agent-migrate` với image mới trước khi deploy, lên 0004 → 0005
+  (`decisions.carried_from_id`).
+- Revision `legal-agent-api-00019-qs2` và `legal-agent-web-00014-dnw`.
+- `demo smoke` đạt 9/9 bước. Log của hai revision không có lỗi; các cảnh báo 401/403 do chính
+  `demo smoke`.
+- `demo smoke` không gọi LLM và không tải phiên bản mới, nên luồng tải bản sửa và rà soát phần đã đổi
+  chưa được chạy thử trên cloud.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
