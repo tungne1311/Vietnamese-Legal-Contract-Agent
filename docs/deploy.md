@@ -314,6 +314,15 @@ Ngày 30/12/2026: deploy việc 5.4 (văn bản hết hiệu lực ở phần "C
 - Checklist có thêm `CC-01` nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy sẽ rà soát
   toàn bộ hợp đồng.
 
+Ngày 30/12/2026: deploy lại giao diện sau khi xem ảnh chụp (chỉ web, API và database giữ nguyên).
+- Commit `9153060` (đoạn sửa có khoảng cách giữa chữ xóa và chữ thêm, cột nhãn thông tin các bên tối đa
+  40%, khung "Phần căn cứ" lên đầu cột đề xuất) và `9a47286` (bỏ chữ nhỏ dưới tiêu đề trang Nhật ký,
+  Nhật ký hợp đồng và dòng "file · số Điều · X là Bên …" dưới tên hợp đồng).
+- Image `web:9a47286` build 1 phút 24 giây. Revision `legal-agent-web-00018-rm9`.
+- `demo smoke` đạt 9/9 bước. Log revision mới chỉ có 4 cảnh báo 401/403 do chính `demo smoke`.
+- Chụp lại trên cloud (một lần đăng nhập trưởng phòng, chỉ xem;
+  `data/processed/screenshots/2026-12-30-bo-chu-nho/`, không vào git): `/audit` và hợp đồng #10.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
