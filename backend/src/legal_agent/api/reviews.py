@@ -41,6 +41,7 @@ from legal_agent.db.models import (
     Outcome,
     ProposalKind,
     ReviewRun,
+    RiskKind,
     Severity,
 )
 from legal_agent.db.models import Finding as FindingRow
@@ -109,6 +110,9 @@ class FindingOut(BaseModel):
     outcome: Outcome  # finding (rủi ro) | needs_review (cần xem xét)
     method: CheckMethod  # missing (thiếu) | rule (so ngưỡng) | llm (đọc hiểu)
     severity: Severity | None
+    # loại rủi ro của item; trai_luat: cảnh báo trái luật (việc 5.3) — "cần xem xét" của item đó
+    # là "có thể trái luật". None: đề xuất cũ của item không còn trong checklist
+    risk_kind: RiskKind | None
     explanation: str
     quote: str | None  # nguyên văn trong hợp đồng, đã kiểm tra
     legal_basis: list[str]  # "LTM2005#D301"
@@ -393,6 +397,7 @@ def _finding_out(
         outcome=row.outcome,
         method=row.method,
         severity=row.severity,
+        risk_kind=row.risk_kind,
         explanation=row.explanation,
         quote=row.quote,
         legal_basis=list(row.legal_basis),

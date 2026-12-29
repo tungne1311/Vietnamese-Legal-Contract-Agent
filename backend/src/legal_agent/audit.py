@@ -146,7 +146,9 @@ def _review_started(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
 
 
 def _review_done(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
-    text = f"Rà soát xong: {d.get('de_xuat', 0)} rủi ro, {d.get('can_xem_xet', 0)} cần xem xét"
+    illegal = f" ({d['trai_luat']} trái luật)" if d.get("trai_luat") else ""  # việc 5.3
+    needs = d.get("can_xem_xet", 0)
+    text = f"Rà soát xong: {d.get('de_xuat', 0)} rủi ro{illegal}, {needs} cần xem xét"
     cost = d.get("chi_phi_usd")
     if isinstance(cost, int | float):
         text += f", chi phí {_decimal(cost, 3)} US$"
@@ -174,7 +176,8 @@ def _decision(d: Mapping[str, Any], titles: Mapping[str, str]) -> str:
     item = d.get("item") or ""
     title = f" ({titles[item]})" if item in titles else ""
     verb = _DECISIONS.get(d.get("action", ""), "Quyết định")
-    return f"{verb} đề xuất {item}{title}".rstrip()
+    illegal = " — cảnh báo trái luật" if d.get("trai_luat") else ""  # việc 5.3
+    return f"{verb} đề xuất {item}{title}".rstrip() + illegal
 
 
 def _submit(d: Mapping[str, Any], _: Mapping[str, str]) -> str:

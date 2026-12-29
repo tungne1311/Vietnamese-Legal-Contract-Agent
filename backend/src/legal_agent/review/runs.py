@@ -34,6 +34,7 @@ from legal_agent.review.models import (
     Finding,
     Proposal,
     ReviewResult,
+    is_illegal,
 )
 from legal_agent.review.service import ReviewToolkit
 
@@ -131,6 +132,7 @@ class DoneEvent(_Event):
     type: Literal["done"] = "done"
     run_id: int
     findings: int  # số rủi ro
+    illegal: int  # trong đó: số cảnh báo trái luật (việc 5.3)
     needs_review: int  # số chỗ cần xem xét
     with_proposal: int  # số đề xuất có đoạn sửa riêng
     errors: int  # số lỗi (lần gọi LLM lỗi, câu không được trả lời)
@@ -308,6 +310,7 @@ def _finding(row: FindingRow) -> Finding:
         explanation=row.explanation,
         method=row.method,  # type: ignore[arg-type]
         severity=row.severity,
+        risk_kind=row.risk_kind,
         quote=row.quote,
         legal_basis=list(row.legal_basis),
         fix=row.fix,
@@ -420,6 +423,7 @@ def save_result(
     summary = DoneEvent(
         run_id=run_id,
         findings=findings,
+        illegal=sum(map(is_illegal, result.findings)),
         needs_review=len(result.findings) - findings,
         with_proposal=sum(f.proposal is not None for f in result.findings),
         errors=len(result.errors),
@@ -440,6 +444,7 @@ def save_result(
                     outcome=finding.outcome,
                     method=finding.method,
                     severity=finding.severity,
+                    risk_kind=finding.risk_kind,
                     explanation=finding.explanation,
                     quote=finding.quote,
                     legal_basis=list(finding.legal_basis),
@@ -492,6 +497,7 @@ def save_result(
             run_id=run_id,
             de_xuat=summary.findings,
             can_xem_xet=summary.needs_review,
+            **({"trai_luat": summary.illegal} if summary.illegal else {}),
             chi_phi_usd=cost,
             # chỉ số câu, không ghi nội dung hợp đồng vào nhật ký
             **({"cau_nghi_cai_lenh": len(result.suspicious)} if result.suspicious else {}),

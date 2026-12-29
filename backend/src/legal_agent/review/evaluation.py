@@ -103,7 +103,7 @@ class FindingScore:
     article_ok: int = 0
     article_checked: int = 0
     outcome_ok: int = 0
-    expected_by: Counter[str] = field(default_factory=Counter)  # "method:x", "severity:x"
+    expected_by: Counter[str] = field(default_factory=Counter)  # "method:x", "severity:x", "risk:x"
     found_by: Counter[str] = field(default_factory=Counter)
 
 
@@ -124,7 +124,11 @@ def score_findings(
         item = by_id[expected.item]
         if item.check_method not in methods:
             continue
-        keys = (f"method:{item.check_method}", f"severity:{item.severity}")
+        keys = (
+            f"method:{item.check_method}",
+            f"severity:{item.severity}",
+            f"risk:{item.risk_kind}",  # risk:trai_luat — cảnh báo trái luật (việc 5.3)
+        )
         score.expected_by.update(keys)
         hits = ({expected.item, *expected.accept_also} & reported.keys()) - used
         if not hits:

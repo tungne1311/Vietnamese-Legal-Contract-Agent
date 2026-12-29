@@ -75,6 +75,7 @@ def _finding(item: ChecklistItem, explanation: str) -> Finding:
         explanation=explanation,
         method="missing",
         severity=item.severity,
+        risk_kind=item.risk_kind,
         legal_basis=list(item.legal_basis),
         fix=item.fix,
     )

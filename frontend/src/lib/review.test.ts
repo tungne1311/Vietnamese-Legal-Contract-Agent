@@ -6,9 +6,13 @@ import {
   articleLabel,
   filterCounts,
   filterFindings,
+  groupFindings,
   insertAfter,
+  isIllegal,
   isInsertion,
   locateQuote,
+  maybeIllegal,
+  rejectedIllegal,
   sortFindings,
   splitSuspicious,
   suspiciousQuote,
@@ -50,6 +54,7 @@ function finding(id: number, overrides: Partial<Finding>): Finding {
     outcome: "finding",
     method: "llm",
     severity: "trung_binh",
+    risk_kind: "bat_loi",
     explanation: "",
     quote: null,
     legal_basis: [],
@@ -83,6 +88,29 @@ test("rủi ro trước cần xem xét, mức độ cao trước, rồi theo th�
     sorted.map((f) => f.id),
     [3, 5, 4, 2, 1],
   );
+});
+
+test("cảnh báo trái luật là nhóm riêng, đứng trước rủi ro khác (việc 5.3)", () => {
+  const rejected = { id: 9, action: "tu_choi", reason: "Đã đúng luật", edited_text: null } as Finding["decision"];
+  const findings = [
+    finding(1, { severity: "cao" }),
+    finding(2, { severity: "trung_binh", risk_kind: "trai_luat" }),
+    finding(3, { outcome: "needs_review", risk_kind: "trai_luat" }),
+    finding(4, { severity: "cao", risk_kind: "trai_luat", decision: rejected }),
+  ];
+  assert.equal(isIllegal(findings[1]!), true);
+  assert.equal(isIllegal(findings[2]!), false); // chưa chắc: "có thể trái luật", ở nhóm cần xem xét
+  assert.equal(maybeIllegal(findings[2]!), true);
+  const sorted = sortFindings(findings);
+  assert.deepEqual(
+    sorted.map((f) => f.id),
+    [4, 2, 1, 3],
+  );
+  const groups = groupFindings(sorted);
+  assert.deepEqual(groups.illegal.map((f) => f.id), [4, 2]);
+  assert.deepEqual(groups.risks.map((f) => f.id), [1]);
+  assert.deepEqual(groups.toCheck.map((f) => f.id), [3]);
+  assert.deepEqual(rejectedIllegal(findings).map((f) => f.id), [4]);
 });
 
 test("tìm đoạn trích qua nhiều text node, bỏ qua khác biệt khoảng trắng", () => {

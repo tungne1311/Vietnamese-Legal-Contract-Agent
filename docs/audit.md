@@ -37,9 +37,9 @@ lúc xem.
 | `dong_y_ocr` | Đồng ý gửi bản scan đi đọc | Người đồng ý | Đồng ý gửi bản scan phiên bản 1 (3 trang) tới Google Document AI (us) |
 | `doc_ocr` / `loi_ocr` | Đọc bản scan xong / lỗi | Người đồng ý | Đọc xong bản scan phiên bản 1 (3 trang) |
 | `ra_soat` | Bắt đầu rà soát | Người bấm | Bắt đầu rà soát phiên bản 1; chỉ định Tập đoàn X là Bên B |
-| `ra_soat_xong` | Rà soát xong | Người bấm | Rà soát xong: 7 rủi ro, 2 cần xem xét, chi phí 0,25 US$; 1 câu nghi cài lệnh cho AI (chỉ ghi số câu, việc 4.6 — [prompt-injection.md](prompt-injection.md)) |
+| `ra_soat_xong` | Rà soát xong | Người bấm | Rà soát xong: 7 rủi ro (1 trái luật), 2 cần xem xét, chi phí 0,25 US$; 1 câu nghi cài lệnh cho AI (chỉ ghi số câu, việc 4.6 — [prompt-injection.md](prompt-injection.md); số trái luật: việc 5.3 — [illegal.md](illegal.md)) |
 | `ra_soat_loi` | Rà soát lỗi; hoặc chạy quá 15 phút (máy chủ tắt giữa chừng) | Người bấm; **Hệ thống** khi quá hạn | Rà soát bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 15 phút) |
-| `quyet_dinh` | Chấp nhận / Từ chối / Sửa một đề xuất | Chuyên viên | Chấp nhận đề xuất CH-12 (Phạt vi phạm) |
+| `quyet_dinh` | Chấp nhận / Từ chối / Sửa một đề xuất | Chuyên viên | Chấp nhận đề xuất CH-12 (Phạt vi phạm); quyết định trên cảnh báo trái luật thêm "— cảnh báo trái luật" (việc 5.3) |
 | `trinh` / `duyet` / `tra_lai` | Trình, duyệt, trả lại | Chuyên viên / trưởng phòng | Trình lại trưởng phòng phiên bản 1 |
 | `ap_dung` | Sinh bản đã duyệt (cùng giao dịch với `duyet`) | Trưởng phòng | Tạo bản đã duyệt phiên bản 2: 3 thay đổi đã áp dụng, 1 cần sửa tay |
 | `xoa_hop_dong` | Xóa hẳn hợp đồng theo yêu cầu (việc 4.5, [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu)) | Trưởng phòng | Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file) |

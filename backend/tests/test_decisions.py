@@ -13,6 +13,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
 from legal_agent.db.models import AuditLog, Contract, ContractVersion, Decision
+from legal_agent.db.models import Finding as FindingRow
 
 REASON = "Đã thương lượng với đối tác, chấp nhận điều khoản này"
 EDITED = "Bên B chịu phạt 8% giá trị phần nghĩa vụ bị vi phạm."
@@ -190,3 +191,52 @@ def test_decision_touches_the_contract(env: Env) -> None:
     with Session(env.engine) as session:
         after = session.get_one(Contract, seeded.contract_id).updated_at
     assert after > before  # danh sách hợp đồng xếp theo lần cập nhật gần nhất
+
+
+def test_illegal_findings_are_counted_and_rejections_flagged(env: Env) -> None:
+    """Cảnh báo trái luật (việc 5.3): đếm riêng, và đếm số điều khoản trái luật bị Từ chối sửa."""
+    owner_id, token = env.user()
+    seeded = env.seed(owner_id)
+    illegal, other, _ = seeded.findings
+    with Session(env.engine) as session:
+        for finding_id, kind in ((illegal, "trai_luat"), (other, "bat_loi")):
+            row = session.get_one(FindingRow, finding_id)
+            row.risk_kind = kind
+            session.add(row)
+        session.commit()
+
+    def summary() -> dict:
+        return env.client.get(f"/reviews/{seeded.run_id}", headers=bearer(token)).json()
+
+    review = summary()
+    assert (review["illegal_count"], review["illegal_rejected"]) == (1, 0)
+    kinds = {f["id"]: f["risk_kind"] for f in review["findings"]}
+    assert kinds == {illegal: "trai_luat", other: "bat_loi", seeded.findings[2]: None}
+
+    # Từ chối sửa điều khoản trái luật: trưởng phòng cần thấy hợp đồng giữ nguyên điều khoản đó
+    assert env.decide(token, illegal, action="tu_choi", reason=REASON).status_code == 201
+    assert env.decide(token, other, action="tu_choi", reason=REASON).status_code == 201
+    assert (summary()["illegal_count"], summary()["illegal_rejected"]) == (1, 1)
+    listed = env.client.get("/contracts", headers=bearer(token)).json()
+    latest = next(c for c in listed if c["id"] == seeded.contract_id)["latest_review"]
+    assert (latest["illegal_count"], latest["illegal_rejected"]) == (1, 1)
+    # Nhật ký nêu rõ quyết định trên cảnh báo trái luật (chỉ mã, không nội dung)
+    with Session(env.engine) as session:
+        flags = session.exec(
+            select(AuditLog.details)
+            .where(AuditLog.action == "quyet_dinh", AuditLog.entity_id == seeded.contract_id)
+            .order_by(col(AuditLog.id))
+        ).all()
+    assert [d.get("trai_luat") for d in flags] == [True, None]
+
+    # Đổi ý: chấp nhận đoạn sửa → không còn bị đếm là giữ nguyên
+    assert env.decide(token, illegal, action="chap_nhan").status_code == 201
+    assert summary()["illegal_rejected"] == 0
+
+    # "Cần xem xét" của item trái luật chưa phải kết luận: không đếm
+    with Session(env.engine) as session:
+        row = session.get_one(FindingRow, illegal)
+        row.outcome = "needs_review"
+        session.add(row)
+        session.commit()
+    assert summary()["illegal_count"] == 0

@@ -9,10 +9,12 @@ Chạy trong backend/:  python tests/e2e_server.py   → http://127.0.0.1:8001
 Cần PostgreSQL: docker compose up -d postgres.
 
 Hợp đồng thử HD-DV-03 (`legal-agent contracts`) được ghi ra `frontend/e2e/.fixtures/HD-DV-03.docx`
-để Playwright tải lên, cùng hai bản biến thể: `cai-lenh-ai.docx` (câu cài lệnh cho AI, việc 4.6)
-và `HD-DV-03-ban-sua.docx` (bản sửa có thêm khoản 8.5, việc 5.1). Kịch bản LLM giả:
+để Playwright tải lên, cùng ba bản biến thể: `cai-lenh-ai.docx` (câu cài lệnh cho AI, việc 4.6),
+`HD-DV-03-ban-sua.docx` (bản sửa có thêm khoản 8.5, việc 5.1) và `HD-DV-03-phat-12.docx` (thêm
+khoản 12.5 phạt 12%, việc 5.3). Kịch bản LLM giả:
 - CH-23 (Điều 17: chỉ Bên B được đơn phương chấm dứt) là rủi ro, kèm đoạn sửa kiểu "thay".
 - NB-08 (thiếu cam kết chống hối lộ) — bước kiểm tra "thiếu" của code tìm ra — kèm điều khoản chèn.
+- Điều 12 có khoản 12.5 thì mức phạt trích được là 12% → CH-13 (phạt quá 8%) là cảnh báo trái luật.
 """
 
 import os
@@ -28,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).parent))  # fake_llm, fake_retrieval, pg
 import uvicorn  # noqa: E402
 from alembic import command  # noqa: E402
 from docx_factory import with_paragraph_after  # noqa: E402
-from fake_llm import FakeLegal, FakeLlm  # noqa: E402
+from fake_llm import FakeLegal, FakeLlm, extracted_value  # noqa: E402
 from fake_retrieval import FakeEmbedder  # noqa: E402
 from pg import TEST_URL, alembic_config  # noqa: E402
 from sqlalchemy import Engine, create_engine, make_url, text  # noqa: E402
@@ -60,6 +62,11 @@ REVISED = (
     "8.5. Mỗi Bên cử một đầu mối liên hệ và thông báo bằng văn bản cho Bên kia trong 05 ngày làm"
     " việc kể từ ngày ký Hợp đồng."
 )
+# Bản có mức phạt trái luật (việc 5.3): thêm khoản 12.5 — trùng với accounts.ts
+ILLEGAL_FIXTURE = FIXTURE.with_name("HD-DV-03-phat-12.docx")
+ILLEGAL = (
+    "12.5. Bên B chậm hoàn thành công việc chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm."
+)
 # Chỉ dùng cho database tạm của máy chủ thử — trùng với frontend/e2e/accounts.ts
 PASSWORD = "mat-khau-e2e-123456"
 USERS = (
@@ -67,6 +74,21 @@ USERS = (
     ("truongphong@e2e.example", "Trưởng phòng thử", "truong_phong"),
 )
 DB_PREFIX = "legal_agent_e2e_"
+
+
+class E2eLlm(FakeLlm):
+    """Như FakeLlm; thêm: phần nào có khoản 12.5 (bản ILLEGAL_FIXTURE) thì trích mức phạt CH-13
+    là 12% — luật cho tối đa 8%, nên CH-13 thành cảnh báo trái luật. Mỗi lần rà soát một LLM mới,
+    nên chỉ cần thêm, không cần xóa."""
+
+    def parse(self, *, system, blocks, schema, cached_blocks=0):
+        if ILLEGAL in blocks[-1]:
+            extract = "muc_phat_tren_gia_tri_phan_nghia_vu_vi_pham"
+            value = extracted_value("CH-13", extract, 12, "phan_tram", quote=ILLEGAL)
+            self._values[("12", "CH-13")] = [value]
+        return super().parse(
+            system=system, blocks=blocks, schema=schema, cached_blocks=cached_blocks
+        )
 
 
 @contextmanager
@@ -113,6 +135,9 @@ def main() -> None:
     REVISED_FIXTURE.write_bytes(
         with_paragraph_after(FIXTURE.read_bytes(), "8.4. Bên B có nghĩa vụ", REVISED)
     )
+    ILLEGAL_FIXTURE.write_bytes(
+        with_paragraph_after(FIXTURE.read_bytes(), "12.4. Ngoài tiền phạt", ILLEGAL)
+    )
 
     toolkit = ReviewToolkit(
         taxonomy=kb.taxonomy,
@@ -149,7 +174,7 @@ def main() -> None:
         answer = ItemAnswer(
             item="CH-23", reasoning="Chỉ Bên B được chấm dứt.", quote=ch23.quote, answer="co"
         )
-        return FakeLlm({(ch23.article, "CH-23"): answer}, fixes=fixes)
+        return E2eLlm({(ch23.article, "CH-23"): answer}, fixes=fixes)
 
     settings = Settings(session_cookie_secure=False, review_max_concurrent=2)
     with e2e_database() as engine, tempfile.TemporaryDirectory(prefix="lca-e2e-") as storage:

@@ -61,7 +61,7 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Nhóm | Tính năng |
 |---|---|
 | Đọc hợp đồng | `.docx` và PDF có chữ đọc trên máy chủ; bản scan đọc bằng Google Document AI **chỉ khi người dùng đồng ý**. Tách các bên (nhận ra bên nào là X), Điều → khoản → điểm, phụ lục, khối ký tên |
-| Rà soát | 88 câu hỏi rủi ro: 22 câu "thiếu điều khoản" (code), 16 câu so ngưỡng (LLM trích con số, **code so ngưỡng**), 50 câu đọc hiểu (LLM). Mọi trích dẫn được kiểm khớp nguyên văn; câu sai được hỏi lại một lần. Phân biệt "rủi ro" và "cần xem xét" |
+| Rà soát | 88 câu hỏi rủi ro: 22 câu "thiếu điều khoản" (code), 16 câu so ngưỡng (LLM trích con số, **code so ngưỡng**), 50 câu đọc hiểu (LLM). Mọi trích dẫn được kiểm khớp nguyên văn; câu sai được hỏi lại một lần. Phân biệt "rủi ro" và "cần xem xét". **Cảnh báo trái luật** (25 câu) thành nhóm riêng trên cùng, kèm nguyên văn điều luật bị vi phạm; bị từ chối thì trưởng phòng thấy ngay ([docs/illegal.md](docs/illegal.md)) |
 | Đề xuất sửa | Đoạn sửa riêng "thay câu" hoặc "chèn điều khoản", dựa trên điều khoản mẫu của X lấy từ Qdrant; code chặn con số không rõ nguồn |
 | Căn cứ pháp lý | Kho 11 văn bản luật crawl từ Công báo, tình trạng hiệu lực từ vbpl.vn; trích nguyên văn theo mã `LTM2005#D301`; tìm kiếm hybrid (vector + BM25) trên Qdrant |
 | Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
@@ -76,8 +76,9 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 
 **Đang làm / kế tiếp:** Sprint 4 xong 09/12 — MVP đã phát hành trên Cloud Run, có dữ liệu demo
 (`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Sprint 5:
-xong 5.1 (phiên bản mới, so sánh hai phiên bản) và 5.2 (rà soát bản sửa chỉ hỏi lại phần đã đổi,
-giữ đề xuất và quyết định của phần không đổi); tiếp theo là cảnh báo trái luật (5.3).
+xong 5.1 (phiên bản mới, so sánh hai phiên bản), 5.2 (rà soát bản sửa chỉ hỏi lại phần đã đổi,
+giữ đề xuất và quyết định của phần không đổi) và 5.3 (cảnh báo trái luật thành mức riêng); tiếp theo
+là kiểm tra viện dẫn văn bản hết hiệu lực (5.4).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo

@@ -43,6 +43,9 @@ class Proposal(BaseModel):
     note: str = ""  # vì sao sửa như vậy
 
 
+ILLEGAL = "trai_luat"  # risk_kind của 25 item "trái luật" trong checklist
+
+
 class Finding(BaseModel):
     """Một đề xuất cho luật sư: rủi ro (finding) hoặc chỗ cần xem xét (needs_review)."""
 
@@ -52,6 +55,8 @@ class Finding(BaseModel):
     explanation: str
     method: CheckMethod = "missing"
     severity: str | None = None  # lấy từ checklist, không để LLM tự đặt
+    # loại rủi ro của item (taxonomy.yaml risk_kinds); trai_luat: cảnh báo trái luật (việc 5.3)
+    risk_kind: str | None = None
     # Nguyên văn trong hợp đồng — ĐÃ KIỂM TRA có trong Điều đó. None với rủi ro kiểu "thiếu".
     quote: str | None = None
     legal_basis: list[str] = Field(default_factory=list)  # "LTM2005#D301"; nguyên văn lấy từ kho
@@ -60,6 +65,12 @@ class Finding(BaseModel):
     proposal: Proposal | None = None
     # Việc 5.2: chép từ lần rà soát bản trước (phần không đổi) — mã đề xuất cũ; None: tìm lần này
     carried_from: int | None = None
+
+
+def is_illegal(finding: Finding) -> bool:
+    """Cảnh báo trái luật (việc 5.3): rủi ro đã kết luận của item loại `trai_luat`. "Cần xem xét"
+    của item đó chưa phải kết luận — chỉ là "có thể trái luật"."""
+    return finding.risk_kind == ILLEGAL and finding.outcome == "finding"
 
 
 class ReviewResult(BaseModel):

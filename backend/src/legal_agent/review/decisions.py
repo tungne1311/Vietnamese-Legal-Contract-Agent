@@ -16,6 +16,7 @@ from sqlmodel import Session, col, select
 from legal_agent.db.models import AuditLog, Contract, ContractVersion, Decision, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.review.approvals import lock_contract, locked_note
+from legal_agent.review.models import ILLEGAL
 
 Action = Literal["chap_nhan", "tu_choi", "sua_chap_nhan"]
 
@@ -125,6 +126,12 @@ def record_decision(
                 "run_id": finding.run_id,
                 "item": finding.item,
                 "action": action,
+                # cảnh báo trái luật (việc 5.3): nhật ký nêu rõ, nhất là khi bị từ chối
+                **(
+                    {"trai_luat": True}
+                    if finding.risk_kind == ILLEGAL and finding.outcome == "finding"
+                    else {}
+                ),
             },
         )
     )

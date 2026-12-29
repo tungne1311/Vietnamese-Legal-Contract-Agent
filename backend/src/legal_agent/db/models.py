@@ -73,6 +73,9 @@ CheckMethod = Literal["missing", "rule", "llm"]  # = review.models.CheckMethod
 CHECK_METHODS: tuple[str, ...] = get_args(CheckMethod)
 Severity = Literal["cao", "trung_binh", "thap"]  # mức độ trong checklist.yaml
 SEVERITIES: tuple[str, ...] = get_args(Severity)
+# loại rủi ro trong taxonomy.yaml (risk_kinds); trai_luat: cảnh báo trái luật (việc 5.3)
+RiskKind = Literal["trai_luat", "thieu", "bat_loi", "mo_ho", "kho_thuc_thi", "noi_bo"]
+RISK_KINDS: tuple[str, ...] = get_args(RiskKind)
 ProposalKind = Literal["thay", "chen"]  # = review.models.Proposal.kind
 PROPOSAL_KINDS: tuple[str, ...] = get_args(ProposalKind)
 DecisionAction = Literal["chap_nhan", "tu_choi", "sua_chap_nhan"]
@@ -330,6 +333,7 @@ class Finding(SQLModel, table=True):
         _one_of("outcome", OUTCOMES),
         _one_of("method", CHECK_METHODS),
         _one_of("severity", SEVERITIES),
+        _one_of("risk_kind", RISK_KINDS),
         _one_of("proposal_kind", PROPOSAL_KINDS),
         # thay: có câu cũ và câu mới; chen: chỉ có điều khoản chèn; không đề xuất: để trống hết
         CheckConstraint(
@@ -351,6 +355,8 @@ class Finding(SQLModel, table=True):
     outcome: str = Field(sa_type=Text)
     method: str = Field(sa_type=Text)
     severity: str | None = Field(default=None, sa_type=Text)
+    # Sprint 5.3: loại rủi ro của item lúc rà soát; None: item không có trong checklist lúc đó
+    risk_kind: str | None = Field(default=None, sa_type=Text)
     explanation: str = Field(sa_type=Text)
     quote: str | None = Field(default=None, sa_type=Text)  # nguyên văn đã kiểm tra
     legal_basis: list[str] = _empty_array()  # "LTM2005#D301"

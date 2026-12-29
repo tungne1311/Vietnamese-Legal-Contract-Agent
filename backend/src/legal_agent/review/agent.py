@@ -58,7 +58,7 @@ from legal_agent.review.injection import (
     plain,
     suspicious_reason,
 )
-from legal_agent.review.models import Finding, Proposal, ReviewResult
+from legal_agent.review.models import Finding, Proposal, ReviewResult, is_illegal
 from legal_agent.review.rules import ExtractedValue, Outcome, evaluate_item
 
 DIGEST_CHUNK_CHARS = 24_000  # ~8–10 nghìn token tiếng Việt cho mỗi lần tóm tắt
@@ -688,11 +688,15 @@ class ContractAgent:
         return findings, retries
 
     def order(self, findings: list[Finding], parts: list[Part]) -> list[Finding]:
-        """Xếp đề xuất theo mức độ, rồi theo thứ tự trong hợp đồng."""
+        """Rủi ro trái luật trước (việc 5.3), rồi theo mức độ, rồi theo thứ tự trong hợp đồng."""
         position = {p.label: i for i, p in enumerate(parts)}
         return sorted(
             findings,
-            key=lambda f: (_SEVERITY_ORDER.get(f.severity or "", 9), position.get(f.article, -1)),
+            key=lambda f: (
+                not is_illegal(f),
+                _SEVERITY_ORDER.get(f.severity or "", 9),
+                position.get(f.article, -1),
+            ),
         )
 
     def propose(
@@ -1133,6 +1137,7 @@ class ContractAgent:
             explanation=explanation,
             method="rule" if item.check_method == "rule" else "llm",
             severity=item.severity,
+            risk_kind=item.risk_kind,
             quote=quote,
             legal_basis=list(item.legal_basis),
             fix=item.fix,

@@ -3,16 +3,19 @@
  * định → trình trưởng phòng → bị trả lại → trình lại → được duyệt → tải bản đã duyệt (file Word) →
  * xem nhật ký → xóa hẳn theo yêu cầu, và phân quyền giữa chuyên viên / trưởng phòng; header bảo mật,
  * chặn yêu cầu ghi gửi từ trang khác; cảnh báo câu cài lệnh cho AI trong hợp đồng (4.6); tải bản sửa
- * rồi so với bản trước (5.1). Backend là máy chủ thử với LLM giả
+ * rồi so với bản trước (5.1); cảnh báo trái luật thành nhóm riêng (5.3). Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
+ * Bản có khoản 12.5 phạt 12% thêm CH-13 (phạt quá 8%) — cảnh báo trái luật.
  * Các test dùng chung database của lần chạy nên chạy lần lượt.
  */
 import { expect, test, type Page } from "@playwright/test";
 
 import {
   CONTRACT_FILE,
+  ILLEGAL,
+  ILLEGAL_FILE,
   MANAGER,
   PASSWORD,
   PLANTED,
@@ -76,7 +79,8 @@ test("chuyên viên: tải lên, rà soát, xem đề xuất, chấp nhận, t�
   // Rà soát: tiến độ từng bước, xong thì hiện kết quả
   await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
   await expect(page.getByText(/^Rà soát lúc/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/^Rà soát lúc/)).toContainText("2 rủi ro, 0 cần xem xét");
+  await expect(page.getByText(/^Rà soát lúc/)).toContainText("2 rủi ro");
+  await expect(page.getByText(/^Rà soát lúc/)).not.toContainText("trái luật");
   await expect(findings(page).getByRole("heading", { name: /^Rủi ro/ })).toContainText("(2)");
 
   // CH-23: đoạn sửa kiểu track-changes; "Xem Điều 17" tô đúng đoạn trích trong toàn văn
@@ -399,6 +403,70 @@ test("bản sửa của hợp đồng: so với bản trước, chỉ rà soát 
   await page.getByRole("link", { name: "Xem khác gì phiên bản 1" }).click();
   await expect(risks).toContainText("2 rủi ro vẫn còn, 0 mới phát sinh, 0 không còn.");
   await expect(risks).toContainText("Không có rủi ro mới.");
+});
+
+test("cảnh báo trái luật: nhóm riêng trên cùng, nguyên văn điều luật mở sẵn; bị từ chối thì trưởng phòng thấy", async ({ page }) => {
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await page.locator("#contract-file").setInputFiles(ILLEGAL_FILE);
+  await expect(page.getByText(/^Đã đọc \d+ Điều/)).toBeVisible();
+  await page.getByRole("row").filter({ hasText: "HD-DV-03-phat-12.docx" }).getByRole("link").click();
+  await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
+  await expect(page.getByText(/^Rà soát lúc/)).toContainText("3 rủi ro (1 trái luật)", { timeout: 30_000 });
+
+  // Nhóm "Trái luật" đứng đầu, rồi "Rủi ro khác"; thẻ CH-13 là thẻ đầu tiên
+  const headings = findings(page).getByRole("heading", { level: 2 });
+  await expect(headings.first()).toHaveText("Trái luật (1)");
+  await expect(headings.nth(1)).toHaveText("Rủi ro khác (2)");
+  const ch13 = finding(page, "CH-13");
+  await expect(findings(page).locator("article").first()).toContainText("CH-13");
+  await expect(ch13).toContainText("Trái luật");
+  await expect(ch13).toContainText(ILLEGAL);
+  // Nguyên văn quy định chính mở sẵn (Điều 301 Luật Thương mại); căn cứ phụ và rủi ro khác thu gọn
+  await expect(ch13).toContainText("Quy định bị vi phạm");
+  await expect(ch13.getByRole("button", { name: /^Điều 301, Luật Thương mại/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(ch13.getByText(/không quá 8% giá trị phần nghĩa vụ hợp đồng bị vi phạm/)).toBeVisible();
+  await expect(ch13.getByRole("button", { name: /^Điều 266, Luật Thương mại/ })).toHaveAttribute("aria-expanded", "false");
+  await expect(finding(page, "CH-23").getByRole("button", { name: /Điều 428/ }).first()).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+
+  // Từ chối cảnh báo trái luật: ô lý do nhắc ghi rõ; sau đó trang hiện cảnh báo riêng
+  await ch13.getByRole("button", { name: "Từ chối" }).click();
+  await expect(ch13).toContainText("Đây là cảnh báo trái luật");
+  await ch13.getByLabel("Lý do từ chối").fill("Khoản 12.5 sẽ sửa khi đàm phán vòng sau.");
+  await ch13.getByRole("button", { name: "Từ chối đề xuất" }).click();
+  const rejected = page.getByRole("alert").filter({ hasText: "Đã từ chối 1 cảnh báo trái luật" });
+  await expect(rejected).toContainText("CH-13");
+  await expect(rejected).toContainText("Điều 12");
+  for (const item of ["CH-23", "NB-08"]) {
+    await finding(page, item).getByRole("button", { name: "Chấp nhận" }).click();
+  }
+  await expect(page.getByText(/^Đã quyết định/)).toContainText("3/3");
+  await submitButton(page).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Trình", exact: true }).click();
+  await expect(page.getByText("Đã trình", { exact: true })).toBeVisible();
+
+  // Trưởng phòng: danh sách và hàng chờ nêu cảnh báo bị từ chối; trang hợp đồng có cảnh báo riêng
+  await page.getByRole("button", { name: /^Tài khoản:/ }).click();
+  await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await login(page, MANAGER);
+  await expect(page).toHaveURL(/\/contracts$/);
+  const row = page.getByRole("row").filter({ hasText: "HD-DV-03-phat-12.docx" });
+  await expect(row).toContainText("3 rủi ro (1 trái luật)");
+  await expect(row).toContainText("Đã từ chối 1 cảnh báo trái luật");
+  const item = queue(page).getByRole("listitem").filter({ hasText: "Đã từ chối 1 cảnh báo trái luật" });
+  await expect(item).toContainText("3 rủi ro (1 trái luật)");
+  await item.getByRole("link").click();
+  await expect(page.getByRole("alert").filter({ hasText: "Đã từ chối 1 cảnh báo trái luật" })).toBeVisible();
+  await expect(finding(page, "CH-13")).toContainText("Lý do: Khoản 12.5 sẽ sửa khi đàm phán vòng sau.");
+
+  // Nhật ký nêu rõ đề xuất bị từ chối là cảnh báo trái luật
+  await page.getByRole("link", { name: "Nhật ký hợp đồng" }).click();
+  await expect(auditLog(page)).toContainText("Rà soát xong: 3 rủi ro (1 trái luật), 0 cần xem xét");
+  await expect(auditLog(page)).toContainText("Từ chối đề xuất CH-13 (Phạt vi phạm) — cảnh báo trái luật");
 });
 
 test("header bảo mật; yêu cầu ghi gửi từ trang web khác bị chặn", async ({ page, request }) => {

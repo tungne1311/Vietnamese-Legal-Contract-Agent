@@ -1,5 +1,6 @@
 "use client";
 
+import { ScaleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -8,6 +9,7 @@ import {
   DECISION_FILTERS,
   filterCounts,
   filterFindings,
+  groupFindings,
   insertionAnchor,
   isInsertion,
   locateQuote,
@@ -17,6 +19,8 @@ import {
   type Finding,
   type SuspiciousLine,
 } from "@/lib/review";
+
+import { cn } from "@/lib/utils";
 
 import { FindingCard } from "./finding-card";
 import { SuspiciousAlert } from "./suspicious-alert";
@@ -72,9 +76,8 @@ export function ReviewWorkspace({
   // Hết đề xuất thuộc bộ lọc đang chọn (vd vừa quyết định cái cuối cùng) thì quay về "Tất cả"
   const active = counts[filter] > 0 ? filter : "tat_ca";
   const options = DECISION_FILTERS.filter((option) => option.key === "tat_ca" || counts[option.key] > 0);
-  const sorted = sortFindings(filterFindings(findings, active));
-  const risks = sorted.filter((finding) => finding.outcome === "finding");
-  const toCheck = sorted.filter((finding) => finding.outcome === "needs_review");
+  // Trái luật thành nhóm riêng trên cùng (việc 5.3), rồi rủi ro khác, rồi cần xem xét
+  const { illegal, risks, toCheck } = groupFindings(sortFindings(filterFindings(findings, active)));
 
   // Rời trang thì bỏ phần tô
   useEffect(
@@ -133,8 +136,8 @@ export function ReviewWorkspace({
           <SuspiciousAlert lines={suspicious} onLocate={locateSuspicious} />
           {!reviewed ? (
             <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-              Kết quả rà soát sẽ hiện ở đây: rủi ro xếp theo mức độ, đoạn trích, căn cứ pháp lý và đề xuất
-              sửa.
+              Kết quả rà soát sẽ hiện ở đây: cảnh báo trái luật lên đầu, rồi rủi ro xếp theo mức độ, đoạn
+              trích, căn cứ pháp lý và đề xuất sửa.
             </p>
           ) : findings.length === 0 ? (
             <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
@@ -160,7 +163,22 @@ export function ReviewWorkspace({
               ))}
             </ToggleGroup>
           ) : null}
-          <FindingGroup title="Rủi ro" findings={risks} selected={selected} canDecide={canDecide} onLocate={locate} />
+          <FindingGroup
+            title="Trái luật"
+            tone="illegal"
+            description="Trái quy định bắt buộc của pháp luật: điều khoản có thể vô hiệu hoặc bị xử phạt dù hai bên đã ký. Nguyên văn điều luật ở mỗi đề xuất."
+            findings={illegal}
+            selected={selected}
+            canDecide={canDecide}
+            onLocate={locate}
+          />
+          <FindingGroup
+            title={illegal.length > 0 ? "Rủi ro khác" : "Rủi ro"}
+            findings={risks}
+            selected={selected}
+            canDecide={canDecide}
+            onLocate={locate}
+          />
           <FindingGroup
             title="Cần xem xét"
             description="Agent chưa đủ chắc để kết luận — chuyên viên đọc và tự đánh giá."
@@ -185,6 +203,7 @@ export function ReviewWorkspace({
 
 function FindingGroup({
   title,
+  tone,
   description,
   findings,
   selected,
@@ -192,6 +211,7 @@ function FindingGroup({
   onLocate,
 }: {
   title: string;
+  tone?: "illegal";
   description?: string;
   findings: Finding[];
   selected: number | null;
@@ -202,7 +222,8 @@ function FindingGroup({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-0.5 pt-1">
-        <h2 className="font-semibold">
+        <h2 className={cn("flex items-center gap-1.5 font-semibold", tone === "illegal" && "text-destructive")}>
+          {tone === "illegal" ? <ScaleIcon className="size-4" aria-hidden="true" /> : null}
           {title} <span className="font-normal text-muted-foreground tabular-nums">({findings.length})</span>
         </h2>
         {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}

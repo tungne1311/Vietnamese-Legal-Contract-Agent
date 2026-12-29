@@ -2528,6 +2528,10 @@
             "type": "integer",
             "title": "Findings"
           },
+          "illegal": {
+            "type": "integer",
+            "title": "Illegal"
+          },
           "needs_review": {
             "type": "integer",
             "title": "Needs Review"
@@ -2561,6 +2565,7 @@
           "type",
           "run_id",
           "findings",
+          "illegal",
           "needs_review",
           "with_proposal",
           "errors",
@@ -2773,6 +2778,25 @@
             ],
             "title": "Severity"
           },
+          "risk_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trai_luat",
+                  "thieu",
+                  "bat_loi",
+                  "mo_ho",
+                  "kho_thuc_thi",
+                  "noi_bo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Kind"
+          },
           "explanation": {
             "type": "string",
             "title": "Explanation"
@@ -2856,6 +2880,7 @@
           "outcome",
           "method",
           "severity",
+          "risk_kind",
           "explanation",
           "quote",
           "legal_basis",
@@ -3742,6 +3767,14 @@
             "type": "integer",
             "title": "Needs Review Count"
           },
+          "illegal_count": {
+            "type": "integer",
+            "title": "Illegal Count"
+          },
+          "illegal_rejected": {
+            "type": "integer",
+            "title": "Illegal Rejected"
+          },
           "decided_count": {
             "type": "integer",
             "title": "Decided Count"
@@ -3852,6 +3885,8 @@
           "cost_usd",
           "finding_count",
           "needs_review_count",
+          "illegal_count",
+          "illegal_rejected",
           "decided_count",
           "decision_counts",
           "errors",
@@ -4007,6 +4042,14 @@
             "type": "integer",
             "title": "Needs Review Count"
           },
+          "illegal_count": {
+            "type": "integer",
+            "title": "Illegal Count"
+          },
+          "illegal_rejected": {
+            "type": "integer",
+            "title": "Illegal Rejected"
+          },
           "decided_count": {
             "type": "integer",
             "title": "Decided Count"
@@ -4051,6 +4094,8 @@
           "cost_usd",
           "finding_count",
           "needs_review_count",
+          "illegal_count",
+          "illegal_rejected",
           "decided_count",
           "decision_counts",
           "errors",

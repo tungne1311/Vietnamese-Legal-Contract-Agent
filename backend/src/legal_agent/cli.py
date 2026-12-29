@@ -1585,9 +1585,14 @@ def _print_agent_review(review: "AgentReview") -> None:
         console.print("[green]Không phát hiện rủi ro nào.[/green]")
     for f in review.findings:
         where = f"Điều {f.article}" if f.article and f.article[0].isdigit() else f.article or "—"
-        console.print(
-            f"\n{labels[f.outcome]} [bold]{f.item}[/bold] · {f.severity} · {where} · {f.method}"
-        )
+        label = labels[f.outcome]
+        if f.risk_kind == "trai_luat":  # cảnh báo trái luật (việc 5.3)
+            label = (
+                "[bold white on red] TRÁI LUẬT [/bold white on red]"
+                if f.outcome == "finding"
+                else f"{label} [red](có thể trái luật)[/red]"
+            )
+        console.print(f"\n{label} [bold]{f.item}[/bold] · {f.severity} · {where} · {f.method}")
         console.print(f"  {f.explanation}")
         if f.quote:
             console.print(f"  [dim]Trích dẫn:[/dim] “{f.quote}”")

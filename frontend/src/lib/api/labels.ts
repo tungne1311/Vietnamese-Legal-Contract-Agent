@@ -71,7 +71,7 @@ export function describeReviewEvent(event: ReviewEvent): string {
     case "step":
       return `${event.label} — ${event.status === "bat_dau" ? "đang làm" : "xong"}`;
     case "done":
-      return `Xong: ${event.findings} rủi ro, ${event.needs_review} cần xem xét`;
+      return `Xong: ${event.findings} rủi ro${event.illegal > 0 ? ` (${event.illegal} trái luật)` : ""}, ${event.needs_review} cần xem xét`;
     case "error":
       return event.message;
   }

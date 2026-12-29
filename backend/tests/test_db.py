@@ -60,6 +60,7 @@ def test_allowed_values_match_review_models() -> None:
     assert get_args(source_format) == m.SOURCE_FORMATS
     taxonomy = load_knowledge(REPO_ROOT / "data" / "knowledge").taxonomy
     assert set(m.SEVERITIES) == set(taxonomy.severity_levels)
+    assert set(m.RISK_KINDS) == set(taxonomy.risk_kinds)
     assert set(m.CHECK_METHODS) == set(taxonomy.check_methods)
 
 
@@ -194,6 +195,73 @@ def test_migration_downgrades_and_upgrades_again(engine: Engine) -> None:
         assert functions.scalar_one() == 0
         command.upgrade(alembic_config(conn), "head")
         assert "decisions" in inspect(conn).get_table_names()
+
+
+def test_migration_0006_fills_the_risk_kind_of_existing_findings(engine: Engine) -> None:
+    """Đề xuất có trước việc 5.3 được điền loại rủi ro theo checklist 0.3; item lạ để trống."""
+    with engine.begin() as conn:
+        command.downgrade(alembic_config(conn), "0005")
+        session = Session(bind=conn)
+        data = _seed_without_findings(session)
+        for position, item in enumerate(("CH-13", "CH-23", "NB-08", "XX-99")):
+            conn.execute(
+                text(
+                    "INSERT INTO findings (run_id, position, item, outcome, method, explanation)"
+                    " VALUES (:run, :position, :item, 'finding', 'llm', '')"
+                ),
+                {"run": data.run, "position": position, "item": item},
+            )
+        command.upgrade(alembic_config(conn), "head")
+        kinds = conn.execute(
+            text("SELECT item, risk_kind FROM findings WHERE run_id = :run ORDER BY position"),
+            {"run": data.run},
+        ).all()
+    assert [tuple(row) for row in kinds] == [
+        ("CH-13", "trai_luat"),
+        ("CH-23", "bat_loi"),
+        ("NB-08", "noi_bo"),
+        ("XX-99", None),
+    ]
+
+
+@dataclass(frozen=True)
+class _Run:
+    run: int
+
+
+def _seed_without_findings(session: Session) -> _Run:
+    """Như _seed nhưng không có đề xuất (bảng findings lúc 0005 chưa có cột risk_kind)."""
+    tag = uuid.uuid4().hex[:8]
+    user = m.User(
+        email=f"cv-{tag}@x.vn", full_name="Chuyên viên", role="chuyen_vien", password_hash="x"
+    )
+    session.add(user)
+    session.flush()
+    assert user.id is not None
+    contract = m.Contract(title="Hợp đồng thử", created_by=user.id)
+    session.add(contract)
+    session.flush()
+    assert contract.id is not None
+    version = m.ContractVersion(
+        contract_id=contract.id,
+        version_no=1,
+        file_name="hd.docx",
+        mime_type=m.DOCX_MIME,
+        size_bytes=1,
+        sha256="b" * 64,
+        storage_key=f"contracts/{tag}/v1.docx",
+        read_status="da_doc",
+        source_format="docx",
+        uploaded_by=user.id,
+    )
+    session.add(version)
+    session.flush()
+    assert version.id is not None
+    run = m.ReviewRun(version_id=version.id, started_by=user.id)
+    session.add(run)
+    session.flush()
+    assert run.id is not None
+    return _Run(run.id)
 
 
 def test_full_flow_and_latest_decision(engine: Engine) -> None:

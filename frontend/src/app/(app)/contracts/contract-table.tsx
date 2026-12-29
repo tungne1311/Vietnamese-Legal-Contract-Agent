@@ -1,4 +1,4 @@
-import { AlertCircleIcon } from "lucide-react";
+import { AlertCircleIcon, ScaleIcon } from "lucide-react";
 import Link from "next/link";
 
 import { ContractStatusBadge } from "@/components/contract-status-badge";
@@ -130,6 +130,12 @@ function LatestReview({ contract }: { contract: ContractSummary }) {
         {state.label}
       </span>
       {state.detail ? <span className="text-xs text-muted-foreground">{state.detail}</span> : null}
+      {state.warning ? (
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-destructive">
+          <ScaleIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          {state.warning}
+        </span>
+      ) : null}
     </div>
   );
 }

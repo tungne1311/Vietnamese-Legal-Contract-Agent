@@ -307,6 +307,8 @@ def test_agent_end_to_end_with_fake_llm(kb, items, tmp_path):
     assert found["CH-23"].severity == items["CH-23"].severity  # mức độ lấy từ checklist
     assert found["CH-23"].fix == items["CH-23"].fix
     assert found["CH-23"].method == "llm"
+    assert found["CH-23"].risk_kind == items["CH-23"].risk_kind == "bat_loi"
+    assert found["NB-08"].risk_kind == "noi_bo"  # rủi ro "thiếu" cũng mang loại rủi ro
     assert "NB-08" in found  # rủi ro "thiếu" vẫn còn
     assert "CH-16" not in found
     # trích dẫn bịa: hỏi lại một lần, vẫn bịa → bị loại cả hai lần, không đến tay luật sư
@@ -330,6 +332,34 @@ def test_agent_end_to_end_with_fake_llm(kb, items, tmp_path):
     assert score.article_ok >= 1
     s = summarize_findings([score])
     assert s["found"] == len(score.found) and s["false"] == len(score.false)
+
+
+def test_illegal_findings_come_first(kb):
+    """Cảnh báo trái luật (việc 5.3) đứng trước mọi rủi ro khác, kể cả rủi ro mức cao."""
+    from legal_agent.review.agent import Part
+    from legal_agent.review.models import Finding
+
+    def finding(item, article, severity, kind, outcome="finding"):
+        return Finding(
+            item=item,
+            article=article,
+            severity=severity,
+            risk_kind=kind,
+            outcome=outcome,
+            explanation="",
+        )
+
+    parts = [Part(None, "Thông tin các bên", ""), Part("1", "Điều 1", ""), Part("2", "Điều 2", "")]
+    agent = ContractAgent(FakeLlm({}), kb.taxonomy, kb.checklist.items, FakeLegal())
+    ordered = agent.order(
+        [
+            finding("CH-23", "1", "cao", "bat_loi"),
+            finding("CH-13", "2", "trung_binh", "trai_luat"),
+            finding("LD-12", "1", "cao", "trai_luat", "needs_review"),  # chưa kết luận
+        ],
+        parts,
+    )
+    assert [f.item for f in ordered] == ["CH-13", "CH-23", "LD-12"]
 
 
 def test_split_is_fixed_and_disjoint():

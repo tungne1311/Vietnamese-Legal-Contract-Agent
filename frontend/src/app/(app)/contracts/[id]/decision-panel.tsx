@@ -20,7 +20,14 @@ type Mode = "idle" | "reject" | "edit";
  * Chấp nhận / Từ chối (bắt buộc lý do) / Sửa rồi chấp nhận (bắt buộc câu sửa) — docs/decisions.md.
  * Đổi ý là thêm quyết định mới; bấm lại đúng quyết định hiện hành thì không ghi thêm.
  */
-export function DecisionPanel({ finding }: { finding: Schemas["FindingOut"] }) {
+export function DecisionPanel({
+  finding,
+  illegal = false,
+}: {
+  finding: Schemas["FindingOut"];
+  /** Cảnh báo trái luật (việc 5.3): từ chối thì lý do càng phải rõ — trưởng phòng thấy cảnh báo riêng. */
+  illegal?: boolean;
+}) {
   const router = useRouter();
   const current = finding.decision?.action ?? null;
   const [mode, setMode] = useState<Mode>("idle");
@@ -133,11 +140,21 @@ export function DecisionPanel({ finding }: { finding: Schemas["FindingOut"] }) {
                 onChange={(event) => setReason(event.target.value)}
                 required={mode === "reject"}
                 rows={2}
-                placeholder={mode === "reject" ? "vd: Đã thương lượng với đối tác, chấp nhận điều khoản này" : undefined}
+                placeholder={
+                  mode !== "reject"
+                    ? undefined
+                    : illegal
+                      ? "vd: Điều khoản đã đúng mức luật định vì …"
+                      : "vd: Đã thương lượng với đối tác, chấp nhận điều khoản này"
+                }
                 autoFocus={mode === "reject"}
               />
               {mode === "reject" ? (
-                <FieldDescription>Trưởng phòng xem được lý do này khi duyệt hợp đồng.</FieldDescription>
+                <FieldDescription>
+                  {illegal
+                    ? "Đây là cảnh báo trái luật: ghi rõ vì sao điều khoản không trái luật hoặc vì sao vẫn giữ. Trưởng phòng thấy cảnh báo riêng và lý do này khi duyệt."
+                    : "Trưởng phòng xem được lý do này khi duyệt hợp đồng."}
+                </FieldDescription>
               ) : null}
             </Field>
             <div className="flex flex-wrap gap-2">

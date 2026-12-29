@@ -12,9 +12,16 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
-from legal_agent.db.models import DECISION_ACTIONS, ContractVersion, ReviewRun, RunStatus
+from legal_agent.db.models import (
+    DECISION_ACTIONS,
+    ContractVersion,
+    Decision,
+    ReviewRun,
+    RunStatus,
+)
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.review import decisions, runs
+from legal_agent.review.models import ILLEGAL
 
 
 class ReuseOut(BaseModel):
@@ -46,6 +53,10 @@ class ReviewSummary(BaseModel):
     cost_usd: float | None
     finding_count: int
     needs_review_count: int
+    # Cảnh báo trái luật (việc 5.3): số rủi ro (đã kết luận) của item loại trai_luat, và số trong đó
+    # mà quyết định hiện hành là Từ chối — hợp đồng giữ nguyên điều khoản trái luật
+    illegal_count: int
+    illegal_rejected: int
     decided_count: int  # số đề xuất đã có quyết định
     # quyết định hiện hành: {chap_nhan, tu_choi, sua_chap_nhan, chua_quyet_dinh: số đề xuất}
     decision_counts: dict[str, int]
@@ -58,14 +69,47 @@ class ReviewSummary(BaseModel):
 _HEAVY_COLUMNS = (ReviewRun.profile, ReviewRun.articles, ReviewRun.digest)
 
 
+# Khóa thêm trong kết quả của finding_counts
+ILLEGAL_KEY = "trai_luat"
+ILLEGAL_REJECTED_KEY = "trai_luat_tu_choi"
+
+
 def finding_counts(db: Session, run_ids: list[int]) -> dict[tuple[int, str], int]:
-    """Số đề xuất theo (lần rà soát, outcome)."""
+    """Số đề xuất theo (lần rà soát, outcome); thêm (lần rà soát, ILLEGAL_KEY): số rủi ro trái luật,
+    và (lần rà soát, ILLEGAL_REJECTED_KEY): số rủi ro trái luật đang bị Từ chối."""
+    if not run_ids:
+        return {}
+    illegal = (col(FindingRow.risk_kind) == ILLEGAL) & (col(FindingRow.outcome) == "finding")
     rows = db.exec(
-        select(FindingRow.run_id, FindingRow.outcome, func.count())
+        select(
+            FindingRow.run_id,
+            FindingRow.outcome,
+            func.count(),
+            func.count().filter(illegal),
+        )
         .where(col(FindingRow.run_id).in_(run_ids))
         .group_by(col(FindingRow.run_id), col(FindingRow.outcome))
     ).all()
-    return {(run_id, outcome): count for run_id, outcome, count in rows}
+    counts: dict[tuple[int, str], int] = {}
+    for run_id, outcome, count, illegal_count in rows:
+        counts[(run_id, outcome)] = count
+        counts[(run_id, ILLEGAL_KEY)] = counts.get((run_id, ILLEGAL_KEY), 0) + illegal_count
+    # quyết định hiện hành = dòng mới nhất của mỗi đề xuất
+    current = (
+        select(Decision.finding_id, Decision.action)
+        .ext(distinct_on(col(Decision.finding_id)))
+        .order_by(col(Decision.finding_id), col(Decision.id).desc())
+        .subquery()
+    )
+    rejected = db.exec(
+        select(FindingRow.run_id, func.count())
+        .join(current, current.c.finding_id == col(FindingRow.id))
+        .where(col(FindingRow.run_id).in_(run_ids), illegal, current.c.action == "tu_choi")
+        .group_by(col(FindingRow.run_id))
+    ).all()
+    for run_id, count in rejected:
+        counts[(run_id, ILLEGAL_REJECTED_KEY)] = count
+    return counts
 
 
 def summary_fields(
@@ -94,6 +138,8 @@ def summary_fields(
         "cost_usd": float(run.cost_usd) if run.cost_usd is not None else None,
         "finding_count": counts.get((run.id, "finding"), 0),
         "needs_review_count": counts.get((run.id, "needs_review"), 0),
+        "illegal_count": counts.get((run.id, ILLEGAL_KEY), 0),
+        "illegal_rejected": counts.get((run.id, ILLEGAL_REJECTED_KEY), 0),
         "decided_count": sum(current.values()),
         "decision_counts": by_action | {"chua_quyet_dinh": total - sum(current.values())},
         "errors": list(run.errors),

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, LocateFixedIcon } from "lucide-react";
+import { ChevronDownIcon, LocateFixedIcon, ScaleIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import type { Schemas } from "@/lib/api/client";
 import { DECISION_LABELS, PROPOSAL_KIND_LABELS, SEVERITY_LABELS } from "@/lib/api/labels";
 import { formatDateTime } from "@/lib/format";
 import { carriedLabel } from "@/lib/rereview";
-import { articleLabel, isInsertion, type Finding } from "@/lib/review";
+import { articleLabel, isIllegal, isInsertion, maybeIllegal, type Finding } from "@/lib/review";
 import { originalText } from "@/lib/track-changes";
 import { cn } from "@/lib/utils";
 
@@ -38,15 +38,42 @@ export function FindingCard({
   const insertion = isInsertion(finding);
   // Phần không đổi so với bản trước (việc 5.2): đề xuất và quyết định chép từ lần rà soát đó
   const carried = carriedLabel(finding);
+  // Item trái luật (việc 5.3): nguyên văn điều luật lên ngay sau đoạn trích; kết luận rồi thì mở sẵn
+  // căn cứ đầu tiên — quy định chính của item; các căn cứ sau (ngoại lệ, dẫn chiếu) vẫn thu gọn
+  const illegal = isIllegal(finding);
+  const lawFirst = illegal || maybeIllegal(finding);
+  const citations =
+    finding.citations.length > 0 ? (
+      <div className="flex flex-col gap-1">
+        <p className={cn("text-xs font-medium", illegal ? "text-destructive" : "text-muted-foreground")}>
+          {illegal ? "Quy định bị vi phạm" : lawFirst ? "Quy định có thể bị vi phạm" : "Căn cứ pháp lý"}
+        </p>
+        {finding.citations.map((citation, index) => (
+          <Citation key={citation.ref} citation={citation} open={illegal && index === 0} />
+        ))}
+      </div>
+    ) : null;
   return (
     <article
       aria-labelledby={`finding-${finding.id}-title`}
       className={cn(
         "flex flex-col gap-3 rounded-xl border bg-card p-4 text-sm transition-shadow",
+        illegal && "border-destructive/50 border-l-4 border-l-destructive",
         selected && "ring-2 ring-ring",
       )}
     >
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {illegal ? (
+          <Badge className="bg-destructive text-background">
+            <ScaleIcon data-icon="inline-start" aria-hidden="true" />
+            Trái luật
+          </Badge>
+        ) : lawFirst ? (
+          <Badge variant="outline" className="border-destructive/50 text-destructive">
+            <ScaleIcon data-icon="inline-start" aria-hidden="true" />
+            Có thể trái luật
+          </Badge>
+        ) : null}
         {finding.severity ? (
           <Badge className={SEVERITY_STYLE[finding.severity]}>Mức {SEVERITY_LABELS[finding.severity].toLowerCase()}</Badge>
         ) : null}
@@ -71,6 +98,8 @@ export function FindingCard({
       {finding.quote ? (
         <blockquote className="border-l-2 pl-3 font-serif text-muted-foreground">“{finding.quote}”</blockquote>
       ) : null}
+
+      {lawFirst ? citations : null}
 
       <div className="flex flex-wrap items-center gap-2">
         {insertion ? (
@@ -111,7 +140,7 @@ export function FindingCard({
           {finding.decision ? (
             <DecisionNote decision={finding.decision} carriedFrom={finding.carried_from?.version_no ?? null} />
           ) : null}
-          {canDecide ? <DecisionPanel finding={finding} /> : null}
+          {canDecide ? <DecisionPanel finding={finding} illegal={illegal} /> : null}
         </div>
       ) : null}
 
@@ -122,14 +151,7 @@ export function FindingCard({
         </div>
       ) : null}
 
-      {finding.citations.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <p className="text-xs font-medium text-muted-foreground">Căn cứ pháp lý</p>
-          {finding.citations.map((citation) => (
-            <Citation key={citation.ref} citation={citation} />
-          ))}
-        </div>
-      ) : null}
+      {lawFirst ? null : citations}
 
       {finding.question ? (
         <p className="text-xs text-muted-foreground">Câu hỏi kiểm tra: {finding.question}</p>
@@ -209,7 +231,8 @@ function DecisionNote({
   );
 }
 
-function Citation({ citation }: { citation: Schemas["CitationOut"] }) {
+/** Một căn cứ: tên điều luật, bấm để xem nguyên văn trong kho luật. `open`: mở sẵn (cảnh báo trái luật). */
+function Citation({ citation, open }: { citation: Schemas["CitationOut"]; open: boolean }) {
   const name = [
     citation.label,
     citation.document ? `${citation.document}${citation.document_number ? ` (${citation.document_number})` : ""}` : null,
@@ -225,7 +248,7 @@ function Citation({ citation }: { citation: Schemas["CitationOut"] }) {
     );
   }
   return (
-    <Collapsible>
+    <Collapsible defaultOpen={open}>
       <CollapsibleTrigger className="group flex w-full items-center gap-1 rounded-sm text-left text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
         <ChevronDownIcon className="size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180" aria-hidden="true" />
         <span>{name}</span>

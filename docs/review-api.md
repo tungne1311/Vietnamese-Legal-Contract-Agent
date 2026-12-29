@@ -64,7 +64,7 @@ data: {"type":"done","run_id":1,"findings":9,"needs_review":1,"with_proposal":6,
 |---|---|
 | `run` | `RunEvent`: `run_id` — gửi ngay khi bắt đầu |
 | `step` | `StepEvent`: `step`, `label`, `status` (`bat_dau` \| `xong`); `plan` (khi bước plan xong: loại hợp đồng, vai trò của X, thương mại / dân sự, số Điều, số rủi ro "thiếu"); `findings_so_far` (khi bước verify xong) |
-| `done` | `DoneEvent`: `run_id`, `findings`, `needs_review`, `with_proposal`, `errors`, `cost_usd`, `seconds` |
+| `done` | `DoneEvent`: `run_id`, `findings`, `illegal` (trong đó số cảnh báo trái luật, việc 5.3), `needs_review`, `with_proposal`, `errors`, `cost_usd`, `seconds` |
 | `error` | `ErrorEvent`: `run_id`, `message` |
 
 OpenAPI mô tả đủ 4 loại (oneOf + discriminator theo `type`), nên giao diện có kiểu TypeScript sinh tự
@@ -115,13 +115,14 @@ công cụ 0,6 giây (vector của các Điều mẫu đã có sẵn trong bộ 
 Bảng `review_runs` (một dòng mỗi lần) và `findings` (một dòng mỗi đề xuất) — [database.md](database.md):
 
 - Hồ sơ Plan, loại điều khoản từng Điều, tóm tắt + dữ kiện chính, lỗi.
-- Đề xuất: item, Điều, rủi ro / cần xem xét, mức độ, giải thích, nguyên văn trích, căn cứ luật, hướng
+- Đề xuất: item, Điều, rủi ro / cần xem xét, mức độ, loại rủi ro (`risk_kind`; `trai_luat` là cảnh
+  báo trái luật, việc 5.3 — [illegal.md](illegal.md)), giải thích, nguyên văn trích, căn cứ luật, hướng
   sửa chung, đoạn sửa riêng (thay / chèn).
 - Chẩn đoán (để chỉnh prompt): câu trả lời bị loại ở bước kiểm chứng, đoạn sửa bị loại, câu đã hỏi
   lại, số giây; câu giống lệnh cho công cụ AI (`diagnostics.suspicious`, việc 4.6).
 - Token trong `usage`, chi phí trong cột `cost_usd` (NUMERIC).
-- Nhật ký: `ra_soat`, `ra_soat_xong` (số đề xuất, chi phí, số câu nghi cài lệnh cho AI, dùng lại bao
-  nhiêu phần của phiên bản nào), `ra_soat_loi` — không có nội dung hợp đồng.
+- Nhật ký: `ra_soat`, `ra_soat_xong` (số đề xuất, số cảnh báo trái luật, chi phí, số câu nghi cài lệnh
+  cho AI, dùng lại bao nhiêu phần của phiên bản nào), `ra_soat_loi` — không có nội dung hợp đồng.
 - Dùng lại lần rà soát bản trước (việc 5.2): `base_run_id`, `diagnostics.reuse`, dấu vân tay
   `diagnostics.fingerprint`; đề xuất và quyết định chép sang có `carried_from_id`
   ([rereview.md](rereview.md)).

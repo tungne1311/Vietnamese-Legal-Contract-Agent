@@ -873,6 +873,8 @@ export interface components {
             run_id: number;
             /** Findings */
             findings: number;
+            /** Illegal */
+            illegal: number;
             /** Needs Review */
             needs_review: number;
             /** With Proposal */
@@ -952,6 +954,8 @@ export interface components {
             method: "missing" | "rule" | "llm";
             /** Severity */
             severity: ("cao" | "trung_binh" | "thap") | null;
+            /** Risk Kind */
+            risk_kind: ("trai_luat" | "thieu" | "bat_loi" | "mo_ho" | "kho_thuc_thi" | "noi_bo") | null;
             /** Explanation */
             explanation: string;
             /** Quote */
@@ -1231,6 +1235,10 @@ export interface components {
             finding_count: number;
             /** Needs Review Count */
             needs_review_count: number;
+            /** Illegal Count */
+            illegal_count: number;
+            /** Illegal Rejected */
+            illegal_rejected: number;
             /** Decided Count */
             decided_count: number;
             /** Decision Counts */
@@ -1310,6 +1318,10 @@ export interface components {
             finding_count: number;
             /** Needs Review Count */
             needs_review_count: number;
+            /** Illegal Count */
+            illegal_count: number;
+            /** Illegal Rejected */
+            illegal_rejected: number;
             /** Decided Count */
             decided_count: number;
             /** Decision Counts */

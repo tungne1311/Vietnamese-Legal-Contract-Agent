@@ -35,25 +35,42 @@ export type ReviewState = {
   tone: "none" | "running" | "done" | "error";
   label: string;
   detail: string | null;
+  /** Cảnh báo trái luật bị từ chối (việc 5.3): hiện nổi, trưởng phòng xem kỹ trước khi duyệt. */
+  warning: string | null;
 };
+
+type Counts = Pick<ReviewSummary, "finding_count" | "needs_review_count" | "illegal_count">;
+
+/**
+ * "6 rủi ro (2 trái luật), 2 cần xem xét" — dòng đếm chung của danh sách, hàng chờ duyệt và trang
+ * rà soát. Không có gì: "Không thấy rủi ro".
+ */
+export function countsLabel(review: Counts): string {
+  if (review.finding_count + review.needs_review_count === 0) return "Không thấy rủi ro";
+  const illegal = review.illegal_count > 0 ? ` (${review.illegal_count} trái luật)` : "";
+  const parts = [`${review.finding_count} rủi ro${illegal}`];
+  if (review.needs_review_count > 0) parts.push(`${review.needs_review_count} cần xem xét`);
+  return parts.join(", ");
+}
+
+/** "Đã từ chối 1 cảnh báo trái luật"; null khi không có. */
+export function illegalRejectedText(count: number): string | null {
+  return count > 0 ? `Đã từ chối ${count} cảnh báo trái luật` : null;
+}
 
 /** Một dòng mô tả lần rà soát gần nhất cho cột "Rà soát". */
 export function reviewState(review: ReviewSummary | null): ReviewState {
-  if (review === null) return { tone: "none", label: "Chưa rà soát", detail: null };
+  if (review === null) return { tone: "none", label: "Chưa rà soát", detail: null, warning: null };
   if (review.status === "dang_chay") {
-    return { tone: "running", label: "Đang rà soát", detail: review.current_step_label };
+    return { tone: "running", label: "Đang rà soát", detail: review.current_step_label, warning: null };
   }
-  if (review.status === "loi") return { tone: "error", label: "Rà soát lỗi", detail: null };
-  const findings = review.finding_count;
-  const needsReview = review.needs_review_count;
-  const total = findings + needsReview;
-  if (total === 0) return { tone: "done", label: "Không thấy rủi ro", detail: null };
-  const parts = [`${findings} rủi ro`];
-  if (needsReview > 0) parts.push(`${needsReview} cần xem xét`);
+  if (review.status === "loi") return { tone: "error", label: "Rà soát lỗi", detail: null, warning: null };
+  const total = review.finding_count + review.needs_review_count;
   return {
     tone: "done",
-    label: parts.join(", "),
-    detail: `Đã quyết định ${review.decided_count}/${total}`,
+    label: countsLabel(review),
+    detail: total > 0 ? `Đã quyết định ${review.decided_count}/${total}` : null,
+    warning: illegalRejectedText(review.illegal_rejected),
   };
 }
 

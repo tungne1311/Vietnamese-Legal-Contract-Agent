@@ -59,6 +59,11 @@ TITLES = {"CH-12": "Phạt vi phạm"}
             "Rà soát xong: 3 rủi ro, 0 cần xem xét; 2 câu nghi cài lệnh cho AI",
         ),
         (
+            "ra_soat_xong",
+            {"de_xuat": 3, "trai_luat": 1, "can_xem_xet": 2},
+            "Rà soát xong: 3 rủi ro (1 trái luật), 2 cần xem xét",
+        ),
+        (
             "ra_soat_loi",
             {"ly_do": "qua_han"},
             "Rà soát bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 15 phút)",
@@ -69,6 +74,11 @@ TITLES = {"CH-12": "Phạt vi phạm"}
             "Chấp nhận đề xuất CH-12 (Phạt vi phạm)",
         ),
         ("quyet_dinh", {"item": "CH-99", "action": "tu_choi"}, "Từ chối đề xuất CH-99"),
+        (
+            "quyet_dinh",
+            {"item": "CH-99", "action": "tu_choi", "trai_luat": True},
+            "Từ chối đề xuất CH-99 — cảnh báo trái luật",
+        ),
         (
             "quyet_dinh",
             {"item": "CH-12", "action": "sua_chap_nhan"},

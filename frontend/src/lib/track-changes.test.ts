@@ -75,6 +75,7 @@ function finding(overrides: Partial<Finding>): Finding {
     outcome: "finding",
     method: "rule",
     severity: "cao",
+    risk_kind: "bat_loi",
     explanation: "",
     quote: "phạt 12%",
     legal_basis: [],

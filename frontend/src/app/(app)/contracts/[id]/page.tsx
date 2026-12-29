@@ -1,4 +1,4 @@
-import { AlertCircleIcon, ArrowLeftIcon, ScrollTextIcon } from "lucide-react";
+import { AlertCircleIcon, ArrowLeftIcon, ScaleIcon, ScrollTextIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,9 +10,10 @@ import { Spinner } from "@/components/ui/spinner";
 import type { Schemas } from "@/lib/api/client";
 import { READ_STATUS_LABELS } from "@/lib/api/labels";
 import { decisionSummary, isEditable, splitVersions, submitBlocker } from "@/lib/approvals";
+import { countsLabel, illegalRejectedText } from "@/lib/contracts";
 import { formatDateTime } from "@/lib/format";
 import { reuseSummary } from "@/lib/rereview";
-import { insertAfter, isInsertion } from "@/lib/review";
+import { articleLabel, insertAfter, isInsertion, rejectedIllegal } from "@/lib/review";
 import { requireAccess, serverApi } from "@/lib/server/session";
 import { decidedText } from "@/lib/track-changes";
 import { canUploadVersion } from "@/lib/versions";
@@ -261,9 +262,7 @@ function ReviewStatus({
       {shown ? (
         <p className="text-sm">
           Rà soát lúc {formatDateTime(shown.finished_at ?? shown.started_at)}:{" "}
-          <span className="font-medium">
-            {shown.finding_count} rủi ro, {shown.needs_review_count} cần xem xét
-          </span>
+          <span className="font-medium">{countsLabel(shown)}</span>
           <span className="text-muted-foreground">
             {shown.cost_usd !== null ? ` · chi phí ${USD.format(shown.cost_usd)}` : ""}
           </span>
@@ -272,7 +271,37 @@ function ReviewStatus({
       {/* Bản sửa của bản đã rà soát (việc 5.2): dùng lại gì, hay vì sao rà soát toàn bộ */}
       {shown?.reuse ? <p className="text-sm text-muted-foreground">{reuseSummary(shown.reuse)}</p> : null}
       {detail && detail.findings.length > 0 ? <DecisionProgress detail={detail} /> : null}
+      {detail ? <RejectedIllegal findings={detail.findings} /> : null}
     </div>
+  );
+}
+
+/**
+ * Cảnh báo trái luật mà chuyên viên đã từ chối (việc 5.3): hiện cho cả chuyên viên và trưởng phòng —
+ * điều khoản trái luật vẫn giữ trong hợp đồng là việc phải xem kỹ trước khi trình / duyệt.
+ */
+function RejectedIllegal({ findings }: { findings: readonly Schemas["FindingOut"][] }) {
+  const rejected = rejectedIllegal(findings);
+  const title = illegalRejectedText(rejected.length);
+  if (!title) return null;
+  return (
+    <Alert variant="destructive">
+      <ScaleIcon />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription className="flex flex-col gap-1">
+        <span>
+          Điều khoản trái quy định bắt buộc có thể vô hiệu hoặc bị xử phạt dù hai bên đã ký. Đọc lý do từ chối ở
+          từng đề xuất (lọc “Từ chối”) trước khi trình / duyệt.
+        </span>
+        <ul className="list-disc pl-5">
+          {rejected.map((finding) => (
+            <li key={finding.id}>
+              {finding.clause_type_label ?? finding.item} ({finding.item}) · {articleLabel(finding.article)}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
   );
 }
 

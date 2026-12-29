@@ -204,6 +204,7 @@ def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03, kb) -> N
         "outcome": "finding",
         "method": "llm",
         "severity": ch23["severity"],
+        "risk_kind": "bat_loi",  # bất lợi cho X, không phải trái luật
         "explanation": "",
         "quote": env.ch23.quote,
         "legal_basis": [],

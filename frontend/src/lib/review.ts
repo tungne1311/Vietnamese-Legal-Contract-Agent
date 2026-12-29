@@ -51,16 +51,53 @@ export function insertAfter(text: string | null, articleNumbers: readonly string
   return articleNumbers.includes(candidate) ? candidate : last;
 }
 
+/** Loại rủi ro của 25 item "trái luật" trong checklist (việc 5.3, docs/illegal.md). */
+export const ILLEGAL = "trai_luat";
+
+/** Cảnh báo trái luật: item trái luật mà Agent kết luận là rủi ro — mức riêng, nổi hơn rủi ro khác. */
+export function isIllegal(finding: Pick<Finding, "risk_kind" | "outcome">): boolean {
+  return finding.risk_kind === ILLEGAL && finding.outcome === "finding";
+}
+
+/** Item trái luật mà Agent chưa đủ chắc: ở nhóm "Cần xem xét", nhãn "Có thể trái luật". */
+export function maybeIllegal(finding: Pick<Finding, "risk_kind" | "outcome">): boolean {
+  return finding.risk_kind === ILLEGAL && finding.outcome === "needs_review";
+}
+
+/** Cảnh báo trái luật mà chuyên viên đã từ chối (quyết định hiện hành): trưởng phòng cần thấy. */
+export function rejectedIllegal<T extends Pick<Finding, "risk_kind" | "outcome" | "decision">>(
+  findings: readonly T[],
+): T[] {
+  return findings.filter((finding) => isIllegal(finding) && finding.decision?.action === "tu_choi");
+}
+
 const SEVERITY_RANK: Record<string, number> = { cao: 0, trung_binh: 1, thap: 2 };
 
-/** Rủi ro trước "cần xem xét"; trong mỗi nhóm mức độ cao trước, rồi theo thứ tự của Agent. */
+/**
+ * Rủi ro trước "cần xem xét"; trong rủi ro, trái luật trước (việc 5.3); rồi mức độ cao trước, rồi
+ * theo thứ tự của Agent.
+ */
 export function sortFindings(findings: readonly Finding[]): Finding[] {
   return findings.toSorted(
     (a, b) =>
       Number(a.outcome !== "finding") - Number(b.outcome !== "finding") ||
+      Number(!isIllegal(a)) - Number(!isIllegal(b)) ||
       (SEVERITY_RANK[a.severity ?? ""] ?? 3) - (SEVERITY_RANK[b.severity ?? ""] ?? 3) ||
       a.position - b.position,
   );
+}
+
+/** Ba nhóm của cột đề xuất: trái luật, rủi ro khác, cần xem xét (giữ thứ tự đã xếp). */
+export function groupFindings(sorted: readonly Finding[]): {
+  illegal: Finding[];
+  risks: Finding[];
+  toCheck: Finding[];
+} {
+  return {
+    illegal: sorted.filter(isIllegal),
+    risks: sorted.filter((finding) => finding.outcome === "finding" && !isIllegal(finding)),
+    toCheck: sorted.filter((finding) => finding.outcome === "needs_review"),
+  };
 }
 
 export type QuoteLocation = {

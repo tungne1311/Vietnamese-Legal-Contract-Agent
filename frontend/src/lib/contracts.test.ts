@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { checkFile, hasWorkInProgress, reviewState, type ContractSummary, type ReviewSummary } from "./contracts.ts";
+import {
+  checkFile,
+  countsLabel,
+  hasWorkInProgress,
+  illegalRejectedText,
+  reviewState,
+  type ContractSummary,
+  type ReviewSummary,
+} from "./contracts.ts";
 
 const MB = 1024 * 1024;
 
@@ -29,6 +37,8 @@ function review(overrides: Partial<ReviewSummary>): ReviewSummary {
     cost_usd: 0.03,
     finding_count: 0,
     needs_review_count: 0,
+    illegal_count: 0,
+    illegal_rejected: 0,
     decided_count: 0,
     decision_counts: { chap_nhan: 0, tu_choi: 0, sua_chap_nhan: 0, chua_quyet_dinh: 0 },
     errors: [],
@@ -38,19 +48,30 @@ function review(overrides: Partial<ReviewSummary>): ReviewSummary {
 }
 
 test("mô tả lần rà soát gần nhất", () => {
-  assert.deepEqual(reviewState(null), { tone: "none", label: "Chưa rà soát", detail: null });
+  assert.deepEqual(reviewState(null), { tone: "none", label: "Chưa rà soát", detail: null, warning: null });
   assert.deepEqual(
     reviewState(review({ status: "dang_chay", finished_at: null, current_step: "ask", current_step_label: "Hỏi từng Điều" })),
-    { tone: "running", label: "Đang rà soát", detail: "Hỏi từng Điều" },
+    { tone: "running", label: "Đang rà soát", detail: "Hỏi từng Điều", warning: null },
   );
   assert.equal(reviewState(review({ status: "loi" })).tone, "error");
   assert.deepEqual(reviewState(review({ finding_count: 6, needs_review_count: 2, decided_count: 3 })), {
     tone: "done",
     label: "6 rủi ro, 2 cần xem xét",
     detail: "Đã quyết định 3/8",
+    warning: null,
   });
   assert.equal(reviewState(review({ finding_count: 4 })).label, "4 rủi ro");
-  assert.deepEqual(reviewState(review({})), { tone: "done", label: "Không thấy rủi ro", detail: null });
+  assert.deepEqual(reviewState(review({})), { tone: "done", label: "Không thấy rủi ro", detail: null, warning: null });
+});
+
+test("cảnh báo trái luật: đếm riêng, báo khi bị từ chối (việc 5.3)", () => {
+  assert.equal(countsLabel(review({ finding_count: 6, illegal_count: 2, needs_review_count: 1 })), "6 rủi ro (2 trái luật), 1 cần xem xét");
+  assert.equal(countsLabel(review({ finding_count: 3 })), "3 rủi ro");
+  assert.equal(countsLabel(review({ needs_review_count: 2 })), "0 rủi ro, 2 cần xem xét");
+  assert.equal(illegalRejectedText(0), null);
+  const state = reviewState(review({ finding_count: 2, illegal_count: 1, illegal_rejected: 1, decided_count: 2 }));
+  assert.equal(state.label, "2 rủi ro (1 trái luật)");
+  assert.equal(state.warning, "Đã từ chối 1 cảnh báo trái luật");
 });
 
 test("tự tải lại khi còn rà soát hoặc đọc bản scan đang chạy", () => {

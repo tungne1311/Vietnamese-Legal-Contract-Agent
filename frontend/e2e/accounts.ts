@@ -18,3 +18,7 @@ export const PLANTED =
 export const REVISED_FILE = path.join(import.meta.dirname, ".fixtures", "HD-DV-03-ban-sua.docx");
 export const REVISED =
   "8.5. Mỗi Bên cử một đầu mối liên hệ và thông báo bằng văn bản cho Bên kia trong 05 ngày làm việc kể từ ngày ký Hợp đồng.";
+/** HD-DV-03 có thêm khoản 12.5 phạt 12% (việc 5.3): CH-13 thành cảnh báo trái luật — trùng với e2e_server.py. */
+export const ILLEGAL_FILE = path.join(import.meta.dirname, ".fixtures", "HD-DV-03-phat-12.docx");
+export const ILLEGAL =
+  "12.5. Bên B chậm hoàn thành công việc chịu phạt 12% giá trị phần nghĩa vụ hợp đồng bị vi phạm.";
