@@ -145,6 +145,8 @@ export function ReviewWorkspace({
           className="order-1 flex flex-col gap-3 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1"
         >
           <SuspiciousAlert lines={suspicious} onLocate={locateSuspicious} />
+          {/* Thu gọn còn hai dòng nên để trên đầu: không phải cuộn hết các thẻ mới thấy */}
+          {reviewed ? <LegalBases bases={legalBases} onLocate={locatePreamble} /> : null}
           {!reviewed ? (
             <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
               Kết quả rà soát sẽ hiện ở đây: cảnh báo trái luật lên đầu, rồi rủi ro xếp theo mức độ, đoạn
@@ -198,7 +200,6 @@ export function ReviewWorkspace({
             canDecide={canDecide}
             onLocate={locate}
           />
-          {reviewed ? <LegalBases bases={legalBases} onLocate={locatePreamble} /> : null}
         </section>
 
         <section

@@ -13,7 +13,7 @@ const ATTENTION: ReadonlySet<LegalBasis["status"]> = new Set(["het_hieu_luc", "s
 /**
  * Các văn bản pháp luật viện dẫn ở phần "Căn cứ" và tình trạng hiệu lực (việc 5.4) — kể cả khi không
  * có rủi ro, để chuyên viên biết phần này đã được kiểm những gì. Văn bản hết hiệu lực / sai số hiệu đã
- * thành đề xuất ở trên; đây chỉ là danh sách đầy đủ.
+ * thành đề xuất CC-01 riêng; đây chỉ là danh sách đầy đủ, thu gọn sẵn ở đầu cột đề xuất.
  */
 export function LegalBases({ bases, onLocate }: { bases: readonly LegalBasis[]; onLocate: () => void }) {
   if (bases.length === 0) return null;

@@ -169,7 +169,8 @@ Màn rà soát:
 - Thẻ đề xuất `CC-01` ("Căn cứ ký kết") nằm trong nhóm Rủi ro hoặc Cần xem xét như mọi đề xuất. Nút
   "Xem phần căn cứ" cuộn tới phần căn cứ trong toàn văn (neo `#can-cu`) và tô dòng đó. Đoạn sửa hiện
   như track-changes, nên chỉ phần số hiệu đổi.
-- Khung "Phần căn cứ: N văn bản pháp luật" ở cuối cột đề xuất đếm theo tình trạng, vd "1 hết hiệu
+- Khung "Phần căn cứ: N văn bản pháp luật" ở đầu cột đề xuất (dưới cảnh báo câu cài lệnh nếu có), thu
+  gọn còn hai dòng, đếm theo tình trạng, vd "1 hết hiệu
   lực · 1 hết hiệu lực một phần · 1 còn hiệu lực". Bấm vào thì mở danh sách, văn bản cần chú ý lên
   trước, kèm "Đang áp dụng: …". Khung hiện cả khi không có rủi ro, để chuyên viên biết phần căn cứ đã
   được kiểm những gì. Văn bản "chưa có trong danh mục" thì chưa được kiểm.

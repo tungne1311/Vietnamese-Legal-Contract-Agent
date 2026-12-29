@@ -346,11 +346,17 @@ Chi tiết: [legal-bases.md](legal-bases.md).
 - Đề xuất cho phần căn cứ có `article = "CC"` (`PREAMBLE`): `articleLabel` ghi "Phần căn cứ",
   `anchorFor` trả `can-cu`, nút "Xem phần căn cứ" (`locateLabel`). Toàn văn đặt neo `id="can-cu"` cho
   khối các dòng căn cứ, có nền khi được chọn như một Điều.
-- `LegalBases` (`app/(app)/contracts/[id]/legal-bases.tsx`) ở cuối cột đề xuất: "Phần căn cứ: N văn bản
+- `LegalBases` (`app/(app)/contracts/[id]/legal-bases.tsx`) ở đầu cột đề xuất, dưới cảnh báo câu cài
+  lệnh (thu gọn còn hai dòng, không phải cuộn hết các thẻ mới thấy): "Phần căn cứ: N văn bản
   pháp luật" và dòng đếm theo tình trạng (`countLegalBases`). Bấm thì mở danh sách
   (`Collapsible`). Văn bản hết hiệu lực / sai số hiệu lên trước (`sortLegalBases`), nhãn đỏ, kèm
   "Đang áp dụng: …". Có nút "Xem phần căn cứ". Không có văn bản nào thì không hiện.
 - Nhãn tình trạng: `BASIS_STATUS_LABELS` trong `src/lib/api/labels.ts`.
+- Sửa sau khi chụp màn hình trên Cloud Run (30/12): trong track-changes, phần thêm đứng ngay sau phần
+  xóa cách ra một chút (`ms-1`), không còn dính thành một chữ ("~~33/2005/QH11~~ 91/2015/QH13"); khoảng
+  cách bằng CSS nên chữ và phần đọc cho trình đọc màn hình không đổi. Thông tin các bên trong toàn văn:
+  cột nhãn tối đa 40% bề ngang (`fit-content(40%)`), nhãn dài như "Văn bản ủy quyền (nếu người ký không
+  phải người đại diện theo pháp luật)" xuống dòng, không ép cột giá trị còn một hai chữ mỗi dòng.
 
 ## Kiểm tra
 

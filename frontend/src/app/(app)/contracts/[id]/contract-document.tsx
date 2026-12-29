@@ -74,7 +74,9 @@ export function ContractDocument({ parsed, insertions = [] }: { parsed: Parsed; 
                   </Badge>
                 ) : null}
               </p>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+              {/* Cột nhãn vừa chữ nhưng không quá 40%: nhãn dài ("Văn bản ủy quyền (nếu người ký …)")
+                  xuống dòng thay vì ép cột giá trị còn một hai chữ mỗi dòng */}
+              <dl className="grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
                 {party.details.map(([key, value], index) => (
                   <div key={index} className="contents">
                     <dt className="text-muted-foreground">{key}:</dt>
