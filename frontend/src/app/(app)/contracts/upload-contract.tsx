@@ -12,6 +12,7 @@ import { loginPath } from "@/lib/auth/paths";
 import { ACCEPTED_FILES, checkFile } from "@/lib/contracts";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { compareHref } from "@/lib/versions";
 
 import { OcrConsent } from "./ocr-consent";
 
@@ -30,11 +31,16 @@ type Result = { status: number; body: unknown };
  * Gửi file bằng XMLHttpRequest vì `fetch` không báo được tiến độ tải lên. Đi qua `/api/contracts`
  * như mọi request khác (cookie phiên tự đi kèm).
  */
-function send(file: File, onProgress: (percent: number) => void, xhrRef: { current: XMLHttpRequest | null }) {
+function send(
+  url: string,
+  file: File,
+  onProgress: (percent: number) => void,
+  xhrRef: { current: XMLHttpRequest | null },
+) {
   return new Promise<Result>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;
-    xhr.open("POST", `${API_BASE}/contracts`);
+    xhr.open("POST", url);
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
@@ -56,7 +62,11 @@ function send(file: File, onProgress: (percent: number) => void, xhrRef: { curre
   });
 }
 
-export function UploadContract() {
+/**
+ * Tải hợp đồng mới lên; có `contractId` thì tải **bản sửa** của hợp đồng đó thành phiên bản mới
+ * (việc 5.1) rồi mở trang so sánh với bản trước.
+ */
+export function UploadContract({ contractId }: { contractId?: number } = {}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
@@ -72,22 +82,31 @@ export function UploadContract() {
     }
     const info = { fileName: file.name, size: file.size };
     setState({ step: "sending", ...info, percent: 0 });
+    const url = contractId ? `${API_BASE}/contracts/${contractId}/versions` : `${API_BASE}/contracts`;
     try {
       const { status, body } = await send(
+        url,
         file,
         (percent) =>
           setState(percent < 100 ? { step: "sending", ...info, percent } : { step: "reading", ...info }),
         xhrRef,
       );
       if (status === 401) {
-        router.replace(loginPath("/contracts"));
+        router.replace(loginPath(contractId ? `/contracts/${contractId}` : "/contracts"));
         return;
       }
       if (status !== 201) {
         setState({ step: "error", message: errorMessage(status, body) });
         return;
       }
-      setState({ step: "done", contract: body as Uploaded });
+      const contract = body as Uploaded;
+      const added = contract.versions.at(-1);
+      if (contractId && added?.read_status === "da_doc") {
+        // Bản sửa đã đọc xong: xem ngay khác gì bản trước
+        router.push(compareHref(contractId, added.version_no));
+        return;
+      }
+      setState({ step: "done", contract });
       router.refresh();
     } catch (error) {
       setState(
@@ -107,7 +126,7 @@ export function UploadContract() {
   }
 
   return (
-    <section aria-label="Tải hợp đồng lên" className="flex flex-col gap-3">
+    <section aria-label={contractId ? "Tải phiên bản mới lên" : "Tải hợp đồng lên"} className="flex flex-col gap-3">
       <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -143,8 +162,15 @@ export function UploadContract() {
           </div>
         ) : (
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <p className="text-sm font-medium">Kéo thả hợp đồng vào đây, hoặc chọn file</p>
+            <p className="text-sm font-medium">
+              {contractId
+                ? "Kéo thả bản sửa của hợp đồng này vào đây, hoặc chọn file"
+                : "Kéo thả hợp đồng vào đây, hoặc chọn file"}
+            </p>
             <p className="text-sm text-muted-foreground">
+              {contractId
+                ? "Ví dụ bản đối tác gửi lại. Hệ thống so với phiên bản hiện tại; sau đó rà soát lại bản mới. "
+                : null}
               .docx hoặc .pdf, tối đa 20&nbsp;MB. Bản scan chỉ được gửi đi nhận dạng chữ khi bạn đồng ý.
             </p>
           </div>
@@ -179,19 +205,21 @@ export function UploadContract() {
         </Alert>
       ) : null}
 
-      {state.step === "done" ? <UploadResult contract={state.contract} /> : null}
+      {state.step === "done" ? <UploadResult contract={state.contract} newVersion={contractId !== undefined} /> : null}
     </section>
   );
 }
 
-function UploadResult({ contract }: { contract: Uploaded }) {
-  const version = contract.versions[0];
+function UploadResult({ contract, newVersion }: { contract: Uploaded; newVersion: boolean }) {
+  const version = contract.versions.at(-1);
   if (!version) return null;
   const scan = version.read_status === "can_dong_y_ocr";
   return (
     <Alert>
       <CheckCircle2Icon />
-      <AlertTitle className="truncate">Đã tải lên “{contract.title}”</AlertTitle>
+      <AlertTitle className="truncate">
+        {newVersion ? `Đã tải lên phiên bản ${version.version_no}` : `Đã tải lên “${contract.title}”`}
+      </AlertTitle>
       <AlertDescription>
         {scan ? (
           <div className="flex flex-col items-start gap-2">

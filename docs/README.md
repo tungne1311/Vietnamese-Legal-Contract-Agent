@@ -50,6 +50,7 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | [review-api.md](review-api.md) | Rà soát qua API: Server-Sent Events, lưu kết quả, nạp mô hình ở luồng nền |
 | [decisions.md](decisions.md) | Chấp nhận / Từ chối / Sửa: ai được quyết định, lúc nào; lịch sử chỉ thêm |
 | [approvals.md](approvals.md) | Trình – duyệt – trả lại, hàng chờ của trưởng phòng, bản đã duyệt xuất file Word |
+| [versions.md](versions.md) | Phiên bản mới của cùng hợp đồng, so sánh hai phiên bản (ghép Điều kể cả khi đánh số lại), rủi ro mới / không còn |
 | [audit.md](audit.md) | Nhật ký: ghi những gì, ba lớp chặn sửa / xóa, API và màn hình xem |
 | [security.md](security.md) | Bảo mật: dữ liệu nào rời hệ thống và đi đâu, mã hóa, log, giới hạn tần suất, CORS, khóa bí mật, xóa theo yêu cầu; prompt injection ở [prompt-injection.md](prompt-injection.md) |
 | [api-client.md](api-client.md) | Kiểu TypeScript sinh từ OpenAPI cho giao diện; cách cập nhật khi đổi API |

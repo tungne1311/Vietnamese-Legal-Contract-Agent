@@ -285,7 +285,7 @@ nhanh sau mỗi lần deploy.
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| 5.1 | Upload phiên bản mới của cùng hợp đồng; ghép Điều giữa hai bản (theo số, tên, loại điều khoản, kể cả khi bị đánh số lại); diff từng Điều; tóm tắt thay đổi | |
+| 5.1 | Upload phiên bản mới của cùng hợp đồng; ghép Điều giữa hai bản (theo số, tên, loại điều khoản, kể cả khi bị đánh số lại); diff từng Điều; tóm tắt thay đổi | ✅ 29/12: `POST /contracts/{id}/versions` (chỉ chuyên viên phụ trách; chưa trình / trả lại / đã duyệt — đã duyệt thì mở lại vòng rà soát; trùng file, đang chờ duyệt, đang rà soát → 409; đánh số dưới khóa dòng hợp đồng, lỗi thì xóa file vừa lưu); chỉ rà soát được bản mới nhất. `GET …/versions/{n}/compare`: ghép Điều theo nội dung (60% câu chữ + 40% tên, bỏ số khoản khi so), nên đúng cả khi đánh số lại, đổi chỗ, đổi tên; so từng đoạn; câu tóm tắt ("Sửa 1 Điều: Điều 3 (Điều 2 cũ).", "Đánh số lại 3 Điều: 2–4 → 3–5."); cảnh báo khi hai bản khác nhau quá nhiều; rủi ro mới phát sinh / không còn giữa hai lần rà soát, theo Điều tương ứng. Không gọi LLM: HD-MB-02 và bản sửa (chèn, bỏ, 11 Điều đổi số, sửa Điều, sửa phụ lục) đúng cả, 6 ms. Giao diện: nút "Tải phiên bản mới", danh sách phiên bản, trang `/contracts/{id}/compare` kiểu track-changes. Test: 10 test so sánh, 7 test API, 6 test giao diện, 1 test đầu-cuối. Chi tiết: `docs/versions.md` |
 | 5.2 | Chỉ rà soát lại các Điều đã đổi; giữ quyết định cũ cho phần không đổi | Tiết kiệm token, có số đo để đưa vào báo cáo |
 | 5.3 | Cảnh báo trái luật thành một mức riêng (25 item `trai_luat`), kèm nguyên văn điều luật | |
 | 5.4 | Kiểm tra phần "Căn cứ" của hợp đồng có viện dẫn văn bản đã hết hiệu lực không | Dùng tình trạng hiệu lực đã lấy từ vbpl.vn |

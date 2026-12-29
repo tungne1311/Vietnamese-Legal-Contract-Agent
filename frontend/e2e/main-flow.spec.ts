@@ -2,7 +2,8 @@
  * Luồng chính (việc 3.7, 4.1–4.5): đăng nhập → tải hợp đồng lên → rà soát → xem đề xuất → quyết
  * định → trình trưởng phòng → bị trả lại → trình lại → được duyệt → tải bản đã duyệt (file Word) →
  * xem nhật ký → xóa hẳn theo yêu cầu, và phân quyền giữa chuyên viên / trưởng phòng; header bảo mật,
- * chặn yêu cầu ghi gửi từ trang khác; cảnh báo câu cài lệnh cho AI trong hợp đồng (4.6). Backend là máy chủ thử với LLM giả
+ * chặn yêu cầu ghi gửi từ trang khác; cảnh báo câu cài lệnh cho AI trong hợp đồng (4.6); tải bản sửa
+ * rồi so với bản trước (5.1). Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -10,7 +11,16 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { CONTRACT_FILE, MANAGER, PASSWORD, PLANTED, PLANTED_FILE, SPECIALIST } from "./accounts";
+import {
+  CONTRACT_FILE,
+  MANAGER,
+  PASSWORD,
+  PLANTED,
+  PLANTED_FILE,
+  REVISED,
+  REVISED_FILE,
+  SPECIALIST,
+} from "./accounts";
 
 const SUBMIT_NOTE = "Đã trao đổi với đối tác về Điều 17.";
 const RETURN_NOTE = "Điều khoản chống hối lộ nên giữ lại trong hợp đồng.";
@@ -324,6 +334,55 @@ test("hợp đồng có câu cài lệnh cho AI: cảnh báo, bấm xem thì tô
       }),
     )
     .toBe(PLANTED);
+});
+
+test("bản sửa của hợp đồng: so với bản trước, rà soát bản mới rồi xem rủi ro nào còn, nào mới", async ({ page }) => {
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await page.locator("#contract-file").setInputFiles(CONTRACT_FILE);
+  await expect(page.getByText(/^Đã đọc \d+ Điều/)).toBeVisible();
+  await page.getByRole("row").filter({ hasText: "HD-DV-03.docx" }).getByRole("link").click();
+  await expect(page).toHaveURL(/\/contracts\/\d+$/);
+  await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
+  await expect(page.getByText(/^Rà soát lúc/)).toContainText("2 rủi ro", { timeout: 30_000 });
+
+  // Tải bản sửa (việc 5.1): file giống hệt bản đang có bị từ chối; bản sửa đọc xong thì sang trang so sánh
+  await page.getByRole("button", { name: "Tải phiên bản mới" }).click();
+  const upload = page.getByRole("region", { name: "Tải phiên bản mới lên" });
+  await upload.locator("#contract-file").setInputFiles(CONTRACT_FILE);
+  await expect(upload.getByRole("alert")).toContainText("File này giống hệt phiên bản 1");
+  await upload.locator("#contract-file").setInputFiles(REVISED_FILE);
+  await expect(page).toHaveURL(/\/contracts\/\d+\/compare\?phien_ban=2$/);
+
+  await expect(page.getByRole("heading", { name: "Phiên bản 2 so với phiên bản 1" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: /^Sửa 1 Điều: Điều 8\.$/ })).toBeVisible();
+  await expect(page.getByText("Phần mở đầu và thông tin các bên, Điều 1–7: giữ nguyên.")).toBeVisible();
+  const article8 = page.getByRole("region", { name: "Điều 8. Quyền và nghĩa vụ của các Bên: Đã sửa" });
+  await expect(article8.locator("ins")).toHaveText(`thêm: ${REVISED}`);
+  await expect(article8).toContainText("8.4. Bên B có nghĩa vụ"); // đoạn ngay trước chỗ sửa
+  await expect(article8.getByText(/đoạn giữ nguyên$/)).toBeVisible(); // 8.1–8.3 gộp lại
+  await expect(page.getByRole("region", { name: /^Điều 9\./ })).toHaveCount(0);
+
+  // Đổi chiều: bản 1 so với bản 2 thì khoản 8.5 là đoạn bị bỏ
+  await page.getByLabel("Bản cũ").selectOption({ label: "Phiên bản 2" });
+  await page.getByLabel("Bản mới").selectOption({ label: "Phiên bản 1" });
+  await page.getByRole("button", { name: "So sánh", exact: true }).click();
+  await expect(page).toHaveURL(/\?so_voi=2&phien_ban=1$/);
+  await expect(page.getByRole("region", { name: /^Điều 8\./ }).locator("del")).toHaveText(`xóa: ${REVISED}`);
+
+  // Bản 2 chưa rà soát: chưa so được rủi ro → rà soát bản 2 ở màn rà soát
+  const risks = page.getByRole("region", { name: "Rủi ro so với lần rà soát trước" });
+  await expect(risks).toContainText("Chưa so được rủi ro: cần cả hai bản đã rà soát xong.");
+  await risks.getByRole("link", { name: "màn rà soát" }).click();
+  await expect(page).toHaveURL(/\/contracts\/\d+$/);
+  await expect(page.getByText("Phiên bản 2 là bản sửa tiếp từ phiên bản 1.")).toBeVisible();
+  await expect(contractText(page)).toContainText(REVISED);
+  await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
+  await expect(page.getByText(/^Rà soát lúc/)).toContainText("2 rủi ro", { timeout: 30_000 });
+
+  await page.getByRole("link", { name: "Xem khác gì phiên bản 1" }).click();
+  await expect(risks).toContainText("2 rủi ro vẫn còn, 0 mới phát sinh, 0 không còn.");
+  await expect(risks).toContainText("Không có rủi ro mới.");
 });
 
 test("header bảo mật; yêu cầu ghi gửi từ trang web khác bị chặn", async ({ page, request }) => {

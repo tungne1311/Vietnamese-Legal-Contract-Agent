@@ -122,8 +122,12 @@ def _upload(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
     kind, size = _FORMATS.get(d.get("mime_type", ""), ""), _size(d.get("size_bytes"))
     facts = ", ".join(f for f in (kind, size) if f)
     text = f"Tải lên{_version(d)}" + (f" ({facts})" if facts else "")
+    if d.get("tu_phien_ban") is not None:  # phiên bản mới của cùng hợp đồng (việc 5.1)
+        text += f", sửa tiếp từ phiên bản {d['tu_phien_ban']}"
     if d.get("read_status") == "can_dong_y_ocr":
         text += "; bản scan, chờ đồng ý gửi OCR"
+    if d.get("mo_lai"):
+        text += "; mở lại hợp đồng đã duyệt để rà soát vòng mới"
     return text
 
 

@@ -186,6 +186,13 @@ def start_review(
         )
     if (note := approvals.locked_note(contract)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"{note} — không rà soát lại được")
+    assert contract.id is not None
+    if (newest := approvals.latest_version(db, contract.id).version_no) != version_no:
+        # Kiểm tra lại trong runs.start_run, khi đã khóa dòng hợp đồng (việc 5.1)
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Đã có phiên bản mới hơn (phiên bản {newest}) — không rà soát lại được",
+        )
     warmup: Warmup = state.warmup
     if not warmup.reviews_enabled:
         raise HTTPException(

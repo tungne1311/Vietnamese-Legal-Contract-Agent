@@ -23,7 +23,7 @@ from legal_agent.db.models import AuditLog, Contract, ContractVersion, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.llm import StructuredLlm
 from legal_agent.review.agent import AgentReview
-from legal_agent.review.approvals import lock_contract, locked_note
+from legal_agent.review.approvals import latest_version, lock_contract, locked_note
 from legal_agent.review.models import ReviewResult
 from legal_agent.review.service import ReviewToolkit
 
@@ -139,7 +139,8 @@ class RunAlreadyActive(Exception):
 
 
 class ContractLocked(Exception):
-    """Hợp đồng đã trình / đã duyệt — không rà soát lại được (review/approvals.py)."""
+    """Hợp đồng đã trình / đã duyệt (review/approvals.py), hoặc đã có phiên bản mới hơn (việc 5.1)
+    — không rà soát lại được."""
 
 
 def _now() -> datetime:
@@ -191,8 +192,9 @@ def start_run(
 ) -> ReviewRun:
     """Tạo lần rà soát ở trạng thái đang chạy (đã commit).
 
-    Phiên bản đang có lần khác chạy → RunAlreadyActive; hợp đồng đã trình / đã duyệt →
-    ContractLocked (kiểm tra trong khi khóa dòng hợp đồng, nên không chen được với lúc trình).
+    Phiên bản đang có lần khác chạy → RunAlreadyActive; hợp đồng đã trình / đã duyệt, hoặc phiên
+    bản không còn là bản mới nhất → ContractLocked (kiểm tra trong khi khóa dòng hợp đồng, nên
+    không chen được với lúc trình hay lúc tải phiên bản mới).
     """
     expire_stale_runs(session)
     session.commit()
@@ -201,6 +203,10 @@ def start_run(
     if (note := locked_note(contract)) is not None:
         session.rollback()
         raise ContractLocked(note)
+    newest = latest_version(session, contract.id).version_no
+    if version.version_no != newest:
+        session.rollback()
+        raise ContractLocked(f"Đã có phiên bản mới hơn (phiên bản {newest})")
     run = ReviewRun(
         version_id=version.id,
         started_by=user_id,

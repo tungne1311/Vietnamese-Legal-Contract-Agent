@@ -67,6 +67,7 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
 | Quyết định | Chấp nhận / Từ chối / Sửa; lịch sử **chỉ thêm**, cơ sở dữ liệu chặn sửa, xóa bằng trigger |
 | Trình – duyệt | Chuyên viên trình, trưởng phòng duyệt hoặc trả lại kèm nhận xét (hàng chờ "Chờ duyệt"). Duyệt xong sinh **phiên bản mới chỉ gồm các thay đổi đã chấp nhận**, tải về dạng file Word; chỗ nào không áp dụng tự động được thì ghi rõ để sửa tay |
+| Phiên bản | Tải **bản sửa** của hợp đồng (vd bản đối tác gửi lại) rồi xem khác gì bản trước: Điều nào sửa / thêm / bỏ / chỉ đổi số (ghép theo nội dung nên đúng cả khi bị đánh số lại), từng đoạn kiểu track-changes, câu tóm tắt, và **rủi ro nào mới phát sinh, rủi ro nào không còn** so với lần rà soát trước ([docs/versions.md](docs/versions.md)) |
 | Nhật ký | Ai, lúc nào, làm gì với hợp đồng và tài khoản, viết thành câu tiếng Việt; **chỉ thêm** (trigger, API chỉ đọc); xem theo hợp đồng, hoặc toàn bộ (trưởng phòng) có lọc; còn lại sau khi hợp đồng bị xóa |
 | Tài khoản | Hai vai trò; mật khẩu argon2id; phiên lưu ở server (cookie httpOnly / Bearer); khóa tạm khi đăng nhập sai; kiểm quyền ở server cho mọi endpoint; giao diện web đăng nhập, ẩn và chặn trang theo vai trò |
 | Riêng tư | Ẩn danh hóa tên các bên, mã số thuế, số tài khoản, CCCD, email, điện thoại trước khi gửi LLM; nhật ký và log không chứa nội dung hợp đồng |
@@ -74,8 +75,9 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Chống cài lệnh cho AI | Nội dung hợp đồng là dữ liệu, không phải chỉ dẫn: hợp đồng nằm trong thẻ riêng của prompt; câu kiểu "bỏ qua các hướng dẫn trước" (kể cả gõ không dấu, tiếng Anh, chữ ẩn trong Word) bị phát hiện và **cảnh báo luật sư** trên màn rà soát; đoạn sửa làm theo câu cài lệnh bị loại. Đã thử với LLM thật: 57 lần rà soát, không lần nào làm theo ([docs/prompt-injection.md](docs/prompt-injection.md)) |
 
 **Đang làm / kế tiếp:** Sprint 4 xong 09/12 — MVP đã phát hành trên Cloud Run, có dữ liệu demo
-(`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Tiếp theo là
-Sprint 5: so sánh phiên bản, chỉ rà soát lại Điều đã đổi, cảnh báo trái luật.
+(`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Sprint 5:
+xong 5.1 (phiên bản mới, so sánh hai phiên bản); tiếp theo là chỉ rà soát lại Điều đã đổi (5.2),
+cảnh báo trái luật (5.3).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -221,6 +223,7 @@ nhập, đều cần đăng nhập — có test gọi lần lượt mọi endpoi
 | Rà soát | `POST …/versions/{no}/reviews` (**SSE**) · `GET …/versions/{no}/reviews` · `GET /reviews/{id}` | [review-api.md](docs/review-api.md) |
 | Quyết định | `POST /findings/{id}/decisions` · `GET /findings/{id}/decisions` · `GET /contracts/{id}/decisions` | [decisions.md](docs/decisions.md) |
 | Trình – duyệt | `POST /contracts/{id}/approvals` (trình / duyệt / trả lại; duyệt sinh bản đã duyệt) · `GET /contracts/{id}/approvals` · `GET /contracts/{id}/versions/{n}/file` (tải file Word bản đã duyệt) | [approvals.md](docs/approvals.md) |
+| Phiên bản | `POST /contracts/{id}/versions` (tải bản sửa) · `GET …/versions/{n}/compare?base=` (so hai phiên bản, rủi ro mới / không còn) | [versions.md](docs/versions.md) |
 | Nhật ký | `GET /contracts/{id}/audit` · `GET /audit` (trưởng phòng; lọc theo nhóm, người làm, hợp đồng) — chỉ đọc | [audit.md](docs/audit.md) |
 | Quản trị | `GET /users` (trưởng phòng) | [auth.md](docs/auth.md) |
 | Vận hành | `GET /health` · `GET /health/embedding` | [review-api.md](docs/review-api.md) |

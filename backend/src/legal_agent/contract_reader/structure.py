@@ -346,6 +346,13 @@ class _Parser:
             self.contract.warnings.append(f"Bỏ qua bảng ở phần {self.phase} ({len(rows)} hàng)")
 
 
+def strip_clause_marker(text: str) -> str:
+    """Đoạn không còn số khoản ở đầu ("3.1. Giá …" → "Giá …"), nhận số khoản y như khi đọc file —
+    để so hai phiên bản mà đánh số lại khoản (Điều 3 thành Điều 4) không tính là sửa nội dung."""
+    m = _CLAUSE_RE.match(text)
+    return text[m.end() :] if m else text
+
+
 def build_article(
     number: str, title: str, lines: Iterable[str], tables: Iterable[list[list[str]]] = ()
 ) -> ParsedArticle:

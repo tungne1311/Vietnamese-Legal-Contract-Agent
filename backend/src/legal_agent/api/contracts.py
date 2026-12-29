@@ -8,8 +8,9 @@ Không ghi nội dung hợp đồng (kể cả tên file, thường chứa tên 
 
 import hashlib
 import logging
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
 from fastapi import (
@@ -56,7 +57,8 @@ from legal_agent.db.models import (
     VersionOrigin,
 )
 from legal_agent.review.apply import ChangeResult
-from legal_agent.storage import StorageError, new_contract_key
+from legal_agent.review.versions import delete_quietly
+from legal_agent.storage import Storage, StorageError, new_contract_key
 
 logger = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/contracts", tags=["hợp đồng"])
@@ -184,7 +186,7 @@ def _contract_fields(contract: Contract) -> dict:
     )
 
 
-def _detail(db: Session, contract: Contract, settings: Settings) -> ContractDetail:
+def contract_detail(db: Session, contract: Contract, settings: Settings) -> ContractDetail:
     versions = db.exec(
         select(ContractVersion)
         .where(ContractVersion.contract_id == contract.id)
@@ -223,7 +225,7 @@ def load_version(db: Session, contract: Contract, version_no: int) -> ContractVe
     return version
 
 
-def _audit(db: Session, user: CurrentUser, action: str, contract_id: int, **details) -> None:
+def audit(db: Session, user: CurrentUser, action: str, contract_id: int, **details) -> None:
     # Chỉ ghi mã, số, trạng thái — không ghi tên file, tiêu đề hay nội dung hợp đồng
     db.add(
         AuditLog(
@@ -234,6 +236,93 @@ def _audit(db: Session, user: CurrentUser, action: str, contract_id: int, **deta
             details=details,
         )
     )
+
+
+# --- Nhận file upload (dùng chung cho hợp đồng mới và phiên bản mới — api/versions.py) ------
+
+
+@dataclass(frozen=True)
+class Received:
+    """File upload đã kiểm tra và đọc (chưa lưu)."""
+
+    data: bytes
+    display_name: str
+    kind: uploads.UploadKind
+    parsed: ParsedContract | None  # None: bản scan, chờ đồng ý OCR
+    read_status: ReadStatus
+
+    @property
+    def sha256(self) -> str:
+        return hashlib.sha256(self.data).hexdigest()
+
+
+def receive_upload(file: UploadFile, settings: Settings) -> Received:
+    """Kiểm tra file và đọc thành các bên → Điều → khoản. Bản scan không gửi đi đâu cả."""
+    data = file.file.read(uploads.MAX_UPLOAD_BYTES + 1)
+    display_name = uploads.clean_file_name(file.filename)
+    try:
+        kind = uploads.check_upload(display_name, data)
+    except uploads.UploadRejected as exc:
+        raise HTTPException(REJECTED_STATUS[exc.reason], str(exc)) from None
+    try:
+        parsed = uploads.parse_upload(data, kind, display_name, settings)  # không có OCR
+    except ScannedDocumentError:
+        return Received(data, display_name, kind, None, "can_dong_y_ocr")
+    except Exception as exc:  # file hỏng, có mật khẩu… — chỉ log loại lỗi, không log nội dung
+        logger.warning("Không đọc được file upload: %s", type(exc).__name__)
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Không đọc được nội dung file (file hỏng, có mật khẩu, hoặc không phải hợp đồng)",
+        ) from None
+    return Received(data, display_name, kind, parsed, "da_doc")
+
+
+def store_upload(storage: Storage, received: Received) -> str:
+    """Lưu file gốc dưới tên do máy chủ sinh; trả về `storage_key`."""
+    key = new_contract_key(received.kind.extension)
+    try:
+        storage.save(key, received.data, received.kind.mime_type)
+    except StorageError as exc:
+        logger.error("Không lưu được file upload: %s", exc)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Không lưu được file, thử lại sau"
+        ) from None
+    return key
+
+
+def version_row(
+    received: Received,
+    *,
+    contract_id: int,
+    version_no: int,
+    storage_key: str,
+    user_id: int,
+    parent_version_id: int | None = None,
+) -> ContractVersion:
+    parsed = received.parsed
+    return ContractVersion(
+        contract_id=contract_id,
+        version_no=version_no,
+        parent_version_id=parent_version_id,
+        file_name=received.display_name,
+        mime_type=received.kind.mime_type,
+        size_bytes=len(received.data),
+        sha256=received.sha256,
+        storage_key=storage_key,
+        read_status=received.read_status,
+        source_format=parsed.source_format if parsed else None,
+        parsed=parsed.model_dump(mode="json") if parsed else None,
+        uploaded_by=user_id,
+    )
+
+
+def upload_details(received: Received) -> dict[str, Any]:
+    """Thông tin file cho nhật ký: định dạng, dung lượng, trạng thái đọc — không có tên file."""
+    return {
+        "mime_type": received.kind.mime_type,
+        "size_bytes": len(received.data),
+        "read_status": received.read_status,
+    }
 
 
 # --- Endpoint ------------------------------------------------------------------------
@@ -258,80 +347,33 @@ def upload_contract(
 
     `.docx` và PDF có chữ được đọc ngay trên máy chủ. **Bản scan** không được gửi đi đâu cả:
     `read_status = can_dong_y_ocr` kèm `ocr_notice`; người dùng đồng ý thì gọi
-    `POST /contracts/{id}/versions/1/ocr`.
+    `POST /contracts/{id}/versions/1/ocr`. Bản sửa của cùng hợp đồng:
+    `POST /contracts/{id}/versions`.
     """
-    data = file.file.read(uploads.MAX_UPLOAD_BYTES + 1)
-    display_name = uploads.clean_file_name(file.filename)
-    try:
-        kind = uploads.check_upload(display_name, data)
-    except uploads.UploadRejected as exc:
-        raise HTTPException(REJECTED_STATUS[exc.reason], str(exc)) from None
-
-    parsed: ParsedContract | None = None
-    read_status = "da_doc"
-    try:
-        parsed = uploads.parse_upload(data, kind, display_name, settings)  # không có OCR
-    except ScannedDocumentError:
-        read_status = "can_dong_y_ocr"
-    except Exception as exc:  # file hỏng, có mật khẩu… — chỉ log loại lỗi, không log nội dung
-        logger.warning("Không đọc được file upload: %s", type(exc).__name__)
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "Không đọc được nội dung file (file hỏng, có mật khẩu, hoặc không phải hợp đồng)",
-        ) from None
-
-    key = new_contract_key(kind.extension)
-    try:
-        storage.save(key, data, kind.mime_type)
-    except StorageError as exc:
-        logger.error("Không lưu được file upload: %s", exc)
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "Không lưu được file, thử lại sau"
-        ) from None
-
+    received = receive_upload(file, settings)
+    key = store_upload(storage, received)
     try:
         assert user.id is not None
         contract = Contract(
-            title=uploads.contract_title(title, parsed, display_name), created_by=user.id
+            title=uploads.contract_title(title, received.parsed, received.display_name),
+            created_by=user.id,
         )
         db.add(contract)
         db.flush()
         assert contract.id is not None
         db.add(
-            ContractVersion(
-                contract_id=contract.id,
-                version_no=1,
-                file_name=display_name,
-                mime_type=kind.mime_type,
-                size_bytes=len(data),
-                sha256=hashlib.sha256(data).hexdigest(),
-                storage_key=key,
-                read_status=read_status,
-                source_format=parsed.source_format if parsed else None,
-                parsed=parsed.model_dump(mode="json") if parsed else None,
-                uploaded_by=user.id,
+            version_row(
+                received, contract_id=contract.id, version_no=1, storage_key=key, user_id=user.id
             )
         )
-        _audit(
-            db,
-            user,
-            "upload",
-            contract.id,
-            version_no=1,
-            mime_type=kind.mime_type,
-            size_bytes=len(data),
-            read_status=read_status,
-        )
+        audit(db, user, "upload", contract.id, version_no=1, **upload_details(received))
         db.commit()
     except BaseException:
         db.rollback()
-        try:  # không để lại file mồ côi khi ghi cơ sở dữ liệu lỗi
-            storage.delete(key)
-        except StorageError:
-            logger.error("Không xóa được file mồ côi %s", key)
+        delete_quietly(storage, key)  # không để lại file mồ côi khi ghi cơ sở dữ liệu lỗi
         raise
     db.refresh(contract)
-    return _detail(db, contract, settings)
+    return contract_detail(db, contract, settings)
 
 
 @router.get("")
@@ -392,7 +434,7 @@ def get_contract(
     contract_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsDep
 ) -> ContractDetail:
     """Thông tin hợp đồng và mọi phiên bản (không gồm toàn văn)."""
-    return _detail(db, load_contract(db, contract_id, user), settings)
+    return contract_detail(db, load_contract(db, contract_id, user), settings)
 
 
 @router.delete("/{contract_id}")
@@ -523,7 +565,7 @@ def consent_and_ocr(
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "Bản scan đang được đọc hoặc không cần OCR")
     assert contract.id is not None
-    _audit(
+    audit(
         db,
         user,
         "dong_y_ocr",
@@ -549,7 +591,7 @@ def consent_and_ocr(
         version.read_status = "loi_doc"
         version.read_error = "Google Document AI không đọc được bản scan — thử lại sau"
         db.add(version)
-        _audit(db, user, "loi_ocr", contract.id, version_no=version_no)
+        audit(db, user, "loi_ocr", contract.id, version_no=version_no)
         db.commit()
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY, "Google Document AI không đọc được bản scan, thử lại sau"
@@ -560,7 +602,7 @@ def consent_and_ocr(
     version.read_status = "da_doc"
     contract.updated_at = datetime.now(UTC)
     db.add_all([version, contract])
-    _audit(db, user, "doc_ocr", contract.id, version_no=version_no, so_trang=pages)
+    audit(db, user, "doc_ocr", contract.id, version_no=version_no, so_trang=pages)
     db.commit()
     db.refresh(version)
     return _version_detail(version, settings, {})

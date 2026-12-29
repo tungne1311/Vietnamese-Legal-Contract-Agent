@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/format";
 import { insertAfter, isInsertion } from "@/lib/review";
 import { requireAccess, serverApi } from "@/lib/server/session";
 import { decidedText } from "@/lib/track-changes";
+import { canUploadVersion } from "@/lib/versions";
 
 import { OcrConsent } from "../ocr-consent";
 import { ApprovalAction } from "./approval-action";
@@ -21,8 +22,10 @@ import { ApprovalStatus } from "./approval-status";
 import { ApprovedVersion } from "./approved-version";
 import { ContractDocument, type Insertion } from "./contract-document";
 import { DeleteContract } from "./delete-contract";
+import { NewVersion } from "./new-version";
 import { ReviewWorkspace } from "./review-workspace";
 import { RunReview } from "./run-review";
+import { VersionsPanel } from "./versions-panel";
 
 export const metadata: Metadata = { title: "Rà soát hợp đồng" };
 
@@ -51,7 +54,13 @@ export default async function ContractReviewPage({ params }: Params) {
   const path = { contract_id: contractId, version_no: version.version_no };
 
   // Xóa theo yêu cầu (việc 4.5): chỉ trưởng phòng — backend kiểm tra lại
-  const meta = <ContractMeta contract={contract} version={version} canDelete={user.role === "truong_phong"} />;
+  const meta = (
+    <div className="flex flex-col gap-2">
+      <ContractMeta contract={contract} version={version} canDelete={user.role === "truong_phong"} />
+      {/* Các phiên bản, so với bản trước (việc 5.1) */}
+      <VersionsPanel contractId={contractId} versions={contract.versions} reviewedNo={version.version_no} />
+    </div>
+  );
 
   if (version.read_status !== "da_doc") {
     return (
@@ -72,6 +81,10 @@ export default async function ContractReviewPage({ params }: Params) {
             ) : null}
           </AlertDescription>
         </Alert>
+        {/* Bản scan không muốn gửi OCR: tải bản .docx / PDF có chữ thành phiên bản mới */}
+        {isOwner && version.read_status !== "dang_doc" && canUploadVersion(contract.status, false) ? (
+          <NewVersion contractId={contractId} reopens={contract.status === "da_duyet"} />
+        ) : null}
         <AutoRefresh active={version.read_status === "dang_doc"} />
       </div>
     );
@@ -156,6 +169,10 @@ export default async function ContractReviewPage({ params }: Params) {
       ) : !isOwner && !shown ? (
         <p className="text-sm text-muted-foreground">Chuyên viên phụ trách chưa rà soát hợp đồng này.</p>
       ) : null}
+      {/* Bản sửa của hợp đồng (việc 5.1): cả khi đã duyệt — backend mở lại vòng rà soát */}
+      {isOwner && canUploadVersion(contract.status, running) ? (
+        <NewVersion contractId={contractId} reopens={contract.status === "da_duyet"} />
+      ) : null}
       <AutoRefresh active={running} />
     </div>
   );
@@ -182,6 +199,7 @@ function ContractMeta({
   canDelete: boolean;
 }) {
   const facts = [
+    contract.versions.length > 1 ? `Phiên bản ${version.version_no}` : null,
     version.file_name,
     version.article_count !== null ? `${version.article_count} Điều` : null,
     version.x_party ? `Tập đoàn X là Bên ${version.x_party}` : "Chưa nhận ra Tập đoàn X là bên nào",

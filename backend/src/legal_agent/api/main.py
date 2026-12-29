@@ -24,7 +24,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from legal_agent.api import approvals, audit, auth, contracts, decisions, reviews, users
+from legal_agent.api import approvals, audit, auth, contracts, decisions, reviews, users, versions
 from legal_agent.api.deps import current_user
 from legal_agent.api.ratelimit import RateLimits, SlidingWindow
 from legal_agent.api.security import SecurityMiddleware
@@ -170,6 +170,7 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(contracts.router)
+    app.include_router(versions.router)
     app.include_router(reviews.router)
     app.include_router(decisions.router)
     app.include_router(approvals.router)

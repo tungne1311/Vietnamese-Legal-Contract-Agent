@@ -181,7 +181,7 @@
           "hợp đồng"
         ],
         "summary": "Upload Contract",
-        "description": "Tải lên một hợp đồng mới (phiên bản 1) và đọc thành các bên → Điều → khoản.\n\n`.docx` và PDF có chữ được đọc ngay trên máy chủ. **Bản scan** không được gửi đi đâu cả:\n`read_status = can_dong_y_ocr` kèm `ocr_notice`; người dùng đồng ý thì gọi\n`POST /contracts/{id}/versions/1/ocr`.",
+        "description": "Tải lên một hợp đồng mới (phiên bản 1) và đọc thành các bên → Điều → khoản.\n\n`.docx` và PDF có chữ được đọc ngay trên máy chủ. **Bản scan** không được gửi đi đâu cả:\n`read_status = can_dong_y_ocr` kèm `ocr_notice`; người dùng đồng ý thì gọi\n`POST /contracts/{id}/versions/1/ocr`. Bản sửa của cùng hợp đồng:\n`POST /contracts/{id}/versions`.",
         "operationId": "upload_contract",
         "security": [
           {
@@ -575,6 +575,146 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VersionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contracts/{contract_id}/versions": {
+      "post": {
+        "tags": [
+          "phiên bản"
+        ],
+        "summary": "Upload Version",
+        "description": "Tải lên **bản sửa** của hợp đồng (vd bản đối tác gửi lại) thành phiên bản mới.\n\nChỉ chuyên viên phụ trách. Phiên bản mới sửa tiếp từ phiên bản mới nhất (`parent_version_no`) và\nthành bản được rà soát; so hai bản bằng `GET …/versions/{n}/compare`. Hợp đồng **đã duyệt** thì\nđược mở lại (`dang_ra_soat`) để rà soát vòng mới; **đang chờ duyệt** hoặc **đang rà soát** →\n409. File giống hệt một phiên bản đã có → 409. Bản scan: như khi tải hợp đồng mới\n(`read_status = can_dong_y_ocr`, đồng ý rồi mới OCR).",
+        "operationId": "upload_version",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_version"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contracts/{contract_id}/versions/{version_no}/compare": {
+      "get": {
+        "tags": [
+          "phiên bản"
+        ],
+        "summary": "Compare Versions",
+        "description": "So phiên bản `version_no` với bản cũ `base`: Điều nào sửa / thêm / bỏ / đánh số lại, từng\nđoạn đổi ra sao, tóm tắt; khi cả hai bản đã rà soát xong: rủi ro mới, rủi ro không còn.\n\nĐiều được ghép theo nội dung (tên Điều + câu chữ), nên Điều bị đánh số lại vẫn ghép đúng. Không\ngọi LLM.",
+        "operationId": "compare_versions",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Contract Id"
+            }
+          },
+          {
+            "name": "version_no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version No"
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Phiên bản để so; mặc định: bản mà phiên bản này sửa từ đó",
+              "title": "Base"
+            },
+            "description": "Phiên bản để so; mặc định: bản mà phiên bản này sửa từ đó"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionComparison"
                 }
               }
             }
@@ -1770,6 +1910,21 @@
         ],
         "title": "Body_upload_contract"
       },
+      "Body_upload_version": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": ".docx hoặc .pdf, tối đa 20 MB"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_version"
+      },
       "ChangeResult": {
         "properties": {
           "finding_id": {
@@ -2404,6 +2559,74 @@
         "title": "ErrorEvent",
         "description": "Lần rà soát lỗi, không có kết quả."
       },
+      "FindingBrief": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "clause_type_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clause Type Label"
+          },
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "finding",
+              "needs_review"
+            ],
+            "title": "Outcome"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cao",
+                  "trung_binh",
+                  "thap"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "item",
+          "clause_type_label",
+          "article",
+          "outcome",
+          "severity"
+        ],
+        "title": "FindingBrief"
+      },
       "FindingOut": {
         "properties": {
           "id": {
@@ -2578,6 +2801,51 @@
         ],
         "title": "FindingOut"
       },
+      "FindingsComparison": {
+        "properties": {
+          "base_run_id": {
+            "type": "integer",
+            "title": "Base Run Id"
+          },
+          "base_run_version_no": {
+            "type": "integer",
+            "title": "Base Run Version No"
+          },
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          },
+          "new": {
+            "items": {
+              "$ref": "#/components/schemas/FindingBrief"
+            },
+            "type": "array",
+            "title": "New"
+          },
+          "resolved": {
+            "items": {
+              "$ref": "#/components/schemas/FindingBrief"
+            },
+            "type": "array",
+            "title": "Resolved"
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_run_id",
+          "base_run_version_no",
+          "run_id",
+          "new",
+          "resolved",
+          "kept"
+        ],
+        "title": "FindingsComparison",
+        "description": "Đề xuất của lần rà soát xong gần nhất ở mỗi bản, ghép theo item + Điều (theo số đã đổi)."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2702,6 +2970,49 @@
           "memory_mb"
         ],
         "title": "Health"
+      },
+      "LineChange": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "giu",
+              "sua",
+              "them",
+              "bo"
+            ],
+            "title": "Kind"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "before",
+          "after"
+        ],
+        "title": "LineChange"
       },
       "LoginRequest": {
         "properties": {
@@ -3561,6 +3872,102 @@
         "title": "RunEvent",
         "description": "Gửi ngay khi lần rà soát bắt đầu."
       },
+      "SectionChange": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mo_dau",
+              "dieu",
+              "phu_luc",
+              "ky_ten"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "giu_nguyen",
+              "sua",
+              "them",
+              "bo"
+            ],
+            "title": "Status"
+          },
+          "base_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Number"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "base_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Title"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "renumbered": {
+            "type": "boolean",
+            "title": "Renumbered"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineChange"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "status",
+          "base_number",
+          "number",
+          "base_title",
+          "title",
+          "renumbered",
+          "similarity",
+          "lines"
+        ],
+        "title": "SectionChange"
+      },
       "StepEvent": {
         "properties": {
           "type": {
@@ -3777,6 +4184,68 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VersionComparison": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionChange"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "summary": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Summary"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          },
+          "contract_id": {
+            "type": "integer",
+            "title": "Contract Id"
+          },
+          "base_version_no": {
+            "type": "integer",
+            "title": "Base Version No"
+          },
+          "version_no": {
+            "type": "integer",
+            "title": "Version No"
+          },
+          "findings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FindingsComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "sections",
+          "summary",
+          "warning",
+          "contract_id",
+          "base_version_no",
+          "version_no",
+          "findings"
+        ],
+        "title": "VersionComparison"
       },
       "VersionDetail": {
         "properties": {

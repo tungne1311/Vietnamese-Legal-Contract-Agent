@@ -111,8 +111,9 @@ lúc khai báo. Cloud Run nhận request tối đa 32 MiB nên 20 MB vẫn qua �
 
 ## Để sau
 
-- Upload phiên bản mới của cùng hợp đồng (`POST /contracts/{id}/versions`): Sprint 5. Bảng và mã lưu
-  file đã sẵn sàng.
+- Upload phiên bản mới của cùng hợp đồng (`POST /contracts/{id}/versions`): đã làm ở việc 5.1 —
+  [versions.md](versions.md). Dùng chung bước kiểm tra, đọc và lưu file ở đây (`receive_upload`,
+  `store_upload` trong `api/contracts.py`).
 - Xóa hợp đồng theo yêu cầu (xóa cả file trên Cloud Storage): đã làm ở việc 4.5 —
   [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu).
 - Quét virus file upload: chưa làm. File chỉ được đọc bằng `python-docx` / `pypdfium2`, không mở

@@ -121,7 +121,8 @@ export interface paths {
          *
          *     `.docx` và PDF có chữ được đọc ngay trên máy chủ. **Bản scan** không được gửi đi đâu cả:
          *     `read_status = can_dong_y_ocr` kèm `ocr_notice`; người dùng đồng ý thì gọi
-         *     `POST /contracts/{id}/versions/1/ocr`.
+         *     `POST /contracts/{id}/versions/1/ocr`. Bản sửa của cùng hợp đồng:
+         *     `POST /contracts/{id}/versions`.
          */
         post: operations["upload_contract"];
         delete?: never;
@@ -215,6 +216,56 @@ export interface paths {
          *     — TRƯỚC khi gửi. Lỗi OCR thì `read_status = loi_doc` và gọi lại được.
          */
         post: operations["consent_and_ocr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/{contract_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Version
+         * @description Tải lên **bản sửa** của hợp đồng (vd bản đối tác gửi lại) thành phiên bản mới.
+         *
+         *     Chỉ chuyên viên phụ trách. Phiên bản mới sửa tiếp từ phiên bản mới nhất (`parent_version_no`) và
+         *     thành bản được rà soát; so hai bản bằng `GET …/versions/{n}/compare`. Hợp đồng **đã duyệt** thì
+         *     được mở lại (`dang_ra_soat`) để rà soát vòng mới; **đang chờ duyệt** hoặc **đang rà soát** →
+         *     409. File giống hệt một phiên bản đã có → 409. Bản scan: như khi tải hợp đồng mới
+         *     (`read_status = can_dong_y_ocr`, đồng ý rồi mới OCR).
+         */
+        post: operations["upload_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/{contract_id}/versions/{version_no}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Versions
+         * @description So phiên bản `version_no` với bản cũ `base`: Điều nào sửa / thêm / bỏ / đánh số lại, từng
+         *     đoạn đổi ra sao, tóm tắt; khi cả hai bản đã rà soát xong: rủi ro mới, rủi ro không còn.
+         *
+         *     Điều được ghép theo nội dung (tên Điều + câu chữ), nên Điều bị đánh số lại vẫn ghép đúng. Không
+         *     gọi LLM.
+         */
+        get: operations["compare_versions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -579,6 +630,14 @@ export interface components {
              */
             title?: string | null;
         };
+        /** Body_upload_version */
+        Body_upload_version: {
+            /**
+             * File
+             * @description .docx hoặc .pdf, tối đa 20 MB
+             */
+            file: string;
+        };
         /**
          * ChangeResult
          * @description Kết quả áp dụng một đề xuất — lưu ở contract_versions.applied_changes, không chứa nội dung
@@ -831,6 +890,24 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** FindingBrief */
+        FindingBrief: {
+            /** Id */
+            id: number;
+            /** Item */
+            item: string;
+            /** Clause Type Label */
+            clause_type_label: string | null;
+            /** Article */
+            article: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "finding" | "needs_review";
+            /** Severity */
+            severity: ("cao" | "trung_binh" | "thap") | null;
+        };
         /** FindingOut */
         FindingOut: {
             /** Id */
@@ -872,6 +949,24 @@ export interface components {
             proposal: components["schemas"]["ProposalOut"] | null;
             decision: components["schemas"]["DecisionOut"] | null;
         };
+        /**
+         * FindingsComparison
+         * @description Đề xuất của lần rà soát xong gần nhất ở mỗi bản, ghép theo item + Điều (theo số đã đổi).
+         */
+        FindingsComparison: {
+            /** Base Run Id */
+            base_run_id: number;
+            /** Base Run Version No */
+            base_run_version_no: number;
+            /** Run Id */
+            run_id: number;
+            /** New */
+            new: components["schemas"]["FindingBrief"][];
+            /** Resolved */
+            resolved: components["schemas"]["FindingBrief"][];
+            /** Kept */
+            kept: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -902,6 +997,18 @@ export interface components {
             peak_memory_mb: number | null;
             /** Memory Mb */
             memory_mb: number | null;
+        };
+        /** LineChange */
+        LineChange: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "giu" | "sua" | "them" | "bo";
+            /** Before */
+            before: string | null;
+            /** After */
+            after: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1162,6 +1269,33 @@ export interface components {
             /** Run Id */
             run_id: number;
         };
+        /** SectionChange */
+        SectionChange: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "mo_dau" | "dieu" | "phu_luc" | "ky_ten";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "giu_nguyen" | "sua" | "them" | "bo";
+            /** Base Number */
+            base_number: string | null;
+            /** Number */
+            number: string | null;
+            /** Base Title */
+            base_title: string | null;
+            /** Title */
+            title: string | null;
+            /** Renumbered */
+            renumbered: boolean;
+            /** Similarity */
+            similarity: number;
+            /** Lines */
+            lines: components["schemas"]["LineChange"][];
+        };
         /**
          * StepEvent
          * @description Một bước của Agent bắt đầu hoặc xong.
@@ -1243,6 +1377,22 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VersionComparison */
+        VersionComparison: {
+            /** Sections */
+            sections: components["schemas"]["SectionChange"][];
+            /** Summary */
+            summary: string[];
+            /** Warning */
+            warning: string | null;
+            /** Contract Id */
+            contract_id: number;
+            /** Base Version No */
+            base_version_no: number;
+            /** Version No */
+            version_no: number;
+            findings: components["schemas"]["FindingsComparison"] | null;
         };
         /** VersionDetail */
         VersionDetail: {
@@ -1678,6 +1828,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_version"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_versions: {
+        parameters: {
+            query?: {
+                /** @description Phiên bản để so; mặc định: bản mà phiên bản này sửa từ đó */
+                base?: number | null;
+            };
+            header?: never;
+            path: {
+                contract_id: number;
+                version_no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionComparison"];
                 };
             };
             /** @description Validation Error */
