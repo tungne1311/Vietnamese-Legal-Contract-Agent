@@ -289,8 +289,8 @@ Ngày 30/12/2026: deploy lại riêng API để bỏ dấu chấm thừa trong l
 - `demo smoke` đạt 9/9 bước. Log của revision không có lỗi; các cảnh báo 401/403 do chính
   `demo smoke`.
 - Đọc qua API (một lần đăng nhập chuyên viên): LD-24 của hợp đồng #9 hiện "(… (14 hoặc 16 ngày));
-  kết luận tùy nhóm…", không còn ".)". Cả đề xuất kiểu `rule` của lần rà soát này không còn ".)",
-  ".;", "()" hay mã có dấu gạch dưới.
+  kết luận tùy nhóm…", không còn ".)", ".;", "()" hay mã có dấu gạch dưới. LD-24 là đề xuất kiểu
+  `rule` duy nhất của lần rà soát này.
 
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
