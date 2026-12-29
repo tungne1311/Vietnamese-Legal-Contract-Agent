@@ -9,8 +9,9 @@ from legal_agent.contract_reader.models import ParsedArticle, ParsedContract, Pa
 from legal_agent.contracts import load_contracts, render_docx
 from legal_agent.knowledge import load_knowledge
 from legal_agent.review import ClauseClassifier, LabelledExample, detect_profile, review_contract
-from legal_agent.review.classify import paragraph_label
+from legal_agent.review.classify import clause_units, paragraph_label, split_clause_examples
 from legal_agent.review.evaluation import score_review, summarize
+from legal_agent.review.models import ArticleTypes, ClauseTopic
 
 
 @pytest.fixture(scope="module")
@@ -315,6 +316,132 @@ def test_sub_topics_stop_false_missing_clauses_and_add_questions(kb):
     assert (by_number["1"].also, by_number["1"].mentioned) == ([], ["gia_thanh_toan"])
     assert by_number["2"].asked_types == ["dieu_khoan_cuoi", "gia_thanh_toan"]
     assert "CH-04" not in {f.item for f in result.findings}  # không báo thiếu "Giá và thanh toán"
+
+
+# --- chủ đề theo từng khoản (tầng 4, việc 5.6) ----------------------------------------
+
+
+def test_clause_units_follow_the_contract_reader():
+    lines = [
+        "1. Bên A thanh toán trong 30 ngày.",
+        "Khoản tiền chậm trả chịu lãi.",
+        "2. Bên B có nghĩa vụ:",
+        "a) giao hàng đúng hạn;",
+        "b) bảo hành 12 tháng.",
+        "Hai Bên cam kết thực hiện đúng Hợp đồng.",
+    ]
+    assert [(u.label, u.marker, u.text) for u in clause_units(lines)] == [
+        ("1", "1.", "Bên A thanh toán trong 30 ngày.\nKhoản tiền chậm trả chịu lãi."),
+        ("2", "2.", "Bên B có nghĩa vụ:\na) giao hàng đúng hạn;\nb) bảo hành 12 tháng."),
+        (None, None, "Hai Bên cam kết thực hiện đúng Hợp đồng."),  # đoạn sau danh sách điểm
+    ]
+
+
+def test_clause_examples_keep_only_the_named_type_in_a_mixed_article(kb):
+    penalty = LabelledExample(
+        "HD-1",
+        "mua_ban_hang_hoa",
+        "Phạt vi phạm và bồi thường thiệt hại",
+        ("phat_vi_pham", "boi_thuong"),
+        (
+            "1. Bên vi phạm chịu phạt vi phạm 8% giá trị phần nghĩa vụ bị vi phạm.",
+            "2. Bên vi phạm bồi thường thiệt hại thực tế phát sinh cho bên bị vi phạm.",
+            "3. Hai Bên thực hiện đúng các cam kết đã thỏa thuận tại đây.",  # không biết loại nào
+        ),
+    )
+    secrecy = LabelledExample(
+        "HD-2",
+        "mua_ban_hang_hoa",
+        "Bảo mật",
+        ("bao_mat",),
+        ("1. Không tiết lộ thông tin mật cho bất kỳ bên thứ ba nào.", "2. Quá ngắn."),
+    )
+    found = split_clause_examples(kb.taxonomy, [penalty, secrecy])
+    assert [(e.source, e.clause_types) for e in found] == [
+        ("HD-1", ("phat_vi_pham",)),
+        ("HD-1", ("boi_thuong",)),
+        ("HD-2", ("bao_mat",)),  # Điều một loại: khoản đủ dài mang loại của Điều
+    ]
+    assert found[0].text.startswith("Bên vi phạm chịu phạt")  # bỏ số khoản
+
+
+PAYMENT_CLAUSE = "Bên A thanh toán phí dịch vụ hằng tháng bằng chuyển khoản trong vòng 30 ngày"
+SECRET_CLAUSE = "Bên B không tiết lộ thông tin mật của Bên A cho bất kỳ bên thứ ba nào"
+
+
+def _clause_classifier(kb):
+    clauses = [
+        LabelledExample("HD-1", "dich_vu", PAYMENT_CLAUSE, ("gia_thanh_toan",)),
+        LabelledExample("HD-2", "dich_vu", SECRET_CLAUSE, ("bao_mat",)),
+    ]
+    return ClauseClassifier(kb.taxonomy, embedder=FakeEmbedder(), clause_examples=clauses)
+
+
+def test_a_clause_on_another_topic_adds_that_topic(kb):
+    classifier = _clause_classifier(kb)
+    lines = [
+        "1. Bên B giữ bí mật mọi thông tin mật của Bên A.",
+        "2. Bên A thanh toán phí dịch vụ hằng tháng bằng chuyển khoản trong 15 ngày.",  # 0,92
+        "3. Tranh chấp giải quyết tại Tòa án nhân dân có thẩm quyền.",  # không giống khoản nào
+        "4. Không áp dụng.",  # quá ngắn để xếp loại
+    ]
+    assert classifier.clause_topics(lines, ["bao_mat"], "dich_vu") == [
+        ClauseTopic(marker="2.", types=["gia_thanh_toan"])
+    ]
+    # khoản thanh toán ở chính Điều thanh toán: không thêm gì
+    assert classifier.clause_topics(lines[1:2], ["gia_thanh_toan"], "dich_vu") == []
+    # chấm công bằng: không dùng khoản mẫu của chính hợp đồng đang chấm
+    assert classifier.clause_topics(lines, ["bao_mat"], "dich_vu", exclude_source="HD-1") == []
+
+
+def test_a_clause_closer_to_its_own_article_topic_adds_nothing(kb):
+    classifier = _clause_classifier(kb)
+    # giống khoản thanh toán (0,47) nhưng giống khoản bảo mật hơn → vẫn là chủ đề của Điều
+    assert classifier.clause_topics([f"1. {SECRET_CLAUSE}"], ["bao_mat"], "dich_vu") == []
+    # không có loại nào của Điều trong khoản mẫu → khoản giống nhất quyết định
+    assert classifier.clause_topics([f"1. {SECRET_CLAUSE}"], ["dieu_khoan_cuoi"], "dich_vu") == [
+        ClauseTopic(marker="1.", types=["bao_mat"])
+    ]
+    # không có embedding: tầng 4 tắt
+    assert ClauseClassifier(kb.taxonomy).clause_topics([PAYMENT_CLAUSE], [], "dich_vu") == []
+
+
+def test_clause_topics_add_questions_but_not_presence(kb):
+    contract = _contract(
+        "HỢP ĐỒNG DỊCH VỤ",
+        _party("A", "BÊN A (Bên sử dụng dịch vụ):", "CÔNG TY X", *COMPANY, is_x=True),
+        _party("B", "BÊN B (Bên cung cấp dịch vụ):", "CÔNG TY Y", *COMPANY),
+        [
+            ParsedArticle(
+                number="9",
+                title="Bảo mật",
+                lines=[f"9.1. {SECRET_CLAUSE}.", f"9.2. {PAYMENT_CLAUSE}."],
+            )
+        ],
+    )
+    result = review_contract(contract, kb.taxonomy, kb.checklist.items, _clause_classifier(kb))
+    (article,) = result.articles
+    assert article.clauses == [ClauseTopic(marker="9.2.", types=["gia_thanh_toan"])]
+    assert article.asked_types == ["bao_mat", "gia_thanh_toan"]
+    # ngưỡng tầng 4 chọn để hỏi thêm, không để kết luận "có điều khoản": rủi ro "thiếu" giữ nguyên
+    assert "gia_thanh_toan" not in result.present_types
+
+
+def test_asked_types_merge_every_tier_once():
+    article = ArticleTypes(
+        article="9",
+        title="Bảo mật",
+        clause_types=["bao_mat"],
+        method="title",
+        also=["du_lieu_ca_nhan"],
+        clauses=[ClauseTopic(marker="9.4.", types=["du_lieu_ca_nhan", "gia_thanh_toan"])],
+    )
+    assert article.asked_types == ["bao_mat", "du_lieu_ca_nhan", "gia_thanh_toan"]
+    # lần rà soát lưu trước việc 5.6 không có `clauses`
+    old = ArticleTypes.model_validate(
+        {"article": "9", "title": "Bảo mật", "clause_types": ["bao_mat"], "method": "title"}
+    )
+    assert old.clauses == [] and old.asked_types == ["bao_mat"]
 
 
 # --- rủi ro “thiếu” -------------------------------------------------------------------

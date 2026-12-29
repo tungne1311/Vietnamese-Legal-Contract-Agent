@@ -12,6 +12,7 @@ SentenceTransformerEmbedder.
 from legal_agent.retrieval.embedding import (
     Embedder,
     EmbeddingCache,
+    MemoEmbedder,
     SentenceTransformerEmbedder,
     embed_with_cache,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "SEARCH_MODES",
     "Embedder",
     "EmbeddingCache",
+    "MemoEmbedder",
     "KeywordEncoder",
     "LegalIndex",
     "LegalRetriever",

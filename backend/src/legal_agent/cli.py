@@ -766,6 +766,13 @@ def review_run(
     for article in result.articles:
         topics = [names[t] for t in article.clause_types]
         topics += [f"[cyan]+ {names[t]}[/cyan]" for t in article.also]  # chủ đề phụ, hỏi thêm
+        for clause in article.clauses:  # khoản nói về loại khác (việc 5.6), hỏi thêm
+            where = f"khoản {clause.marker.rstrip('.')}" if clause.marker else "đoạn không đánh số"
+            topics += [
+                f"[cyan]+ {names[t]} ({where})[/cyan]"
+                for t in clause.types
+                if t not in article.also
+            ]
         topics += [f"[dim]· {names[t]}[/dim]" for t in article.mentioned]  # chỉ nhắc tới
         table.add_row(
             article.article,
@@ -925,6 +932,11 @@ def review_eval(
         ),
         ("Chủ đề phụ theo đoạn", "Recall khi tính cả chủ đề phụ", f"{s['recall_with_extra']:.1%}"),
         (
+            "Chủ đề theo khoản",
+            "Số chủ đề hỏi thêm (có trong nhãn)",
+            f"{int(s['clause_extra'])} ({int(s['clause_extra_true'])})",
+        ),
+        (
             "Rủi ro “thiếu”",
             f"Báo đúng / {int(s['missing_expected'])} rủi ro cài sẵn",
             f"{int(s['missing_found'])} ({s['missing_recall']:.1%})",
@@ -947,6 +959,106 @@ def review_eval(
             notes.append(f"bỏ sót {', '.join(sc.missing_skipped)}")
         if notes:
             console.print(f"  [yellow]{sc.doc_id}[/yellow]: {'; '.join(notes)}")
+
+
+@review_app.command("eval-mixed")
+def review_eval_mixed(
+    split: Annotated[
+        str, typer.Option(help="tune | holdout | all (data/contracts/splits.yaml).")
+    ] = "all",
+) -> None:
+    """Bộ “trộn khoản” (việc 5.6): rủi ro nằm lẫn ở Điều khác loại có còn được hỏi không.
+
+    Chuyển khoản chứa từng rủi ro của hợp đồng thử sang Điều khác loại (review/mixing.py), rồi xem
+    item của rủi ro có được hỏi ở Điều mới không: trước (tầng 1–3) và sau khi thêm loại theo khoản
+    (tầng 4). Kèm số chủ đề hỏi thêm không có trong nhãn trên hợp đồng không sửa. Ngưỡng tầng 4
+    chọn trên phần tune; holdout chỉ để kiểm tra. Không gọi LLM.
+    """
+    from legal_agent.contract_reader import read_contract
+    from legal_agent.contracts import select_split
+    from legal_agent.review import review_contract
+    from legal_agent.review.mixing import mixed_cases
+
+    settings = get_settings()
+    try:
+        kb = load_knowledge(settings.knowledge_dir)
+        all_docs = load_contracts(settings.contracts_dir)
+        docs = select_split(settings.contracts_dir, all_docs, split)
+        tune = {d.id for d in select_split(settings.contracts_dir, all_docs, "tune")}
+    except (KnowledgeFileError, ContractFileError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    classifier = _clause_classifier(settings, kb, all_docs, True, memo=True)
+    base = settings.processed_dir / "contracts"
+
+    def review(contract, doc_id):
+        return review_contract(
+            contract, kb.taxonomy, kb.checklist.items, classifier, exclude_source=doc_id
+        )
+
+    total: Counter[tuple[str, str]] = Counter()
+    before: Counter[tuple[str, str]] = Counter()
+    after: Counter[tuple[str, str]] = Counter()
+    extra_before: Counter[str] = Counter()  # chủ đề hỏi thêm không có trong nhãn
+    extra_after: Counter[str] = Counter()
+    skipped: Counter[str] = Counter()
+    with Progress(
+        "[progress.description]{task.description}",
+        BarColumn(),
+        "{task.completed}/{task.total}",
+        TimeElapsedColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Trộn khoản", total=len(docs))
+        for doc in docs:
+            group = "tune" if doc.id in tune else "holdout"
+            contract = read_contract(
+                _test_file(base, doc.id, doc.kind, "docx"),
+                x_tax_codes=settings.x_tax_codes,
+                x_name_pattern=settings.x_name_pattern,
+            )
+            labels = {a.number: set(a.clause_types) for a in doc.articles}
+            for article in review(contract, doc.id).articles:
+                if article.article not in labels:
+                    continue
+                main = set(article.clause_types)
+                wrong = labels[article.article] | main
+                extra_before[group] += len(set(article.also) - wrong)
+                extra_after[group] += len(set(article.asked_types) - wrong)
+            cases, skip = mixed_cases(doc, contract, kb.checklist.items)
+            skipped += skip
+            for case in cases:
+                host = next(
+                    a
+                    for a in review(case.contract, doc.id).articles
+                    if a.article == case.host_article
+                )
+                key = (case.scenario, group)
+                total[key] += 1
+                before[key] += case.clause_type in {*host.clause_types, *host.also}
+                after[key] += case.clause_type in host.asked_types
+            progress.advance(task)
+
+    names = {"chung": "Điều “chứa đủ thứ”", "khac_loai": "Điều khác loại"}
+    table = Table(title=f"Trộn khoản — {split}: item còn được hỏi ở Điều mới")
+    for column in ("Chuyển vào", "Phần", "Số ca", "Tầng 1–3", "Thêm tầng 4"):
+        table.add_column(column, justify="left" if column in ("Chuyển vào", "Phần") else "right")
+    for (scenario, group), n in sorted(total.items()):
+        table.add_row(
+            names[scenario],
+            group,
+            str(n),
+            f"{before[(scenario, group)]} ({before[(scenario, group)] / n:.0%})",
+            f"{after[(scenario, group)]} ({after[(scenario, group)] / n:.0%})",
+        )
+    console.print(table)
+    for group in sorted(extra_before):
+        console.print(
+            f"Chủ đề hỏi thêm không có trong nhãn ({group}, hợp đồng không sửa): "
+            f"{extra_before[group]} → {extra_after[group]}"
+        )
+    if skipped:
+        console.print("Bỏ qua: " + ", ".join(f"{k}: {v}" for k, v in skipped.most_common()))
 
 
 @review_app.command("eval-real")
@@ -1633,14 +1745,19 @@ def _cited_laws(kb) -> "CitedLawIndex":
     return CitedLawIndex(kb.cited_laws, kb.vbpl_status)
 
 
-def _clause_classifier(settings: Settings, kb, docs, use_embeddings: bool):
-    """Bộ nhận diện loại điều khoản; tầng 2 học từ các Điều đã gắn nhãn trong data/contracts/."""
+def _clause_classifier(settings: Settings, kb, docs, use_embeddings: bool, *, memo: bool = False):
+    """Bộ nhận diện loại điều khoản; tầng 2 học từ các Điều đã gắn nhãn trong data/contracts/.
+
+    memo: nhớ vector trong bộ nhớ — khi xếp loại lại cùng các đoạn nhiều lần (eval-mixed)."""
+    from legal_agent.retrieval import MemoEmbedder
     from legal_agent.review import ClauseClassifier
     from legal_agent.review.service import clause_classifier
 
     if not use_embeddings:
         return ClauseClassifier(kb.taxonomy)
     embedder = _embedder(settings)
+    if memo:
+        embedder = MemoEmbedder(embedder)
     with console.status("Nhúng các Điều mẫu (lần đầu mất vài phút)..."):
         return clause_classifier(settings, kb.taxonomy, docs, embedder)
 

@@ -27,7 +27,11 @@ from legal_agent.retrieval.templates import (
     template_clauses_from_docs,
 )
 from legal_agent.review.agent import ContractAgent, LegalTexts
-from legal_agent.review.classify import ClauseClassifier, LabelledExample
+from legal_agent.review.classify import (
+    ClauseClassifier,
+    LabelledExample,
+    split_clause_examples,
+)
 from legal_agent.review.graph import build_review_graph, make_planner
 
 
@@ -51,22 +55,38 @@ def clause_classifier(
     *,
     on_embed: Callable[[int], None] | None = None,
 ) -> ClauseClassifier:
-    """Bộ xếp loại Điều; tầng 2 học từ các Điều đã gắn nhãn trong data/contracts/.
+    """Bộ xếp loại Điều; tầng 2 học từ các Điều đã gắn nhãn trong data/contracts/, tầng 4 từ các
+    khoản của các Điều đó.
 
-    Vector của các Điều mẫu lưu đệm trong data/processed/contracts/embeddings/ (lần đầu nhúng mất
-    vài phút). on_embed(số Điều) được gọi trước khi nhúng — để CLI hiện thông báo.
+    Vector của các Điều mẫu và khoản mẫu lưu đệm trong data/processed/contracts/embeddings/ (lần
+    đầu nhúng mất vài phút; file đệm được đóng vào image khi deploy — docs/deploy.md).
+    on_embed(số đoạn cần có vector) được gọi trước khi nhúng — để CLI hiện thông báo.
     """
     examples = [
-        LabelledExample(d.id, d.contract_type, f"{a.title}\n{a.text}", tuple(a.clause_types))
+        LabelledExample(
+            d.id,
+            d.contract_type,
+            f"{a.title}\n{a.text}",
+            tuple(a.clause_types),
+            tuple(a.paragraphs),
+        )
         for d in docs
         for a in d.articles
     ]
+    clauses = split_clause_examples(taxonomy, examples)  # khoản mẫu cho tầng 4 (việc 5.6)
     if on_embed is not None:
-        on_embed(len(examples))
-    vectors = embed_with_cache(
-        [e.text for e in examples], embedder, _article_cache(settings, embedder)
+        on_embed(len(examples) + len(clauses))
+    cache = _article_cache(settings, embedder)
+    vectors = embed_with_cache([e.text for e in examples], embedder, cache)
+    clause_vectors = embed_with_cache([e.text for e in clauses], embedder, cache)
+    return ClauseClassifier(
+        taxonomy,
+        examples,
+        embedder,
+        vectors,
+        clause_examples=clauses,
+        clause_vectors=clause_vectors,
     )
-    return ClauseClassifier(taxonomy, examples, embedder, vectors)
 
 
 def template_vectors(

@@ -32,6 +32,8 @@ class ReviewScore:
     expected_types: int = 0
     extra_types: int = 0  # chủ đề phụ theo đoạn (`also`) — đem ra hỏi thêm
     extra_true: int = 0  # … trong đó có trong nhãn
+    clause_extra: int = 0  # loại theo khoản (tầng 4, việc 5.6) hỏi thêm, ngoài `also`
+    clause_extra_true: int = 0  # … trong đó có trong nhãn
     methods: Counter[str] = field(default_factory=Counter)
     missing_found: list[str] = field(default_factory=list)  # báo đúng
     missing_false: list[str] = field(default_factory=list)  # báo nhầm
@@ -64,6 +66,9 @@ def score_review(
         also = set(got.also) if got else set()
         score.extra_types += len(also)
         score.extra_true += len(also & expected)
+        by_clause = set(got.asked_types) - types - also if got else set()
+        score.clause_extra += len(by_clause)
+        score.clause_extra_true += len(by_clause & expected)
         score.methods[got.method if got else "none"] += 1
         if types != expected:
             title = got.title if got else article.title
@@ -210,6 +215,8 @@ def summarize(scores: Sequence[ReviewScore]) -> dict[str, float]:
             sum(s.true_types + s.extra_true for s in scores),
             sum(s.expected_types for s in scores),
         ),
+        "clause_extra": sum(s.clause_extra for s in scores),
+        "clause_extra_true": sum(s.clause_extra_true for s in scores),
         "missing_expected": found + skipped,
         "missing_found": found,
         "missing_false": false,

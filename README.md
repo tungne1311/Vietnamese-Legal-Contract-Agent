@@ -252,7 +252,7 @@ CLI `legal-agent` dùng cho dữ liệu, đánh giá và quản trị (`legal-ag
 | `corpus crawl` · `corpus chunk` · `corpus cite LTM2005#D301` | Xây kho văn bản luật, chia chunk, xem nguyên văn căn cứ |
 | `index build` · `index templates` · `index search "…"` · `index eval` | Nạp Qdrant (kho luật, điều khoản mẫu), tìm thử, đo chất lượng tìm kiếm |
 | `contracts validate` · `contracts render` · `contracts read <file>` · `contracts eval-read` | Hợp đồng mẫu và hợp đồng thử: kiểm nhãn, sinh `.docx`, đọc thử, chấm bộ đọc |
-| `review run <file> [--llm]` · `review eval [--llm]` · `review eval-real` | Rà soát một file; chấm trên bộ có đáp án |
+| `review run <file> [--llm]` · `review eval [--llm]` · `review eval-real` · `review eval-mixed` | Rà soát một file; chấm trên bộ có đáp án; bộ trộn khoản (rủi ro nằm lẫn ở Điều khác loại, không LLM) |
 | `users seed-demo` · `users create` · `users list` · `users set-password` · `users unlock` | Quản lý tài khoản |
 
 Cơ sở dữ liệu: `alembic upgrade head`, `alembic check` (model và migration khớp nhau) —

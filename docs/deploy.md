@@ -92,7 +92,7 @@ loại mọi thứ, chỉ mở đúng những gì cần.
 | `data/knowledge` | Taxonomy, checklist 89 câu, danh mục văn bản luật, danh mục văn bản ở phần căn cứ kèm tình trạng vbpl.vn (việc 5.4) |
 | `data/contracts/templates`, `data/contracts/test` | Bộ xếp loại Điều học từ các Điều đã gắn nhãn |
 | `data/processed/legal/*.json` (10 văn bản) | Nguyên văn căn cứ luật |
-| `data/processed/contracts/embeddings` | Vector các Điều mẫu — khỏi nhúng lại vài phút mỗi lần máy bật |
+| `data/processed/contracts/embeddings` | Vector các Điều mẫu và 1.449 khoản mẫu (tầng 4, việc 5.6) — khỏi nhúng lại vài phút mỗi lần máy bật. File không vào git: trước khi build image, chạy một lệnh dựng bộ xếp loại trên máy (vd `legal-agent review eval`) để đệm có đủ vector |
 
 **Không bao giờ** có trong image: `data/private` (hợp đồng thật, file upload), `data/contracts/real`
 (nhãn hợp đồng thật), `.env`, `backend/secrets`, mô hình trên máy, `node_modules`, test.

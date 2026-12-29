@@ -2,8 +2,8 @@
 
 Không cần LLM:
     profile.py     bước Plan: loại hợp đồng, vai trò của X, thương mại hay dân sự
-    classify.py    loại điều khoản (taxonomy) của từng Điều: theo tên, theo nội dung, rồi theo
-                   từng đoạn (chủ đề phụ nằm trong Điều)
+    classify.py    loại điều khoản (taxonomy) của từng Điều: theo tên, theo nội dung, theo
+                   từng đoạn (chủ đề phụ nằm trong Điều), rồi theo từng khoản (việc 5.6)
     checks.py      các item checklist kiểu "thiếu": thiếu điều khoản, thiếu thông tin các bên
     legal_bases.py phần "Căn cứ" viện dẫn văn bản đã hết hiệu lực (việc 5.4)
 Có LLM:
@@ -51,6 +51,10 @@ def review_contract(
         )
         catch_all = method != "title" or set(types) <= _CATCH_ALL
         also = [t for t in (*confident, *(mentioned if catch_all else ())) if t not in types]
+        # khoản nói về loại khác (việc 5.6): chỉ thêm câu hỏi ở Điều này
+        clauses = classifier.clause_topics(
+            article.lines, types, profile.contract_type, exclude_source=exclude_source
+        )
         articles.append(
             ArticleTypes(
                 article=article.number,
@@ -59,6 +63,7 @@ def review_contract(
                 method=method,
                 also=also,
                 mentioned=[t for t in mentioned if t not in types and t not in also],
+                clauses=clauses,
             )
         )
     for i, appendix in enumerate(contract.appendices, 1):
@@ -69,7 +74,8 @@ def review_contract(
         articles.append(
             ArticleTypes(article=f"PL{i}", title=appendix.title, clause_types=types, method=method)
         )
-    # "thiếu điều khoản" chỉ báo khi không Điều nào, không đoạn nào nói tới loại đó
+    # "thiếu điều khoản" chỉ báo khi không Điều nào, không đoạn nào nói tới loại đó. Loại theo
+    # khoản (tầng 4) không tính: ngưỡng của nó chọn để hỏi thêm, không phải để kết luận "có"
     present = {t for a in articles for t in (*a.clause_types, *a.also, *a.mentioned)}
     findings = missing_checks(profile, present, contract.parties, items, taxonomy)
     bases = []

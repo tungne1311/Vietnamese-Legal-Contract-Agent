@@ -29,6 +29,25 @@ class Embedder(Protocol):
         ...
 
 
+class MemoEmbedder:
+    """Nhớ vector đã nhúng trong bộ nhớ — cho lệnh chấm xếp loại lại cùng một đoạn nhiều lần
+    (vd `review eval-mixed`: mỗi ca trộn khoản đọc lại cả hợp đồng). Không ghi ra đĩa."""
+
+    def __init__(self, embedder: Embedder) -> None:
+        self._embedder = embedder
+        self.fingerprint = embedder.fingerprint
+        self.dimension = embedder.dimension
+        self._seen: dict[str, np.ndarray] = {}
+
+    def embed(self, texts: Sequence[str]) -> np.ndarray:
+        missing = [t for t in dict.fromkeys(texts) if t not in self._seen]
+        if missing:
+            self._seen.update(zip(missing, self._embedder.embed(missing), strict=True))
+        if not texts:
+            return np.zeros((0, self.dimension), dtype=np.float32)
+        return np.stack([self._seen[t] for t in texts])
+
+
 class SentenceTransformerEmbedder:
     def __init__(
         self,

@@ -15,6 +15,7 @@ hợp đồng đã đọc (contract_reader)
   ├─ 1. Plan ───────────── loại hợp đồng · X là bên mua/bán/NSDLĐ · thương mại hay dân sự
   │                         → quyết định item checklist nào áp dụng
   ├─ 2. Loại điều khoản ─── tầng 1: tên Điều · tầng 2: nội dung (embedding) → 33 loại (taxonomy)
+  │                         tầng 3: từng đoạn · tầng 4: từng khoản (việc 5.6) → hỏi thêm ở Điều đó
   │
   ├─ 3. Rủi ro "thiếu" ──── thiếu điều khoản (vd không có bất khả kháng → CH-20)
   │                         thiếu thông tin các bên (vd đối tác thiếu MST → CH-01; NLĐ thiếu ngày sinh → LD-01)
@@ -114,6 +115,21 @@ Hai ngưỡng chọn trên bộ hợp đồng thử: 0,75 là mức không gán 
 chỉ mất 1/48 rủi ro "thiếu" cài sẵn (0,50 mất 6). Chỉ cần cụm từ mà không cần giống Điều mẫu thì mất
 17/48, vì "hiệu lực", "thời hạn", "chấm dứt" có ở hầu hết hợp đồng.
 
+**Tầng 4, đọc từng khoản (việc 5.6, 30/12/2026).** Tầng 3 so một đoạn với *cả Điều* mẫu, nên đoạn
+không có nhãn đầu đoạn hiếm khi đủ giống (một khoản so với cả một Điều dài). Tầng 4 so **từng khoản**
+(kèm các điểm của nó, tách y như bộ đọc hợp đồng) với **1.449 khoản mẫu** tách từ các Điều đã gắn nhãn.
+Khoản mẫu mang loại của Điều; Điều nhiều loại ("Phạt vi phạm và bồi thường thiệt hại") thì khoản chỉ
+giữ loại có cụm từ trong khoản, không cụm nào thì bỏ. Một khoản thêm loại X cho Điều khi:
+
+- khoản mẫu giống nhất thuộc loại X, độ giống từ **0,60** trở lên;
+- không khoản mẫu nào thuộc loại của chính Điều giống bằng hoặc hơn (khoản vẫn thuộc chủ đề của
+  Điều thì thôi);
+- khoản dài từ 4 âm tiết ("Không áp dụng." không xếp loại).
+
+Loại theo khoản **chỉ để hỏi thêm** checklist ở Điều đó. Nó không dùng để kết luận Điều có điều khoản
+đó, nên không chặn rủi ro "thiếu": tính vào thì bộ thử mất 3 rủi ro "thiếu" cài sẵn (47/48 → 44/48).
+Số đo và cách chọn ngưỡng: mục "Xếp loại tới từng khoản" ở dưới.
+
 ## 3. Rủi ro kiểu "thiếu"
 
 22 item checklist có `check_method: missing`. Mỗi item chỉ được xét khi áp dụng cho hợp đồng (theo
@@ -179,6 +195,7 @@ sửa lỗi dính dòng thông tin các bên ở phần đọc hợp đồng (xe
 legal-agent review run duong\dan\hop-dong.docx        # rà soát một hợp đồng (.docx/.pdf/scan)
 legal-agent review eval                               # chấm trên 35 hợp đồng (.docx), đủ 2 tầng
 legal-agent review eval --format scan --no-embeddings # trên bản scan, chỉ tầng 1
+legal-agent review eval-mixed                         # bộ trộn khoản (việc 5.6), không gọi LLM
 ```
 
 ## Rà soát có LLM — 66 item còn lại (Sprint 1, từ 14/11/2026)
@@ -607,12 +624,70 @@ khớp tên văn bản thì thành "cần xem xét". Trên 35 hợp đồng th�
 phần căn cứ: 99/99 tìm ra, 99/99 đoạn sửa đúng. Các số của `review eval` ở trên không đổi. Chi tiết, số
 đo trên hợp đồng thật và giới hạn: [legal-bases.md](legal-bases.md).
 
+### Xếp loại tới từng khoản (việc 5.6, 30/12/2026)
+
+**Vì sao làm.** Đối chiếu báo cáo chấm có LLM với chỗ Agent hỏi (không gọi LLM thêm): mọi rủi ro theo
+Điều của bộ thử đều được hỏi đúng Điều (tune 90/90, holdout 51/51), các lần sót ở đó là do LLM. Ở 7
+hợp đồng thật có chữ, **5/24 rủi ro nằm ở Điều mà item của nó không được hỏi**; trong 5 lần sót của bộ
+này có 4 lần vì vậy. Hợp đồng thật hay để một khoản lẫn ở Điều khác chủ đề, còn hợp đồng thử thì gọn.
+
+**Cách đo: bộ "trộn khoản"** (`legal-agent review eval-mixed`, `review/mixing.py`). Lấy từng rủi ro có
+đoạn trích trong 35 hợp đồng thử, chuyển nguyên khoản chứa nó sang Điều khác (đánh số lại theo Điều
+mới), rồi xem item có được hỏi ở Điều mới không. Hai kiểu Điều nhận: Điều "chứa đủ thứ" (điều khoản
+chung, quyền và nghĩa vụ) và một Điều khác chủ đề chọn theo SHA-256. 256 ca (bỏ 13 ca mà khoản là cả
+Điều). Đồng thời đếm chủ đề hỏi thêm không có trong nhãn trên hợp đồng không sửa. Khi xếp loại một
+hợp đồng, máy không được dùng Điều mẫu và khoản mẫu của chính hợp đồng đó. Bỏ thêm 3 hợp đồng mẫu của
+X ra khỏi khoản mẫu cũng cho số gần như y hệt, nên số đo không nhờ hợp đồng thử chép từ mẫu.
+
+**Chọn ngưỡng trên phần tune** (24 hợp đồng, 162 ca). Hạ ngưỡng chừng nào bước hạ tiếp theo còn thêm
+nhiều lần hỏi đúng chỗ hơn số chủ đề hỏi thừa:
+
+| Ngưỡng | Hỏi đúng Điều mới (tune) | Chủ đề hỏi thừa (tune) | Bước hạ này: đúng thêm / thừa thêm |
+|---|---|---|---|
+| (chưa có tầng 4) | 72/162 | 30 | — |
+| 0,70 | 121/162 | 33 | — |
+| 0,65 | 139/162 | 41 | +18 / +8 |
+| **0,60** | **146/162** | **46** | +7 / +5 |
+| 0,55 | 150/162 | 57 | +4 / +11 → dừng |
+
+Đã thử và bỏ (cùng tiêu chí, ở ngưỡng 0,65): cho 3 khoản mẫu giống nhất bỏ phiếu — mất 6 lần hỏi
+đúng để bớt 4 chủ đề thừa; bỏ hai loại "chứa đủ thứ" khỏi tầng 4 — mất 6 lần hỏi đúng để bớt 2 chủ đề
+thừa; hạ ngưỡng xuống 0,50–0,55 khi khoản có cụm từ của loại — chủ đề hỏi thừa tăng lên hàng trăm.
+
+**Kết quả** (`review eval-mixed`, ngưỡng 0,60):
+
+| Khoản chứa rủi ro chuyển vào | Phần | Số ca | Tầng 1–3 | Thêm tầng 4 |
+|---|---|---|---|---|
+| Điều "chứa đủ thứ" | tune | 81 | 50 (62%) | **73 (90%)** |
+| Điều "chứa đủ thứ" | holdout | 47 | 33 (70%) | **42 (89%)** |
+| Điều khác loại | tune | 81 | 22 (27%) | **73 (90%)** |
+| Điều khác loại | holdout | 47 | 13 (28%) | **42 (89%)** |
+
+- Chủ đề hỏi thêm không có trong nhãn, trên hợp đồng không sửa: tune 30 → 46, holdout 16 → 26
+  (khoảng 0,6 chủ đề mỗi hợp đồng). Mỗi chủ đề thừa là vài câu hỏi thêm cho một Điều vốn đã được hỏi.
+- `review eval` (35 hợp đồng thử) không đổi: Plan 100%, loại điều khoản 98,1% / 99,7% / 98,2%, rủi ro
+  "thiếu" 47/48, báo nhầm 1. Tầng 4 hỏi thêm 29 chủ đề, 3 trong số đó có trong nhãn (Điều có loại thứ
+  hai nằm trong nội dung).
+- **7 hợp đồng thật có chữ (chỉ đếm, không chỉnh theo bộ này):** cặp (Điều, loại) có rủi ro được hỏi
+  **15/18, không đổi**; chủ đề hỏi thêm 34 → 50. Ba cặp còn sót cần ngưỡng 0,55 mới bắt được 2, và
+  ngưỡng đó không được chọn vì số trên phần tune. Bộ thật quá nhỏ (3 cặp) để kết luận; câu chữ của hợp
+  đồng thật khác hợp đồng thử, nên khoản mẫu (đều từ hợp đồng thử) có thể chưa đủ giống.
+- Bước xếp loại chậm hơn khoảng gấp đôi vì nhúng thêm từng khoản: HD-DV-03 (20 Điều) 7 → 14 giây trên
+  máy phát triển. Vector của khoản mẫu nằm trong file đệm đóng vào image, nên máy chủ không phải nhúng
+  lại khi khởi động.
+- **Chưa đo bằng LLM:** số rủi ro tìm thêm và số báo nhầm thêm khi Agent được hỏi thêm ở các Điều này
+  cần chạy `review eval --llm` (tune) và `review eval-real` (tốn phí).
+- Câu hỏi checklist đổi nên lần rà soát bản sửa đầu tiên sau khi deploy sẽ hỏi lại các Điều có loại
+  theo khoản (so `asked_types` từng Điều — [rereview.md](rereview.md)).
+
 ## Giới hạn đã biết
 
 - **Ẩn danh hóa chỉ giảm rủi ro.** Nội dung điều khoản vẫn được gửi tới Anthropic; tên riêng nằm
   ngoài phần thông tin các bên (tên dự án, địa danh) không được thay.
-- **Rủi ro nằm lẫn ở Điều khác loại** chỉ được hỏi khi tầng 3 nhận ra chủ đề phụ ở Điều đó (xem
-  mục 2); đoạn không có nhãn, không đủ giống Điều mẫu thì vẫn bị bỏ qua.
+- **Rủi ro nằm lẫn ở Điều khác loại** chỉ được hỏi khi tầng 3 hoặc tầng 4 nhận ra chủ đề đó ở Điều
+  đó (mục 2). Trên bộ trộn khoản, tầng 4 bắt được khoảng 90%. Khoản mẫu đều từ hợp đồng thử, nên khoản
+  viết theo lối khác hẳn (hợp đồng thật, mẫu của đối tác) có thể không đủ giống; điểm nằm trong một
+  danh sách điểm dài ("Bên A có nghĩa vụ: a) … h)") được xét chung với cả khoản.
 - **Phần ký tên cuối hợp đồng** (chức danh, họ tên người ký) từ 17/11/2026 được gửi kèm phần thông tin
   các bên để xét thẩm quyền ký (CH-02). Họ tên được ẩn theo danh sách họ phổ biến của người Việt; tên
   không bắt đầu bằng họ trong danh sách có thể lọt. Con dấu và chữ ký tay không đọc được.

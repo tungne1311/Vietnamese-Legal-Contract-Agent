@@ -16,6 +16,13 @@ class ContractProfile(BaseModel):
     reasons: list[str] = Field(default_factory=list)
 
 
+class ClauseTopic(BaseModel):
+    """Một khoản nói về loại điều khoản khác với loại của Điều chứa nó (tầng 4, việc 5.6)."""
+
+    marker: str | None  # số khoản như in trên hợp đồng ("9.2."); None: đoạn không đánh số
+    types: list[str]
+
+
 class ArticleTypes(BaseModel):
     article: str  # số Điều; phụ lục: "PL1", "PL2"…
     title: str
@@ -24,11 +31,14 @@ class ArticleTypes(BaseModel):
     # Chủ đề phụ tìm thấy ở từng đoạn (hợp đồng thật hay gộp nhiều chủ đề vào một Điều):
     also: list[str] = Field(default_factory=list)  # đủ chắc để hỏi checklist của loại đó
     mentioned: list[str] = Field(default_factory=list)  # chỉ đủ để không báo "thiếu điều khoản"
+    # Khoản nói về loại khác (tầng 4, việc 5.6) — chỉ thêm câu hỏi, không dùng cho rủi ro "thiếu"
+    clauses: list[ClauseTopic] = Field(default_factory=list)
 
     @property
     def asked_types(self) -> list[str]:
         """Loại điều khoản dùng để chọn câu hỏi checklist cho Điều này."""
-        return [*self.clause_types, *self.also]
+        by_clause = [t for c in self.clauses for t in c.types]
+        return list(dict.fromkeys([*self.clause_types, *self.also, *by_clause]))
 
 
 # can_cu: văn bản hết hiệu lực ở phần "Căn cứ" — code tra cited_laws.yaml (việc 5.4)
