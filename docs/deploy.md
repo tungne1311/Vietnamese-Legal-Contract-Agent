@@ -402,6 +402,28 @@ Ngày 30/12/2026: deploy việc 6.3 (quy ước văn phong: cách gọi các bê
   đầu tiên sau deploy sẽ rà soát toàn bộ hợp đồng. Đề xuất chèn đã lưu trên cloud được chia dòng khi
   trưởng phòng duyệt.
 
+Ngày 30/12/2026: deploy việc 6.4 (soạn dự thảo từ mẫu của X), cả API và web.
+- Commit `79c099d`. Image `api:79c099d` build 6 phút 30 giây; image `web:79c099d` build 1 phút 26 giây
+  (hai bản build chạy song song). Image API có `data/knowledge/drafting.yaml` (cả thư mục
+  `data/knowledge`) và 3 hợp đồng mẫu.
+- Có migration: job `legal-agent-migrate` với image mới lên 0010 → 0011 (`origin = du_thao`, cột
+  `draft`), lần chạy `legal-agent-migrate-tlmtx`. Chạy migration trước, rồi deploy API, rồi mới
+  deploy web.
+- Revision `legal-agent-api-00029-m8w` (vẫn `LCA_OPEN_ISSUES=true`) và `legal-agent-web-00021-c4d`.
+  `GET /health`: `reviews_ready: true`, bộ công cụ rà soát nạp trong 7,2 giây.
+- `demo smoke` đạt 9/9 bước.
+- Kiểm thử thêm, không gọi LLM, không tạo dữ liệu (mỗi vai trò đăng nhập qua giao diện; chỉ in mã
+  trạng thái và số đếm):
+  - `GET /drafts/forms` 200 với cả hai vai trò: 3 phiếu, MAU-DV 17 thông tin (3 bắt buộc) / 39 ô
+    trống, MAU-MB 16 (3) / 36, MAU-LD 21 (4) / 24, khớp số đo trên máy; `intake_enabled: true`.
+    Kho điều khoản ưa dùng trên cloud chưa có điều khoản nào đã duyệt nên chưa có điều khoản để chọn.
+  - Trang `/drafts` 200 với cả hai vai trò.
+  - `POST /drafts` phiếu trống → 422 "Còn thiếu…" (bước hỏi lại); loại hợp đồng không có mẫu → 422.
+    Danh sách vẫn 10 hợp đồng.
+- Log hai revision mới chỉ có các cảnh báo 401/403 do `demo smoke` và 4 lần 422 do lần kiểm thử trên.
+- Chưa soạn dự thảo thật trên cloud (sẽ thêm một hợp đồng vào dữ liệu demo), chưa thử đọc mô tả bằng
+  LLM (tốn tiền API).
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
