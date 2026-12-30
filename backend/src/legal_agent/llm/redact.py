@@ -118,16 +118,19 @@ class Redactor:
         self._mark: dict[str, str] = {}  # nguyên văn (chữ thường) → ký hiệu
         self._original: dict[str, str] = {}  # ký hiệu → nguyên văn
         self._counters: dict[str, int] = {}
+        # họ tên người (chữ thường) — kho điều khoản ưa dùng chặn họ tên, còn địa chỉ thì không
+        # (review/library.py)
+        self.people: set[str] = set()
         for party in parties:
             prefix = f"BÊN_{party.role}"
             self._register(party.name, prefix, mark=f"[{prefix}_TÊN]")
             for name in people(party.name):
-                self._register(name, prefix)
+                self._register_person(name, prefix)
             for line_key, line_value in party.details:
                 for key, value in split_details(line_key, line_value):
                     names = people(value)
                     for name in names:  # họ tên luôn được thay, kể cả trong mục được giữ
-                        self._register(name, prefix)
+                        self._register_person(name, prefix)
                     if any(k in (key or "").lower() for k in _KEEP_KEYS):
                         continue
                     # phần còn lại của giá trị (địa chỉ, số tài khoản…) thay bằng ký hiệu riêng,
@@ -135,7 +138,7 @@ class Redactor:
                     for rest in _without(value, names):
                         self._register(rest, prefix)
         for name in signature_names(signature):
-            self._register(name, "NGƯỜI_KÝ")
+            self._register_person(name, "NGƯỜI_KÝ")
         # thay cụm dài trước để "Công ty ABC Hà Nội" không bị thay dở thành "[…] Hà Nội"
         keys = sorted(self._mark, key=len, reverse=True)
         self._literal = (
@@ -154,6 +157,10 @@ class Redactor:
             self._original[mark] = value
         return self._mark[value.lower()]
 
+    def _register_person(self, name: str, prefix: str) -> None:
+        if self._register(name, prefix) is not None:
+            self.people.add(name.strip().lower())
+
     def redact(self, text: str) -> str:
         if self._literal:
             text = self._literal.sub(lambda m: self._mark[m.group(0).lower()], text)
@@ -163,6 +170,11 @@ class Redactor:
 
     def restore(self, text: str) -> str:
         return _PLACEHOLDER_RE.sub(lambda m: self._original.get(m.group(0), m.group(0)), text)
+
+    def found(self, text: str) -> list[tuple[str, str]]:
+        """Các chỗ `redact` sẽ thay trong đoạn này: (ký hiệu, nguyên văn), mỗi ký hiệu một lần."""
+        marks = dict.fromkeys(PLACEHOLDER_RE.findall(self.redact(text)))
+        return [(mark, self._original[mark]) for mark in marks if mark in self._original]
 
 
 class NoRedaction:

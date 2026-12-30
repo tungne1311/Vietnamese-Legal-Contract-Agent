@@ -83,6 +83,17 @@ DecisionAction = Literal["chap_nhan", "tu_choi", "sua_chap_nhan"]
 DECISION_ACTIONS: tuple[str, ...] = get_args(DecisionAction)
 ApprovalAction = Literal["trinh", "duyet", "tra_lai"]
 APPROVAL_ACTIONS: tuple[str, ...] = get_args(ApprovalAction)
+# Kho điều khoản ưa dùng (việc 6.1): chờ trưởng phòng duyệt → đã duyệt / bị từ chối; đã duyệt thì
+# vẫn ngừng dùng được về sau
+PreferredStatus = Literal["cho_duyet", "da_duyet", "tu_choi", "ngung_dung"]
+PREFERRED_STATUSES: tuple[str, ...] = get_args(PreferredStatus)
+# = các loại hợp đồng trong taxonomy.yaml (contract_types) — test_db.py kiểm
+ContractTypeCode = Literal["mua_ban_hang_hoa", "dich_vu", "lao_dong"]
+CONTRACT_TYPES: tuple[str, ...] = get_args(ContractTypeCode)
+XParty = Literal["A", "B"]
+X_PARTIES: tuple[str, ...] = get_args(XParty)
+# Độ dài tối đa của một điều khoản trong kho = review.agent.PROPOSAL_CHARS (một đoạn sửa)
+PREFERRED_CHARS = 1_500
 assert (DOCX_MIME, PDF_MIME) == MIME_TYPES
 
 
@@ -437,3 +448,57 @@ class AuditLog(SQLModel, table=True):
     entity_type: str | None = Field(default=None, sa_type=Text)  # "contract", "finding"…
     entity_id: int | None = Field(default=None, sa_type=BigInteger)
     details: dict[str, Any] = _empty_object()
+
+
+class PreferredClause(SQLModel, table=True):
+    """Một điều khoản trong kho điều khoản ưa dùng (việc 6.1) — docs/preferred-clauses.md.
+
+    Chuyên viên đề nghị từ một quyết định "Sửa rồi chấp nhận", sau khi đã thay thông tin riêng của
+    hợp đồng bằng chỗ trống; chỉ dòng `da_duyet` (trưởng phòng đã duyệt) được bước đề xuất sửa
+    dùng. Không chỉ-thêm: trạng thái đổi tại chỗ, mỗi lần đổi ghi một dòng nhật ký. Không có
+    `created_at` riêng: lúc đề nghị là `proposed_at`.
+    """
+
+    __tablename__ = "preferred_clauses"
+    __table_args__ = (
+        _one_of("status", PREFERRED_STATUSES),
+        _one_of("contract_type", CONTRACT_TYPES),
+        _one_of("x_party", X_PARTIES),
+        CheckConstraint(_not_blank("clause_type"), name="clause_type"),
+        CheckConstraint("length(btrim(title)) BETWEEN 1 AND 200", name="title"),
+        CheckConstraint(f"{_not_blank('body')} AND length(body) <= {PREFERRED_CHARS}", name="body"),
+        # chưa duyệt ⇔ chưa có người duyệt; từ chối phải có lý do
+        CheckConstraint("(status = 'cho_duyet') = (reviewed_at IS NULL)", name="reviewed"),
+        CheckConstraint("(reviewed_by IS NULL) = (reviewed_at IS NULL)", name="reviewed_by"),
+        CheckConstraint(f"status <> 'tu_choi' OR {_not_blank('review_note')}", name="review_note"),
+        # ngừng dùng ⇔ có người ngừng, lúc nào, vì sao
+        CheckConstraint("(status = 'ngung_dung') = (retired_at IS NOT NULL)", name="retired"),
+        CheckConstraint("(retired_by IS NULL) = (retired_at IS NULL)", name="retired_by"),
+        CheckConstraint(f"retired_at IS NULL OR {_not_blank('retire_note')}", name="retire_note"),
+        # mỗi quyết định đề nghị một lần; cũng là index cho khóa ngoại decision_id
+        UniqueConstraint("decision_id"),
+        # mỗi lần rà soát đọc các điều khoản đã duyệt
+        Index("ix_preferred_clauses_status_contract_type", "status", "contract_type"),
+    )
+
+    id: int | None = _id()
+    contract_type: str = Field(sa_type=Text)
+    clause_type: str = Field(sa_type=Text)  # loại điều khoản trong taxonomy.yaml
+    x_party: str = Field(sa_type=Text)  # X là Bên nào trong câu chữ của điều khoản
+    title: str = Field(sa_type=Text)
+    body: str = Field(sa_type=Text)  # nguyên văn, thông tin riêng đã thay bằng chỗ trống
+    note: str | None = Field(default=None, sa_type=Text)  # chuyên viên: vì sao nên dùng
+    status: str = _text_default("cho_duyet")
+    item: str | None = Field(default=None, sa_type=Text)  # item checklist của đề xuất gốc
+    # Nguồn. Xóa hợp đồng theo yêu cầu: điều khoản đã duyệt ở lại kho, chỉ mất liên kết; điều
+    # khoản chưa duyệt hoặc bị từ chối bị xóa cùng hợp đồng (db.purge_contract)
+    contract_id: int | None = _fk("contracts.id", ondelete="SET NULL", nullable=True)
+    decision_id: int | None = _fk("decisions.id", ondelete="SET NULL", index=False, nullable=True)
+    proposed_by: int = _fk("users.id", ondelete="RESTRICT")
+    proposed_at: datetime = _timestamp()
+    reviewed_by: int | None = _fk("users.id", ondelete="RESTRICT", nullable=True)
+    reviewed_at: datetime | None = _optional_timestamp()
+    review_note: str | None = Field(default=None, sa_type=Text)  # bắt buộc khi từ chối
+    retired_by: int | None = _fk("users.id", ondelete="RESTRICT", nullable=True)
+    retired_at: datetime | None = _optional_timestamp()
+    retire_note: str | None = Field(default=None, sa_type=Text)

@@ -11,6 +11,10 @@ người lao động (Điều 9) và của người sử dụng lao động (Đi
 bằng vector Qdrant trả về, và bước đề xuất sửa đưa cả hai Điều (sát hơn đứng trước) cho LLM: điểm
 tương đồng của hai Điều thường quá sát (đo: 0,252 và 0,285) để chỉ giữ một. Nội dung hợp đồng đang
 rà soát (kể cả vector của nó) không bao giờ được gửi tới Qdrant.
+
+Kho điều khoản ưa dùng (việc 6.1, review/library.py) nằm ở PostgreSQL, KHÔNG ở Qdrant: câu chữ lấy
+từ hợp đồng thật. Mỗi lần rà soát đọc các điều khoản đã duyệt; `WithPreferred` đặt chúng trước
+Điều mẫu.
 """
 
 import logging
@@ -42,10 +46,15 @@ class TemplateClause:
     clause_types: tuple[str, ...]
     body: str
     order: int  # thứ tự Điều trong mẫu — chọn Điều đầu tiên khi không xếp hạng được
+    # Điều khoản ưa dùng trưởng phòng đã duyệt (việc 6.1): template_id "KHO", order = mã trong
+    # kho, không có số Điều
+    preferred: bool = False
 
     @property
     def text(self) -> str:
         """Nguyên văn đưa vào câu hỏi cho LLM."""
+        if self.preferred:
+            return f"{self.title}\n{self.body}"
         return f"Điều {self.article}. {self.title}\n{self.body}"
 
     @property
@@ -131,6 +140,47 @@ class FileTemplateClauses:
             if clause.contract_type == contract_type and clause_type in clause.clause_types
         ]
         return _rank(candidates, query, self._embedder, limit)
+
+
+class WithPreferred:
+    """Điều khoản ưa dùng đã duyệt (việc 6.1) trước, rồi tới điều khoản mẫu của `base`: mỗi nguồn
+    tối đa `limit`, sát đoạn rủi ro nhất trước.
+
+    Kho chỉ có vài chục điều khoản: lọc và xếp hạng ngay trong máy chủ. `vectors`: bộ nhớ đệm vector
+    dùng chung giữa các lần rà soát (một điều khoản chỉ nhúng một lần mỗi máy).
+    """
+
+    def __init__(
+        self,
+        base: TemplateClauses | None,
+        preferred: Sequence[TemplateClause],
+        embedder: Embedder | None = None,
+        vectors: dict[str, np.ndarray] | None = None,
+    ) -> None:
+        self._base = base
+        self._preferred = list(preferred)
+        self._embedder = embedder
+        self._vectors = vectors if vectors is not None else {}
+
+    def find(
+        self, contract_type: str, clause_type: str, query: str, limit: int = 2
+    ) -> list[TemplateClause]:
+        candidates = [
+            c
+            for c in self._preferred
+            if c.contract_type == contract_type and clause_type in c.clause_types
+        ]
+        chosen = _rank([(c, self._vector(c)) for c in candidates], query, self._embedder, limit)
+        templates = self._base.find(contract_type, clause_type, query, limit) if self._base else []
+        return chosen + templates
+
+    def _vector(self, clause: TemplateClause) -> np.ndarray | None:
+        if self._embedder is None:
+            return None
+        text = clause.embedding_text
+        if text not in self._vectors:
+            self._vectors[text] = self._embedder.embed([text])[0]
+        return self._vectors[text]
 
 
 def point_id(clause: TemplateClause) -> str:

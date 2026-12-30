@@ -19,9 +19,10 @@ Chạy SAU `review_contract` (Plan + loại điều khoản + rủi ro "thiếu"
    chỉ giữ vấn đề có căn cứ trong kho luật. Luôn là "cần xem xét".
 7. Đề xuất sửa (propose): với rủi ro đã kết luận (không phải "cần xem xét"), viết đoạn sửa riêng
    cho hợp đồng này — thay câu đang có, hoặc chèn điều khoản còn thiếu — dựa trên hướng sửa của
-   checklist và điều khoản cùng loại trong hợp đồng mẫu của X. Code kiểm tra: câu "trước" phải
-   đúng nguyên văn, không có con số nào ngoài hợp đồng / mẫu / hướng sửa / ngưỡng luật. Sai thì
-   giữ hướng sửa chung của checklist.
+   checklist, điều khoản ưa dùng trưởng phòng đã duyệt (việc 6.1) và điều khoản cùng loại trong
+   hợp đồng mẫu của X. Code kiểm tra: câu "trước" phải đúng nguyên văn, không có con số nào ngoài
+   hợp đồng / mẫu / điều khoản ưa dùng / hướng sửa / ngưỡng luật. Sai thì giữ hướng sửa chung của
+   checklist.
 
 Các bước là phương thức của ContractAgent; thứ tự chạy và rẽ nhánh nằm ở đồ thị LangGraph
 (review/graph.py). `ContractAgent.review()` chạy đồ thị đó.
@@ -340,13 +341,18 @@ chỉnh (có tên Điều, các khoản) để chèn vào hợp đồng.
 
 Quy tắc viết đoạn sửa:
 1. Dùng đúng cách gọi các bên, cách đánh số và văn phong của hợp đồng đang xét. Bối cảnh ghi X là \
-Bên nào. Điều khoản mẫu của X có thể đặt X ở bên khác — khi dùng mẫu, đổi tên các bên cho đúng hợp \
-đồng đang xét, để nghĩa vụ không bị chuyển nhầm sang bên kia.
+Bên nào. Điều khoản mẫu và điều khoản ưa dùng của X có thể đặt X ở bên khác — khi dùng, đổi tên \
+các bên cho đúng hợp đồng đang xét, để nghĩa vụ không bị chuyển nhầm sang bên kia.
 2. Sửa ít nhất có thể: chỉ đổi phần gây rủi ro.
 3. Không bịa con số, tên, ngày, địa điểm. Chỉ dùng con số có trong hợp đồng, trong hướng sửa, \
-trong điều khoản mẫu của X, hoặc ngưỡng luật nêu ở phần rủi ro. Chỗ chưa biết thì để "[…]".
+trong điều khoản mẫu hoặc điều khoản ưa dùng của X, hoặc ngưỡng luật nêu ở phần rủi ro. Chỗ chưa \
+biết thì để "[…]".
 4. Đoạn sửa phải đúng luật (vd mức phạt không vượt ngưỡng luật nêu ở rủi ro) và bảo vệ quyền lợi \
 của X.
+5. Điều khoản ưa dùng của X là câu chữ luật sư của X đã sửa cho đúng loại rủi ro này và trưởng \
+phòng đã duyệt: khi có điều khoản ưa dùng hợp với rủi ro đang xét, viết đoạn sửa theo câu chữ đó, \
+chỉ đổi cho khớp hợp đồng đang xét. "[…]" trong điều khoản ưa dùng là chỗ thông tin riêng đã được \
+xóa: điền bằng thông tin của hợp đồng đang xét nếu có, không thì giữ "[…]".
 
 {rules}"""
 
@@ -374,6 +380,12 @@ MIN_QUOTE_CHARS = 8
 
 def _norm(text: str) -> str:
     return " ".join(text.translate(_QUOTE_CHARS).split())
+
+
+def _template_text(template: TemplateClause) -> str:
+    """Điều mẫu dài thì cắt bớt; điều khoản ưa dùng (tên + nội dung, đã giới hạn khi duyệt) giữ
+    nguyên — cắt mất đuôi là mất đúng câu chữ trưởng phòng đã duyệt."""
+    return template.text if template.preferred else template.text[:TEMPLATE_CHARS]
 
 
 def _numbers(text: str) -> set[str]:
@@ -533,8 +545,9 @@ class ContractAgent:
         template_clauses: TemplateClauses | None = None,
         law: "LawSearch | None" = None,
     ) -> None:
-        """Nguồn điều khoản mẫu cho bước propose: template_clauses (kho trong Qdrant — việc 2.6),
-        hoặc templates (hợp đồng mẫu của X, ContractDoc kind=template, đọc từ file).
+        """Nguồn điều khoản mẫu cho bước propose: template_clauses (kho trong Qdrant — việc 2.6,
+        có thể kèm điều khoản ưa dùng đã duyệt — retrieval.templates.WithPreferred, việc 6.1), hoặc
+        templates (hợp đồng mẫu của X, ContractDoc kind=template, đọc từ file).
         propose=False: chỉ giữ hướng sửa chung của checklist.
         law: tìm điều luật cho bước rủi ro ngoài checklist (việc 5.5); None (hoặc checklist không
         có item `ngoai_checklist`): bỏ bước đó."""
@@ -922,10 +935,13 @@ class ContractAgent:
             if item.fix:
                 lines.append(f"Hướng sửa của X: {item.fix}")
             for template in self._templates_for(contract_type, item, f):
-                lines += [
-                    f"Điều khoản mẫu của X (trong mẫu, X là Bên {template.x_party}):",
-                    redactor.redact(template.text[:TEMPLATE_CHARS]),
-                ]
+                label = (
+                    "Điều khoản ưa dùng của X, trưởng phòng đã duyệt (trong điều khoản này, X là "
+                    f"Bên {template.x_party}):"
+                    if template.preferred
+                    else f"Điều khoản mẫu của X (trong mẫu, X là Bên {template.x_party}):"
+                )
+                lines += [label, redactor.redact(_template_text(template))]
         return "\n".join(lines)
 
     def _check_proposal(
@@ -974,7 +990,7 @@ class ContractAgent:
         sources = [
             own,
             item.fix or "",
-            *(template.text[:TEMPLATE_CHARS] for template in templates),
+            *(_template_text(template) for template in templates),
             *(self._law_text(ref) for ref in item.legal_basis),  # nguyên văn điều luật trong kho
         ]
         if finding.method == "rule":  # lời giải thích do code viết (ngưỡng), không do LLM

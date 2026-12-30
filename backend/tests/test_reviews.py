@@ -27,7 +27,7 @@ from legal_agent.api.main import create_app
 from legal_agent.audit import describe
 from legal_agent.config import REPO_ROOT, Settings
 from legal_agent.contracts import load_contracts, render_docx
-from legal_agent.db.models import AuditLog, Decision, ReviewRun
+from legal_agent.db.models import AuditLog, Decision, PreferredClause, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.knowledge import load_knowledge
 from legal_agent.review import ClauseClassifier, runs
@@ -532,6 +532,54 @@ def test_findings_rows_match_the_saved_count(env: Env, hd_dv_03) -> None:
     assert len(rows) == done["findings"] + done["needs_review"]
     assert run.diagnostics["seconds"] >= 0 and "present_types" in run.diagnostics
     assert "cost_usd" not in run.usage  # chi phí nằm ở cột cost_usd (NUMERIC)
+
+
+def test_review_offers_approved_library_clauses_only(env: Env, hd_dv_03) -> None:
+    """Việc 6.1: bước propose đọc kho điều khoản ưa dùng lúc bắt đầu rà soát — chỉ điều khoản
+    đã duyệt, đúng loại hợp đồng và loại điều khoản; điều khoản đã ngừng dùng không đưa vào."""
+    tag = uuid.uuid4().hex[:6]
+    approved = f"Mỗi Bên được chấm dứt khi Bên kia vi phạm và không khắc phục ({tag})."
+    retired = f"Bên A được chấm dứt bất cứ lúc nào, báo trước 30 ngày ({tag})."
+    now = datetime.now(UTC)
+    with Session(env.engine) as session:
+        head = auth.create_user(
+            session,
+            email=f"tp-{tag}@x.example",
+            full_name="Trưởng phòng",
+            role="truong_phong",
+            password=PASSWORD,
+        )
+        session.flush()
+        common = {
+            "contract_type": "dich_vu",
+            "clause_type": "cham_dut",
+            "x_party": "A",
+            "proposed_by": head.id,
+            "reviewed_by": head.id,
+            "reviewed_at": now,
+        }
+        session.add(PreferredClause(title="Chấm dứt", body=approved, status="da_duyet", **common))
+        session.add(
+            PreferredClause(
+                title="Chấm dứt cũ",
+                body=retired,
+                status="ngung_dung",
+                retired_by=head.id,
+                retired_at=now,
+                retire_note="Không còn dùng.",
+                **common,
+            )
+        )
+        session.commit()
+
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    done = sse(env.review(token, contract_id).text)[-1][1]
+    assert done["errors"] == 0
+    propose = [b for b in env.llms[-1].sent if "RỦI RO CẦN ĐỀ XUẤT SỬA" in b]
+    assert any("## CH-23 · " in b and approved in b for b in propose)
+    assert "trưởng phòng đã duyệt" in "\n".join(propose)
+    assert not any(retired in b for b in env.llms[-1].sent)
 
 
 @pytest.mark.skipif(

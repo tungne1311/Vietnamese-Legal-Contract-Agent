@@ -411,6 +411,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decisions/{decision_id}/preferred-clause-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preferred Draft
+         * @description Bản nháp để đề nghị đưa câu đã sửa vào kho: chỉ chuyên viên phụ trách, chỉ quyết định "Sửa
+         *     rồi chấp nhận" hiện hành, chưa đề nghị lần nào. Không ghi gì.
+         */
+        get: operations["preferred_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decisions/{decision_id}/preferred-clause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose Preferred
+         * @description Đề nghị đưa câu đã sửa vào kho; trưởng phòng duyệt rồi mới dùng.
+         *
+         *     Câu còn tên các bên, họ tên, mã số thuế / số tài khoản, email hay điện thoại của hợp đồng gốc:
+         *     422, chưa ghi gì. Đã đề nghị rồi, hoặc kho đã có đúng câu này: 409.
+         */
+        post: operations["propose_preferred"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferred-clauses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Preferred
+         * @description Điều khoản trong kho, mới đề nghị trước. Trưởng phòng thấy mọi đề nghị; chuyên viên thấy
+         *     điều khoản đã duyệt / ngừng dùng và đề nghị của chính mình.
+         */
+        get: operations["list_preferred"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferred-clauses/{clause_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Preferred
+         * @description Trưởng phòng: `duyet` hoặc `tu_choi` (bắt buộc lý do) một đề nghị đang chờ; `ngung_dung`
+         *     (bắt buộc lý do) một điều khoản đã duyệt — từ lần rà soát sau không dùng nữa.
+         *
+         *     Không phải trưởng phòng: 403. Sai trạng thái (kể cả bấm hai lần): 409.
+         */
+        post: operations["review_preferred"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contracts/{contract_id}/audit": {
         parameters: {
             query?: never;
@@ -563,7 +651,7 @@ export interface components {
              * Group
              * @enum {string}
              */
-            group: "hop_dong" | "tai_khoan";
+            group: "hop_dong" | "kho_dieu_khoan" | "tai_khoan";
             /**
              * Actor Kind
              * @enum {string}
@@ -717,6 +805,7 @@ export interface components {
             created_at: string;
             /** Carried From Id */
             carried_from_id: number | null;
+            preferred_clause?: components["schemas"]["PreferredClauseBrief"] | null;
             /** Run Id */
             run_id: number;
             /** Version No */
@@ -840,6 +929,7 @@ export interface components {
             created_at: string;
             /** Carried From Id */
             carried_from_id: number | null;
+            preferred_clause?: components["schemas"]["PreferredClauseBrief"] | null;
         };
         /** DecisionRequest */
         DecisionRequest: {
@@ -1172,6 +1262,148 @@ export interface components {
              * @default 0
              */
             preamble: number;
+        };
+        /**
+         * PreferredClauseBrief
+         * @description Câu đã sửa của quyết định này trong kho điều khoản ưa dùng (việc 6.1).
+         */
+        PreferredClauseBrief: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "cho_duyet" | "da_duyet" | "tu_choi" | "ngung_dung";
+            /** Review Note */
+            review_note: string | null;
+            /** Retire Note */
+            retire_note: string | null;
+        };
+        /** PreferredClauseOut */
+        PreferredClauseOut: {
+            /** Id */
+            id: number;
+            /**
+             * Contract Type
+             * @enum {string}
+             */
+            contract_type: "mua_ban_hang_hoa" | "dich_vu" | "lao_dong";
+            /** Contract Type Label */
+            contract_type_label: string;
+            /** Clause Type */
+            clause_type: string;
+            /** Clause Type Label */
+            clause_type_label: string;
+            /**
+             * X Party
+             * @enum {string}
+             */
+            x_party: "A" | "B";
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "cho_duyet" | "da_duyet" | "tu_choi" | "ngung_dung";
+            /** Item */
+            item: string | null;
+            /** Contract Id */
+            contract_id: number | null;
+            /** Contract Title */
+            contract_title: string | null;
+            /** Proposed By */
+            proposed_by: number;
+            /** Proposed By Name */
+            proposed_by_name: string;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Reviewed By */
+            reviewed_by: number | null;
+            /** Reviewed By Name */
+            reviewed_by_name: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Review Note */
+            review_note: string | null;
+            /** Retired By */
+            retired_by: number | null;
+            /** Retired By Name */
+            retired_by_name: string | null;
+            /** Retired At */
+            retired_at: string | null;
+            /** Retire Note */
+            retire_note: string | null;
+        };
+        /**
+         * PreferredDraft
+         * @description Bản nháp từ câu đã sửa: tên các bên thành "Bên A" / "Bên B", thông tin riêng thành "[…]".
+         */
+        PreferredDraft: {
+            /** Decision Id */
+            decision_id: number;
+            /**
+             * Contract Type
+             * @enum {string}
+             */
+            contract_type: "mua_ban_hang_hoa" | "dich_vu" | "lao_dong";
+            /** Contract Type Label */
+            contract_type_label: string;
+            /** Clause Type */
+            clause_type: string;
+            /** Clause Type Label */
+            clause_type_label: string;
+            /**
+             * X Party
+             * @enum {string}
+             */
+            x_party: "A" | "B";
+            /** Item */
+            item: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Max Title Chars */
+            max_title_chars: number;
+            /** Max Body Chars */
+            max_body_chars: number;
+        };
+        /** PreferredProposal */
+        PreferredProposal: {
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @description Câu chữ đưa vào kho — không còn tên, họ tên, mã số, email, điện thoại
+             */
+            body: string;
+            /**
+             * Note
+             * @description Vì sao nên dùng (trưởng phòng xem khi duyệt)
+             */
+            note?: string | null;
+        };
+        /** PreferredReview */
+        PreferredReview: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "duyet" | "tu_choi" | "ngung_dung";
+            /**
+             * Note
+             * @description Bắt buộc khi từ chối hoặc ngừng dùng
+             */
+            note?: string | null;
         };
         /** ProposalOut */
         ProposalOut: {
@@ -2281,6 +2513,140 @@ export interface operations {
             };
         };
     };
+    preferred_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferredDraft"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_preferred: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferredProposal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferredClauseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_preferred: {
+        parameters: {
+            query?: {
+                status?: ("cho_duyet" | "da_duyet" | "tu_choi" | "ngung_dung") | null;
+                contract_type?: ("mua_ban_hang_hoa" | "dich_vu" | "lao_dong") | null;
+                clause_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferredClauseOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_preferred: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clause_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferredReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferredClauseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     contract_audit: {
         parameters: {
             query?: {
@@ -2319,8 +2685,8 @@ export interface operations {
     all_audit: {
         parameters: {
             query?: {
-                /** @description hop_dong: việc với hợp đồng; tai_khoan: đăng nhập, tài khoản */
-                group?: ("hop_dong" | "tai_khoan") | null;
+                /** @description hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; tai_khoan: đăng nhập, tài khoản */
+                group?: ("hop_dong" | "kho_dieu_khoan" | "tai_khoan") | null;
                 /** @description Chỉ việc do người này làm */
                 actor_id?: number | null;
                 contract_id?: number | null;

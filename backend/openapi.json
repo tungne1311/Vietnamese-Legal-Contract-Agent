@@ -1268,6 +1268,285 @@
         }
       }
     },
+    "/decisions/{decision_id}/preferred-clause-draft": {
+      "get": {
+        "tags": [
+          "kho điều khoản"
+        ],
+        "summary": "Preferred Draft",
+        "description": "Bản nháp để đề nghị đưa câu đã sửa vào kho: chỉ chuyên viên phụ trách, chỉ quyết định \"Sửa\nrồi chấp nhận\" hiện hành, chưa đề nghị lần nào. Không ghi gì.",
+        "operationId": "preferred_draft",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferredDraft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/decisions/{decision_id}/preferred-clause": {
+      "post": {
+        "tags": [
+          "kho điều khoản"
+        ],
+        "summary": "Propose Preferred",
+        "description": "Đề nghị đưa câu đã sửa vào kho; trưởng phòng duyệt rồi mới dùng.\n\nCâu còn tên các bên, họ tên, mã số thuế / số tài khoản, email hay điện thoại của hợp đồng gốc:\n422, chưa ghi gì. Đã đề nghị rồi, hoặc kho đã có đúng câu này: 409.",
+        "operationId": "propose_preferred",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferredProposal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferredClauseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/preferred-clauses": {
+      "get": {
+        "tags": [
+          "kho điều khoản"
+        ],
+        "summary": "List Preferred",
+        "description": "Điều khoản trong kho, mới đề nghị trước. Trưởng phòng thấy mọi đề nghị; chuyên viên thấy\nđiều khoản đã duyệt / ngừng dùng và đề nghị của chính mình.",
+        "operationId": "list_preferred",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "cho_duyet",
+                    "da_duyet",
+                    "tu_choi",
+                    "ngung_dung"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "contract_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "mua_ban_hang_hoa",
+                    "dich_vu",
+                    "lao_dong"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract Type"
+            }
+          },
+          {
+            "name": "clause_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Clause Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreferredClauseOut"
+                  },
+                  "title": "Response List Preferred"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/preferred-clauses/{clause_id}/review": {
+      "post": {
+        "tags": [
+          "kho điều khoản"
+        ],
+        "summary": "Review Preferred",
+        "description": "Trưởng phòng: `duyet` hoặc `tu_choi` (bắt buộc lý do) một đề nghị đang chờ; `ngung_dung`\n(bắt buộc lý do) một điều khoản đã duyệt — từ lần rà soát sau không dùng nữa.\n\nKhông phải trưởng phòng: 403. Sai trạng thái (kể cả bấm hai lần): 409.",
+        "operationId": "review_preferred",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "clause_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Clause Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferredReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferredClauseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/contracts/{contract_id}/audit": {
       "get": {
         "tags": [
@@ -1376,6 +1655,7 @@
                 {
                   "enum": [
                     "hop_dong",
+                    "kho_dieu_khoan",
                     "tai_khoan"
                   ],
                   "type": "string"
@@ -1384,10 +1664,10 @@
                   "type": "null"
                 }
               ],
-              "description": "hop_dong: việc với hợp đồng; tai_khoan: đăng nhập, tài khoản",
+              "description": "hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; tai_khoan: đăng nhập, tài khoản",
               "title": "Group"
             },
-            "description": "hop_dong: việc với hợp đồng; tai_khoan: đăng nhập, tài khoản"
+            "description": "hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; tai_khoan: đăng nhập, tài khoản"
           },
           {
             "name": "actor_id",
@@ -1690,6 +1970,7 @@
             "type": "string",
             "enum": [
               "hop_dong",
+              "kho_dieu_khoan",
               "tai_khoan"
             ],
             "title": "Group"
@@ -2132,6 +2413,16 @@
             ],
             "title": "Carried From Id"
           },
+          "preferred_clause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreferredClauseBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "run_id": {
             "type": "integer",
             "title": "Run Id"
@@ -2452,6 +2743,16 @@
               }
             ],
             "title": "Carried From Id"
+          },
+          "preferred_clause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreferredClauseBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3573,6 +3874,425 @@
         ],
         "title": "PlanSummary",
         "description": "Kết quả bước plan — không có nội dung hợp đồng."
+      },
+      "PreferredClauseBrief": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "cho_duyet",
+              "da_duyet",
+              "tu_choi",
+              "ngung_dung"
+            ],
+            "title": "Status"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "retire_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retire Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "review_note",
+          "retire_note"
+        ],
+        "title": "PreferredClauseBrief",
+        "description": "Câu đã sửa của quyết định này trong kho điều khoản ưa dùng (việc 6.1)."
+      },
+      "PreferredClauseOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "contract_type": {
+            "type": "string",
+            "enum": [
+              "mua_ban_hang_hoa",
+              "dich_vu",
+              "lao_dong"
+            ],
+            "title": "Contract Type"
+          },
+          "contract_type_label": {
+            "type": "string",
+            "title": "Contract Type Label"
+          },
+          "clause_type": {
+            "type": "string",
+            "title": "Clause Type"
+          },
+          "clause_type_label": {
+            "type": "string",
+            "title": "Clause Type Label"
+          },
+          "x_party": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "title": "X Party"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "cho_duyet",
+              "da_duyet",
+              "tu_choi",
+              "ngung_dung"
+            ],
+            "title": "Status"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "contract_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Id"
+          },
+          "contract_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Title"
+          },
+          "proposed_by": {
+            "type": "integer",
+            "title": "Proposed By"
+          },
+          "proposed_by_name": {
+            "type": "string",
+            "title": "Proposed By Name"
+          },
+          "proposed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Proposed At"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "reviewed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By Name"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "retired_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired By"
+          },
+          "retired_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired By Name"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
+          "retire_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retire Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "contract_type",
+          "contract_type_label",
+          "clause_type",
+          "clause_type_label",
+          "x_party",
+          "title",
+          "body",
+          "note",
+          "status",
+          "item",
+          "contract_id",
+          "contract_title",
+          "proposed_by",
+          "proposed_by_name",
+          "proposed_at",
+          "reviewed_by",
+          "reviewed_by_name",
+          "reviewed_at",
+          "review_note",
+          "retired_by",
+          "retired_by_name",
+          "retired_at",
+          "retire_note"
+        ],
+        "title": "PreferredClauseOut"
+      },
+      "PreferredDraft": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "contract_type": {
+            "type": "string",
+            "enum": [
+              "mua_ban_hang_hoa",
+              "dich_vu",
+              "lao_dong"
+            ],
+            "title": "Contract Type"
+          },
+          "contract_type_label": {
+            "type": "string",
+            "title": "Contract Type Label"
+          },
+          "clause_type": {
+            "type": "string",
+            "title": "Clause Type"
+          },
+          "clause_type_label": {
+            "type": "string",
+            "title": "Clause Type Label"
+          },
+          "x_party": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "title": "X Party"
+          },
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "max_title_chars": {
+            "type": "integer",
+            "title": "Max Title Chars"
+          },
+          "max_body_chars": {
+            "type": "integer",
+            "title": "Max Body Chars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "contract_type",
+          "contract_type_label",
+          "clause_type",
+          "clause_type_label",
+          "x_party",
+          "item",
+          "title",
+          "body",
+          "max_title_chars",
+          "max_body_chars"
+        ],
+        "title": "PreferredDraft",
+        "description": "Bản nháp từ câu đã sửa: tên các bên thành \"Bên A\" / \"Bên B\", thông tin riêng thành \"[…]\"."
+      },
+      "PreferredProposal": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Body",
+            "description": "Câu chữ đưa vào kho — không còn tên, họ tên, mã số, email, điện thoại"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Vì sao nên dùng (trưởng phòng xem khi duyệt)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "PreferredProposal"
+      },
+      "PreferredReview": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "duyet",
+              "tu_choi",
+              "ngung_dung"
+            ],
+            "title": "Action"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Bắt buộc khi từ chối hoặc ngừng dùng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "PreferredReview"
       },
       "ProposalOut": {
         "properties": {

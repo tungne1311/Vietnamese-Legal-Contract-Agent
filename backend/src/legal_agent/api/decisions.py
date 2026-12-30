@@ -20,11 +20,13 @@ from legal_agent.db.models import (
     Decision,
     DecisionAction,
     Outcome,
+    PreferredClause,
+    PreferredStatus,
     ReviewRun,
     Severity,
 )
 from legal_agent.db.models import Finding as FindingRow
-from legal_agent.review import decisions
+from legal_agent.review import decisions, library
 from legal_agent.review.decisions import Action
 
 router = APIRouter(tags=["quyết định"])
@@ -57,6 +59,15 @@ class DecisionRequest(BaseModel):
         return self
 
 
+class PreferredClauseBrief(BaseModel):
+    """Câu đã sửa của quyết định này trong kho điều khoản ưa dùng (việc 6.1)."""
+
+    id: int
+    status: PreferredStatus  # cho_duyet | da_duyet | tu_choi | ngung_dung
+    review_note: str | None  # lý do từ chối (hoặc ghi chú khi duyệt)
+    retire_note: str | None  # lý do ngừng dùng
+
+
 class DecisionOut(BaseModel):
     id: int
     finding_id: int
@@ -69,6 +80,8 @@ class DecisionOut(BaseModel):
     # Việc 5.2: giữ từ quyết định này của lần rà soát bản trước (phần hợp đồng không đổi); người
     # quyết định và lúc quyết định là của quyết định gốc
     carried_from_id: int | None
+    # Đã đề nghị đưa câu đã sửa vào kho điều khoản ưa dùng (việc 6.1); null: chưa
+    preferred_clause: PreferredClauseBrief | None = None
 
 
 class ContractDecisionOut(DecisionOut):
@@ -83,7 +96,19 @@ class ContractDecisionOut(DecisionOut):
     is_current: bool  # là quyết định hiện hành của đề xuất (chưa bị quyết định sau thay thế)
 
 
-def decision_out(decision: Decision, names: dict[int, str]) -> DecisionOut:
+def brief(clause: PreferredClause) -> PreferredClauseBrief:
+    assert clause.id is not None
+    return PreferredClauseBrief(
+        id=clause.id,
+        status=clause.status,  # type: ignore[arg-type]
+        review_note=clause.review_note,
+        retire_note=clause.retire_note,
+    )
+
+
+def decision_out(
+    decision: Decision, names: dict[int, str], clause: PreferredClause | None = None
+) -> DecisionOut:
     assert decision.id is not None
     return DecisionOut(
         id=decision.id,
@@ -95,6 +120,7 @@ def decision_out(decision: Decision, names: dict[int, str]) -> DecisionOut:
         decided_by_name=names.get(decision.decided_by, ""),
         created_at=decision.created_at,
         carried_from_id=decision.carried_from_id,
+        preferred_clause=brief(clause) if clause is not None else None,
     )
 
 
@@ -147,7 +173,8 @@ def finding_history(finding_id: int, user: CurrentUserDep, db: DbDep) -> list[De
         select(Decision).where(Decision.finding_id == finding_id).order_by(col(Decision.id))
     ).all()
     names = user_names(db, {row.decided_by for row in rows})
-    return [decision_out(row, names) for row in rows]
+    clauses = library.clauses_of_decisions(db, rows)
+    return [decision_out(row, names, clauses.get(row.id or 0)) for row in rows]
 
 
 @router.get("/contracts/{contract_id}/decisions")
@@ -172,9 +199,10 @@ def contract_decisions(
     rows = db.exec(query.order_by(col(Decision.id).desc())).all()
     names = user_names(db, {decision.decided_by for decision, *_ in rows})
     current = decisions.latest_decisions(db, {finding.id for _, finding, *_ in rows if finding.id})
+    clauses = library.clauses_of_decisions(db, [decision for decision, *_ in rows])
     return [
         ContractDecisionOut(
-            **decision_out(decision, names).model_dump(),
+            **decision_out(decision, names, clauses.get(decision.id or 0)).model_dump(),
             run_id=run,
             version_no=version_no,
             item=finding.item,

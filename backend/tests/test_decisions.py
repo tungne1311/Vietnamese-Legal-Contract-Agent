@@ -42,6 +42,7 @@ def test_accept_reject_edit_and_history(env: Env) -> None:
         "decided_by_name": "Người chuyen_vien",
         "created_at": None,
         "carried_from_id": None,  # quyết định mới, không giữ từ lần rà soát bản trước
+        "preferred_clause": None,  # chưa đề nghị đưa vào kho điều khoản ưa dùng (việc 6.1)
     }
     again = env.decide(token, thay, action="chap_nhan")  # bấm hai lần
     assert again.status_code == 200 and again.json()["id"] == accepted.json()["id"]

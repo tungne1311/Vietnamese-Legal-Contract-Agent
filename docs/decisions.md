@@ -27,6 +27,10 @@ hiện hành để sinh phiên bản mới khi trưởng phòng duyệt: không 
 | `GET /contracts/{id}/decisions?run_id=` | Ai xem được hợp đồng | Mọi quyết định trên hợp đồng, mới nhất trước, kèm đề xuất (item, Điều, mức độ), lý do, người quyết định, `is_current` — màn hình của trưởng phòng |
 | `GET /reviews/{id}` | Ai xem được hợp đồng | Mỗi đề xuất kèm `decision` hiện hành; `decided_count`, `decision_counts` (bao nhiêu chấp nhận / từ chối / sửa / chưa quyết định) |
 
+Mỗi quyết định trả về kèm `preferred_clause` (việc 6.1): câu đã sửa đã được đề nghị đưa vào kho điều
+khoản ưa dùng thì có số điều khoản, trạng thái, lý do từ chối / ngừng dùng; chưa đề nghị thì `null`.
+Quyết định giữ từ lần rà soát bản trước dùng điều khoản của quyết định gốc.
+
 ## Ai được quyết định, lúc nào
 
 | Quy tắc | Mã lỗi | Lý do |
@@ -50,6 +54,12 @@ hiện hành để sinh phiên bản mới khi trưởng phòng duyệt: không 
 
 Việc 3.4 (08/12/2026): nút Chấp nhận / Từ chối / Sửa trên từng đề xuất ở màn rà soát, đoạn sửa hiện
 kiểu track-changes — [frontend.md](frontend.md#track-changes-và-quyết-định-việc-34).
+
+## Đưa câu đã sửa vào kho điều khoản ưa dùng
+
+Việc 6.1: với quyết định "Sửa rồi chấp nhận" hiện hành của mình, chuyên viên đề nghị đưa câu đã sửa
+(đã bỏ thông tin riêng) vào kho. Trưởng phòng duyệt xong, bước đề xuất sửa dùng câu đó cho hợp đồng
+cùng loại. Chi tiết: [preferred-clauses.md](preferred-clauses.md).
 
 ## Để sau
 

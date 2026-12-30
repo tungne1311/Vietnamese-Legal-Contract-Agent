@@ -3,7 +3,8 @@
 Agent rà soát gồm hai phần: các bước **không cần LLM** (mục 1–3 dưới đây: Plan, loại điều khoản,
 rủi ro "thiếu") và **Agent có LLM** cho 66 item còn lại (từ mục "Rà soát có LLM": cách chấm, số đo,
 đề xuất sửa, đồ thị LangGraph, giới hạn). Rà soát qua API và tiến độ SSE:
-[review-api.md](review-api.md); điều khoản mẫu cho bước đề xuất sửa: [templates.md](templates.md).
+[review-api.md](review-api.md); điều khoản mẫu cho bước đề xuất sửa: [templates.md](templates.md);
+điều khoản ưa dùng trưởng phòng đã duyệt: [preferred-clauses.md](preferred-clauses.md).
 
 Bước đầu tiên của Agent rà soát: nhận ra **hợp đồng loại gì, X đứng ở đâu**, xếp **từng Điều vào đúng
 loại điều khoản**, rồi trả lời các câu hỏi checklist kiểu **"có thiếu … không?"**. Không cần LLM, chạy
@@ -412,7 +413,7 @@ Code kiểm tra từng đoạn sửa; sai thì bỏ, rủi ro giữ hướng s�
 | Kiểm tra | Vì sao |
 |---|---|
 | Câu "trước" đúng nguyên văn trong Điều và chứa đoạn có rủi ro | Web tô đúng chỗ, thay đúng chỗ khi bấm Chấp nhận |
-| Mọi con số trong câu "sau" có nguồn: chính Điều đó (chèn điều khoản: cả hợp đồng), hướng sửa, điều khoản mẫu của X, ngưỡng luật, nguyên văn điều luật trong kho | Không bịa số liệu; đổi "15 ngày" thành một con số ở Điều khác cũng bị chặn. Số thứ tự ("Điều 20A", "khoản 17.2") không tính |
+| Mọi con số trong câu "sau" có nguồn: chính Điều đó (chèn điều khoản: cả hợp đồng), hướng sửa, điều khoản mẫu của X, điều khoản ưa dùng đã duyệt (việc 6.1), ngưỡng luật, nguyên văn điều luật trong kho | Không bịa số liệu; đổi "15 ngày" thành một con số ở Điều khác cũng bị chặn. Số thứ tự ("Điều 20A", "khoản 17.2") không tính |
 | Câu "sau" khác câu "trước", không quá 1.500 ký tự | |
 
 Thử trên 3 hợp đồng của bộ để chỉnh (Haiku): 20/21 đoạn sửa đạt; đoạn bị loại có con số
@@ -684,6 +685,20 @@ thừa; hạ ngưỡng xuống 0,50–0,55 khi khoản có cụm từ của lo�
   cần chạy `review eval --llm` (tune) và `review eval-real` (tốn phí).
 - Câu hỏi checklist đổi nên lần rà soát bản sửa đầu tiên sau khi deploy sẽ hỏi lại các Điều có loại
   theo khoản (so `asked_types` từng Điều — [rereview.md](rereview.md)).
+
+### Điều khoản ưa dùng ở bước đề xuất sửa (việc 6.1, 30/12/2026)
+
+Ngoài Điều mẫu của X, bước `propose` đưa cho LLM tối đa 2 **điều khoản ưa dùng**. Đó là câu chữ
+chuyên viên đã sửa trong hợp đồng trước, đã bỏ thông tin riêng và được trưởng phòng duyệt. Chọn theo
+đúng loại hợp đồng + loại điều khoản, xếp theo độ gần với đoạn có rủi ro, đứng trước Điều mẫu.
+
+- Lần rà soát đọc kho một lần lúc bắt đầu.
+- Lời dặn có quy tắc mới (5): có điều khoản ưa dùng hợp với rủi ro thì viết theo câu chữ đó.
+- Con số trong điều khoản ưa dùng là nguồn hợp lệ.
+- Kho không vào dấu vân tay rà soát lại (việc 5.2). Lời dặn đổi, nên lần rà soát bản sửa đầu tiên
+  sau khi deploy là rà soát toàn bộ.
+
+Chưa đo bằng LLM thật. Chi tiết: [preferred-clauses.md](preferred-clauses.md).
 
 ## Giới hạn đã biết
 

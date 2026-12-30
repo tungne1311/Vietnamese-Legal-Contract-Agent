@@ -13,8 +13,15 @@ from legal_agent.contract_reader.models import ParsedParty
 from legal_agent.contracts import load_contracts, render_docx, select_split
 from legal_agent.knowledge import load_knowledge
 from legal_agent.llm import LlmError, Redactor
+from legal_agent.retrieval.templates import (
+    FileTemplateClauses,
+    TemplateClause,
+    WithPreferred,
+    template_clauses_from_docs,
+)
 from legal_agent.review import ClauseClassifier, review_contract
 from legal_agent.review.agent import (
+    _PROPOSE_SYSTEM,
     ContractAgent,
     ItemAnswer,
     PartAnswers,
@@ -744,7 +751,7 @@ CH23_CLAUSE = (
 )
 
 
-def _review_with_fixes(kb, hd_dv_03, fixes, answer="co"):
+def _review_with_fixes(kb, hd_dv_03, fixes, answer="co", preferred=None):
     contract, base, ch23 = hd_dv_03
     first = {
         (ch23.article, "CH-23"): ItemAnswer(
@@ -755,7 +762,14 @@ def _review_with_fixes(kb, hd_dv_03, fixes, answer="co"):
     templates = [
         d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.kind == "template"
     ]
-    agent = ContractAgent(llm, kb.taxonomy, kb.checklist.items, FakeLegal(), templates=templates)
+    files = FileTemplateClauses(template_clauses_from_docs(templates))
+    agent = ContractAgent(
+        llm,
+        kb.taxonomy,
+        kb.checklist.items,
+        FakeLegal(),
+        template_clauses=files if preferred is None else WithPreferred(files, preferred),
+    )
     return llm, agent.review(contract, base)
 
 
@@ -850,3 +864,58 @@ def test_clause_number_is_not_doubled_when_before_lacks_it(kb, hd_dv_03):
     _, review = _review_with_fixes(kb, hd_dv_03, [_thay(after, before=before)])
     proposal = next(f for f in review.findings if f.item == "CH-23").proposal
     assert proposal is not None and not proposal.after.startswith("17.3.")
+
+
+# --- Điều khoản ưa dùng trưởng phòng đã duyệt (việc 6.1) -----------------------------------
+
+PREFERRED_BODY = (
+    "Mỗi Bên có quyền đơn phương chấm dứt Hợp đồng khi Bên kia vi phạm nghiêm trọng nghĩa vụ và "
+    "không khắc phục trong 45 ngày kể từ ngày nhận thông báo bằng văn bản."
+)
+
+
+def _preferred(contract_type="dich_vu", clause_type="cham_dut"):
+    return TemplateClause(
+        template_id="KHO",
+        contract_type=contract_type,
+        x_party="A",
+        article="",
+        title="Chấm dứt khi vi phạm không khắc phục",
+        clause_types=(clause_type,),
+        body=PREFERRED_BODY,
+        order=7,
+        preferred=True,
+    )
+
+
+_AFTER_45 = CH23_CLAUSE.replace("15 ngày", "45 ngày")
+
+
+def test_approved_clause_is_offered_first_and_its_numbers_count_as_a_source(kb, hd_dv_03):
+    llm, review = _review_with_fixes(kb, hd_dv_03, [_thay(_AFTER_45)], preferred=[_preferred()])
+    (body,) = [b for b in llm.sent if "## CH-23 · " in b and "RỦI RO CẦN ĐỀ XUẤT SỬA" in b]
+    label = "Điều khoản ưa dùng của X, trưởng phòng đã duyệt (trong điều khoản này, X là Bên A):"
+    assert f"{label}\nChấm dứt khi vi phạm không khắc phục\n{PREFERRED_BODY}" in body
+    assert body.index(label) < body.index("Điều khoản mẫu của X")  # kho trước, mẫu sau
+    proposal = next(f for f in review.findings if f.item == "CH-23").proposal
+    assert proposal is not None and proposal.after == _AFTER_45  # 45 ngày lấy từ kho
+    # lời dặn: viết theo câu chữ đã duyệt
+    assert any(
+        s.startswith(_PROPOSE_SYSTEM[:60]) and "5. Điều khoản ưa dùng" in s for s in llm.sent
+    )
+
+
+@pytest.mark.parametrize(
+    "preferred",
+    [
+        [],  # chưa có gì trong kho
+        [_preferred(contract_type="lao_dong")],  # điều khoản của loại hợp đồng khác
+        [_preferred(clause_type="phat_vi_pham")],  # loại điều khoản khác
+    ],
+)
+def test_clause_not_matching_the_contract_is_not_offered(kb, hd_dv_03, preferred):
+    llm, review = _review_with_fixes(kb, hd_dv_03, [_thay(_AFTER_45)], preferred=preferred)
+    assert not any(PREFERRED_BODY in b for b in llm.sent)
+    assert next(f for f in review.findings if f.item == "CH-23").proposal is None
+    (rejected,) = [r for r in review.proposals_rejected if r.item == "CH-23"]
+    assert "con số không rõ nguồn: 45" in rejected.reason

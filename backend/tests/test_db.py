@@ -62,6 +62,7 @@ def test_allowed_values_match_review_models() -> None:
     assert set(m.SEVERITIES) == set(taxonomy.severity_levels)
     assert set(m.RISK_KINDS) == set(taxonomy.risk_kinds)
     assert set(m.CHECK_METHODS) == set(taxonomy.check_methods)
+    assert set(m.CONTRACT_TYPES) == set(taxonomy.contract_types)  # kho điều khoản (việc 6.1)
 
 
 # --- Có PostgreSQL ---------------------------------------------------------------------
@@ -343,7 +344,9 @@ def test_decisions_are_append_only(engine: Engine, seed: Seed) -> None:
         for sql in (
             "UPDATE decisions SET action = 'tu_choi', reason = 'sửa lén' WHERE id = :id",
             "DELETE FROM decisions WHERE id = :id",
-            "TRUNCATE decisions",
+            # preferred_clauses trỏ tới decisions (việc 6.1): TRUNCATE thường đã bị khóa ngoại
+            # chặn; CASCADE lách được khóa ngoại nhưng vẫn gặp trigger chỉ-thêm
+            "TRUNCATE decisions CASCADE",
         ):
             with pytest.raises(IntegrityError, match="chỉ được thêm dòng mới"):
                 session.connection().execute(text(sql), {"id": decision.id})

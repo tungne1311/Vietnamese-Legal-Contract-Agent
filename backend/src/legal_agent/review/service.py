@@ -7,7 +7,7 @@ không bị lẫn khi hai hợp đồng được rà soát cùng lúc.
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -26,6 +26,7 @@ from legal_agent.retrieval.templates import (
     TemplateClause,
     TemplateClauses,
     TemplateIndex,
+    WithPreferred,
     template_clauses_from_docs,
 )
 from legal_agent.review.agent import ContractAgent, LegalTexts
@@ -195,9 +196,18 @@ class ReviewToolkit:
     cited_laws: CitedLawIndex | None = None
     # tìm điều luật cho bước rủi ro ngoài checklist (việc 5.5); None: bỏ bước đó
     law: LawSearch | None = None
+    # xếp hạng điều khoản ưa dùng (việc 6.1); vector của chúng nhớ giữa các lần rà soát
+    embedder: Embedder | None = None
+    preferred_vectors: dict[str, np.ndarray] = field(default_factory=dict)
 
-    def build_graph(self, llm: StructuredLlm):
-        """Đồ thị cho MỘT lần rà soát; đầu vào {"contract": ParsedContract}, bắt đầu từ plan."""
+    def build_graph(self, llm: StructuredLlm, preferred: Sequence[TemplateClause] = ()):
+        """Đồ thị cho MỘT lần rà soát; đầu vào {"contract": ParsedContract}, bắt đầu từ plan.
+
+        preferred: điều khoản ưa dùng đã duyệt lúc bắt đầu lần rà soát này (review/library.py) —
+        bước đề xuất sửa đưa chúng cho LLM trước điều khoản mẫu."""
+        templates = self.template_clauses
+        if preferred:
+            templates = WithPreferred(templates, preferred, self.embedder, self.preferred_vectors)
         agent = ContractAgent(
             llm,
             self.taxonomy,
@@ -205,7 +215,7 @@ class ReviewToolkit:
             self.legal,
             redact=self.redact,
             workers=self.workers,
-            template_clauses=self.template_clauses,
+            template_clauses=templates,
             law=self.law,
         )
         return build_review_graph(
@@ -229,6 +239,7 @@ def load_review_toolkit(settings: Settings, embedder: Embedder) -> ReviewToolkit
         workers=settings.llm_workers,
         cited_laws=CitedLawIndex(kb.cited_laws, kb.vbpl_status),
         law=law_search_for(settings, embedder),
+        embedder=embedder,
     )
 
 

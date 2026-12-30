@@ -61,6 +61,7 @@ export function ReviewWorkspace({
   legalBases = [],
   reviewed,
   canDecide,
+  proposerId = null,
   header,
 }: {
   document: React.ReactNode;
@@ -73,6 +74,8 @@ export function ReviewWorkspace({
   reviewed: boolean;
   /** Hiện nút Chấp nhận / Từ chối / Sửa (backend vẫn kiểm tra lại). */
   canDecide: boolean;
+  /** Id người đang xem khi là chuyên viên phụ trách: đề nghị đưa câu đã sửa vào kho (việc 6.1). */
+  proposerId?: number | null;
   header: React.ReactNode;
 }) {
   const documentRef = useRef<HTMLDivElement>(null);
@@ -183,6 +186,7 @@ export function ReviewWorkspace({
             findings={illegal}
             selected={selected}
             canDecide={canDecide}
+            proposerId={proposerId}
             onLocate={locate}
           />
           <FindingGroup
@@ -190,6 +194,7 @@ export function ReviewWorkspace({
             findings={risks}
             selected={selected}
             canDecide={canDecide}
+            proposerId={proposerId}
             onLocate={locate}
           />
           <FindingGroup
@@ -198,6 +203,7 @@ export function ReviewWorkspace({
             findings={toCheck}
             selected={selected}
             canDecide={canDecide}
+            proposerId={proposerId}
             onLocate={locate}
           />
         </section>
@@ -221,6 +227,7 @@ function FindingGroup({
   findings,
   selected,
   canDecide,
+  proposerId,
   onLocate,
 }: {
   title: string;
@@ -229,6 +236,7 @@ function FindingGroup({
   findings: Finding[];
   selected: number | null;
   canDecide: boolean;
+  proposerId: number | null;
   onLocate: (finding: Finding) => void;
 }) {
   if (findings.length === 0) return null;
@@ -247,6 +255,7 @@ function FindingGroup({
           finding={finding}
           selected={selected === finding.id}
           canDecide={canDecide}
+          proposerId={proposerId}
           onLocate={() => onLocate(finding)}
         />
       ))}

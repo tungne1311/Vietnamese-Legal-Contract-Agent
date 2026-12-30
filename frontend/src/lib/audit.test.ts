@@ -42,6 +42,8 @@ test("bộ lọc trên địa chỉ trang", () => {
   });
 
   assert.equal(parseFilters({ group: "tat_ca" }).group, "tat_ca");
+  assert.equal(parseFilters({ group: "kho_dieu_khoan" }).group, "kho_dieu_khoan");
+  assert.equal(parseFilters({ group: "toString" }).group, undefined); // không nhận tên thuộc tính có sẵn
   // chưa chọn nhóm: việc với hợp đồng; "Tất cả": không lọc theo nhóm
   assert.equal(apiGroup(undefined), "hop_dong");
   assert.equal(apiGroup("tai_khoan"), "tai_khoan");

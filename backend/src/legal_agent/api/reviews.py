@@ -9,7 +9,7 @@ xem lại bằng `GET /reviews/{id}`.
 import logging
 import queue
 import threading
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -49,7 +49,8 @@ from legal_agent.knowledge import KnowledgeBase, load_knowledge
 from legal_agent.knowledge.models import ChecklistItem, LegalSource, RuleGroup
 from legal_agent.legal_corpus.citations import CitationError, LegalCorpus, LegalRef
 from legal_agent.llm import StructuredLlm
-from legal_agent.review import approvals, decisions, runs
+from legal_agent.retrieval.templates import TemplateClause
+from legal_agent.review import approvals, decisions, library, runs
 from legal_agent.review.incremental import PreviousReview
 from legal_agent.review.models import BasisStatus
 from legal_agent.review.rules import readable
@@ -178,6 +179,7 @@ def _work(
     llm: StructuredLlm,
     events: "queue.Queue[runs.AnyReviewEvent | None]",
     previous: PreviousReview | None = None,
+    preferred: Sequence[TemplateClause] = (),
 ) -> None:
     """Chạy trong luồng riêng: chờ mô hình nếu máy chủ vừa khởi động, rồi chạy đồ thị."""
     emit = events.put
@@ -195,7 +197,7 @@ def _work(
             return
         if waiting:
             emit(runs.step_event("nap_mo_hinh", "xong"))
-        runs.execute_run(state.engine, run_id, contract, toolkit, llm, emit, previous)
+        runs.execute_run(state.engine, run_id, contract, toolkit, llm, emit, previous, preferred)
     except Exception as exc:  # lỗi ngoài đồ thị (cơ sở dữ liệu…) — không để luồng chết im lặng
         logger.warning("Rà soát %s lỗi: %s", run_id, type(exc).__name__)
         try:
@@ -254,6 +256,8 @@ def start_review(
     # Lần rà soát bản trước: phần không đổi dùng lại kết quả (việc 5.2)
     wanted = body.scope if body else "thay_doi"
     previous = runs.previous_review(db, version) if wanted == "thay_doi" else None
+    # Kho điều khoản ưa dùng đã duyệt lúc bắt đầu (việc 6.1): cả lần rà soát dùng cùng một kho
+    preferred = library.approved_clauses(db)
     if not state.review_slots.acquire(blocking=False):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
@@ -290,7 +294,7 @@ def start_review(
     events: queue.Queue[runs.AnyReviewEvent | None] = queue.Queue()
     threading.Thread(
         target=_work,
-        args=(state, run.id, parsed, llm, events, previous),
+        args=(state, run.id, parsed, llm, events, previous, preferred),
         name=f"review-{run.id}",
         daemon=True,
     ).start()
@@ -331,6 +335,10 @@ def run_review(
 def _knowledge(knowledge_dir: Path) -> KnowledgeBase:
     """Checklist, taxonomy, danh mục văn bản luật — đọc một lần cho mỗi tiến trình."""
     return load_knowledge(knowledge_dir)
+
+
+def knowledge(settings: Settings) -> KnowledgeBase:
+    return _knowledge(settings.knowledge_dir)
 
 
 def clause_titles(settings: Settings) -> dict[str, str]:
@@ -484,6 +492,7 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsD
         select(FindingRow).where(FindingRow.run_id == run_id).order_by(col(FindingRow.position))
     ).all()
     current = decisions.latest_decisions(db, [row.id for row in findings if row.id is not None])
+    clauses = library.clauses_of_decisions(db, current.values())
     sources = _carried(db, findings)
     names = user_names(db, {decision.decided_by for decision in current.values()})
     assert contract.id is not None
@@ -503,7 +512,11 @@ def get_review(run_id: int, user: CurrentUserDep, db: DbDep, settings: SettingsD
         findings=[
             _finding_out(
                 row,
-                decision_out(current[row.id], names) if row.id in current else None,
+                (
+                    decision_out(current[row.id], names, clauses.get(current[row.id].id or 0))
+                    if row.id in current
+                    else None
+                ),
                 reference,
                 sources.get(row.carried_from_id or 0),
             )

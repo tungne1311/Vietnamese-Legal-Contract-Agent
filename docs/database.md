@@ -18,6 +18,8 @@ erDiagram
     findings ||--o{ decisions : "luật sư quyết định"
     contracts ||--o{ approvals : "trình / duyệt / trả lại"
     users ||--o{ audit_log : "làm gì, lúc nào"
+    decisions |o--o| preferred_clauses : "câu đã sửa đề nghị vào kho"
+    contracts |o--o{ preferred_clauses : "nguồn"
 ```
 
 | Bảng | Một dòng là | Ghi chú |
@@ -31,6 +33,7 @@ erDiagram
 | `decisions` | Một quyết định của luật sư | `chap_nhan` / `tu_choi` (bắt buộc lý do) / `sua_chap_nhan` (bắt buộc câu đã sửa). **Chỉ thêm**. Quyết định giữ từ lần rà soát bản trước có `carried_from_id` trỏ về quyết định gốc (việc 5.2) |
 | `approvals` | Một lần trình / duyệt / trả lại | Trả lại bắt buộc có nhận xét. **Chỉ thêm** |
 | `audit_log` | Một việc ai đó đã làm | Ai, lúc nào, làm gì, với đối tượng nào. **Chỉ thêm, không bao giờ xóa** |
+| `preferred_clauses` | Một điều khoản trong kho điều khoản ưa dùng | Migration 0009 (việc 6.1). Câu đã sửa của một quyết định "Sửa rồi chấp nhận", đã bỏ thông tin riêng; loại hợp đồng, loại điều khoản, X là Bên nào. Trạng thái `cho_duyet` → `da_duyet` / `tu_choi` → `ngung_dung`; đổi tại chỗ, mỗi lần đổi một dòng nhật ký. UNIQUE `decision_id`. CHECK: từ chối, ngừng dùng có lý do; có người duyệt khi và chỉ khi có giờ duyệt — [preferred-clauses.md](preferred-clauses.md) |
 
 Ví dụ một vòng: chuyên viên tải `hd.docx` lên → 1 dòng `contracts` + 1 dòng `contract_versions`
 (phiên bản 1) → bấm Rà soát → 1 dòng `review_runs` + 12 dòng `findings` → với rủi ro MB-06 chuyên
@@ -81,6 +84,7 @@ xem [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu)). Cách xử lý
 |---|---|---|---|
 | `decisions`, `approvals` | Chặn | Chặn | Bị xóa cùng hợp đồng — chỉ qua `purge_contract` |
 | `audit_log` | Chặn | Chặn, kể cả khi xóa hợp đồng | Giữ lại |
+| `preferred_clauses` | Được (đổi trạng thái) | Được | Đang chờ, bị từ chối: bị xóa trong `purge_contract`. Đã duyệt, ngừng dùng: giữ lại, `contract_id` / `decision_id` thành `NULL` (`ON DELETE SET NULL`) |
 | Các bảng còn lại | Được | Theo khóa ngoại (`ON DELETE CASCADE`) | Bị xóa |
 
 - Trigger `forbid_change()` (migration 0001) chặn UPDATE / DELETE / TRUNCATE. Đổi ý thì thêm quyết
@@ -95,6 +99,8 @@ xem [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu)). Cách xử lý
 
 Nội dung hợp đồng nằm ở: `contract_versions.parsed`, `findings` (trích dẫn, đoạn sửa),
 `decisions.edited_text`, `review_runs.digest` / `diagnostics`. Tất cả bị xóa cùng hợp đồng.
+Điều khoản đã duyệt vào kho (`preferred_clauses.body`) là câu đã bỏ tên, mã số, email, điện thoại, nên
+được giữ lại.
 
 ## Chạy trên máy
 
@@ -126,6 +132,7 @@ sinh ra (autogenerate không biết trigger, không so ràng buộc CHECK, khôn
 | 0006 | 5.3 | `findings.risk_kind` + CHECK theo 6 loại rủi ro của `taxonomy.yaml`; điền cho đề xuất cũ theo checklist 0.3 (bảng chép trong migration) — [illegal.md](illegal.md) |
 | 0007 | 5.4 | `findings.method` nhận `can_cu`: văn bản hết hiệu lực ở phần "Căn cứ"; hạ cấp xóa các đề xuất đó — [legal-bases.md](legal-bases.md) |
 | 0008 | 5.5 | `findings.method` nhận `ngoai_checklist`: rủi ro ngoài checklist có căn cứ luật; hạ cấp xóa các đề xuất đó — [open-issues.md](open-issues.md) |
+| 0009 | 6.1 | Bảng `preferred_clauses`: kho điều khoản ưa dùng, khóa ngoại tới hợp đồng và quyết định `ON DELETE SET NULL`; hạ cấp xóa bảng — [preferred-clauses.md](preferred-clauses.md) |
 
 Test: `pytest tests/test_db.py`. Mỗi lần chạy tạo một database tạm (`legal_agent_test_…`), chạy
 migration, test rồi xóa. Không có PostgreSQL thì các test này bị bỏ qua và cuối kết quả pytest có

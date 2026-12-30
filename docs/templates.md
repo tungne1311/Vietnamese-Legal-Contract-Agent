@@ -51,6 +51,10 @@ lao động) và Điều 10 (của người sử dụng lao động); mẫu dị
 
 Các loại điều khoản khác chỉ có một Điều mẫu: như trước.
 
+Ngoài Điều mẫu, bước `propose` còn đưa tối đa 2 điều khoản ưa dùng trưởng phòng đã duyệt (việc 6.1),
+đứng trước Điều mẫu. Kho này nằm trong PostgreSQL, không ở Qdrant:
+[preferred-clauses.md](preferred-clauses.md).
+
 ## Riêng tư
 
 Qdrant chỉ được hỏi bằng **bộ lọc** (loại hợp đồng, loại điều khoản). Nội dung hợp đồng đang rà soát

@@ -35,6 +35,7 @@ export function subjectLabel(entry: Pick<AuditEntry, "user_id" | "user_name" | "
 
 export const GROUP_LABELS: Record<AuditGroup, string> = {
   hop_dong: "Hợp đồng",
+  kho_dieu_khoan: "Kho điều khoản",
   tai_khoan: "Đăng nhập, tài khoản",
 };
 
@@ -64,7 +65,7 @@ function positiveInt(value: string | string[] | undefined): number | undefined {
 export function parseFilters(params: SearchParams): AuditFilters {
   const group = Array.isArray(params.group) ? params.group[0] : params.group;
   return {
-    group: group === "hop_dong" || group === "tai_khoan" || group === ALL_GROUPS ? group : undefined,
+    group: group === ALL_GROUPS || (group !== undefined && Object.hasOwn(GROUP_LABELS, group)) ? (group as GroupFilter) : undefined,
     actorId: positiveInt(params.actor),
     before: positiveInt(params.before),
   };

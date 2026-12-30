@@ -130,6 +130,10 @@ Bảng `review_runs` (một dòng mỗi lần) và `findings` (một dòng mỗi
   `diagnostics.fingerprint`; đề xuất và quyết định chép sang có `carried_from_id`
   ([rereview.md](rereview.md)).
 
+Lúc bắt đầu, lần rà soát đọc các điều khoản đang dùng trong kho điều khoản ưa dùng (việc 6.1). Bước
+đề xuất sửa dùng đúng ảnh chụp đó tới khi xong; duyệt hay ngừng dùng giữa chừng không làm đổi lần đang
+chạy ([preferred-clauses.md](preferred-clauses.md)).
+
 ## Việc cho 2.7 (triển khai)
 
 Bộ công cụ rà soát đọc `data/knowledge`, `data/contracts` (mẫu và thử), `data/processed/legal` (kho

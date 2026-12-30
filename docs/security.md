@@ -21,7 +21,7 @@ Cloud Run (giao diện, API), Cloud SQL, Cloud Storage, Secret Manager ([deploy.
 |---|---|---|---|
 | **Anthropic** (Claude API) | Từng Điều của hợp đồng kèm bản tóm tắt, **đã ẩn danh**: tên các bên, họ tên người, mã số, địa chỉ, số tài khoản, CCCD, email, số điện thoại thay bằng ký hiệu như `[BÊN_A_TÊN]`, `[SỐ_1]` ([llm/redact.py](../backend/src/legal_agent/llm/redact.py)). Kèm checklist và căn cứ luật | Mỗi lần bấm "Rà soát hợp đồng". Hợp đồng 20 Điều ≈ 15 lần gọi | Mỹ |
 | **Google Document AI** | Toàn bộ file PDF scan, **không ẩn danh** (chưa đọc được chữ thì chưa ẩn danh được) | Chỉ khi người dùng bấm đồng ý gửi bản scan đi đọc ([upload.md](upload.md)). Tối đa 60 trang | Mỹ (`us`) |
-| **Qdrant Cloud** | **Không nhận nội dung hợp đồng.** Chỉ nhận yêu cầu đọc kho điều khoản mẫu của X, lọc theo loại hợp đồng và loại điều khoản (vd `dich_vu`, `phat_vi_pham`); xếp hạng điều khoản mẫu chạy trong API. Câu hỏi tra luật của bước rủi ro ngoài checklist (việc 5.5) tìm trong kho luật dựng ở bộ nhớ của API, không gửi tới Qdrant | Mỗi đề xuất sửa | Mỹ (`us-east4`, GCP) |
+| **Qdrant Cloud** | **Không nhận nội dung hợp đồng.** Chỉ nhận yêu cầu đọc kho điều khoản mẫu của X, lọc theo loại hợp đồng và loại điều khoản (vd `dich_vu`, `phat_vi_pham`); xếp hạng điều khoản mẫu chạy trong API. Câu hỏi tra luật của bước rủi ro ngoài checklist (việc 5.5) tìm trong kho luật dựng ở bộ nhớ của API, không gửi tới Qdrant. Kho điều khoản ưa dùng (việc 6.1) lấy từ hợp đồng thật nên chỉ nằm trong Cloud SQL, không đưa lên Qdrant | Mỗi đề xuất sửa | Mỹ (`us-east4`, GCP) |
 | Trình duyệt của người dùng | Nội dung hợp đồng để hiển thị | Khi mở màn rà soát | — |
 
 Những gì **không** rời hệ thống:
@@ -50,7 +50,7 @@ Giới hạn của ẩn danh hóa (ghi rõ để không hiểu nhầm):
 | Ở đâu | Chứa gì | Bảo vệ |
 |---|---|---|
 | Cloud Storage `legal-contract-agent-contracts` | File gốc, file bản đã duyệt | Mã hóa khi lưu bằng khóa do Google quản lý. Chặn truy cập công khai, quyền thống nhất theo bucket. Chỉ service account của API có quyền trên bucket. Tên file trên kho là mã ngẫu nhiên (`contracts/<uuid>.docx`); tên gốc chỉ nằm trong database |
-| Cloud SQL `legal-agent-db` | Nội dung đã đọc, kết quả rà soát, quyết định, nhật ký | Mã hóa khi lưu (Google quản lý). Chỉ nhận kết nối mã hóa, không mạng nào được truy cập trực tiếp — chỉ qua Cloud SQL connector của Cloud Run |
+| Cloud SQL `legal-agent-db` | Nội dung đã đọc, kết quả rà soát, quyết định, nhật ký, kho điều khoản ưa dùng | Mã hóa khi lưu (Google quản lý). Chỉ nhận kết nối mã hóa, không mạng nào được truy cập trực tiếp — chỉ qua Cloud SQL connector của Cloud Run |
 | Trên máy lập trình | File upload khi chạy thử | `data/private/uploads` — nằm trong `.gitignore` |
 
 - **Đường truyền:** HTTPS ở mọi chặng — trình duyệt → giao diện → API (Cloud Run chỉ phục vụ HTTPS),
@@ -157,7 +157,7 @@ Hộp xác nhận nêu rõ những gì bị xóa; phải đánh dấu "Tôi hi�
 
 | Bị xóa | Còn lại |
 |---|---|
-| Mọi phiên bản, file gốc và file bản đã duyệt trên Cloud Storage, nội dung đã đọc, lần rà soát, đề xuất, quyết định, lịch sử trình duyệt | Nhật ký: các dòng cũ (chỉ có mã và số) và dòng mới "Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file)" ghi ai xóa, lúc nào. Màn nhật ký hiện "Hợp đồng #12 (đã xóa)", không còn tên hợp đồng |
+| Mọi phiên bản, file gốc và file bản đã duyệt trên Cloud Storage, nội dung đã đọc, lần rà soát, đề xuất, quyết định, lịch sử trình duyệt; đề nghị đưa vào kho điều khoản ưa dùng còn chờ duyệt hoặc bị từ chối | Nhật ký: các dòng cũ (chỉ có mã và số) và dòng mới "Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file)" ghi ai xóa, lúc nào. Màn nhật ký hiện "Hợp đồng #12 (đã xóa)", không còn tên hợp đồng. Điều khoản đã duyệt vào kho điều khoản ưa dùng (đã bỏ tên, mã số, email, điện thoại; mất liên kết tới hợp đồng — [preferred-clauses.md](preferred-clauses.md)) |
 
 Cách làm ([deletion.py](../backend/src/legal_agent/deletion.py)), trong một giao dịch:
 

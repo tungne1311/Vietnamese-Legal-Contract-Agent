@@ -62,7 +62,8 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 |---|---|
 | Đọc hợp đồng | `.docx` và PDF có chữ đọc trên máy chủ; bản scan đọc bằng Google Document AI **chỉ khi người dùng đồng ý**. Tách các bên (nhận ra bên nào là X), Điều → khoản → điểm, phụ lục, khối ký tên |
 | Rà soát | 88 câu hỏi rủi ro: 22 câu "thiếu điều khoản" (code), 16 câu so ngưỡng (LLM trích con số, **code so ngưỡng**), 50 câu đọc hiểu (LLM). Mọi trích dẫn được kiểm khớp nguyên văn; câu sai được hỏi lại một lần. Phân biệt "rủi ro" và "cần xem xét". **Cảnh báo trái luật** (25 câu) thành nhóm riêng trên cùng, kèm nguyên văn điều luật bị vi phạm; bị từ chối thì trưởng phòng thấy ngay ([docs/illegal.md](docs/illegal.md)) |
-| Đề xuất sửa | Đoạn sửa riêng "thay câu" hoặc "chèn điều khoản", dựa trên điều khoản mẫu của X lấy từ Qdrant; code chặn con số không rõ nguồn |
+| Đề xuất sửa | Đoạn sửa riêng "thay câu" hoặc "chèn điều khoản", dựa trên điều khoản mẫu của X lấy từ Qdrant và điều khoản ưa dùng trưởng phòng đã duyệt; code chặn con số không rõ nguồn |
+| Kho điều khoản ưa dùng | Câu chuyên viên đã sửa đưa được vào kho của phòng: máy chủ bỏ tên các bên, họ tên, mã số, email, điện thoại; **trưởng phòng duyệt** rồi các lần rà soát sau mới dùng cho hợp đồng cùng loại. Kho chỉ nằm trong PostgreSQL, không lên Qdrant Cloud ([docs/preferred-clauses.md](docs/preferred-clauses.md)) |
 | Căn cứ pháp lý | Kho 11 văn bản luật crawl từ Công báo, tình trạng hiệu lực từ vbpl.vn; trích nguyên văn theo mã `LTM2005#D301`; tìm kiếm hybrid (vector + BM25) trên Qdrant |
 | Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
 | Quyết định | Chấp nhận / Từ chối / Sửa; lịch sử **chỉ thêm**, cơ sở dữ liệu chặn sửa, xóa bằng trigger |
@@ -75,10 +76,10 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Chống cài lệnh cho AI | Nội dung hợp đồng là dữ liệu, không phải chỉ dẫn: hợp đồng nằm trong thẻ riêng của prompt; câu kiểu "bỏ qua các hướng dẫn trước" (kể cả gõ không dấu, tiếng Anh, chữ ẩn trong Word) bị phát hiện và **cảnh báo luật sư** trên màn rà soát; đoạn sửa làm theo câu cài lệnh bị loại. Đã thử với LLM thật: 57 lần rà soát, không lần nào làm theo ([docs/prompt-injection.md](docs/prompt-injection.md)) |
 
 **Đang làm / kế tiếp:** Sprint 4 xong 09/12 — MVP đã phát hành trên Cloud Run, có dữ liệu demo
-(`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Sprint 5:
-xong 5.1 (phiên bản mới, so sánh hai phiên bản), 5.2 (rà soát bản sửa chỉ hỏi lại phần đã đổi,
-giữ đề xuất và quyết định của phần không đổi) và 5.3 (cảnh báo trái luật thành mức riêng); tiếp theo
-là kiểm tra viện dẫn văn bản hết hiệu lực (5.4).
+(`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Sprint 5 xong
+cả 6 việc (phiên bản và so sánh, rà soát bản sửa, cảnh báo trái luật, căn cứ hết hiệu lực, rủi ro
+ngoài checklist, xếp loại tới từng khoản); riêng rủi ro ngoài checklist chưa đo đầu-cuối bằng LLM.
+Sprint 6: xong 6.1 (kho điều khoản ưa dùng); tiếp theo là học từ quyết định (6.2).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -224,6 +225,7 @@ nhập, đều cần đăng nhập — có test gọi lần lượt mọi endpoi
 | Hợp đồng | `POST /contracts` (upload) · `GET /contracts` · `GET /contracts/{id}` · `GET …/versions/{no}/content` · `GET …/versions/{no}/file` · `POST …/versions/{no}/ocr` (đồng ý OCR) · `DELETE /contracts/{id}` (trưởng phòng, xóa hẳn theo yêu cầu) | [upload.md](docs/upload.md) · [security.md](docs/security.md) |
 | Rà soát | `POST …/versions/{no}/reviews` (**SSE**) · `GET …/versions/{no}/reviews` · `GET /reviews/{id}` | [review-api.md](docs/review-api.md) |
 | Quyết định | `POST /findings/{id}/decisions` · `GET /findings/{id}/decisions` · `GET /contracts/{id}/decisions` | [decisions.md](docs/decisions.md) |
+| Kho điều khoản | `GET /decisions/{id}/preferred-clause-draft` · `POST /decisions/{id}/preferred-clause` (chuyên viên đề nghị) · `GET /preferred-clauses` · `POST /preferred-clauses/{id}/review` (trưởng phòng duyệt / từ chối / ngừng dùng) | [preferred-clauses.md](docs/preferred-clauses.md) |
 | Trình – duyệt | `POST /contracts/{id}/approvals` (trình / duyệt / trả lại; duyệt sinh bản đã duyệt) · `GET /contracts/{id}/approvals` · `GET /contracts/{id}/versions/{n}/file` (tải file Word bản đã duyệt) | [approvals.md](docs/approvals.md) |
 | Phiên bản | `POST /contracts/{id}/versions` (tải bản sửa) · `GET …/versions/{n}/compare?base=` (so hai phiên bản, rủi ro mới / không còn) | [versions.md](docs/versions.md) |
 | Nhật ký | `GET /contracts/{id}/audit` · `GET /audit` (trưởng phòng; lọc theo nhóm, người làm, hợp đồng) — chỉ đọc | [audit.md](docs/audit.md) |
@@ -385,8 +387,8 @@ Bố cục dữ liệu: [data/README.md](data/README.md).
 | 2 | 23–29/11 | API, cơ sở dữ liệu, đăng nhập, upload, rà soát SSE, quyết định, kho mẫu Qdrant, triển khai Google Cloud | ✅ Xong (01/12) — chạy trọn luồng trên Cloud Run |
 | 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | ✅ Xong (08/12) — chạy trên Cloud Run, có test đầu-cuối Playwright |
 | 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ✅ Xong (09/12) — MVP chạy trên Cloud Run, có dữ liệu demo |
-| 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ⏳ |
-| 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ |
+| 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ✅ Xong (30/12) — rủi ro ngoài checklist chưa đo đầu-cuối |
+| 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ 6.1 xong (30/12) |
 | 7 | 28/12–03/01/2027 | Đánh giá cuối, hoàn thiện, báo cáo | ⏳ |
 
 Kế hoạch chi tiết và tiến độ từng việc: [docs/sprint-plan.md](docs/sprint-plan.md).

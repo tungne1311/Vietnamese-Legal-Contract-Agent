@@ -9,12 +9,14 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { Schemas } from "@/lib/api/client";
 import { DECISION_LABELS, PROPOSAL_KIND_LABELS, SEVERITY_LABELS } from "@/lib/api/labels";
 import { formatDateTime } from "@/lib/format";
+import { canPropose } from "@/lib/library";
 import { carriedLabel } from "@/lib/rereview";
 import { articleLabel, isIllegal, isInsertion, locateLabel, maybeIllegal, type Finding } from "@/lib/review";
 import { originalText } from "@/lib/track-changes";
 import { cn } from "@/lib/utils";
 
 import { DecisionPanel } from "./decision-panel";
+import { LibraryStatus, ProposeClause } from "./propose-clause";
 import { TrackChanges } from "./track-changes";
 
 const SEVERITY_STYLE: Record<NonNullable<Finding["severity"]>, string> = {
@@ -27,12 +29,15 @@ export function FindingCard({
   finding,
   selected,
   canDecide,
+  proposerId,
   onLocate,
 }: {
   finding: Finding;
   selected: boolean;
   /** Chuyên viên phụ trách, trên lần rà soát mới nhất, hợp đồng chưa trình. */
   canDecide: boolean;
+  /** Id chuyên viên phụ trách khi người đang xem là họ — đề nghị đưa câu đã sửa vào kho; null: không. */
+  proposerId: number | null;
   onLocate: () => void;
 }) {
   const title = finding.clause_type_label ?? finding.item;
@@ -146,6 +151,12 @@ export function FindingCard({
         <div className="flex flex-col gap-2 border-t pt-3">
           {finding.decision ? (
             <DecisionNote decision={finding.decision} carriedFrom={finding.carried_from?.version_no ?? null} />
+          ) : null}
+          {/* Kho điều khoản ưa dùng (việc 6.1): câu đã sửa dùng lại được cho hợp đồng khác */}
+          {finding.decision?.preferred_clause ? (
+            <LibraryStatus clause={finding.decision.preferred_clause} />
+          ) : finding.decision && canPropose(finding.decision, proposerId) ? (
+            <ProposeClause key={finding.decision.id} decisionId={finding.decision.id} />
           ) : null}
           {canDecide ? <DecisionPanel finding={finding} illegal={illegal} /> : null}
         </div>

@@ -14,7 +14,10 @@ from sqlmodel import Session, col, select
 
 from legal_agent.db.models import AuditLog
 
-Group = Literal["hop_dong", "tai_khoan"]  # việc với hợp đồng / đăng nhập và tài khoản
+# việc với hợp đồng / kho điều khoản ưa dùng (việc 6.1) / đăng nhập và tài khoản
+Group = Literal["hop_dong", "kho_dieu_khoan", "tai_khoan"]
+# entity_type của các nhóm không phải tài khoản
+_GROUP_ENTITIES: dict[str, str] = {"hop_dong": "contract", "kho_dieu_khoan": "preferred_clause"}
 
 ACTION_LABELS: dict[str, str] = {
     "upload": "Tải lên",
@@ -30,6 +33,10 @@ ACTION_LABELS: dict[str, str] = {
     "tra_lai": "Trả lại",
     "ap_dung": "Bản đã duyệt",
     "xoa_hop_dong": "Xóa hợp đồng",
+    "de_nghi_kho": "Đề nghị vào kho",
+    "duyet_kho": "Duyệt vào kho",
+    "tu_choi_kho": "Từ chối vào kho",
+    "ngung_dung_kho": "Ngừng dùng",
     "dang_nhap": "Đăng nhập",
     "dang_xuat": "Đăng xuất",
     "dang_nhap_sai": "Đăng nhập sai",
@@ -59,7 +66,9 @@ _FORMATS = {
 
 
 def group_of(row: AuditLog) -> Group:
-    return "hop_dong" if row.entity_type == "contract" else "tai_khoan"
+    if row.entity_type == "contract":
+        return "hop_dong"
+    return "kho_dieu_khoan" if row.entity_type == "preferred_clause" else "tai_khoan"
 
 
 def entries(
@@ -77,11 +86,14 @@ def entries(
         query = query.where(AuditLog.entity_type == "contract", AuditLog.entity_id == contract_id)
     if actor_id is not None:
         query = query.where(AuditLog.actor_id == actor_id)
-    if group == "hop_dong":
-        query = query.where(AuditLog.entity_type == "contract")
+    if group in _GROUP_ENTITIES:
+        query = query.where(AuditLog.entity_type == _GROUP_ENTITIES[group])
     elif group == "tai_khoan":
         query = query.where(
-            or_(col(AuditLog.entity_type).is_(None), AuditLog.entity_type != "contract")
+            or_(
+                col(AuditLog.entity_type).is_(None),
+                col(AuditLog.entity_type).not_in(list(_GROUP_ENTITIES.values())),
+            )
         )
     if before is not None:
         query = query.where(col(AuditLog.id) < before)
@@ -192,6 +204,14 @@ def _applied(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
     return text
 
 
+def _clause(d: Mapping[str, Any], titles: Mapping[str, str]) -> str:
+    """Kho điều khoản ưa dùng (việc 6.1), vd: điều khoản #5 (CH-13, Phạt vi phạm)."""
+    item = d.get("item") or ""
+    facts = ", ".join(f for f in (item, titles.get(item, "")) if f)
+    number = f" #{d['clause_id']}" if d.get("clause_id") is not None else ""
+    return f"điều khoản{number}" + (f" ({facts})" if facts else "")
+
+
 def _login_failed(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
     reason = d.get("ly_do")
     if reason == "sai_mat_khau":
@@ -220,6 +240,10 @@ _WRITERS: dict[str, Callable[[Mapping[str, Any], Mapping[str, str]], str]] = {
         "Xóa hợp đồng theo yêu cầu"
         + (f" ({d['so_phien_ban']} phiên bản cùng file)" if d.get("so_phien_ban") else "")
     ),
+    "de_nghi_kho": lambda d, t: f"Đề nghị đưa {_clause(d, t)} vào kho điều khoản ưa dùng",
+    "duyet_kho": lambda d, t: f"Duyệt {_clause(d, t)} vào kho điều khoản ưa dùng",
+    "tu_choi_kho": lambda d, t: f"Từ chối đưa {_clause(d, t)} vào kho điều khoản ưa dùng",
+    "ngung_dung_kho": lambda d, t: f"Ngừng dùng {_clause(d, t)} trong kho điều khoản ưa dùng",
     "dang_nhap": _fixed("Đăng nhập"),
     "dang_xuat": _fixed("Đăng xuất"),
     "dang_nhap_sai": _login_failed,

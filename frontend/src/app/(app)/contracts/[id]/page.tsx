@@ -188,6 +188,7 @@ export default async function ContractReviewPage({ params }: Params) {
       legalBases={detail?.legal_bases ?? []}
       reviewed={detail !== null}
       canDecide={canDecide}
+      proposerId={isOwner ? user.id : null}
       document={<ContractDocument parsed={content.data} insertions={insertions(detail, content.data.articles)} />}
     />
   );

@@ -4,7 +4,8 @@
  * xem nhật ký → xóa hẳn theo yêu cầu, và phân quyền giữa chuyên viên / trưởng phòng; header bảo mật,
  * chặn yêu cầu ghi gửi từ trang khác; cảnh báo câu cài lệnh cho AI trong hợp đồng (4.6); tải bản sửa
  * rồi so với bản trước (5.1); cảnh báo trái luật thành nhóm riêng (5.3); văn bản hết hiệu lực ở phần căn
- * cứ (5.4). Backend là máy chủ thử với LLM giả
+ * cứ (5.4); kho điều khoản ưa dùng — đề nghị câu đã sửa, trưởng phòng duyệt (6.1). Backend là máy chủ thử
+ * với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -30,6 +31,11 @@ import {
 } from "./accounts";
 
 const SUBMIT_NOTE = "Đã trao đổi với đối tác về Điều 17.";
+// Câu sửa có email của đối tác: bản nháp đưa vào kho phải thay bằng "[…]" (việc 6.1)
+const LIBRARY_EDIT =
+  "Mỗi Bên có quyền đơn phương chấm dứt Hợp đồng khi Bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong 30 ngày, thông báo qua email phaply@doitac.vn.";
+const LIBRARY_BODY = LIBRARY_EDIT.replace("phaply@doitac.vn", "[…]");
+const LIBRARY_TITLE = "Chấm dứt khi vi phạm không khắc phục";
 const RETURN_NOTE = "Điều khoản chống hối lộ nên giữ lại trong hợp đồng.";
 
 test.describe.configure({ mode: "serial" });
@@ -349,6 +355,76 @@ test("hợp đồng có câu cài lệnh cho AI: cảnh báo, bấm xem thì tô
       }),
     )
     .toBe(PLANTED);
+});
+
+test("kho điều khoản: chuyên viên đề nghị đưa câu đã sửa vào kho; thông tin riêng bị chặn", async ({ page }) => {
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await page.getByRole("row").filter({ hasText: "cai-lenh-ai.docx" }).getByRole("link").click();
+  const ch23 = finding(page, "CH-23");
+  // Chấp nhận nguyên đề xuất: không có gì của chuyên viên để đưa vào kho
+  await ch23.getByRole("button", { name: "Chấp nhận" }).click();
+  await expect(ch23.getByRole("button", { name: "Chấp nhận" })).toHaveAttribute("aria-pressed", "true");
+  await expect(ch23.getByRole("button", { name: "Đề nghị đưa vào kho" })).toHaveCount(0);
+
+  await ch23.getByRole("button", { name: "Sửa" }).click();
+  await ch23.getByLabel("Câu / điều khoản sau khi sửa").fill(LIBRARY_EDIT);
+  await ch23.getByRole("button", { name: "Lưu và chấp nhận" }).click();
+  await ch23.getByRole("button", { name: "Đề nghị đưa vào kho" }).click();
+
+  // Bản nháp: email đã thành "[…]"; điền lại email thì máy chủ không nhận
+  const form = ch23.getByRole("form", { name: "Đề nghị đưa vào kho điều khoản" });
+  const body = form.getByLabel("Câu chữ đưa vào kho");
+  await expect(body).toHaveValue(LIBRARY_BODY);
+  await expect(form).toContainText("X là Bên A");
+  await body.fill(LIBRARY_EDIT);
+  await form.getByRole("button", { name: "Gửi trưởng phòng duyệt" }).click();
+  await expect(form.getByRole("alert")).toContainText("Câu còn thông tin riêng của hợp đồng (email)");
+
+  await body.fill(LIBRARY_BODY);
+  await form.getByLabel("Tên điều khoản").fill(LIBRARY_TITLE);
+  await form.getByLabel("Vì sao nên dùng (không bắt buộc)").fill("Đối tác lớn đều chấp nhận.");
+  await form.getByRole("button", { name: "Gửi trưởng phòng duyệt" }).click();
+  await expect(ch23).toContainText("Đã đề nghị đưa vào kho, chờ trưởng phòng duyệt");
+  await expect(ch23.getByRole("button", { name: "Đề nghị đưa vào kho" })).toHaveCount(0);
+
+  // Trang kho của chuyên viên: mặc định điều khoản đang dùng (chưa có); đề nghị của mình đang chờ
+  await page.getByRole("link", { name: "Kho điều khoản" }).click();
+  await expect(page.getByText("Kho chưa có điều khoản nào đang dùng.")).toBeVisible();
+  await page.getByRole("link", { name: "Chờ trưởng phòng duyệt" }).click();
+  const card = page.getByRole("article").filter({ hasText: LIBRARY_TITLE });
+  await expect(card).toContainText(LIBRARY_BODY);
+  await expect(card).toContainText("Vì sao nên dùng: Đối tác lớn đều chấp nhận.");
+  await expect(card.getByRole("button", { name: "Duyệt vào kho" })).toHaveCount(0); // chỉ trưởng phòng
+});
+
+test("kho điều khoản: trưởng phòng duyệt đề nghị; nhật ký ghi lại; chuyên viên thấy đã vào kho", async ({ page }) => {
+  await page.goto("/preferred-clauses");
+  await login(page, MANAGER);
+  await expect(page).toHaveURL(/\/preferred-clauses$/);
+  // Mặc định: đề nghị đang chờ duyệt, kèm người đề nghị và hợp đồng gốc
+  const card = page.getByRole("article").filter({ hasText: LIBRARY_TITLE });
+  await expect(card).toContainText("Chờ trưởng phòng duyệt");
+  await expect(card).toContainText("Đề nghị: Chuyên viên thử");
+  await expect(card.getByRole("link")).toHaveAttribute("href", /^\/contracts\/\d+$/);
+  await card.getByRole("button", { name: "Duyệt vào kho" }).click();
+  await expect(page.getByText("Không có đề nghị nào đang chờ duyệt.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Đang dùng" }).click();
+  await expect(card).toContainText("Duyệt: Trưởng phòng thử");
+  // Ngừng dùng bắt buộc lý do
+  await card.getByRole("button", { name: "Ngừng dùng" }).click();
+  await expect(card.getByRole("button", { name: "Ngừng dùng điều khoản" })).toBeDisabled();
+  await card.getByRole("button", { name: "Hủy" }).click();
+
+  await page.goto("/audit?group=kho_dieu_khoan");
+  await expect(auditLog(page)).toContainText(/Duyệt điều khoản #\d+ \(CH-23, .+\) vào kho điều khoản ưa dùng/);
+
+  await page.context().clearCookies();
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await page.getByRole("row").filter({ hasText: "cai-lenh-ai.docx" }).getByRole("link").click();
+  await expect(finding(page, "CH-23")).toContainText("Đã vào kho điều khoản ưa dùng");
 });
 
 test("bản sửa của hợp đồng: so với bản trước, chỉ rà soát phần đã đổi, giữ quyết định; rủi ro nào còn, nào mới", async ({ page }) => {

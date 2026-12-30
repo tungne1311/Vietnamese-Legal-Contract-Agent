@@ -124,7 +124,12 @@ def all_audit(
     settings: SettingsDep,
     group: Annotated[
         audit.Group | None,
-        Query(description="hop_dong: việc với hợp đồng; tai_khoan: đăng nhập, tài khoản"),
+        Query(
+            description=(
+                "hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều "
+                "khoản ưa dùng; tai_khoan: đăng nhập, tài khoản"
+            )
+        ),
     ] = None,
     actor_id: Annotated[int | None, Query(ge=1, description="Chỉ việc do người này làm")] = None,
     contract_id: Annotated[int | None, Query(ge=1)] = None,

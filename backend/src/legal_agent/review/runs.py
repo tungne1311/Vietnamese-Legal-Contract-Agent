@@ -10,7 +10,7 @@ Không ghi nội dung hợp đồng vào log hay audit_log.
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any, Literal, get_args
@@ -24,6 +24,7 @@ from legal_agent.contract_reader import ParsedContract
 from legal_agent.db.models import AuditLog, Contract, ContractVersion, Decision, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.llm import StructuredLlm
+from legal_agent.retrieval.templates import TemplateClause
 from legal_agent.review.agent import AgentReview, Digest, RuleCheck
 from legal_agent.review.approvals import latest_version, lock_contract, locked_note
 from legal_agent.review.decisions import latest_decisions
@@ -560,15 +561,17 @@ def execute_run(
     llm: StructuredLlm,
     emit: Emit,
     previous: PreviousReview | None = None,
+    preferred: Sequence[TemplateClause] = (),
 ) -> None:
     """Chạy đồ thị, báo từng bước, lưu kết quả. Không ném lỗi: lỗi → lần rà soát "loi" + sự kiện
-    "error". previous: lần rà soát bản trước — phần không đổi dùng lại kết quả (việc 5.2)."""
+    "error". previous: lần rà soát bản trước — phần không đổi dùng lại kết quả (việc 5.2).
+    preferred: điều khoản ưa dùng đã duyệt (việc 6.1) cho bước đề xuất sửa."""
     inputs: dict[str, Any] = {"contract": contract}
     if previous is not None:
         inputs["previous"] = previous
     started = time.monotonic()
     try:
-        graph = toolkit.build_graph(llm)
+        graph = toolkit.build_graph(llm, preferred)
         state: dict[str, Any] = {}
         for task in graph.stream(inputs, stream_mode="tasks"):
             step = task["name"]
