@@ -453,6 +453,31 @@ API và web.
 - Chưa sửa / gộp điều khoản và chưa soạn tiếp dự thảo thật trên cloud: kho và dự thảo trên cloud
   đang trống.
 
+Ngày 30/12/2026: deploy việc 7.3 (hợp đồng dài, bản scan mờ, trạng thái trống trên giao diện), cả API
+và web.
+- Commit `5daf4a3`. Image `api:5daf4a3` build 6 phút 27 giây; image `web:5daf4a3` build 1 phút 37 giây
+  (hai bản build chạy song song).
+- Có migration: job `legal-agent-migrate` với image mới lên 0012 → 0013 (`review_runs.heartbeat_at`,
+  nhịp tim của lần rà soát), lần chạy `legal-agent-migrate-bcmpr`. Chạy migration trước, rồi deploy
+  API, rồi mới deploy web.
+- Revision `legal-agent-api-00031-w94` (vẫn `LCA_OPEN_ISSUES=true`, timeout 900 giây, CPU luôn được
+  cấp) và `legal-agent-web-00023-zps`. `GET /health`: `reviews_ready: true`, bộ công cụ rà soát nạp
+  trong 7,2 giây.
+- `demo smoke` đạt 9/9 bước.
+- Kiểm thử thêm, không gọi LLM, không tạo dữ liệu (mỗi vai trò đăng nhập qua giao diện; chỉ in mã
+  trạng thái và số đếm):
+  - `/contracts/999999` và `/contracts/999999/compare?phien_ban=2` hiện "Không tìm thấy hợp đồng" kèm
+    nút "Về danh sách hợp đồng" với cả hai vai trò. Mã trả về là 200 chứ không phải 404: nhóm trang
+    có `loading.tsx` nên Next.js gửi trang từng phần trước khi biết hợp đồng không có (API vẫn 404).
+  - 10 trang hợp đồng đều 200; không hợp đồng nào có khung "Lưu ý khi đọc file" (dữ liệu demo không có
+    bản scan mờ); cả 10 đều dưới 25 Điều + phụ lục nên báo "2–3 phút" như trước.
+  - `/audit?group=kho_dieu_khoan` và `?group=ghi_chu_checklist` (trưởng phòng) hiện câu trống theo
+    nhóm; nhóm hợp đồng và "Tất cả" có dữ liệu.
+  - `/memory` có gợi ý cách đưa điều khoản vào kho (kho trên cloud đang trống). Vẫn 10 hợp đồng.
+- Log hai revision mới chỉ có các cảnh báo 401/403 do `demo smoke` và 404 do lần kiểm thử trên.
+- Chưa tải hợp đồng dài và bản scan mờ lên cloud, chưa rà soát hợp đồng dài trên cloud (tốn tiền API):
+  thời gian 6–9 phút vẫn là ước lượng.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
