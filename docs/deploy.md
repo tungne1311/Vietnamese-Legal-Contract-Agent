@@ -348,6 +348,23 @@ Ngày 30/12/2026: bật bước tìm rủi ro ngoài checklist trên cloud (vi�
 - Từ revision này, mỗi lần rà soát gọi LLM thêm: một lần cho mỗi nhóm Điều (tối đa 12.000 ký tự) và
   một lần cho mỗi vấn đề được nêu. Tắt lại: `--update-env-vars LCA_OPEN_ISSUES=false`.
 
+Ngày 30/12/2026: deploy việc 6.1 (kho điều khoản ưa dùng), cả API và web.
+- Commit `7c10780`. Image `api:7c10780` build 6 phút 53 giây; image `web:7c10780` build 1 phút 34 giây
+  (hai bản build chạy song song).
+- Có migration: job `legal-agent-migrate` với image mới lên 0008 → 0009 (bảng `preferred_clauses`),
+  lần chạy `legal-agent-migrate-8trc6`. Chạy migration trước, rồi deploy API, rồi mới deploy web (trang
+  "Kho điều khoản" gọi endpoint mới của API).
+- Revision `legal-agent-api-00026-8k9` (vẫn `LCA_OPEN_ISSUES=true`) và `legal-agent-web-00019-wd6`.
+- `demo smoke` đạt 9/9 bước.
+- Kiểm thử thêm, chỉ đọc (mỗi vai trò đăng nhập một lần qua giao diện): `GET /preferred-clauses` 200
+  với cả hai vai trò, kho rỗng. Trang `/preferred-clauses` mở được, thanh điều hướng có "Kho điều
+  khoản". `/audit?group=kho_dieu_khoan` 200 (trưởng phòng), trang nhật ký có nhóm mới. Quyết định
+  trong kết quả rà soát hợp đồng #9 có trường `preferred_clause`. Chuyên viên gọi duyệt → 403.
+- Log hai revision mới chỉ có các cảnh báo 401/403 do `demo smoke` và lần kiểm thử trên gây ra.
+- Không rà soát thử trên cloud (không gọi LLM). Lời dặn của bước đề xuất sửa có thêm quy tắc về điều
+  khoản ưa dùng nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy sẽ rà soát toàn bộ hợp
+  đồng.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
