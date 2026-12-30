@@ -64,6 +64,7 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Rà soát | 88 câu hỏi rủi ro: 22 câu "thiếu điều khoản" (code), 16 câu so ngưỡng (LLM trích con số, **code so ngưỡng**), 50 câu đọc hiểu (LLM). Mọi trích dẫn được kiểm khớp nguyên văn; câu sai được hỏi lại một lần. Phân biệt "rủi ro" và "cần xem xét". **Cảnh báo trái luật** (25 câu) thành nhóm riêng trên cùng, kèm nguyên văn điều luật bị vi phạm; bị từ chối thì trưởng phòng thấy ngay ([docs/illegal.md](docs/illegal.md)) |
 | Đề xuất sửa | Đoạn sửa riêng "thay câu" hoặc "chèn điều khoản", dựa trên điều khoản mẫu của X lấy từ Qdrant và điều khoản ưa dùng trưởng phòng đã duyệt; code chặn con số không rõ nguồn |
 | Kho điều khoản ưa dùng | Câu chuyên viên đã sửa đưa được vào kho của phòng: máy chủ bỏ tên các bên, họ tên, mã số, email, điện thoại; **trưởng phòng duyệt** rồi các lần rà soát sau mới dùng cho hợp đồng cùng loại. Kho chỉ nằm trong PostgreSQL, không lên Qdrant Cloud ([docs/preferred-clauses.md](docs/preferred-clauses.md)) |
+| Học từ quyết định | Trưởng phòng xem **lý do luật sư từ chối đề xuất, gom theo từng câu hỏi checklist**, rồi viết một ghi chú áp dụng (vd mức X chấp nhận được). Agent đọc ghi chú kèm câu hỏi đó từ lần rà soát sau; tỷ lệ chấp nhận trước / sau khi có ghi chú tính từ database. Lý do từ chối không bao giờ gửi cho LLM; ghi chú có họ tên, email, điện thoại, mã số thì bị chặn ([docs/item-notes.md](docs/item-notes.md)) |
 | Căn cứ pháp lý | Kho 11 văn bản luật crawl từ Công báo, tình trạng hiệu lực từ vbpl.vn; trích nguyên văn theo mã `LTM2005#D301`; tìm kiếm hybrid (vector + BM25) trên Qdrant |
 | Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
 | Quyết định | Chấp nhận / Từ chối / Sửa; lịch sử **chỉ thêm**, cơ sở dữ liệu chặn sửa, xóa bằng trigger |
@@ -79,7 +80,8 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 (`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Sprint 5 xong
 cả 6 việc (phiên bản và so sánh, rà soát bản sửa, cảnh báo trái luật, căn cứ hết hiệu lực, rủi ro
 ngoài checklist, xếp loại tới từng khoản); riêng rủi ro ngoài checklist chưa đo đầu-cuối bằng LLM.
-Sprint 6: xong 6.1 (kho điều khoản ưa dùng); tiếp theo là học từ quyết định (6.2).
+Sprint 6: xong 6.1 (kho điều khoản ưa dùng) và 6.2 (học từ quyết định: ghi chú áp dụng của
+trưởng phòng; chưa đo bằng LLM thật); tiếp theo là quy ước văn phong của X (6.3).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -226,6 +228,7 @@ nhập, đều cần đăng nhập — có test gọi lần lượt mọi endpoi
 | Rà soát | `POST …/versions/{no}/reviews` (**SSE**) · `GET …/versions/{no}/reviews` · `GET /reviews/{id}` | [review-api.md](docs/review-api.md) |
 | Quyết định | `POST /findings/{id}/decisions` · `GET /findings/{id}/decisions` · `GET /contracts/{id}/decisions` | [decisions.md](docs/decisions.md) |
 | Kho điều khoản | `GET /decisions/{id}/preferred-clause-draft` · `POST /decisions/{id}/preferred-clause` (chuyên viên đề nghị) · `GET /preferred-clauses` · `POST /preferred-clauses/{id}/review` (trưởng phòng duyệt / từ chối / ngừng dùng) | [preferred-clauses.md](docs/preferred-clauses.md) |
+| Ghi chú checklist | `GET /checklist-feedback` (trưởng phòng: quyết định và lý do từ chối theo item) · `GET /item-notes` · `POST /item-notes` · `POST /item-notes/{id}/retire` (trưởng phòng viết / sửa / bỏ) | [item-notes.md](docs/item-notes.md) |
 | Trình – duyệt | `POST /contracts/{id}/approvals` (trình / duyệt / trả lại; duyệt sinh bản đã duyệt) · `GET /contracts/{id}/approvals` · `GET /contracts/{id}/versions/{n}/file` (tải file Word bản đã duyệt) | [approvals.md](docs/approvals.md) |
 | Phiên bản | `POST /contracts/{id}/versions` (tải bản sửa) · `GET …/versions/{n}/compare?base=` (so hai phiên bản, rủi ro mới / không còn) | [versions.md](docs/versions.md) |
 | Nhật ký | `GET /contracts/{id}/audit` · `GET /audit` (trưởng phòng; lọc theo nhóm, người làm, hợp đồng) — chỉ đọc | [audit.md](docs/audit.md) |

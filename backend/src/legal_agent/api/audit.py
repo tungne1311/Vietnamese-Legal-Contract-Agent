@@ -127,7 +127,8 @@ def all_audit(
         Query(
             description=(
                 "hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều "
-                "khoản ưa dùng; tai_khoan: đăng nhập, tài khoản"
+                "khoản ưa dùng; ghi_chu_checklist: viết, sửa, bỏ ghi chú áp dụng của checklist; "
+                "tai_khoan: đăng nhập, tài khoản"
             )
         ),
     ] = None,

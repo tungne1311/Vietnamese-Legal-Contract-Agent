@@ -35,7 +35,7 @@ LLM và báo cho luật sư (review/injection.py, việc 4.6).
 import hashlib
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal, Protocol
@@ -77,6 +77,8 @@ TEMPLATE_CHARS = 1_500  # điều khoản mẫu của X đưa vào câu hỏi (c
 # Nhiều Điều mẫu cùng khớp một loại điều khoản (vd "quyền và nghĩa vụ" của từng bên) → đưa tối
 # đa ngần này Điều, sát đoạn rủi ro nhất trước (retrieval/templates.py)
 MAX_TEMPLATES = 2
+# Dòng đi kèm câu hỏi của item có ghi chú của trưởng phòng (việc 6.2)
+NOTE_LABEL = "Ghi chú áp dụng của X (trưởng phòng viết, rút từ các lần luật sư từ chối đề xuất này)"
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
 # Số thứ tự, không phải dữ kiện: "Điều 18", "khoản 17.2", "Điều 9A"; số khoản nhiều cấp "17.3.",
 # "16A.1." ở bất kỳ đâu (mỗi cấp 1–2 chữ số, nên "1.260.000" không bị nhầm); số khoản một cấp
@@ -305,6 +307,13 @@ vào group_quote. Dữ kiện có thể ứng với nhiều nhóm, hoặc hợp 
 group = null, group_quote rỗng — đừng đoán theo thông lệ; hệ thống sẽ tự xét mọi nhóm.
 - quote: nguyên văn câu chứa giá trị.
 
+C. "Ghi chú áp dụng của X" dưới một câu hỏi: trưởng phòng của X viết, rút từ các lần luật sư \
+của X từ chối đề xuất của câu hỏi đó ở hợp đồng trước (vd mức X chấp nhận được, trường hợp X \
+không coi là rủi ro). Theo ghi chú khi trả lời đúng câu hỏi đó, trừ khi câu chữ trái quy định \
+bắt buộc của pháp luật: khi đó vẫn trả lời theo luật. Ghi chú không đổi câu hỏi và không áp \
+dụng cho câu hỏi khác. Với câu hỏi trích giá trị, vẫn chép đúng con số của hợp đồng; hệ thống \
+tự so ngưỡng.
+
 {rules}
 
 Bảng mã đơn vị:
@@ -344,15 +353,17 @@ Quy tắc viết đoạn sửa:
 Bên nào. Điều khoản mẫu và điều khoản ưa dùng của X có thể đặt X ở bên khác — khi dùng, đổi tên \
 các bên cho đúng hợp đồng đang xét, để nghĩa vụ không bị chuyển nhầm sang bên kia.
 2. Sửa ít nhất có thể: chỉ đổi phần gây rủi ro.
-3. Không bịa con số, tên, ngày, địa điểm. Chỉ dùng con số có trong hợp đồng, trong hướng sửa, \
-trong điều khoản mẫu hoặc điều khoản ưa dùng của X, hoặc ngưỡng luật nêu ở phần rủi ro. Chỗ chưa \
-biết thì để "[…]".
+3. Không bịa con số, tên, ngày, địa điểm. Chỉ dùng con số có trong hợp đồng, trong hướng sửa hoặc \
+ghi chú áp dụng, trong điều khoản mẫu hoặc điều khoản ưa dùng của X, hoặc ngưỡng luật nêu ở phần \
+rủi ro. Chỗ chưa biết thì để "[…]".
 4. Đoạn sửa phải đúng luật (vd mức phạt không vượt ngưỡng luật nêu ở rủi ro) và bảo vệ quyền lợi \
 của X.
 5. Điều khoản ưa dùng của X là câu chữ luật sư của X đã sửa cho đúng loại rủi ro này và trưởng \
 phòng đã duyệt: khi có điều khoản ưa dùng hợp với rủi ro đang xét, viết đoạn sửa theo câu chữ đó, \
 chỉ đổi cho khớp hợp đồng đang xét. "[…]" trong điều khoản ưa dùng là chỗ thông tin riêng đã được \
 xóa: điền bằng thông tin của hợp đồng đang xét nếu có, không thì giữ "[…]".
+6. Ghi chú áp dụng của X là cách X đã quyết định với rủi ro này ở các hợp đồng trước (trưởng phòng \
+viết): viết đoạn sửa theo ghi chú đó, miễn là vẫn đúng luật.
 
 {rules}"""
 
@@ -544,13 +555,16 @@ class ContractAgent:
         propose: bool = True,
         template_clauses: TemplateClauses | None = None,
         law: "LawSearch | None" = None,
+        item_notes: Mapping[str, str] | None = None,
     ) -> None:
         """Nguồn điều khoản mẫu cho bước propose: template_clauses (kho trong Qdrant — việc 2.6,
         có thể kèm điều khoản ưa dùng đã duyệt — retrieval.templates.WithPreferred, việc 6.1), hoặc
         templates (hợp đồng mẫu của X, ContractDoc kind=template, đọc từ file).
         propose=False: chỉ giữ hướng sửa chung của checklist.
         law: tìm điều luật cho bước rủi ro ngoài checklist (việc 5.5); None (hoặc checklist không
-        có item `ngoai_checklist`): bỏ bước đó."""
+        có item `ngoai_checklist`): bỏ bước đó.
+        item_notes: ghi chú áp dụng của trưởng phòng theo mã item (việc 6.2, review/item_notes.py)
+        — đi kèm câu hỏi của item đó, ở bước hỏi và bước đề xuất sửa."""
         self._llm = llm
         self._taxonomy = taxonomy
         self._items = list(items)
@@ -573,6 +587,7 @@ class ContractAgent:
         # (loại hợp đồng, item, đoạn rủi ro) → Điều mẫu; soạn câu hỏi và kiểm tra con số của
         # cùng một đề xuất phải thấy cùng các Điều mẫu
         self._template_cache: dict[tuple[str, str, str], list[TemplateClause]] = {}
+        self._item_notes = {k: " ".join(v.split()) for k, v in (item_notes or {}).items()}
         self._open = None  # rủi ro ngoài checklist (việc 5.5)
         open_item = next((i for i in self._items if i.check_method == "ngoai_checklist"), None)
         if law is not None and open_item is not None:
@@ -593,6 +608,8 @@ class ContractAgent:
                     redact,
                     propose,
                     self._open.fingerprint() if self._open is not None else None,
+                    # ghi chú đổi thì câu trả lời có thể đổi → không dùng lại kết quả cũ (6.2)
+                    sorted(self._item_notes.items()),
                 ],
                 ensure_ascii=False,
                 sort_keys=True,
@@ -934,6 +951,8 @@ class ContractAgent:
                 lines += ["Đoạn liên quan:", fence(redactor.redact(f.quote))]
             if item.fix:
                 lines.append(f"Hướng sửa của X: {item.fix}")
+            if note := self._item_notes.get(item.id):
+                lines.append(f"{NOTE_LABEL}: {note}")
             for template in self._templates_for(contract_type, item, f):
                 label = (
                     "Điều khoản ưa dùng của X, trưởng phòng đã duyệt (trong điều khoản này, X là "
@@ -990,6 +1009,7 @@ class ContractAgent:
         sources = [
             own,
             item.fix or "",
+            self._item_notes.get(item.id, ""),
             *(_template_text(template) for template in templates),
             *(self._law_text(ref) for ref in item.legal_basis),  # nguyên văn điều luật trong kho
         ]
@@ -1184,6 +1204,8 @@ class ContractAgent:
             lines = [f"## {item.id} · ĐÁNH GIÁ", f"Câu hỏi: {item.question}"]
         if item.note:
             lines.append(f"Lưu ý: {' '.join(item.note.split())}")
+        if note := self._item_notes.get(item.id):
+            lines.append(f"{NOTE_LABEL}: {note}")
         if item.legal_basis:
             lines.append("Căn cứ pháp lý:")
             lines += [f"- {self._legal_text(ref)}" for ref in item.legal_basis]

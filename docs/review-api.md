@@ -134,6 +134,11 @@ Lúc bắt đầu, lần rà soát đọc các điều khoản đang dùng trong
 đề xuất sửa dùng đúng ảnh chụp đó tới khi xong; duyệt hay ngừng dùng giữa chừng không làm đổi lần đang
 chạy ([preferred-clauses.md](preferred-clauses.md)).
 
+Ghi chú áp dụng của checklist (việc 6.2) cũng được đọc một lần lúc bắt đầu. Ghi chú đi kèm câu hỏi của
+đúng item, ở bước hỏi và bước đề xuất sửa. Mã ghi chú đã dùng nằm ở `diagnostics.item_notes` (vd
+`{"CH-13": 4}`), để đo tỷ lệ chấp nhận trước / sau. Ghi chú vào dấu vân tay, nên đổi ghi chú thì lần
+rà soát bản sửa tiếp theo là rà soát toàn bộ ([item-notes.md](item-notes.md)).
+
 ## Việc cho 2.7 (triển khai)
 
 Bộ công cụ rà soát đọc `data/knowledge`, `data/contracts` (mẫu và thử), `data/processed/legal` (kho

@@ -36,6 +36,7 @@ export function subjectLabel(entry: Pick<AuditEntry, "user_id" | "user_name" | "
 export const GROUP_LABELS: Record<AuditGroup, string> = {
   hop_dong: "Hợp đồng",
   kho_dieu_khoan: "Kho điều khoản",
+  ghi_chu_checklist: "Ghi chú checklist",
   tai_khoan: "Đăng nhập, tài khoản",
 };
 

@@ -45,6 +45,7 @@ lúc xem.
 | `xoa_hop_dong` | Xóa hẳn hợp đồng theo yêu cầu (việc 4.5, [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu)) | Trưởng phòng | Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file) |
 | `de_nghi_kho` | Đề nghị đưa câu đã sửa vào kho điều khoản ưa dùng (việc 6.1, [preferred-clauses.md](preferred-clauses.md)). Ghi vào nhật ký của hợp đồng gốc | Chuyên viên | Đề nghị đưa điều khoản #5 (CH-23, Tạm ngừng, chấm dứt, đơn phương chấm dứt) vào kho điều khoản ưa dùng |
 | `duyet_kho` / `tu_choi_kho` / `ngung_dung_kho` | Trưởng phòng duyệt, từ chối đề nghị; ngừng dùng điều khoản đã duyệt. Đối tượng là điều khoản (`entity_type = preferred_clause`) | Trưởng phòng | Duyệt điều khoản #5 (CH-23, …) vào kho điều khoản ưa dùng |
+| `ghi_chu_item` / `bo_ghi_chu_item` | Trưởng phòng viết / sửa / bỏ ghi chú áp dụng của một item checklist (việc 6.2, [item-notes.md](item-notes.md)). Đối tượng là ghi chú (`entity_type = item_note`); chỉ ghi mã item, số ghi chú, số bản được thay | Trưởng phòng | Sửa ghi chú áp dụng cho CH-13 (Phạt vi phạm) |
 | `dang_nhap` / `dang_xuat` | Đăng nhập, đăng xuất | Chủ tài khoản | Đăng nhập |
 | `dang_nhap_sai` | Sai mật khẩu, email không có tài khoản, tài khoản đã ngừng | Chủ tài khoản; **Không rõ** nếu email không có tài khoản | Đăng nhập sai mật khẩu (lần 2) |
 | `dang_nhap_bi_chan` / `khoa_tai_khoan` | Đăng nhập khi đang bị khóa / khóa tạm vì sai nhiều lần | Chủ tài khoản | Khóa tài khoản 15 phút do đăng nhập sai nhiều lần |
@@ -88,7 +89,7 @@ Tham số:
 
 | Tham số | Ý nghĩa |
 |---|---|
-| `group` | `hop_dong`: việc với hợp đồng. `kho_dieu_khoan`: duyệt, từ chối, ngừng dùng điều khoản trong kho điều khoản ưa dùng (việc 6.1). `tai_khoan`: đăng nhập và tài khoản |
+| `group` | `hop_dong`: việc với hợp đồng. `kho_dieu_khoan`: duyệt, từ chối, ngừng dùng điều khoản trong kho điều khoản ưa dùng (việc 6.1). `ghi_chu_checklist`: viết, sửa, bỏ ghi chú áp dụng của checklist (việc 6.2). `tai_khoan`: đăng nhập và tài khoản |
 | `actor_id` | Chỉ việc do người này làm. Dòng đăng nhập sai và khóa tài khoản tính theo chủ tài khoản |
 | `contract_id` | Chỉ một hợp đồng, kể cả hợp đồng đã xóa |
 | `limit` | Mặc định 50, tối đa 200 |
@@ -102,7 +103,7 @@ Trả về `{entries, next_before}`, mới nhất trước. Mỗi dòng có các
 | `action` | Mã gốc |
 | `action_label` | Nhãn ngắn |
 | `summary` | Câu mô tả |
-| `group` | Nhóm: `hop_dong`, `kho_dieu_khoan` hoặc `tai_khoan` |
+| `group` | Nhóm: `hop_dong`, `kho_dieu_khoan`, `ghi_chu_checklist` hoặc `tai_khoan` |
 | `actor_kind` | `nguoi_dung` / `quan_tri` / `he_thong` / `khong_ro` |
 | `actor_id`, `actor_name` | Người làm |
 | `contract_id`, `contract_title` | Hợp đồng. `contract_title` là `null` khi hợp đồng đã xóa |

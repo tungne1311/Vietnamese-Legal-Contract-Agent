@@ -61,6 +61,8 @@ Việc 6.1: với quyết định "Sửa rồi chấp nhận" hiện hành của
 (đã bỏ thông tin riêng) vào kho. Trưởng phòng duyệt xong, bước đề xuất sửa dùng câu đó cho hợp đồng
 cùng loại. Chi tiết: [preferred-clauses.md](preferred-clauses.md).
 
-## Để sau
+## Học từ lý do Từ chối
 
-- Học từ lý do Từ chối (FR-43): sau MVP.
+Việc 6.2 (FR-43): trưởng phòng xem lý do từ chối gom theo item checklist, viết một ghi chú áp dụng cho
+item. Agent đọc ghi chú kèm câu hỏi của item đó từ lần rà soát sau. Lý do từ chối không gửi cho LLM.
+Trang có tỷ lệ chấp nhận của item trước và sau khi có ghi chú. Chi tiết: [item-notes.md](item-notes.md).

@@ -1547,6 +1547,224 @@
         }
       }
     },
+    "/checklist-feedback": {
+      "get": {
+        "tags": [
+          "ghi chú checklist"
+        ],
+        "summary": "Checklist Feedback",
+        "description": "Trưởng phòng: quyết định của luật sư gom theo item checklist, kèm ghi chú đang dùng.\n\nĐếm quyết định hiện hành của đề xuất trên các lần rà soát đã xong; đề xuất chép từ bản trước\nkèm quyết định chép theo không đếm lại. Không gọi LLM.",
+        "operationId": "checklist_feedback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistFeedback"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/item-notes": {
+      "get": {
+        "tags": [
+          "ghi chú checklist"
+        ],
+        "summary": "List Item Notes",
+        "description": "Ghi chú áp dụng, mới trước — cả bản đã thôi dùng (`active=false`) hoặc chỉ bản đang dùng\n(`active=true`). Ai cũng xem được: ghi chú đi kèm câu hỏi ở mọi lần rà soát.",
+        "operationId": "list_item_notes",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Active"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ItemNoteOut"
+                  },
+                  "title": "Response List Item Notes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ghi chú checklist"
+        ],
+        "summary": "Save Item Note",
+        "description": "Trưởng phòng viết ghi chú áp dụng cho một item; item đã có ghi chú thì bản cũ thôi dùng.\n\nTừ lần rà soát sau, Agent đọc ghi chú này kèm câu hỏi của item. Không phải trưởng phòng: 403.\nItem không hỏi LLM, hoặc câu còn họ tên / email / điện thoại / mã số: 422. Giống hệt ghi chú\nđang dùng: 409.",
+        "operationId": "save_item_note",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemNoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemNoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/item-notes/{note_id}/retire": {
+      "post": {
+        "tags": [
+          "ghi chú checklist"
+        ],
+        "summary": "Retire Item Note",
+        "description": "Trưởng phòng bỏ một ghi chú đang dùng, không thay bản mới (bắt buộc lý do) — từ lần rà soát\nsau item được hỏi như trước khi có ghi chú. Không phải trưởng phòng: 403. Đã thôi dùng: 409.",
+        "operationId": "retire_item_note",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemNoteRetire"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemNoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/contracts/{contract_id}/audit": {
       "get": {
         "tags": [
@@ -1656,6 +1874,7 @@
                   "enum": [
                     "hop_dong",
                     "kho_dieu_khoan",
+                    "ghi_chu_checklist",
                     "tai_khoan"
                   ],
                   "type": "string"
@@ -1664,10 +1883,10 @@
                   "type": "null"
                 }
               ],
-              "description": "hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; tai_khoan: đăng nhập, tài khoản",
+              "description": "hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; ghi_chu_checklist: viết, sửa, bỏ ghi chú áp dụng của checklist; tai_khoan: đăng nhập, tài khoản",
               "title": "Group"
             },
-            "description": "hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; tai_khoan: đăng nhập, tài khoản"
+            "description": "hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; ghi_chu_checklist: viết, sửa, bỏ ghi chú áp dụng của checklist; tai_khoan: đăng nhập, tài khoản"
           },
           {
             "name": "actor_id",
@@ -1971,6 +2190,7 @@
             "enum": [
               "hop_dong",
               "kho_dieu_khoan",
+              "ghi_chu_checklist",
               "tai_khoan"
             ],
             "title": "Group"
@@ -2292,6 +2512,32 @@
         ],
         "title": "ChangeResult",
         "description": "Kết quả áp dụng một đề xuất — lưu ở contract_versions.applied_changes, không chứa nội dung\nhợp đồng."
+      },
+      "ChecklistFeedback": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemFeedbackOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "max_note_chars": {
+            "type": "integer",
+            "title": "Max Note Chars"
+          },
+          "reasons_shown": {
+            "type": "integer",
+            "title": "Reasons Shown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "max_note_chars",
+          "reasons_shown"
+        ],
+        "title": "ChecklistFeedback"
       },
       "CitationOut": {
         "properties": {
@@ -3365,6 +3611,269 @@
         ],
         "title": "Health"
       },
+      "ItemFeedbackOut": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "clause_type": {
+            "type": "string",
+            "title": "Clause Type"
+          },
+          "clause_type_label": {
+            "type": "string",
+            "title": "Clause Type Label"
+          },
+          "check_method": {
+            "type": "string",
+            "title": "Check Method"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "note_blocker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Blocker"
+          },
+          "findings": {
+            "type": "integer",
+            "title": "Findings"
+          },
+          "chap_nhan": {
+            "type": "integer",
+            "title": "Chap Nhan"
+          },
+          "sua_chap_nhan": {
+            "type": "integer",
+            "title": "Sua Chap Nhan"
+          },
+          "tu_choi": {
+            "type": "integer",
+            "title": "Tu Choi"
+          },
+          "undecided": {
+            "type": "integer",
+            "title": "Undecided"
+          },
+          "without_note": {
+            "$ref": "#/components/schemas/RateOut"
+          },
+          "with_note": {
+            "$ref": "#/components/schemas/RateOut"
+          },
+          "rejected_total": {
+            "type": "integer",
+            "title": "Rejected Total"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/RejectReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemNoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "question",
+          "clause_type",
+          "clause_type_label",
+          "check_method",
+          "severity",
+          "note_blocker",
+          "findings",
+          "chap_nhan",
+          "sua_chap_nhan",
+          "tu_choi",
+          "undecided",
+          "without_note",
+          "with_note",
+          "rejected_total",
+          "reasons",
+          "note"
+        ],
+        "title": "ItemFeedbackOut"
+      },
+      "ItemNoteIn": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Item",
+            "description": "Mã item checklist, vd CH-13"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Body",
+            "description": "Quy tắc chung — không có họ tên, email, điện thoại, mã số"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "body"
+        ],
+        "title": "ItemNoteIn"
+      },
+      "ItemNoteOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "clause_type_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clause Type Label"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "replaces_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces Id"
+          },
+          "created_by": {
+            "type": "integer",
+            "title": "Created By"
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "retired_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired By"
+          },
+          "retired_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired By Name"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
+          "retire_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retire Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "item",
+          "clause_type_label",
+          "body",
+          "active",
+          "replaces_id",
+          "created_by",
+          "created_by_name",
+          "created_at",
+          "retired_by",
+          "retired_by_name",
+          "retired_at",
+          "retire_note"
+        ],
+        "title": "ItemNoteOut"
+      },
+      "ItemNoteRetire": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ItemNoteRetire"
+      },
       "LegalBasisOut": {
         "properties": {
           "text": {
@@ -4339,6 +4848,99 @@
           "note"
         ],
         "title": "ProposalOut"
+      },
+      "RateOut": {
+        "properties": {
+          "decided": {
+            "type": "integer",
+            "title": "Decided"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decided",
+          "accepted",
+          "rate"
+        ],
+        "title": "RateOut"
+      },
+      "RejectReasonOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "finding_id": {
+            "type": "integer",
+            "title": "Finding Id"
+          },
+          "contract_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Id"
+          },
+          "contract_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "decided_by_name": {
+            "type": "string",
+            "title": "Decided By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "with_note": {
+            "type": "boolean",
+            "title": "With Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "finding_id",
+          "contract_id",
+          "contract_title",
+          "reason",
+          "decided_by_name",
+          "created_at",
+          "with_note"
+        ],
+        "title": "RejectReasonOut"
       },
       "ReuseInfo": {
         "properties": {

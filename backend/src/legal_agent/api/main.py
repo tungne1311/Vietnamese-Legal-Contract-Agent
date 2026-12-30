@@ -30,6 +30,7 @@ from legal_agent.api import (
     auth,
     contracts,
     decisions,
+    item_notes,
     library,
     reviews,
     users,
@@ -185,6 +186,7 @@ def create_app(
     app.include_router(decisions.router)
     app.include_router(approvals.router)
     app.include_router(library.router)
+    app.include_router(item_notes.router)
     app.include_router(audit.router)
 
     def get_embedder(request: Request) -> Embedder:

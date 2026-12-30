@@ -94,6 +94,8 @@ XParty = Literal["A", "B"]
 X_PARTIES: tuple[str, ...] = get_args(XParty)
 # Độ dài tối đa của một điều khoản trong kho = review.agent.PROPOSAL_CHARS (một đoạn sửa)
 PREFERRED_CHARS = 1_500
+# Ghi chú áp dụng của một item checklist (việc 6.2): đi kèm câu hỏi trong mọi lần hỏi LLM → ngắn
+ITEM_NOTE_CHARS = 600
 assert (DOCX_MIME, PDF_MIME) == MIME_TYPES
 
 
@@ -502,3 +504,39 @@ class PreferredClause(SQLModel, table=True):
     retired_by: int | None = _fk("users.id", ondelete="RESTRICT", nullable=True)
     retired_at: datetime | None = _optional_timestamp()
     retire_note: str | None = Field(default=None, sa_type=Text)
+
+
+class ItemNote(SQLModel, table=True):
+    """Một ghi chú áp dụng của một item checklist (việc 6.2) — docs/item-notes.md.
+
+    Trưởng phòng viết từ các lý do luật sư Từ chối đề xuất của item đó; mỗi lần rà soát đưa ghi chú
+    đang dùng vào câu hỏi của item cho LLM. Sửa ghi chú = thêm dòng mới (`replaces_id` trỏ về dòng
+    cũ) và cho dòng cũ thôi dùng — lịch sử còn nguyên, nên so được tỷ lệ chấp nhận trước / sau khi
+    có ghi chú (lần rà soát ghi mã ghi chú đã dùng trong `review_runs.diagnostics.item_notes`).
+    Bỏ ghi chú (không thay bằng ghi chú mới) bắt buộc lý do — API kiểm.
+    """
+
+    __tablename__ = "item_notes"
+    __table_args__ = (
+        CheckConstraint(_not_blank("item"), name="item"),
+        CheckConstraint(f"{_not_blank('body')} AND length(body) <= {ITEM_NOTE_CHARS}", name="body"),
+        CheckConstraint("(retired_by IS NULL) = (retired_at IS NULL)", name="retired_by"),
+        CheckConstraint("retire_note IS NULL OR retired_at IS NOT NULL", name="retire_note"),
+        # mỗi item tối đa một ghi chú đang dùng (bấm lưu hai lần cùng lúc không thành hai ghi chú)
+        Index(
+            "uq_item_notes_active_item",
+            "item",
+            unique=True,
+            postgresql_where=text("retired_at IS NULL"),
+        ),
+    )
+
+    id: int | None = _id()
+    item: str = Field(sa_type=Text)  # mã item trong checklist.yaml, vd "CH-13"
+    body: str = Field(sa_type=Text)
+    replaces_id: int | None = _fk("item_notes.id", ondelete="RESTRICT", nullable=True)
+    created_by: int = _fk("users.id", ondelete="RESTRICT")
+    created_at: datetime = _timestamp()
+    retired_by: int | None = _fk("users.id", ondelete="RESTRICT", nullable=True)
+    retired_at: datetime | None = _optional_timestamp()
+    retire_note: str | None = Field(default=None, sa_type=Text)  # bỏ hẳn, không thay bản mới

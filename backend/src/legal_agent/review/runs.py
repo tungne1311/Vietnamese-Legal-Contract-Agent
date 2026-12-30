@@ -10,7 +10,7 @@ Không ghi nội dung hợp đồng vào log hay audit_log.
 
 import logging
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any, Literal, get_args
@@ -216,8 +216,12 @@ def start_run(
     llm_model: str | None,
     llm_effort: str | None,
     x_party: str | None = None,
+    item_notes: Mapping[str, int] | None = None,
 ) -> ReviewRun:
     """Tạo lần rà soát ở trạng thái đang chạy (đã commit).
+
+    item_notes: mã ghi chú áp dụng (việc 6.2) mà lần này dùng, theo mã item — lưu lại để so tỷ
+    lệ chấp nhận trước / sau khi có ghi chú (review/item_notes.py).
 
     Phiên bản đang có lần khác chạy → RunAlreadyActive; hợp đồng đã trình / đã duyệt, hoặc phiên
     bản không còn là bản mới nhất → ContractLocked (kiểm tra trong khi khóa dòng hợp đồng, nên
@@ -234,12 +238,15 @@ def start_run(
     if version.version_no != newest:
         session.rollback()
         raise ContractLocked(f"Đã có phiên bản mới hơn (phiên bản {newest})")
+    diagnostics: dict[str, Any] = {"x_party_override": x_party} if x_party else {}
+    if item_notes:
+        diagnostics["item_notes"] = dict(sorted(item_notes.items()))
     run = ReviewRun(
         version_id=version.id,
         started_by=user_id,
         llm_model=llm_model,
         llm_effort=llm_effort,
-        diagnostics={"x_party_override": x_party} if x_party else {},
+        diagnostics=diagnostics,
     )
     session.add(run)
     try:
@@ -562,16 +569,18 @@ def execute_run(
     emit: Emit,
     previous: PreviousReview | None = None,
     preferred: Sequence[TemplateClause] = (),
+    notes: Mapping[str, str] | None = None,
 ) -> None:
     """Chạy đồ thị, báo từng bước, lưu kết quả. Không ném lỗi: lỗi → lần rà soát "loi" + sự kiện
     "error". previous: lần rà soát bản trước — phần không đổi dùng lại kết quả (việc 5.2).
-    preferred: điều khoản ưa dùng đã duyệt (việc 6.1) cho bước đề xuất sửa."""
+    preferred: điều khoản ưa dùng đã duyệt (việc 6.1) cho bước đề xuất sửa. notes: ghi chú áp
+    dụng theo mã item (việc 6.2), đi kèm câu hỏi của item."""
     inputs: dict[str, Any] = {"contract": contract}
     if previous is not None:
         inputs["previous"] = previous
     started = time.monotonic()
     try:
-        graph = toolkit.build_graph(llm, preferred)
+        graph = toolkit.build_graph(llm, preferred, notes)
         state: dict[str, Any] = {}
         for task in graph.stream(inputs, stream_mode="tasks"):
             step = task["name"]

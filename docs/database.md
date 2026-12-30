@@ -34,6 +34,7 @@ erDiagram
 | `approvals` | Một lần trình / duyệt / trả lại | Trả lại bắt buộc có nhận xét. **Chỉ thêm** |
 | `audit_log` | Một việc ai đó đã làm | Ai, lúc nào, làm gì, với đối tượng nào. **Chỉ thêm, không bao giờ xóa** |
 | `preferred_clauses` | Một điều khoản trong kho điều khoản ưa dùng | Migration 0009 (việc 6.1). Câu đã sửa của một quyết định "Sửa rồi chấp nhận", đã bỏ thông tin riêng; loại hợp đồng, loại điều khoản, X là Bên nào. Trạng thái `cho_duyet` → `da_duyet` / `tu_choi` → `ngung_dung`; đổi tại chỗ, mỗi lần đổi một dòng nhật ký. UNIQUE `decision_id`. CHECK: từ chối, ngừng dùng có lý do; có người duyệt khi và chỉ khi có giờ duyệt — [preferred-clauses.md](preferred-clauses.md) |
+| `item_notes` | Một ghi chú áp dụng của trưởng phòng cho một item checklist | Migration 0010 (việc 6.2). Agent đọc kèm câu hỏi của item đó ở mọi lần rà soát sau. Mỗi item tối đa một bản đang dùng (index UNIQUE một phần trên `item` khi `retired_at IS NULL`). Sửa là thêm bản mới có `replaces_id`, bản cũ thôi dùng; bỏ hẳn thì bắt buộc `retire_note`. CHECK: câu 1–600 ký tự; có người thôi dùng khi và chỉ khi có giờ thôi dùng. Không gắn với hợp đồng — [item-notes.md](item-notes.md) |
 
 Ví dụ một vòng: chuyên viên tải `hd.docx` lên → 1 dòng `contracts` + 1 dòng `contract_versions`
 (phiên bản 1) → bấm Rà soát → 1 dòng `review_runs` + 12 dòng `findings` → với rủi ro MB-06 chuyên
@@ -133,6 +134,7 @@ sinh ra (autogenerate không biết trigger, không so ràng buộc CHECK, khôn
 | 0007 | 5.4 | `findings.method` nhận `can_cu`: văn bản hết hiệu lực ở phần "Căn cứ"; hạ cấp xóa các đề xuất đó — [legal-bases.md](legal-bases.md) |
 | 0008 | 5.5 | `findings.method` nhận `ngoai_checklist`: rủi ro ngoài checklist có căn cứ luật; hạ cấp xóa các đề xuất đó — [open-issues.md](open-issues.md) |
 | 0009 | 6.1 | Bảng `preferred_clauses`: kho điều khoản ưa dùng, khóa ngoại tới hợp đồng và quyết định `ON DELETE SET NULL`; hạ cấp xóa bảng — [preferred-clauses.md](preferred-clauses.md) |
+| 0010 | 6.2 | Bảng `item_notes`: ghi chú áp dụng của checklist, index UNIQUE một phần (một bản đang dùng mỗi item); hạ cấp xóa bảng — [item-notes.md](item-notes.md) |
 
 Test: `pytest tests/test_db.py`. Mỗi lần chạy tạo một database tạm (`legal_agent_test_…`), chạy
 migration, test rồi xóa. Không có PostgreSQL thì các test này bị bỏ qua và cuối kết quả pytest có

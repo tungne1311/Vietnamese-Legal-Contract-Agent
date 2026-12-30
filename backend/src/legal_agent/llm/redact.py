@@ -111,6 +111,22 @@ def signature_names(lines: Sequence[str]) -> list[str]:
     return names
 
 
+_KIND_TEXT = {
+    "EMAIL": "email",
+    "SỐ": "mã số thuế, số tài khoản hoặc số giấy tờ",
+    "ĐT": "số điện thoại",
+}
+
+
+def private_patterns(text: str) -> list[str]:
+    """Thông tin riêng nhận ra được mà không cần biết hợp đồng nào: họ tên sau "Ông/Bà", email,
+    điện thoại, dãy từ 9 chữ số. Dùng cho văn bản đi kèm MỌI lần rà soát (ghi chú áp dụng của item
+    checklist, việc 6.2). Tên công ty, địa chỉ thì không nhận ra được — người viết phải tự bỏ."""
+    kinds = ["họ tên người"] if people(text) else []
+    kinds += [_KIND_TEXT[kind] for kind, pattern in _PATTERNS if pattern.search(text)]
+    return kinds
+
+
 class Redactor:
     """Bộ ẩn danh cho MỘT hợp đồng: cùng một giá trị luôn ra cùng một ký hiệu."""
 

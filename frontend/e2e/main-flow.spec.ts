@@ -4,8 +4,8 @@
  * xem nhật ký → xóa hẳn theo yêu cầu, và phân quyền giữa chuyên viên / trưởng phòng; header bảo mật,
  * chặn yêu cầu ghi gửi từ trang khác; cảnh báo câu cài lệnh cho AI trong hợp đồng (4.6); tải bản sửa
  * rồi so với bản trước (5.1); cảnh báo trái luật thành nhóm riêng (5.3); văn bản hết hiệu lực ở phần căn
- * cứ (5.4); kho điều khoản ưa dùng — đề nghị câu đã sửa, trưởng phòng duyệt (6.1). Backend là máy chủ thử
- * với LLM giả
+ * cứ (5.4); kho điều khoản ưa dùng — đề nghị câu đã sửa, trưởng phòng duyệt (6.1); trưởng phòng đọc lý do
+ * từ chối gom theo item rồi viết ghi chú áp dụng (6.2). Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -37,6 +37,9 @@ const LIBRARY_EDIT =
 const LIBRARY_BODY = LIBRARY_EDIT.replace("phaply@doitac.vn", "[…]");
 const LIBRARY_TITLE = "Chấm dứt khi vi phạm không khắc phục";
 const RETURN_NOTE = "Điều khoản chống hối lộ nên giữ lại trong hợp đồng.";
+// Ghi chú áp dụng cho CH-13 (việc 6.2): quy tắc chung, không có thông tin của một hợp đồng
+const ITEM_NOTE = "Phạt vượt 8% trong hợp đồng thương mại: đề xuất hạ về đúng 8% giá trị phần nghĩa vụ bị vi phạm.";
+const ILLEGAL_REASON = "Khoản 12.5 sẽ sửa khi đàm phán vòng sau.";
 
 test.describe.configure({ mode: "serial" });
 
@@ -522,7 +525,7 @@ test("cảnh báo trái luật: nhóm riêng trên cùng, nguyên văn điều l
   // Từ chối cảnh báo trái luật: ô lý do nhắc ghi rõ; sau đó trang hiện cảnh báo riêng
   await ch13.getByRole("button", { name: "Từ chối" }).click();
   await expect(ch13).toContainText("Đây là cảnh báo trái luật");
-  await ch13.getByLabel("Lý do từ chối").fill("Khoản 12.5 sẽ sửa khi đàm phán vòng sau.");
+  await ch13.getByLabel("Lý do từ chối").fill(ILLEGAL_REASON);
   await ch13.getByRole("button", { name: "Từ chối đề xuất" }).click();
   const rejected = page.getByRole("alert").filter({ hasText: "Đã từ chối 1 cảnh báo trái luật" });
   await expect(rejected).toContainText("CH-13");
@@ -548,12 +551,74 @@ test("cảnh báo trái luật: nhóm riêng trên cùng, nguyên văn điều l
   await expect(item).toContainText("3 rủi ro (1 trái luật)");
   await item.getByRole("link").click();
   await expect(page.getByRole("alert").filter({ hasText: "Đã từ chối 1 cảnh báo trái luật" })).toBeVisible();
-  await expect(finding(page, "CH-13")).toContainText("Lý do: Khoản 12.5 sẽ sửa khi đàm phán vòng sau.");
+  await expect(finding(page, "CH-13")).toContainText(`Lý do: ${ILLEGAL_REASON}`);
 
   // Nhật ký nêu rõ đề xuất bị từ chối là cảnh báo trái luật
   await page.getByRole("link", { name: "Nhật ký hợp đồng" }).click();
   await expect(auditLog(page)).toContainText("Rà soát xong: 3 rủi ro (1 trái luật), 0 cần xem xét");
   await expect(auditLog(page)).toContainText("Từ chối đề xuất CH-13 (Phạt vi phạm) — cảnh báo trái luật");
+});
+
+test("ghi chú checklist: trưởng phòng đọc lý do từ chối theo item, viết ghi chú (chặn họ tên), nhật ký ghi lại, bỏ ghi chú", async ({
+  page,
+}) => {
+  await page.goto("/contracts");
+  await login(page, MANAGER);
+  await page.getByRole("link", { name: "Ghi chú checklist" }).click();
+  await expect(page).toHaveURL(/\/checklist-notes$/);
+  // Mặc định: các item có đề xuất bị từ chối, kèm lý do và hợp đồng
+  const card = page.getByRole("article").filter({ hasText: "CH-13 · Phạt vi phạm" });
+  await expect(card).toContainText("1 từ chối");
+  await expect(card).toContainText("Tỷ lệ chấp nhận: chưa có ghi chú 0% (0/1)");
+  const reason = card.getByRole("region", { name: "Lý do từ chối CH-13" });
+  await expect(reason).toContainText(ILLEGAL_REASON);
+  await expect(reason.getByRole("link")).toHaveAttribute("href", /^\/contracts\/\d+$/);
+
+  // Họ tên người: ghi chú đi kèm mọi lần rà soát nên máy chủ không nhận
+  await card.getByRole("button", { name: "Viết ghi chú" }).click();
+  const field = card.getByLabel("Ghi chú áp dụng cho CH-13");
+  await field.fill(`${ITEM_NOTE} Hỏi Ông Trần Văn Bình trước khi sửa.`);
+  await card.getByRole("button", { name: "Lưu ghi chú" }).click();
+  await expect(card.getByRole("alert")).toContainText("Ghi chú còn thông tin riêng (họ tên người)");
+  await field.fill(ITEM_NOTE);
+  await card.getByRole("button", { name: "Lưu ghi chú" }).click();
+  const active = card.getByRole("region", { name: "Ghi chú đang dùng của CH-13" });
+  await expect(active).toContainText(ITEM_NOTE);
+  await expect(active).toContainText("Trưởng phòng thử");
+  await expect(card.getByRole("button", { name: "Sửa ghi chú" })).toBeVisible();
+  // Item do code kiểm (thiếu điều khoản): không có nút viết ghi chú
+  await page.getByRole("link", { name: "Tất cả item" }).click();
+  const missing = page.getByRole("article").filter({ hasText: "CH-01 · " });
+  await expect(missing).toContainText("Không ghi chú được: Item do code kiểm");
+  await expect(missing.getByRole("button", { name: "Viết ghi chú" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Có ghi chú" }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+
+  await page.goto("/audit?group=ghi_chu_checklist");
+  await expect(auditLog(page)).toContainText("Viết ghi chú áp dụng cho CH-13 (Phạt vi phạm)");
+  await expect(auditLog(page)).not.toContainText(ITEM_NOTE); // nhật ký chỉ ghi mã
+
+  // Bỏ ghi chú: bắt buộc lý do; bản cũ vẫn còn trong "Các bản trước"
+  await page.goto("/checklist-notes?filter=co_ghi_chu");
+  await card.getByRole("button", { name: "Bỏ ghi chú" }).click();
+  await expect(card.getByRole("button", { name: "Bỏ ghi chú" })).toBeDisabled();
+  await card.getByLabel("Lý do bỏ ghi chú của CH-13").fill("Đã đưa vào checklist.");
+  await card.getByRole("button", { name: "Bỏ ghi chú" }).click();
+  await expect(page.getByText("Chưa item nào có ghi chú áp dụng.")).toBeVisible();
+  await page.getByRole("link", { name: "Có từ chối" }).click();
+  await card.getByText("Các bản trước (1)").click();
+  await expect(card).toContainText("Đã đưa vào checklist.");
+  await expect(card.getByRole("button", { name: "Viết ghi chú" })).toBeVisible();
+
+  // Chuyên viên: không có mục, mở thẳng thì báo không có quyền
+  await page.context().clearCookies();
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await expect(page).toHaveURL(/\/contracts$/);
+  await expect(page.getByRole("link", { name: "Kho điều khoản" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ghi chú checklist" })).toHaveCount(0);
+  await page.goto("/checklist-notes");
+  await expect(page.getByText("Không có quyền xem ghi chú checklist")).toBeVisible();
 });
 
 test("phần căn cứ viện dẫn văn bản hết hiệu lực: đề xuất thay, danh sách văn bản đã kiểm, áp dụng khi duyệt", async ({

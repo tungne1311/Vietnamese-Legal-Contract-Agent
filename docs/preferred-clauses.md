@@ -171,7 +171,8 @@ Giao diện quản lý đầy đủ (tìm kiếm, sửa điều khoản đã duy
 ## Giới hạn
 
 - **Chưa đo bằng LLM thật** việc đoạn sửa có theo câu chữ trong kho không, và tỷ lệ chấp nhận có tăng
-  không. Đo cùng việc 6.2 (tỷ lệ Accept trước / sau).
+  không. Trang "Ghi chú checklist" của việc 6.2 có tỷ lệ chấp nhận theo item
+  ([item-notes.md](item-notes.md)).
 - Đề nghị xong không sửa được. Trưởng phòng thấy chưa ổn thì từ chối kèm lý do, chuyên viên đề nghị
   lại câu mới.
 - Mỗi lần rà soát đọc toàn bộ kho đang dùng. Kho lên hàng nghìn điều khoản thì cần lọc ngay trong câu

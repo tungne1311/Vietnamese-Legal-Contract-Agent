@@ -6,7 +6,7 @@ Mỗi lần rà soát tạo Agent + đồ thị mới (rất nhẹ) với client
 không bị lẫn khi hai hợp đồng được rà soát cùng lúc.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -200,11 +200,17 @@ class ReviewToolkit:
     embedder: Embedder | None = None
     preferred_vectors: dict[str, np.ndarray] = field(default_factory=dict)
 
-    def build_graph(self, llm: StructuredLlm, preferred: Sequence[TemplateClause] = ()):
+    def build_graph(
+        self,
+        llm: StructuredLlm,
+        preferred: Sequence[TemplateClause] = (),
+        notes: Mapping[str, str] | None = None,
+    ):
         """Đồ thị cho MỘT lần rà soát; đầu vào {"contract": ParsedContract}, bắt đầu từ plan.
 
         preferred: điều khoản ưa dùng đã duyệt lúc bắt đầu lần rà soát này (review/library.py) —
-        bước đề xuất sửa đưa chúng cho LLM trước điều khoản mẫu."""
+        bước đề xuất sửa đưa chúng cho LLM trước điều khoản mẫu. notes: ghi chú áp dụng của
+        trưởng phòng theo mã item, đọc cùng lúc (review/item_notes.py, việc 6.2)."""
         templates = self.template_clauses
         if preferred:
             templates = WithPreferred(templates, preferred, self.embedder, self.preferred_vectors)
@@ -217,6 +223,7 @@ class ReviewToolkit:
             workers=self.workers,
             template_clauses=templates,
             law=self.law,
+            item_notes=notes,
         )
         return build_review_graph(
             agent,

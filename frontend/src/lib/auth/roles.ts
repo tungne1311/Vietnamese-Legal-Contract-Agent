@@ -18,6 +18,7 @@ export type NavItem = {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/contracts", label: "Hợp đồng", roles: ["chuyen_vien", "truong_phong"] },
   { href: "/preferred-clauses", label: "Kho điều khoản", roles: ["chuyen_vien", "truong_phong"] },
+  { href: "/checklist-notes", label: "Ghi chú checklist", roles: ["truong_phong"] },
   { href: "/audit", label: "Nhật ký", roles: ["truong_phong"] },
   { href: "/users", label: "Tài khoản", roles: ["truong_phong"] },
 ];

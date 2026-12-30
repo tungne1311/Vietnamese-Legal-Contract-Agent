@@ -14,10 +14,15 @@ from sqlmodel import Session, col, select
 
 from legal_agent.db.models import AuditLog
 
-# việc với hợp đồng / kho điều khoản ưa dùng (việc 6.1) / đăng nhập và tài khoản
-Group = Literal["hop_dong", "kho_dieu_khoan", "tai_khoan"]
+# việc với hợp đồng / kho điều khoản ưa dùng (việc 6.1) / ghi chú áp dụng của checklist (việc 6.2)
+# / đăng nhập và tài khoản
+Group = Literal["hop_dong", "kho_dieu_khoan", "ghi_chu_checklist", "tai_khoan"]
 # entity_type của các nhóm không phải tài khoản
-_GROUP_ENTITIES: dict[str, str] = {"hop_dong": "contract", "kho_dieu_khoan": "preferred_clause"}
+_GROUP_ENTITIES: dict[str, str] = {
+    "hop_dong": "contract",
+    "kho_dieu_khoan": "preferred_clause",
+    "ghi_chu_checklist": "item_note",
+}
 
 ACTION_LABELS: dict[str, str] = {
     "upload": "Tải lên",
@@ -37,6 +42,8 @@ ACTION_LABELS: dict[str, str] = {
     "duyet_kho": "Duyệt vào kho",
     "tu_choi_kho": "Từ chối vào kho",
     "ngung_dung_kho": "Ngừng dùng",
+    "ghi_chu_item": "Ghi chú checklist",
+    "bo_ghi_chu_item": "Bỏ ghi chú checklist",
     "dang_nhap": "Đăng nhập",
     "dang_xuat": "Đăng xuất",
     "dang_nhap_sai": "Đăng nhập sai",
@@ -66,9 +73,10 @@ _FORMATS = {
 
 
 def group_of(row: AuditLog) -> Group:
-    if row.entity_type == "contract":
-        return "hop_dong"
-    return "kho_dieu_khoan" if row.entity_type == "preferred_clause" else "tai_khoan"
+    for group, entity in _GROUP_ENTITIES.items():
+        if row.entity_type == entity:
+            return group  # type: ignore[return-value]
+    return "tai_khoan"
 
 
 def entries(
@@ -212,6 +220,18 @@ def _clause(d: Mapping[str, Any], titles: Mapping[str, str]) -> str:
     return f"điều khoản{number}" + (f" ({facts})" if facts else "")
 
 
+def _item(d: Mapping[str, Any], titles: Mapping[str, str]) -> str:
+    """Ghi chú áp dụng (việc 6.2), vd: CH-13 (Phạt vi phạm)."""
+    item = d.get("item") or ""
+    title = titles.get(item, "")
+    return f"{item} ({title})" if title else item
+
+
+def _item_note(d: Mapping[str, Any], titles: Mapping[str, str]) -> str:
+    verb = "Sửa ghi chú áp dụng" if d.get("replaces_id") is not None else "Viết ghi chú áp dụng"
+    return f"{verb} cho {_item(d, titles)}"
+
+
 def _login_failed(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
     reason = d.get("ly_do")
     if reason == "sai_mat_khau":
@@ -244,6 +264,8 @@ _WRITERS: dict[str, Callable[[Mapping[str, Any], Mapping[str, str]], str]] = {
     "duyet_kho": lambda d, t: f"Duyệt {_clause(d, t)} vào kho điều khoản ưa dùng",
     "tu_choi_kho": lambda d, t: f"Từ chối đưa {_clause(d, t)} vào kho điều khoản ưa dùng",
     "ngung_dung_kho": lambda d, t: f"Ngừng dùng {_clause(d, t)} trong kho điều khoản ưa dùng",
+    "ghi_chu_item": _item_note,
+    "bo_ghi_chu_item": lambda d, t: f"Bỏ ghi chú áp dụng của {_item(d, t)}",
     "dang_nhap": _fixed("Đăng nhập"),
     "dang_xuat": _fixed("Đăng xuất"),
     "dang_nhap_sai": _login_failed,

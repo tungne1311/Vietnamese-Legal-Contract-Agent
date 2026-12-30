@@ -22,6 +22,7 @@ from legal_agent.retrieval.templates import (
 from legal_agent.review import ClauseClassifier, review_contract
 from legal_agent.review.agent import (
     _PROPOSE_SYSTEM,
+    NOTE_LABEL,
     ContractAgent,
     ItemAnswer,
     PartAnswers,
@@ -751,7 +752,7 @@ CH23_CLAUSE = (
 )
 
 
-def _review_with_fixes(kb, hd_dv_03, fixes, answer="co", preferred=None):
+def _review_with_fixes(kb, hd_dv_03, fixes, answer="co", preferred=None, notes=None):
     contract, base, ch23 = hd_dv_03
     first = {
         (ch23.article, "CH-23"): ItemAnswer(
@@ -769,6 +770,7 @@ def _review_with_fixes(kb, hd_dv_03, fixes, answer="co", preferred=None):
         kb.checklist.items,
         FakeLegal(),
         template_clauses=files if preferred is None else WithPreferred(files, preferred),
+        item_notes=notes,
     )
     return llm, agent.review(contract, base)
 
@@ -919,3 +921,46 @@ def test_clause_not_matching_the_contract_is_not_offered(kb, hd_dv_03, preferred
     assert next(f for f in review.findings if f.item == "CH-23").proposal is None
     (rejected,) = [r for r in review.proposals_rejected if r.item == "CH-23"]
     assert "con số không rõ nguồn: 45" in rejected.reason
+
+
+# --- Ghi chú áp dụng của trưởng phòng (việc 6.2) -------------------------------------------
+
+_NOTE = "X đã nhiều lần nhận thời hạn báo trước 45  ngày cho Bên B;\n chỉ đề xuất sửa khi ngắn hơn."
+
+
+def test_item_note_goes_with_the_question_of_that_item_only(kb, hd_dv_03):
+    llm, review = _review_with_fixes(kb, hd_dv_03, [_thay(_AFTER_45)], notes={"CH-23": _NOTE})
+    line = f"{NOTE_LABEL}: {' '.join(_NOTE.split())}"
+    (question,) = [b for b in llm.sent if "## CH-23 · ĐÁNH GIÁ" in b]
+    item_part = question[question.index("## CH-23 · ĐÁNH GIÁ") :].split("\n## ")[0]
+    assert line in item_part  # một dòng, ngay trong phần của CH-23
+    assert sum(b.count(NOTE_LABEL) for b in llm.sent if "ĐÁNH GIÁ" in b or "TRÍCH" in b) == 1
+    # bước đề xuất sửa cũng đọc ghi chú; 45 ngày trong ghi chú là con số có nguồn
+    (body,) = [b for b in llm.sent if "## CH-23 · " in b and "RỦI RO CẦN ĐỀ XUẤT SỬA" in b]
+    assert line in body and body.index("Hướng sửa của X") < body.index(NOTE_LABEL)
+    proposal = next(f for f in review.findings if f.item == "CH-23").proposal
+    assert proposal is not None and proposal.after == _AFTER_45
+    # lời dặn: theo ghi chú, miễn vẫn đúng luật
+    assert any(s.startswith(_PROPOSE_SYSTEM[:60]) and "6. Ghi chú áp dụng" in s for s in llm.sent)
+
+
+def test_without_a_note_the_numbers_of_the_note_are_not_a_source(kb, hd_dv_03):
+    llm, review = _review_with_fixes(kb, hd_dv_03, [_thay(_AFTER_45)])
+    assert not any(NOTE_LABEL in b for b in llm.sent)
+    assert next(f for f in review.findings if f.item == "CH-23").proposal is None
+
+
+def test_item_notes_change_the_fingerprint(kb):
+    def fingerprint(notes):
+        agent = ContractAgent(
+            FakeLlm({}), kb.taxonomy, kb.checklist.items, FakeLegal(), item_notes=notes
+        )
+        return agent.fingerprint
+
+    none = fingerprint(None)
+    assert fingerprint({}) == none
+    first = fingerprint({"CH-23": "Ghi chú một."})
+    assert first != none
+    assert fingerprint({"CH-23": " Ghi chú   một. "}) == first  # khoảng trắng không tính
+    assert fingerprint({"CH-23": "Ghi chú hai."}) != first
+    assert fingerprint({"CH-13": "Ghi chú một."}) != first

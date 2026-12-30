@@ -9,7 +9,7 @@ xem lại bằng `GET /reviews/{id}`.
 import logging
 import queue
 import threading
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -50,7 +50,7 @@ from legal_agent.knowledge.models import ChecklistItem, LegalSource, RuleGroup
 from legal_agent.legal_corpus.citations import CitationError, LegalCorpus, LegalRef
 from legal_agent.llm import StructuredLlm
 from legal_agent.retrieval.templates import TemplateClause
-from legal_agent.review import approvals, decisions, library, runs
+from legal_agent.review import approvals, decisions, item_notes, library, runs
 from legal_agent.review.incremental import PreviousReview
 from legal_agent.review.models import BasisStatus
 from legal_agent.review.rules import readable
@@ -180,6 +180,7 @@ def _work(
     events: "queue.Queue[runs.AnyReviewEvent | None]",
     previous: PreviousReview | None = None,
     preferred: Sequence[TemplateClause] = (),
+    notes: Mapping[str, str] | None = None,
 ) -> None:
     """Chạy trong luồng riêng: chờ mô hình nếu máy chủ vừa khởi động, rồi chạy đồ thị."""
     emit = events.put
@@ -197,7 +198,9 @@ def _work(
             return
         if waiting:
             emit(runs.step_event("nap_mo_hinh", "xong"))
-        runs.execute_run(state.engine, run_id, contract, toolkit, llm, emit, previous, preferred)
+        runs.execute_run(
+            state.engine, run_id, contract, toolkit, llm, emit, previous, preferred, notes
+        )
     except Exception as exc:  # lỗi ngoài đồ thị (cơ sở dữ liệu…) — không để luồng chết im lặng
         logger.warning("Rà soát %s lỗi: %s", run_id, type(exc).__name__)
         try:
@@ -258,6 +261,8 @@ def start_review(
     previous = runs.previous_review(db, version) if wanted == "thay_doi" else None
     # Kho điều khoản ưa dùng đã duyệt lúc bắt đầu (việc 6.1): cả lần rà soát dùng cùng một kho
     preferred = library.approved_clauses(db)
+    # Ghi chú áp dụng của trưởng phòng (việc 6.2): đọc cùng lúc, lần rà soát ghi lại mã đã dùng
+    active = item_notes.active_notes(db)
     if not state.review_slots.acquire(blocking=False):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
@@ -275,6 +280,7 @@ def start_review(
             llm_model=getattr(llm, "model", None),
             llm_effort=state.settings.llm_effort,
             x_party=x_party,
+            item_notes={code: note.id for code, note in active.items() if note.id is not None},
         )
     except runs.RunAlreadyActive:
         state.review_slots.release()
@@ -294,7 +300,16 @@ def start_review(
     events: queue.Queue[runs.AnyReviewEvent | None] = queue.Queue()
     threading.Thread(
         target=_work,
-        args=(state, run.id, parsed, llm, events, previous, preferred),
+        args=(
+            state,
+            run.id,
+            parsed,
+            llm,
+            events,
+            previous,
+            preferred,
+            {code: note.body for code, note in active.items()},
+        ),
         name=f"review-{run.id}",
         daemon=True,
     ).start()

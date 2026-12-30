@@ -30,7 +30,7 @@ from legal_agent.contracts import load_contracts, render_docx
 from legal_agent.db.models import AuditLog, Decision, PreferredClause, ReviewRun
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.knowledge import load_knowledge
-from legal_agent.review import ClauseClassifier, runs
+from legal_agent.review import ClauseClassifier, item_notes, runs
 from legal_agent.review.agent import ItemAnswer
 from legal_agent.review.service import ReviewToolkit
 from legal_agent.storage import LocalStorage
@@ -580,6 +580,54 @@ def test_review_offers_approved_library_clauses_only(env: Env, hd_dv_03) -> None
     assert any("## CH-23 · " in b and approved in b for b in propose)
     assert "trưởng phòng đã duyệt" in "\n".join(propose)
     assert not any(retired in b for b in env.llms[-1].sent)
+
+
+def test_review_reads_the_active_item_notes_at_start(env: Env, hd_dv_03) -> None:
+    """Việc 6.2: ghi chú đang dùng đi kèm câu hỏi của đúng item; ghi chú đã bỏ thì không; lần rà
+    soát ghi lại mã ghi chú đã dùng — để đo tỷ lệ chấp nhận trước / sau khi có ghi chú."""
+    tag = uuid.uuid4().hex[:6]
+    items = {i.id: i for i in load_knowledge(REPO_ROOT / "data" / "knowledge").checklist.items}
+    kept = f"X nhận để Bên B chấm dứt khi báo trước từ 30 ngày trở lên ({tag})."
+    dropped = f"Chỉ coi là rủi ro khi mức phạt trên 8% ({tag})."
+    with Session(env.engine) as session:
+        head = auth.create_user(
+            session,
+            email=f"tp-{tag}@x.example",
+            full_name="Trưởng phòng",
+            role="truong_phong",
+            password=PASSWORD,
+        )
+        session.commit()
+        assert head.id is not None
+        head_id = head.id
+        note = item_notes.save_note(
+            session, item=items["CH-23"], user_id=head_id, role="truong_phong", body=kept
+        )
+        old = item_notes.save_note(
+            session, item=items["CH-13"], user_id=head_id, role="truong_phong", body=dropped
+        )
+        assert note.id is not None and old.id is not None
+        item_notes.retire_note(
+            session, note_id=old.id, user_id=head_id, role="truong_phong", reason="Không cần."
+        )
+        note_id = note.id
+    try:
+        token = env.token()
+        contract_id = env.upload(token, hd_dv_03[0])
+        done = sse(env.review(token, contract_id).text)[-1][1]
+        assert done["errors"] == 0
+        sent = env.llms[-1].sent
+        questions = [b for b in sent if "## CH-23 · ĐÁNH GIÁ" in b]
+        assert questions and all(kept in b for b in questions)
+        assert not any(dropped in b for b in sent)
+        with Session(env.engine) as session:
+            run = session.get_one(ReviewRun, done["run_id"])
+        assert run.diagnostics["item_notes"] == {"CH-23": note_id}
+    finally:  # các test sau của file dùng chung database: không để ghi chú lại
+        with Session(env.engine) as session:
+            item_notes.retire_note(
+                session, note_id=note_id, user_id=head_id, role="truong_phong", reason="Hết test."
+            )
 
 
 @pytest.mark.skipif(

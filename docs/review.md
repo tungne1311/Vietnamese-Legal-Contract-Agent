@@ -4,7 +4,8 @@ Agent rà soát gồm hai phần: các bước **không cần LLM** (mục 1–3
 rủi ro "thiếu") và **Agent có LLM** cho 66 item còn lại (từ mục "Rà soát có LLM": cách chấm, số đo,
 đề xuất sửa, đồ thị LangGraph, giới hạn). Rà soát qua API và tiến độ SSE:
 [review-api.md](review-api.md); điều khoản mẫu cho bước đề xuất sửa: [templates.md](templates.md);
-điều khoản ưa dùng trưởng phòng đã duyệt: [preferred-clauses.md](preferred-clauses.md).
+điều khoản ưa dùng trưởng phòng đã duyệt: [preferred-clauses.md](preferred-clauses.md); ghi chú áp
+dụng trưởng phòng viết từ lý do từ chối: [item-notes.md](item-notes.md).
 
 Bước đầu tiên của Agent rà soát: nhận ra **hợp đồng loại gì, X đứng ở đâu**, xếp **từng Điều vào đúng
 loại điều khoản**, rồi trả lời các câu hỏi checklist kiểu **"có thiếu … không?"**. Không cần LLM, chạy
@@ -699,6 +700,24 @@ chuyên viên đã sửa trong hợp đồng trước, đã bỏ thông tin riê
   sau khi deploy là rà soát toàn bộ.
 
 Chưa đo bằng LLM thật. Chi tiết: [preferred-clauses.md](preferred-clauses.md).
+
+### Ghi chú áp dụng của trưởng phòng (việc 6.2, 30/12/2026)
+
+Trưởng phòng đọc lý do luật sư từ chối đề xuất, gom theo item, rồi viết một ghi chú cho item. Lần rà
+soát đọc các ghi chú đang dùng lúc bắt đầu (`diagnostics.item_notes` ghi mã ghi chú đã dùng). Chỉ item
+`llm` / `rule` có ghi chú.
+
+- **Bước hỏi.** Câu hỏi của item có thêm dòng "Ghi chú áp dụng của X (…): …" sau "Lưu ý". Lời dặn có
+  mục C: theo ghi chú khi trả lời đúng câu hỏi đó, trừ khi câu chữ trái quy định bắt buộc của luật;
+  câu hỏi trích giá trị vẫn chép đúng con số, code tự so ngưỡng.
+- **Bước `propose`.** Dòng ghi chú đứng sau "Hướng sửa của X". Lời dặn có quy tắc 6: viết theo ghi
+  chú, miễn đúng luật. Con số trong ghi chú là nguồn hợp lệ.
+- **Dấu vân tay.** Ghi chú **có** vào dấu vân tay (khác kho điều khoản ưa dùng): thêm, sửa, bỏ ghi chú
+  thì lần rà soát bản sửa tiếp theo là rà soát toàn bộ.
+- **Lý do từ chối không bao giờ gửi cho LLM.** Chỉ câu ghi chú, đã kiểm không có họ tên, email, điện
+  thoại, mã số.
+
+Chưa đo bằng LLM thật. Chi tiết: [item-notes.md](item-notes.md).
 
 ## Giới hạn đã biết
 

@@ -499,6 +499,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checklist-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checklist Feedback
+         * @description Trưởng phòng: quyết định của luật sư gom theo item checklist, kèm ghi chú đang dùng.
+         *
+         *     Đếm quyết định hiện hành của đề xuất trên các lần rà soát đã xong; đề xuất chép từ bản trước
+         *     kèm quyết định chép theo không đếm lại. Không gọi LLM.
+         */
+        get: operations["checklist_feedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/item-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Item Notes
+         * @description Ghi chú áp dụng, mới trước — cả bản đã thôi dùng (`active=false`) hoặc chỉ bản đang dùng
+         *     (`active=true`). Ai cũng xem được: ghi chú đi kèm câu hỏi ở mọi lần rà soát.
+         */
+        get: operations["list_item_notes"];
+        put?: never;
+        /**
+         * Save Item Note
+         * @description Trưởng phòng viết ghi chú áp dụng cho một item; item đã có ghi chú thì bản cũ thôi dùng.
+         *
+         *     Từ lần rà soát sau, Agent đọc ghi chú này kèm câu hỏi của item. Không phải trưởng phòng: 403.
+         *     Item không hỏi LLM, hoặc câu còn họ tên / email / điện thoại / mã số: 422. Giống hệt ghi chú
+         *     đang dùng: 409.
+         */
+        post: operations["save_item_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/item-notes/{note_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire Item Note
+         * @description Trưởng phòng bỏ một ghi chú đang dùng, không thay bản mới (bắt buộc lý do) — từ lần rà soát
+         *     sau item được hỏi như trước khi có ghi chú. Không phải trưởng phòng: 403. Đã thôi dùng: 409.
+         */
+        post: operations["retire_item_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contracts/{contract_id}/audit": {
         parameters: {
             query?: never;
@@ -651,7 +724,7 @@ export interface components {
              * Group
              * @enum {string}
              */
-            group: "hop_dong" | "kho_dieu_khoan" | "tai_khoan";
+            group: "hop_dong" | "kho_dieu_khoan" | "ghi_chu_checklist" | "tai_khoan";
             /**
              * Actor Kind
              * @enum {string}
@@ -759,6 +832,15 @@ export interface components {
             applied: boolean;
             /** Note */
             note?: string | null;
+        };
+        /** ChecklistFeedback */
+        ChecklistFeedback: {
+            /** Items */
+            items: components["schemas"]["ItemFeedbackOut"][];
+            /** Max Note Chars */
+            max_note_chars: number;
+            /** Reasons Shown */
+            reasons_shown: number;
         };
         /**
          * CitationOut
@@ -1109,6 +1191,90 @@ export interface components {
             /** Memory Mb */
             memory_mb: number | null;
         };
+        /** ItemFeedbackOut */
+        ItemFeedbackOut: {
+            /** Item */
+            item: string;
+            /** Question */
+            question: string;
+            /** Clause Type */
+            clause_type: string;
+            /** Clause Type Label */
+            clause_type_label: string;
+            /** Check Method */
+            check_method: string;
+            /** Severity */
+            severity: string;
+            /** Note Blocker */
+            note_blocker: string | null;
+            /** Findings */
+            findings: number;
+            /** Chap Nhan */
+            chap_nhan: number;
+            /** Sua Chap Nhan */
+            sua_chap_nhan: number;
+            /** Tu Choi */
+            tu_choi: number;
+            /** Undecided */
+            undecided: number;
+            without_note: components["schemas"]["RateOut"];
+            with_note: components["schemas"]["RateOut"];
+            /** Rejected Total */
+            rejected_total: number;
+            /** Reasons */
+            reasons: components["schemas"]["RejectReasonOut"][];
+            note: components["schemas"]["ItemNoteOut"] | null;
+        };
+        /** ItemNoteIn */
+        ItemNoteIn: {
+            /**
+             * Item
+             * @description Mã item checklist, vd CH-13
+             */
+            item: string;
+            /**
+             * Body
+             * @description Quy tắc chung — không có họ tên, email, điện thoại, mã số
+             */
+            body: string;
+        };
+        /** ItemNoteOut */
+        ItemNoteOut: {
+            /** Id */
+            id: number;
+            /** Item */
+            item: string;
+            /** Clause Type Label */
+            clause_type_label: string | null;
+            /** Body */
+            body: string;
+            /** Active */
+            active: boolean;
+            /** Replaces Id */
+            replaces_id: number | null;
+            /** Created By */
+            created_by: number;
+            /** Created By Name */
+            created_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Retired By */
+            retired_by: number | null;
+            /** Retired By Name */
+            retired_by_name: string | null;
+            /** Retired At */
+            retired_at: string | null;
+            /** Retire Note */
+            retire_note: string | null;
+        };
+        /** ItemNoteRetire */
+        ItemNoteRetire: {
+            /** Reason */
+            reason: string;
+        };
         /**
          * LegalBasisOut
          * @description Một văn bản pháp luật viện dẫn ở phần "Căn cứ" và tình trạng hiệu lực (việc 5.4).
@@ -1418,6 +1584,37 @@ export interface components {
             after: string;
             /** Note */
             note: string | null;
+        };
+        /** RateOut */
+        RateOut: {
+            /** Decided */
+            decided: number;
+            /** Accepted */
+            accepted: number;
+            /** Rate */
+            rate: number | null;
+        };
+        /** RejectReasonOut */
+        RejectReasonOut: {
+            /** Decision Id */
+            decision_id: number;
+            /** Finding Id */
+            finding_id: number;
+            /** Contract Id */
+            contract_id: number | null;
+            /** Contract Title */
+            contract_title: string | null;
+            /** Reason */
+            reason: string;
+            /** Decided By Name */
+            decided_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** With Note */
+            with_note: boolean;
         };
         /**
          * ReuseInfo
@@ -2647,6 +2844,126 @@ export interface operations {
             };
         };
     };
+    checklist_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistFeedback"];
+                };
+            };
+        };
+    };
+    list_item_notes: {
+        parameters: {
+            query?: {
+                item?: string | null;
+                active?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemNoteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_item_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemNoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_item_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemNoteRetire"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemNoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     contract_audit: {
         parameters: {
             query?: {
@@ -2685,8 +3002,8 @@ export interface operations {
     all_audit: {
         parameters: {
             query?: {
-                /** @description hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; tai_khoan: đăng nhập, tài khoản */
-                group?: ("hop_dong" | "kho_dieu_khoan" | "tai_khoan") | null;
+                /** @description hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; ghi_chu_checklist: viết, sửa, bỏ ghi chú áp dụng của checklist; tai_khoan: đăng nhập, tài khoản */
+                group?: ("hop_dong" | "kho_dieu_khoan" | "ghi_chu_checklist" | "tai_khoan") | null;
                 /** @description Chỉ việc do người này làm */
                 actor_id?: number | null;
                 contract_id?: number | null;
