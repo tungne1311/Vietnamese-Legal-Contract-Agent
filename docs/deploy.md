@@ -365,6 +365,29 @@ Ngày 30/12/2026: deploy việc 6.1 (kho điều khoản ưa dùng), cả API v�
   khoản ưa dùng nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy sẽ rà soát toàn bộ hợp
   đồng.
 
+Ngày 30/12/2026: deploy việc 6.2 (học từ quyết định: ghi chú áp dụng của checklist), cả API và web.
+- Commit `253b4f5`. Image `api:253b4f5` build 6 phút 11 giây; image `web:253b4f5` build 1 phút 39 giây
+  (hai bản build chạy song song).
+- Có migration: job `legal-agent-migrate` với image mới lên 0009 → 0010 (bảng `item_notes`), lần chạy
+  `legal-agent-migrate-vj8c9`. Chạy migration trước, rồi deploy API, rồi mới deploy web.
+- Revision `legal-agent-api-00027-s6p` (vẫn `LCA_OPEN_ISSUES=true`) và `legal-agent-web-00020-mjk`.
+- `demo smoke` đạt 9/9 bước.
+- Kiểm thử thêm, chỉ đọc (mỗi vai trò đăng nhập qua giao diện; không in lý do từ chối hay câu ghi
+  chú, chỉ in số đếm):
+  - `GET /checklist-feedback` (trưởng phòng) 200: 90 item, 2 item có đề xuất bị từ chối, chưa item
+    nào có ghi chú, 24 item không ghi chú được. Ví dụ DV-01: 1 từ chối kèm lý do, tỷ lệ chấp nhận
+    chưa có ghi chú 0/1.
+  - Chuyên viên gọi `GET /checklist-feedback` → 403; gọi viết / bỏ ghi chú → 403, không ghi gì.
+  - `GET /item-notes` 200 với cả hai vai trò, chưa có ghi chú.
+  - Trang `/checklist-notes` mở được với trưởng phòng; thanh điều hướng của trưởng phòng có "Ghi chú
+    checklist", của chuyên viên thì không. Chuyên viên mở thẳng trang thì thấy "Không có quyền xem
+    ghi chú checklist".
+  - `/audit?group=ghi_chu_checklist` 200, trang nhật ký có nhóm mới.
+- Log hai revision mới chỉ có các cảnh báo 401/403 do `demo smoke` và lần kiểm thử trên gây ra.
+- Không rà soát thử trên cloud (không gọi LLM). Lời dặn của bước hỏi và bước đề xuất sửa có thêm phần
+  về ghi chú nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy sẽ rà soát toàn bộ hợp
+  đồng. Từ nay, mỗi lần thêm, sửa hay bỏ một ghi chú cũng vậy.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
