@@ -424,6 +424,35 @@ Ngày 30/12/2026: deploy việc 6.4 (soạn dự thảo từ mẫu của X), c�
 - Chưa soạn dự thảo thật trên cloud (sẽ thêm một hợp đồng vào dữ liệu demo), chưa thử đọc mô tả bằng
   LLM (tốn tiền API).
 
+Ngày 30/12/2026: deploy việc 6.5 (bộ nhớ tổ chức, quản lý kho điều khoản, soạn tiếp dự thảo), cả
+API và web.
+- Commit `27591f8`. Image `api:27591f8` build 6 phút 40 giây; image `web:27591f8` build 1 phút 30 giây
+  (hai bản build chạy song song).
+- Có migration: job `legal-agent-migrate` với image mới lên 0011 → 0012 (`replaces_id`,
+  `merged_into_id` của kho điều khoản), lần chạy `legal-agent-migrate-jz2hs`. Chạy migration trước,
+  rồi deploy API, rồi mới deploy web.
+- Revision `legal-agent-api-00030-n7c` (vẫn `LCA_OPEN_ISSUES=true`) và `legal-agent-web-00022-m6z`.
+  `GET /health`: `reviews_ready: true`, bộ công cụ rà soát nạp trong 7,0 giây.
+- `demo smoke` đạt 9/9 bước.
+- Kiểm thử thêm, không gọi LLM, không tạo dữ liệu (mỗi vai trò đăng nhập qua giao diện; chỉ in mã
+  trạng thái và số đếm):
+  - `GET /style` 200 và `GET /clause-types` 200 với cả hai vai trò: 34 loại điều khoản (dịch vụ 23,
+    lao động 19, mua bán hàng hóa 22).
+  - `GET /preferred-clauses` 200 khi lọc theo trạng thái, khi không lọc, và khi tìm không dấu
+    (`q=cham dut`). Kho trên cloud chưa có điều khoản nào nên đều 0.
+  - `GET /preferred-clauses/similar`: trưởng phòng 200 (0 cặp), chuyên viên 403.
+  - Sửa / gộp một mã không có: chuyên viên 403, trưởng phòng 404.
+  - Soạn tiếp hợp đồng #8 (bản tải lên, không phải dự thảo): chuyên viên (chủ hợp đồng) 409,
+    trưởng phòng 403. Soạn tiếp mã không có: 404. Vẫn 10 hợp đồng, số phiên bản không đổi, 0 dự
+    thảo từ mẫu.
+  - Các trang `/memory`, `/preferred-clauses?status=tat_ca&q=…`, `/drafts?soan_tiep=8`, `/contracts`
+    đều 200 với cả hai vai trò.
+- Log hai revision mới chỉ có các cảnh báo 401/403 do `demo smoke` và các mã 403/404/409 do lần kiểm
+  thử trên. Có thêm 4 lần 422 do script kiểm thử gửi nhầm `status=tat_ca` cho API: "Tất cả" chỉ có ở
+  giao diện, giao diện không gửi `status` khi chọn tất cả.
+- Chưa sửa / gộp điều khoản và chưa soạn tiếp dự thảo thật trên cloud: kho và dự thảo trên cloud
+  đang trống.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
