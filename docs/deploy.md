@@ -478,6 +478,14 @@ và web.
 - Chưa tải hợp đồng dài và bản scan mờ lên cloud, chưa rà soát hợp đồng dài trên cloud (tốn tiền API):
   thời gian 6–9 phút vẫn là ước lượng.
 
+Ngày 30/12/2026: deploy lại API sau việc 7.4 (tài liệu), chỉ API.
+- Commit `4b54f71`. Thay đổi chạy được duy nhất: câu nhật ký khi lần rà soát bị kẹt ghi "chạy quá 60
+  phút" thay cho "15 phút" (quy tắc mới từ việc 7.3). Giao diện chỉ đổi chú thích trong code nên giữ
+  revision `legal-agent-web-00023-zps`. Không có migration.
+- Image `api:4b54f71` build 5 phút 55 giây. Revision `legal-agent-api-00032-77x`. `GET /health`:
+  `reviews_ready: true`, sẵn sàng sau 44,9 giây.
+- `demo smoke` đạt 9/9 bước. Log revision mới chỉ có các cảnh báo 401/403 do `demo smoke`.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
