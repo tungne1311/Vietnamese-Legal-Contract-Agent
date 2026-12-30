@@ -16,7 +16,7 @@ from legal_agent.config import Settings
 from legal_agent.contracts import load_contracts
 from legal_agent.knowledge import load_knowledge
 from legal_agent.knowledge.cited import CitedLawIndex
-from legal_agent.knowledge.models import ChecklistItem, Taxonomy
+from legal_agent.knowledge.models import ChecklistItem, Taxonomy, XStyle
 from legal_agent.legal_corpus.citations import LegalCorpus
 from legal_agent.legal_corpus.models import LegalChunk
 from legal_agent.llm import StructuredLlm
@@ -199,6 +199,8 @@ class ReviewToolkit:
     # xếp hạng điều khoản ưa dùng (việc 6.1); vector của chúng nhớ giữa các lần rà soát
     embedder: Embedder | None = None
     preferred_vectors: dict[str, np.ndarray] = field(default_factory=dict)
+    # quy ước văn phong của X (data/knowledge/style.yaml, việc 6.3); None: không dùng
+    x_style: XStyle | None = None
 
     def build_graph(
         self,
@@ -224,6 +226,7 @@ class ReviewToolkit:
             template_clauses=templates,
             law=self.law,
             item_notes=notes,
+            x_style=self.x_style,
         )
         return build_review_graph(
             agent,
@@ -247,6 +250,7 @@ def load_review_toolkit(settings: Settings, embedder: Embedder) -> ReviewToolkit
         cited_laws=CitedLawIndex(kb.cited_laws, kb.vbpl_status),
         law=law_search_for(settings, embedder),
         embedder=embedder,
+        x_style=kb.style,
     )
 
 

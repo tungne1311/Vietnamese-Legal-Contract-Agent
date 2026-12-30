@@ -1,0 +1,58 @@
+# =============================================================================
+# QUY ƯỚC VĂN PHONG CỦA X — bộ nhớ tổ chức (việc 6.3, docs/style.md)
+#
+# X tự soạn hợp đồng thì viết thế nào: cách gọi các bên, cách đánh số khoản / điểm, đơn vị
+# tiền, ô để trống. Rút từ 3 hợp đồng mẫu của X (data/contracts/templates/MAU-*.yaml).
+# `legal-agent knowledge validate` đọc lại từng mẫu và báo lỗi nếu mẫu không còn đúng quy
+# ước này — sửa mẫu thì sửa cả file này.
+#
+# Dùng ở đâu:
+#   - Bước đề xuất sửa: điều khoản chèn vào hợp đồng KHÔNG tự đánh số khoản (vd chỉ có gạch
+#     đầu dòng "a)") thì đánh số theo quy ước của X. Hợp đồng có cách đánh số riêng thì theo
+#     hợp đồng — quy ước của hợp đồng đang xét luôn được ưu tiên.
+#   - Soạn dự thảo (việc 6.4): dự thảo viết theo quy ước này.
+#
+# Các trường:
+#   numbering        đánh số khoản: dieu_khoan ("9.1." — số Điều rồi số khoản) | khoan ("1.")
+#                    | ngoac ("(1)")
+#   points           đánh điểm trong khoản: "(a)" | "a)"
+#   blank            ô để trống chờ điền
+#   contract_types   theo loại hợp đồng (mã trong taxonomy.yaml):
+#     x / other            cách gọi X / bên kia trong thân hợp đồng
+#     x_label / other_label  tên vai trò ở nhãn các bên ("BÊN MUA (sau đây gọi là “Bên A”)")
+#     currency             đơn vị viết sau số tiền (không tính phần "bằng chữ")
+# =============================================================================
+
+version: "0.1"
+
+review:
+  date: 2026-12-30
+  reviewer: AI (Claude) — chưa qua thẩm định của luật sư
+  method: >-
+    Rút từ 3 hợp đồng mẫu của X; `legal-agent knowledge validate` đọc lại từng mẫu (dựng file
+    Word rồi đọc như hợp đồng tải lên) và so với từng trường.
+  pending: Trưởng phòng pháp chế xác nhận quy ước trước khi dùng cho dự thảo thật.
+
+numbering: dieu_khoan
+points: "(a)"
+blank: "[●]"
+
+contract_types:
+  mua_ban_hang_hoa:
+    x: Bên A
+    other: Bên B
+    x_label: Bên mua
+    other_label: Bên bán
+    currency: VNĐ
+  dich_vu:
+    x: Bên A
+    other: Bên B
+    x_label: Bên sử dụng dịch vụ
+    other_label: Bên cung ứng dịch vụ
+    currency: VNĐ
+  lao_dong:
+    x: Bên A
+    other: Bên B
+    x_label: Người sử dụng lao động
+    other_label: Người lao động
+    currency: đồng

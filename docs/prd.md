@@ -133,7 +133,7 @@ soát rồi xuất file Word.
 | FR-42 | Kho điều khoản ưa dùng theo loại điều khoản và loại hợp đồng | P1 | Điều khoản mới vào kho phải được trưởng phòng duyệt. ✅ Việc 6.1 (30/12): câu đã sửa bỏ thông tin riêng, trưởng phòng duyệt rồi bước đề xuất sửa mới dùng — [preferred-clauses.md](preferred-clauses.md) |
 | FR-43 | Học từ quyết định: lý do Từ chối lặp lại được đưa vào hướng dẫn cho lần rà soát sau | P1 | Đo tỷ lệ Chấp nhận trước và sau. ✅ Việc 6.2 (30/12): trưởng phòng đọc lý do từ chối gom theo item, viết ghi chú áp dụng đi kèm câu hỏi; tỷ lệ chấp nhận trước / sau tính từ database — [item-notes.md](item-notes.md) |
 | FR-44 | Soạn dự thảo từ yêu cầu bằng lời, dựa trên mẫu của công ty | P1 | Thông tin chưa có để ô trống, không tự bịa; dự thảo qua rà soát không còn rủi ro |
-| FR-45 | Đoạn sửa đề xuất viết theo đúng câu chữ và cách gọi các bên của hợp đồng đang xét | P1 | Đã có (23/11/2026): câu "trước" đúng nguyên văn, con số có nguồn; sai thì dùng câu sửa mẫu chung |
+| FR-45 | Đoạn sửa đề xuất viết theo đúng câu chữ và cách gọi các bên của hợp đồng đang xét | P1 | Đã có (23/11/2026): câu "trước" đúng nguyên văn, con số có nguồn; sai thì dùng câu sửa mẫu chung. ✅ Việc 6.3 (30/12/2026): code đọc cách gọi các bên, cách đánh số khoản của hợp đồng; điều khoản mẫu được đổi tên các bên theo hợp đồng; đoạn sửa gọi các bên bằng tên lạ bị loại; điều khoản chèn chia mỗi khoản một dòng. Quy ước của X: `style.yaml` ([style.md](style.md)) |
 
 ## 7. Yêu cầu đối với AI
 

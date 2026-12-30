@@ -41,6 +41,7 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | [templates.md](templates.md) | Kho điều khoản mẫu của X trong Qdrant, dùng ở bước đề xuất sửa |
 | [preferred-clauses.md](preferred-clauses.md) | Kho điều khoản ưa dùng: chuyên viên đề nghị câu đã sửa (bỏ thông tin riêng), trưởng phòng duyệt, bước đề xuất sửa dùng lại; vì sao chỉ lưu trong PostgreSQL |
 | [item-notes.md](item-notes.md) | Học từ quyết định: trưởng phòng đọc lý do từ chối gom theo item, viết ghi chú áp dụng đi kèm câu hỏi; tỷ lệ chấp nhận trước / sau; vì sao không để LLM tóm tắt |
+| [style.md](style.md) | Quy ước văn phong: code đọc cách gọi các bên, đánh số khoản từ chính hợp đồng; quy ước của X (`style.yaml`) kiểm với mẫu; đổi tên các bên của mẫu, loại tên lạ, chia dòng điều khoản chèn; số đo |
 | [prompt-injection.md](prompt-injection.md) | Hợp đồng cài câu ra lệnh cho AI: ba lớp chặn, bộ phát hiện, cách thử và số đo trước / sau |
 
 ## Backend và API

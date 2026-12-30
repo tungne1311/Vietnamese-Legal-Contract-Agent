@@ -32,8 +32,9 @@ legal-agent index templates
 ## Bước đề xuất sửa dùng kho thế nào
 
 Với mỗi rủi ro cần đoạn sửa, bước `propose` hỏi kho: **loại hợp đồng + loại điều khoản của item →
-các Điều mẫu**. Điều mẫu được đưa vào câu hỏi cho LLM ("Điều khoản mẫu của X, trong mẫu X là Bên A:
-…"), và được tính là nguồn hợp lệ cho con số trong đoạn sửa (con số không có trong hợp đồng, checklist,
+các Điều mẫu**. Điều mẫu được đưa vào câu hỏi cho LLM, sau khi đổi "Bên A" / "Bên B" của mẫu thành
+cách gọi các bên của hợp đồng đang xét ("Điều khoản mẫu của X (đã đổi cách gọi các bên theo hợp đồng
+này: X là "Bên B"): …" — việc 6.3, [style.md](style.md)), và được tính là nguồn hợp lệ cho con số trong đoạn sửa (con số không có trong hợp đồng, checklist,
 điều luật hay Điều mẫu thì đoạn sửa bị loại).
 
 Ví dụ: hợp đồng dịch vụ có rủi ro CH-05 (phạt vi phạm) → lọc `contract_type = dich_vu`,

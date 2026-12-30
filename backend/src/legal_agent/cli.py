@@ -139,7 +139,10 @@ def openapi(
 
 @knowledge_app.command("validate")
 def knowledge_validate() -> None:
-    """Kiểm tra taxonomy.yaml, checklist.yaml, legal_sources.yaml có khớp nhau không."""
+    """Kiểm tra taxonomy.yaml, checklist.yaml, legal_sources.yaml có khớp nhau không; style.yaml
+    có đúng với hợp đồng mẫu của X không."""
+    from legal_agent.review.style import read_templates, template_problems
+
     settings = get_settings()
     try:
         kb = load_knowledge(settings.knowledge_dir)
@@ -156,6 +159,18 @@ def knowledge_validate() -> None:
     report.todos.extend(ref_todos)
     # Văn bản ở phần "Căn cứ" (việc 5.4): câu bãi bỏ phải đúng là nói văn bản đó hết hiệu lực
     report.errors.extend(check_cited_law_texts(kb, corpus.cite))
+    # Quy ước văn phong của X (việc 6.3) phải đúng với chính hợp đồng mẫu của X
+    templates = []
+    if kb.style is not None:
+        try:
+            docs = load_contracts(settings.contracts_dir)
+        except ContractFileError as exc:
+            report.errors.append(f"Không đọc được hợp đồng mẫu để đối chiếu style.yaml: {exc}")
+        else:
+            templates = read_templates(
+                docs, x_tax_codes=settings.x_tax_codes, x_name_pattern=settings.x_name_pattern
+            )
+            report.errors.extend(template_problems(kb.style, templates))
 
     policies = [i for i in items if i.is_policy]
     console.print(f"Taxonomy: {len(kb.taxonomy.clause_types)} loại điều khoản")
@@ -173,6 +188,11 @@ def knowledge_validate() -> None:
         f"Văn bản ở phần căn cứ: {len(cited)}, tình trạng vbpl.vn ngày "
         f"{kb.vbpl_status.checked:%d/%m/%Y} ({len(kb.vbpl_status.documents)} văn bản)"
     )
+    if kb.style is not None:
+        console.print(
+            f"Quy ước văn phong của X: {len(kb.style.contract_types)} loại hợp đồng, đối chiếu "
+            f"{len(templates)} hợp đồng mẫu"
+        )
     for name, review in (("Checklist", kb.checklist.review), ("Văn bản", kb.legal_sources.review)):
         if review:
             console.print(f"Rà soát {name.lower()}: {review.date:%d/%m/%Y} — {review.reviewer}")
@@ -2131,6 +2151,7 @@ def _contract_agent(settings: Settings) -> "ContractAgent":
         workers=settings.llm_workers,
         template_clauses=template_clauses,
         law=_law_search(settings),
+        x_style=kb.style,
     )
 
 

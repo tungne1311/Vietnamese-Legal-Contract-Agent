@@ -179,6 +179,36 @@ def test_insertions_keep_the_numbers_of_later_articles() -> None:
     assert updated.article("3") == contract.article("3")
 
 
+_SECRECY = "Bên B bảo mật mọi thông tin, tài liệu, dữ liệu, bí quyết kinh doanh mà Bên B nhận được."
+
+
+def test_one_line_insert_becomes_an_article_with_clauses() -> None:
+    """Đoạn chèn viết liền một dòng (việc 6.3): trước đây cả đoạn thành tên Điều, Điều không có
+    khoản nào; "Điều [●]" (chưa đánh số) nhận số Điều khi chèn."""
+    contract = _contract()  # Điều 1, 2, 3
+    changes = [
+        _change(
+            1,
+            "chen",
+            text="Điều 2A. Phạt vi phạm 2A.1. Bên B chịu phạt 8%. 2A.2. Tổng mức phạt ≤ 8%.",
+        ),
+        _change(2, "chen", text="Điều [●]. BẢO HIỂM [●].1. Hai Bên tham gia. [●].2. Bên A đóng."),
+        _change(3, "chen", text=f"Điều 4. {_SECRECY}"),
+    ]
+    updated, results = apply_changes(contract, changes)
+    assert all(r.applied for r in results)
+    penalty = updated.article("2a")
+    assert penalty is not None and penalty.title == "Phạt vi phạm"
+    assert penalty.lines == ["2a.1. Bên B chịu phạt 8%.", "2a.2. Tổng mức phạt ≤ 8%."]
+    assert [c.label for c in penalty.clauses] == ["1", "2"]
+    insurance = updated.article("5")
+    assert insurance is not None and insurance.title == "BẢO HIỂM"
+    assert insurance.lines == ["5.1. Hai Bên tham gia.", "5.2. Bên A đóng."]
+    secrecy = updated.article("4")  # một dòng dài, không tách được tên Điều → nội dung
+    assert secrecy is not None and secrecy.title == "Điều khoản bổ sung"
+    assert secrecy.lines == [_SECRECY]
+
+
 def test_insert_after_matches_the_review_screen() -> None:
     numbers = ["1", "2", "3"]
     assert insert_after("Điều 4. Bảo mật", numbers) == "3"

@@ -12,7 +12,9 @@ Không áp dụng khi câu gốc không còn nguyên văn, xuất hiện nhiều
 
 Chèn điều khoản ("chen"): đặt theo số Điều mà đoạn chèn tự đánh, như màn rà soát ("Điều 21" khi
 hợp đồng có 20 Điều → cuối hợp đồng). Chèn vào giữa thì đánh số "Điều 7a" sau Điều 7: số của các
-Điều phía sau và mọi chỗ dẫn chiếu tới chúng giữ nguyên.
+Điều phía sau và mọi chỗ dẫn chiếu tới chúng giữ nguyên. Đoạn chèn viết liền một dòng ("Điều 9A.
+Phạt vi phạm 9A.1. … 9A.2. …") được tách thành tên Điều và từng khoản (review/style.py, việc 6.3);
+"Điều [●]" (chưa đánh số) nhận số Điều khi chèn.
 """
 
 import re
@@ -26,6 +28,7 @@ from pydantic import BaseModel
 from legal_agent.contract_reader.models import ParsedArticle, ParsedContract, ParsedParty
 from legal_agent.contract_reader.structure import build_article, starts_block
 from legal_agent.review.models import PREAMBLE
+from legal_agent.review.style import TITLE_CHARS, layout_insert
 
 ChangeKind = Literal["thay", "chen"]
 
@@ -38,7 +41,10 @@ _QUOTES = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
 _ELLIPSIS_RE = re.compile(r"…|\.\.\.")
 # Đoạn chèn tự đánh số: "Điều 21. Bảo mật", "ĐIỀU 15A: …" (giống insertAfter của giao diện)
 _OWN_NUMBER_RE = re.compile(r"^\s*Điều\s+(\d+)([a-zđ]?)\b", re.IGNORECASE)
-_HEADING_RE = re.compile(r"^Điều\s+(\d+[a-zđ]?)\s*(?:[.:\-–—]\s*(.*))?$", re.IGNORECASE)
+# Dòng đầu đoạn chèn: "Điều 9A. Tên Điều"; số Điều có thể là ô để trống "Điều [●]."
+_HEADING_RE = re.compile(
+    r"^Điều\s+(\d+[a-zđ]?|\[[^\]]{0,5}\])\s*(?:[.:\-–—]\s*(.*))?$", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -366,15 +372,17 @@ def _insert(contract: ParsedContract, changes: Sequence[Change]) -> dict[int, Ch
 
 def _new_article(change: Change, number: str) -> ParsedArticle:
     assert change.text is not None
-    lines = _lines(change.text)
+    lines = _lines(layout_insert(change.text))  # mỗi khoản một dòng
     heading = _HEADING_RE.match(lines[0]) if lines else None
     if heading is None:
         return build_article(number, change.title or "Điều khoản bổ sung", lines)
     own, title, body = heading.group(1), (heading.group(2) or "").strip(), lines[1:]
     if not title and body and body[0].isupper() and not starts_block(body[0]):
         title, body = body[0], body[1:]  # "ĐIỀU 21" rồi tên Điều ở dòng sau
-    if own.lower() != number.lower():
-        # khoản đánh số theo Điều cũ: "21.1." → "7a.1."
+    if not body and len(title) > TITLE_CHARS:
+        title, body = "", [title]  # cả điều khoản trên một dòng, không tách được tên Điều
+    if own != number:
+        # khoản đánh số theo Điều cũ: "21.1." → "7a.1.", "7A.1." → "7a.1."
         pattern = re.compile(rf"^{re.escape(own)}\.(?=\d)", re.IGNORECASE)
         body = [pattern.sub(f"{number}.", line) for line in body]
     return build_article(number, title or change.title or "Điều khoản bổ sung", body)

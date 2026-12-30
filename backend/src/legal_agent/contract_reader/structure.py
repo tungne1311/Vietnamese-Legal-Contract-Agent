@@ -74,8 +74,8 @@ _DETAIL_START_RE = re.compile(
     r"|CCCD|CMND|Căn cước|Trình độ)\b[^:]{0,60}:",
     re.IGNORECASE,
 )
-# Khoản: "9.2." / "9.2" / "2." / "2)" / "(2)" — số khoản là số cuối
-_CLAUSE_RE = re.compile(r"^(?:(\d{1,2})\.(\d{1,2})\.?|(\d{1,2})[.)]|\((\d{1,2})\))\s+")
+# Khoản: "9.2." / "9.2" / "9A.2." (Điều chèn thêm) / "2." / "2)" / "(2)" — số khoản là số cuối
+_CLAUSE_RE = re.compile(r"^(?:(\d{1,2}[A-Za-zđĐ]?)\.(\d{1,2})\.?|(\d{1,2})[.)]|\((\d{1,2})\))\s+")
 _POINT_RE = re.compile(r"^([a-zđ])[).]\s+")
 _DETAIL_RE = re.compile(r"^([^:]{2,80}?)\s*:\s*(.+)$")
 # Dòng mang TÊN của bên khi nhãn chưa có tên: "Tên nhà thầu: …", "Ông/bà: …", "Cơ quan, đơn vị: …"

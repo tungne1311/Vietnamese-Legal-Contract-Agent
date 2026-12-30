@@ -87,7 +87,8 @@ Bộ ẩn danh chỉ biết những gì đọc được từ hợp đồng gốc
   (cùng mô hình nhúng với kho mẫu, [templates.md](templates.md)). Lấy tối đa 2 điều khoản ưa dùng,
   rồi tới tối đa 2 Điều mẫu của X.
 - **Câu hỏi cho LLM.** Mỗi điều khoản ghi rõ nguồn: "Điều khoản ưa dùng của X, trưởng phòng đã duyệt
-  (trong điều khoản này, X là Bên A): …". Điều khoản ưa dùng không bị cắt bớt (tên tối đa 200 ký
+  (đã đổi cách gọi các bên theo hợp đồng này: X là "Bên A"): …". Từ việc 6.3, "Bên A" / "Bên B" của
+  điều khoản được đổi theo cách gọi của hợp đồng đang xét trước khi gửi ([style.md](style.md)). Điều khoản ưa dùng không bị cắt bớt (tên tối đa 200 ký
   tự, câu chữ tối đa 1.500). Quy tắc 5 của lời dặn: có điều khoản ưa dùng hợp với rủi ro thì viết
   đoạn sửa theo câu chữ đó, chỉ đổi cho khớp hợp đồng đang xét. "[…]" thì điền bằng thông tin của
   hợp đồng đang xét nếu có, không thì giữ "[…]".

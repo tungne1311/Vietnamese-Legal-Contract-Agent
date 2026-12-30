@@ -6,6 +6,8 @@ Không cần LLM:
                    từng đoạn (chủ đề phụ nằm trong Điều), rồi theo từng khoản (việc 5.6)
     checks.py      các item checklist kiểu "thiếu": thiếu điều khoản, thiếu thông tin các bên
     legal_bases.py phần "Căn cứ" viện dẫn văn bản đã hết hiệu lực (việc 5.4)
+    style.py       quy ước văn phong: cách gọi các bên, đánh số khoản — của hợp đồng đang xét và
+                   của X (style.yaml); đoạn sửa đề xuất viết và được kiểm theo quy ước đó (việc 6.3)
 Có LLM:
     agent.py       item `rule` + `llm`: tóm tắt, hỏi theo từng Điều, kiểm chứng trích dẫn
     rules.py       item `rule`: so giá trị LLM trích được với ngưỡng (bằng Python)

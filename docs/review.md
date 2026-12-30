@@ -5,7 +5,8 @@ rủi ro "thiếu") và **Agent có LLM** cho 66 item còn lại (từ mục "R�
 đề xuất sửa, đồ thị LangGraph, giới hạn). Rà soát qua API và tiến độ SSE:
 [review-api.md](review-api.md); điều khoản mẫu cho bước đề xuất sửa: [templates.md](templates.md);
 điều khoản ưa dùng trưởng phòng đã duyệt: [preferred-clauses.md](preferred-clauses.md); ghi chú áp
-dụng trưởng phòng viết từ lý do từ chối: [item-notes.md](item-notes.md).
+dụng trưởng phòng viết từ lý do từ chối: [item-notes.md](item-notes.md); quy ước văn phong (cách gọi
+các bên, đánh số khoản): [style.md](style.md).
 
 Bước đầu tiên của Agent rà soát: nhận ra **hợp đồng loại gì, X đứng ở đâu**, xếp **từng Điều vào đúng
 loại điều khoản**, rồi trả lời các câu hỏi checklist kiểu **"có thiếu … không?"**. Không cần LLM, chạy
@@ -416,6 +417,7 @@ Code kiểm tra từng đoạn sửa; sai thì bỏ, rủi ro giữ hướng s�
 | Câu "trước" đúng nguyên văn trong Điều và chứa đoạn có rủi ro | Web tô đúng chỗ, thay đúng chỗ khi bấm Chấp nhận |
 | Mọi con số trong câu "sau" có nguồn: chính Điều đó (chèn điều khoản: cả hợp đồng), hướng sửa, điều khoản mẫu của X, điều khoản ưa dùng đã duyệt (việc 6.1), ngưỡng luật, nguyên văn điều luật trong kho | Không bịa số liệu; đổi "15 ngày" thành một con số ở Điều khác cũng bị chặn. Số thứ tự ("Điều 20A", "khoản 17.2") không tính |
 | Câu "sau" khác câu "trước", không quá 1.500 ký tự | |
+| Không gọi các bên bằng tên hợp đồng không hề dùng ("Bên cho thuê" trong hợp đồng mua bán) — từ việc 6.3 | Đoạn sửa viết theo cách gọi các bên của hợp đồng (FR-45) |
 
 Thử trên 3 hợp đồng của bộ để chỉnh (Haiku): 20/21 đoạn sửa đạt; đoạn bị loại có con số
 738.000.000 do LLM tự tính (30% giá trị hợp đồng) — loại là đúng ý đồ, vì phép tính chưa được kiểm.
@@ -719,6 +721,23 @@ soát đọc các ghi chú đang dùng lúc bắt đầu (`diagnostics.item_note
 
 Chưa đo bằng LLM thật. Chi tiết: [item-notes.md](item-notes.md).
 
+### Quy ước văn phong (việc 6.3, 30/12/2026)
+
+Code đọc từ chính hợp đồng cách gọi hai bên, cách đánh số khoản và đơn vị tiền. Quy ước của X nằm
+trong `data/knowledge/style.yaml`, dùng khi hợp đồng không đánh số khoản thống nhất. Bước `propose`
+dùng quy ước đó bốn chỗ:
+
+- **Dặn.** Mỗi câu hỏi mở đầu bằng khối "QUY ƯỚC CỦA HỢP ĐỒNG NÀY".
+- **Đổi tên các bên trong mẫu.** "Bên A" / "Bên B" của Điều mẫu và điều khoản ưa dùng được đổi theo
+  hợp đồng trước khi gửi. Mẫu đặt X là Bên A, hợp đồng đặt X là Bên B thì hai tên được đổi chỗ.
+- **Kiểm.** Đoạn sửa gọi một bên bằng tên hợp đồng không hề dùng thì bị loại.
+- **Chia dòng.** Điều khoản chèn thêm được chia mỗi khoản một dòng, đánh số khoản theo hợp đồng.
+
+Quy ước của X và lời dặn mới vào dấu vân tay rà soát lại. Đo không gọi LLM trên 101 đoạn sửa đã lưu
+của bộ để chỉnh: 0 đoạn bị loại nhầm vì tên các bên. 15 đoạn chèn viết liền một dòng đều được chia
+đúng. Khi áp dụng 26 đoạn chèn, số Điều mới không có nội dung giảm từ 14 xuống 0. Chưa đo bằng LLM
+thật. Chi tiết: [style.md](style.md).
+
 ## Giới hạn đã biết
 
 - **Ẩn danh hóa chỉ giảm rủi ro.** Nội dung điều khoản vẫn được gửi tới Anthropic; tên riêng nằm
@@ -732,8 +751,9 @@ Chưa đo bằng LLM thật. Chi tiết: [item-notes.md](item-notes.md).
   không bắt đầu bằng họ trong danh sách có thể lọt. Con dấu và chữ ký tay không đọc được.
 - **Câu hỏi cần so hai bên** (CH-16, CH-23: "chỉ X bị phạt mà đối tác thì không") chỉ nhìn được Điều
   đang xét + bản tóm tắt; nếu quyền của hai bên nằm ở hai Điều khác nhau có thể bị sót.
-- Đoạn sửa riêng (nút `propose`) chưa có đáp án để chấm tự động; code chưa kiểm được việc gán
-  nghĩa vụ đúng bên.
+- Đoạn sửa riêng (nút `propose`) chưa có đáp án để chấm tự động. Từ việc 6.3, code đổi tên các bên
+  của điều khoản mẫu theo hợp đồng và loại tên các bên lạ. Đoạn dùng đúng tên nhưng gán nghĩa vụ
+  nhầm bên thì code vẫn không bắt được.
 - **Câu cài lệnh cho AI** chỉ bị phát hiện nếu thuộc kiểu câu đã biết; câu viết khéo như lời văn
   hợp đồng thì không có cảnh báo, chỉ còn quy tắc trong prompt và các kiểm tra bằng code
   ([prompt-injection.md](prompt-injection.md#giới-hạn)).

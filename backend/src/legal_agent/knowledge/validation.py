@@ -32,7 +32,19 @@ def validate_knowledge(kb: KnowledgeBase) -> ValidationReport:
     _check_items(kb, report)
     _check_mandatory_coverage(kb, report)
     _check_cited_laws(kb, report)
+    _check_style(kb, report)
     return report
+
+
+def _check_style(kb: KnowledgeBase, report: ValidationReport) -> None:
+    """style.yaml (việc 6.3): loại hợp đồng phải có trong taxonomy. Đối chiếu với hợp đồng mẫu
+    của X nằm ở review/style.py (cần đọc file mẫu) — `legal-agent knowledge validate` gọi cả hai."""
+    if kb.style is None:
+        return
+    for code in sorted(set(kb.style.contract_types) - set(kb.taxonomy.contract_types)):
+        report.errors.append(f"style.yaml: loại hợp đồng '{code}' không có trong taxonomy.yaml")
+    for code in sorted(set(kb.taxonomy.contract_types) - set(kb.style.contract_types)):
+        report.todos.append(f"style.yaml: chưa có quy ước cho loại hợp đồng '{code}'")
 
 
 def _check_taxonomy(kb: KnowledgeBase, report: ValidationReport) -> None:

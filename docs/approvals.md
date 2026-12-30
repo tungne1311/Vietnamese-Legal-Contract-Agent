@@ -77,7 +77,10 @@ Khi trưởng phòng duyệt, trong **cùng giao dịch** (hợp đồng vẫn �
    mà đoạn chèn tự đánh. Chèn ở cuối thì lấy số tiếp theo ("Điều 21" sau Điều 20). Chèn vào giữa thì đánh
    số **"Điều 18a"** sau Điều 18, kể cả các khoản ("19.1." → "18a.1."): số của các Điều phía sau và mọi
    chỗ dẫn chiếu tới chúng giữ nguyên. Đoạn chèn không có tiêu đề thì lấy tên loại điều khoản làm tên
-   Điều.
+   Điều. Đoạn chèn viết liền một dòng ("Điều 9A. Phạt vi phạm 9A.1. … 9A.2. …") được tách thành tên
+   Điều và từng khoản; "Điều [●]" (chưa đánh số) nhận số Điều khi chèn (việc 6.3,
+   [style.md](style.md#ở-bước-áp-dụng-khi-duyệt)). Trước đó cả đoạn một dòng thành tên Điều, Điều mới
+   không có khoản nào.
 5. Lưu phiên bản mới: `origin = ap_dung`, `parent_version_id` = bản được trình, nội dung đã đọc
    (`parsed`) là bản đã áp dụng, file `.docx` (`docx_writer.py`) trong kho file như file tải lên.
    `applied_changes` (migration 0004): từng đề xuất đã chấp nhận có vào văn bản không, ở Điều nào, vì

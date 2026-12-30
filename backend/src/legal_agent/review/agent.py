@@ -20,9 +20,11 @@ Chạy SAU `review_contract` (Plan + loại điều khoản + rủi ro "thiếu"
 7. Đề xuất sửa (propose): với rủi ro đã kết luận (không phải "cần xem xét"), viết đoạn sửa riêng
    cho hợp đồng này — thay câu đang có, hoặc chèn điều khoản còn thiếu — dựa trên hướng sửa của
    checklist, điều khoản ưa dùng trưởng phòng đã duyệt (việc 6.1) và điều khoản cùng loại trong
-   hợp đồng mẫu của X. Code kiểm tra: câu "trước" phải đúng nguyên văn, không có con số nào ngoài
-   hợp đồng / mẫu / điều khoản ưa dùng / hướng sửa / ngưỡng luật. Sai thì giữ hướng sửa chung của
-   checklist.
+   hợp đồng mẫu của X. Đoạn sửa viết theo quy ước của chính hợp đồng (cách gọi các bên, đánh số
+   khoản — review/style.py, việc 6.3): điều khoản mẫu được đổi cách gọi các bên trước khi đưa cho
+   LLM. Code kiểm tra: câu "trước" phải đúng nguyên văn, không có con số nào ngoài hợp đồng / mẫu /
+   điều khoản ưa dùng / hướng sửa / ngưỡng luật, không gọi các bên bằng tên hợp đồng không dùng.
+   Sai thì giữ hướng sửa chung của checklist. Điều khoản chèn thêm được chia mỗi khoản một dòng.
 
 Các bước là phương thức của ContractAgent; thứ tự chạy và rẽ nhánh nằm ở đồ thị LangGraph
 (review/graph.py). `ContractAgent.review()` chạy đồ thị đó.
@@ -43,7 +45,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 from pydantic import BaseModel, Field
 
 from legal_agent.contract_reader.models import ParsedContract
-from legal_agent.knowledge.models import ChecklistItem, Taxonomy
+from legal_agent.knowledge.models import ChecklistItem, Taxonomy, XStyle
 from legal_agent.legal_corpus.citations import CitationError, LegalRef
 from legal_agent.llm import LlmError, NoRedaction, Redactor, StructuredLlm
 from legal_agent.retrieval.templates import (
@@ -64,6 +66,15 @@ from legal_agent.review.injection import (
 )
 from legal_agent.review.models import Finding, Proposal, ReviewResult, is_illegal
 from legal_agent.review.rules import ExtractedValue, Outcome, evaluate_item, group_label
+from legal_agent.review.style import (
+    NO_STYLE,
+    ContractStyle,
+    describe,
+    foreign_names,
+    layout_insert,
+    read_style,
+    rename_parties,
+)
 
 if TYPE_CHECKING:
     from legal_agent.review.open_issues import LawSearch
@@ -345,13 +356,16 @@ Với mỗi rủi ro được nêu, trả về đúng một phần tử trong `f
 đang xét cần thay, phải chứa đoạn liên quan đã nêu. `after` là câu hoặc khoản thay thế hoàn chỉnh: \
 giữ số khoản, điểm và mọi phần không liên quan tới rủi ro.
 - kind = "chen": bổ sung điều khoản còn thiếu. `before` là chuỗi rỗng; `after` là điều khoản hoàn \
-chỉnh (có tên Điều, các khoản) để chèn vào hợp đồng.
+chỉnh để chèn vào hợp đồng: dòng đầu "Điều <số>. <Tên Điều>", rồi mỗi khoản một dòng, đánh số \
+khoản như hợp đồng đang xét.
 - note: một câu nói vì sao sửa như vậy.
 
 Quy tắc viết đoạn sửa:
-1. Dùng đúng cách gọi các bên, cách đánh số và văn phong của hợp đồng đang xét. Bối cảnh ghi X là \
-Bên nào. Điều khoản mẫu và điều khoản ưa dùng của X có thể đặt X ở bên khác — khi dùng, đổi tên \
-các bên cho đúng hợp đồng đang xét, để nghĩa vụ không bị chuyển nhầm sang bên kia.
+1. Viết theo quy ước của hợp đồng đang xét (phần QUY ƯỚC CỦA HỢP ĐỒNG NÀY, nếu có): cách gọi các \
+bên, cách đánh số khoản, đơn vị tiền, văn phong. Bối cảnh ghi X là Bên nào. Điều khoản mẫu và \
+điều khoản ưa dùng của X đã được đổi cách gọi các bên theo hợp đồng này khi nhãn của nó ghi như \
+vậy; nếu nhãn chỉ ghi X là Bên nào trong mẫu, tự đổi tên các bên cho đúng hợp đồng đang xét, để \
+nghĩa vụ không bị chuyển nhầm sang bên kia.
 2. Sửa ít nhất có thể: chỉ đổi phần gây rủi ro.
 3. Không bịa con số, tên, ngày, địa điểm. Chỉ dùng con số có trong hợp đồng, trong hướng sửa hoặc \
 ghi chú áp dụng, trong điều khoản mẫu hoặc điều khoản ưa dùng của X, hoặc ngưỡng luật nêu ở phần \
@@ -556,6 +570,7 @@ class ContractAgent:
         template_clauses: TemplateClauses | None = None,
         law: "LawSearch | None" = None,
         item_notes: Mapping[str, str] | None = None,
+        x_style: XStyle | None = None,
     ) -> None:
         """Nguồn điều khoản mẫu cho bước propose: template_clauses (kho trong Qdrant — việc 2.6,
         có thể kèm điều khoản ưa dùng đã duyệt — retrieval.templates.WithPreferred, việc 6.1), hoặc
@@ -564,7 +579,9 @@ class ContractAgent:
         law: tìm điều luật cho bước rủi ro ngoài checklist (việc 5.5); None (hoặc checklist không
         có item `ngoai_checklist`): bỏ bước đó.
         item_notes: ghi chú áp dụng của trưởng phòng theo mã item (việc 6.2, review/item_notes.py)
-        — đi kèm câu hỏi của item đó, ở bước hỏi và bước đề xuất sửa."""
+        — đi kèm câu hỏi của item đó, ở bước hỏi và bước đề xuất sửa.
+        x_style: quy ước văn phong của X (data/knowledge/style.yaml, việc 6.3) — đánh số khoản cho
+        điều khoản chèn vào hợp đồng không tự đánh số khoản; None: giữ như LLM viết."""
         self._llm = llm
         self._taxonomy = taxonomy
         self._items = list(items)
@@ -588,6 +605,7 @@ class ContractAgent:
         # cùng một đề xuất phải thấy cùng các Điều mẫu
         self._template_cache: dict[tuple[str, str, str], list[TemplateClause]] = {}
         self._item_notes = {k: " ".join(v.split()) for k, v in (item_notes or {}).items()}
+        self._x_style = x_style
         self._open = None  # rủi ro ngoài checklist (việc 5.5)
         open_item = next((i for i in self._items if i.check_method == "ngoai_checklist"), None)
         if law is not None and open_item is not None:
@@ -610,6 +628,7 @@ class ContractAgent:
                     self._open.fingerprint() if self._open is not None else None,
                     # ghi chú đổi thì câu trả lời có thể đổi → không dùng lại kết quả cũ (6.2)
                     sorted(self._item_notes.items()),
+                    x_style.model_dump(mode="json") if x_style is not None else None,  # 6.3
                 ],
                 ensure_ascii=False,
                 sort_keys=True,
@@ -806,9 +825,11 @@ class ContractAgent:
         base: ReviewResult,
         context: str,
         redactor: "_Redaction",
+        contract: ParsedContract | None = None,
     ) -> tuple[list[Finding], list[Rejected]]:
         """Đoạn sửa riêng cho các rủi ro đã kết luận. Một lần gọi cho mỗi phần có rủi ro, một lần
-        cho các điều khoản còn thiếu. Đoạn sửa sai quy tắc bị loại; rủi ro giữ hướng sửa chung."""
+        cho các điều khoản còn thiếu. Đoạn sửa sai quy tắc bị loại; rủi ro giữ hướng sửa chung.
+        contract: để đọc quy ước của hợp đồng (review/style.py); None: không dặn, không kiểm."""
         if not self._propose:
             return findings, []
         items = {i.id: i for i in self._items}
@@ -835,11 +856,14 @@ class ContractAgent:
             return findings, []
 
         contract_type = base.profile.contract_type or ""
+        style = read_style(contract) if contract is not None else NO_STYLE
         jobs = [
             (
                 key,
                 idx,
-                self._propose_body(key, idx, findings, by_label, items, contract_type, redactor),
+                self._propose_body(
+                    key, idx, findings, by_label, items, contract_type, redactor, style
+                ),
             )
             for key, idx in groups.items()
         ]
@@ -887,6 +911,7 @@ class ContractAgent:
                     contract_type,
                     redactor,
                     suspicious,
+                    style,
                 )
                 if proposal is None:
                     rejected.append(
@@ -924,20 +949,23 @@ class ContractAgent:
         items: dict[str, ChecklistItem],
         contract_type: str,
         redactor: "_Redaction",
+        style: ContractStyle = NO_STYLE,
     ) -> str:
         kind, label = key
+        conventions = describe(style, self._x_style)
+        lines = [redactor.redact(conventions), ""] if conventions else []
         if kind == "thay":
             part = by_label[label]
-            lines = [
+            lines += [
                 f"# PHẦN ĐANG XÉT: {part.where}",
                 self._fenced(part, redactor),
                 "",
                 '# RỦI RO CẦN ĐỀ XUẤT SỬA (kind = "thay")',
             ]
         else:
-            lines = [
+            lines.append(
                 '# ĐIỀU KHOẢN CÒN THIẾU — soạn điều khoản để chèn vào hợp đồng (kind = "chen")'
-            ]
+            )
         for n in idx:
             f = findings[n]
             item = items[f.item]
@@ -954,13 +982,21 @@ class ContractAgent:
             if note := self._item_notes.get(item.id):
                 lines.append(f"{NOTE_LABEL}: {note}")
             for template in self._templates_for(contract_type, item, f):
+                text = _template_text(template)
+                renamed = rename_parties(text, template.x_party, style)
+                if style.x_known:
+                    # đã đổi "Bên A" / "Bên B" của mẫu thành cách gọi của hợp đồng này (6.3)
+                    where = f'đã đổi cách gọi các bên theo hợp đồng này: X là "{style.x_name}"'
+                elif template.preferred:
+                    where = f"trong điều khoản này, X là Bên {template.x_party}"
+                else:
+                    where = f"trong mẫu, X là Bên {template.x_party}"
                 label = (
-                    "Điều khoản ưa dùng của X, trưởng phòng đã duyệt (trong điều khoản này, X là "
-                    f"Bên {template.x_party}):"
+                    f"Điều khoản ưa dùng của X, trưởng phòng đã duyệt ({where}):"
                     if template.preferred
-                    else f"Điều khoản mẫu của X (trong mẫu, X là Bên {template.x_party}):"
+                    else f"Điều khoản mẫu của X ({where}):"
                 )
-                lines += [label, redactor.redact(_template_text(template))]
+                lines += [label, redactor.redact(renamed)]
         return "\n".join(lines)
 
     def _check_proposal(
@@ -974,8 +1010,10 @@ class ContractAgent:
         contract_type: str,
         redactor: "_Redaction",
         suspicious: Sequence[str] = (),
+        style: ContractStyle = NO_STYLE,
     ) -> tuple[Proposal | None, str]:
-        """(đề xuất, "") nếu đạt; (None, lý do) nếu không."""
+        """(đề xuất, "") nếu đạt; (None, lý do) nếu không. Điều khoản chèn thêm được chia mỗi
+        khoản một dòng, đánh số khoản theo hợp đồng (review/style.py)."""
         after = redactor.restore(fix.after).strip()
         before = redactor.restore(fix.before).strip()
         note = redactor.restore(fix.note)
@@ -1025,6 +1063,11 @@ class ContractAgent:
         invented = sorted(_numbers(after) - allowed)
         if invented:
             return None, f"có con số không rõ nguồn: {', '.join(invented)}"
+        if foreign := foreign_names(after, style):
+            return None, f"gọi các bên bằng tên hợp đồng không dùng: {', '.join(foreign)}"
+        if kind == "chen":
+            numbering = style.numbering or (self._x_style.numbering if self._x_style else None)
+            after = layout_insert(after, numbering)
         return Proposal(kind=kind, before=before or None, after=after, note=note), ""
 
     def usage_snapshot(self) -> dict[str, float]:

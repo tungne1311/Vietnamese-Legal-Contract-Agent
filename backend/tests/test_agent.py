@@ -3,6 +3,8 @@
 Không gọi API thật: FakeLlm trả lời theo kịch bản và ghi lại mọi nội dung được gửi đi.
 """
 
+import dataclasses
+
 import pytest
 from fake_llm import FakeLegal, FakeLlm
 from fake_llm import extracted_value as _value
@@ -31,6 +33,7 @@ from legal_agent.review.agent import (
 )
 from legal_agent.review.evaluation import score_findings, summarize_findings
 from legal_agent.review.rules import evaluate_item
+from legal_agent.review.style import CONVENTIONS_HEADING
 
 X_TAX_CODES = ["0100000001", "0100000002", "0100000003", "0100000004"]
 
@@ -752,7 +755,7 @@ CH23_CLAUSE = (
 )
 
 
-def _review_with_fixes(kb, hd_dv_03, fixes, answer="co", preferred=None, notes=None):
+def _review_with_fixes(kb, hd_dv_03, fixes, answer="co", preferred=None, notes=None, x_style=None):
     contract, base, ch23 = hd_dv_03
     first = {
         (ch23.article, "CH-23"): ItemAnswer(
@@ -771,6 +774,7 @@ def _review_with_fixes(kb, hd_dv_03, fixes, answer="co", preferred=None, notes=N
         FakeLegal(),
         template_clauses=files if preferred is None else WithPreferred(files, preferred),
         item_notes=notes,
+        x_style=x_style,
     )
     return llm, agent.review(contract, base)
 
@@ -804,6 +808,11 @@ def test_proposal_is_kept_when_the_clause_is_verbatim_and_numbers_are_known(kb, 
             "không đúng nguyên văn",
         ),
         (_thay(CH23_CLAUSE), "không thay đổi gì"),
+        # hợp đồng gọi hai bên là Bên A / Bên B, không có "Bên cho thuê" (việc 6.3)
+        (
+            _thay(CH23_CLAUSE.replace("Bên B có quyền", "Bên cho thuê có quyền")),
+            "gọi các bên bằng tên hợp đồng không dùng: Bên cho thuê",
+        ),
     ],
 )
 def test_proposal_breaking_a_rule_falls_back_to_the_checklist_fix(kb, hd_dv_03, fix, reason):
@@ -838,6 +847,65 @@ def test_missing_clause_gets_an_insert_proposal_built_from_x_template(kb, hd_dv_
     assert nb08.proposal.before is None and nb08.proposal.after == clause
     (body,) = [b for b in llm.sent if "ĐIỀU KHOẢN CÒN THIẾU" in b]
     assert "Điều khoản mẫu của X" in body and "chống hối lộ" in body.lower()
+
+
+# --- Quy ước văn phong (việc 6.3) -----------------------------------------------------------
+
+
+def test_proposal_questions_carry_the_conventions_read_from_the_contract(kb, hd_dv_03):
+    llm, _ = _review_with_fixes(kb, hd_dv_03, [_thay(_AFTER_45)])
+    bodies = [b for b in llm.sent if "RỦI RO CẦN ĐỀ XUẤT SỬA" in b or "ĐIỀU KHOẢN CÒN THIẾU" in b]
+    assert bodies
+    for body in bodies:
+        assert body.startswith(CONVENTIONS_HEADING)
+        assert 'X là "Bên A", bên kia là "Bên B"' in body
+        assert '"9.1.", "9.2."' in body  # HD-DV-03 đánh số "17.3."
+    # lời dặn: viết theo quy ước của hợp đồng, chèn thì mỗi khoản một dòng
+    system = next(s for s in llm.sent if s.startswith(_PROPOSE_SYSTEM[:60]))
+    assert "QUY ƯỚC CỦA HỢP ĐỒNG NÀY" in system and "mỗi khoản một dòng" in system
+
+
+def test_x_template_is_renamed_to_the_parties_of_the_contract(kb, hd_dv_03):
+    """Mẫu của X đặt X là Bên A; hợp đồng đặt X là Bên B → "Bên A" của mẫu thành "Bên B"."""
+    contract, base, ch23 = hd_dv_03
+    swapped = (contract.with_x_party("B"), base, ch23)
+    clause = dataclasses.replace(
+        _preferred(), body="Bên A có quyền chấm dứt Hợp đồng khi Bên B vi phạm, báo trước 45 ngày."
+    )
+    llm, _ = _review_with_fixes(kb, swapped, [_thay(_AFTER_45)], preferred=[clause])
+    (body,) = [b for b in llm.sent if "## CH-23 · " in b and "RỦI RO CẦN ĐỀ XUẤT SỬA" in b]
+    assert 'X là "Bên B", bên kia là "Bên A"' in body
+    assert "Bên B có quyền chấm dứt Hợp đồng khi Bên A vi phạm, báo trước 45 ngày." in body
+    assert "Bên A có quyền chấm dứt Hợp đồng khi Bên B vi phạm" not in body
+    assert '(đã đổi cách gọi các bên theo hợp đồng này: X là "Bên B")' in body
+    assert "trong mẫu, X là Bên A" not in body
+
+
+def test_insert_written_on_one_line_is_laid_out_one_clause_per_line(kb, hd_dv_03):
+    clause = (
+        "Điều 18. Tuân thủ và chống hối lộ 18.1. Mỗi Bên cam kết không đưa, nhận hối lộ liên quan "
+        "đến Hợp đồng. 18.2. Bên B thông báo ngay cho Bên A về xung đột lợi ích theo khoản 18.1."
+    )
+    insert = ProposedFix(item="NB-08", kind="chen", before="", after=clause, note="Theo mẫu của X.")
+    _, review = _review_with_fixes(kb, hd_dv_03, [insert], x_style=kb.style)
+    proposal = next(f for f in review.findings if f.item == "NB-08").proposal
+    assert proposal is not None
+    assert proposal.after.split("\n") == [
+        "Điều 18. Tuân thủ và chống hối lộ",
+        "18.1. Mỗi Bên cam kết không đưa, nhận hối lộ liên quan đến Hợp đồng.",
+        "18.2. Bên B thông báo ngay cho Bên A về xung đột lợi ích theo khoản 18.1.",
+    ]
+
+
+def test_x_style_changes_the_fingerprint(kb):
+    def fingerprint(x_style):
+        agent = ContractAgent(
+            FakeLlm({}), kb.taxonomy, kb.checklist.items, FakeLegal(), x_style=x_style
+        )
+        return agent.fingerprint
+
+    other = kb.style.model_copy(update={"numbering": "khoan"})
+    assert len({fingerprint(None), fingerprint(kb.style), fingerprint(other)}) == 3
 
 
 @pytest.mark.parametrize(
@@ -896,7 +964,10 @@ _AFTER_45 = CH23_CLAUSE.replace("15 ngày", "45 ngày")
 def test_approved_clause_is_offered_first_and_its_numbers_count_as_a_source(kb, hd_dv_03):
     llm, review = _review_with_fixes(kb, hd_dv_03, [_thay(_AFTER_45)], preferred=[_preferred()])
     (body,) = [b for b in llm.sent if "## CH-23 · " in b and "RỦI RO CẦN ĐỀ XUẤT SỬA" in b]
-    label = "Điều khoản ưa dùng của X, trưởng phòng đã duyệt (trong điều khoản này, X là Bên A):"
+    label = (
+        "Điều khoản ưa dùng của X, trưởng phòng đã duyệt (đã đổi cách gọi các bên theo hợp đồng "
+        'này: X là "Bên A"):'
+    )
     assert f"{label}\nChấm dứt khi vi phạm không khắc phục\n{PREFERRED_BODY}" in body
     assert body.index(label) < body.index("Điều khoản mẫu của X")  # kho trước, mẫu sau
     proposal = next(f for f in review.findings if f.item == "CH-23").proposal

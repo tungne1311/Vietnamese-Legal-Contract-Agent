@@ -235,3 +235,31 @@ class VbplStatus(_Strict):
 class VbplStatuses(_Strict):
     checked: date  # ngày chạy `corpus status` gần nhất
     documents: dict[str, VbplStatus] = {}  # mã trong cited_laws.yaml → tình trạng
+
+
+# --- style.yaml (việc 6.3) -----------------------------------------------------------
+
+# Cách đánh số khoản: "9.1." (số Điều rồi số khoản) / "1." / "(1)"
+NumberStyle = Literal["dieu_khoan", "khoan", "ngoac"]
+
+
+class XTypeStyle(_Strict):
+    """Quy ước của X cho một loại hợp đồng X tự soạn."""
+
+    x: str  # cách X tự gọi mình trong thân hợp đồng, vd "Bên A"
+    other: str  # cách gọi bên kia, vd "Bên B"
+    x_label: str  # tên vai trò của X ở nhãn các bên, vd "Bên sử dụng dịch vụ"
+    other_label: str
+    currency: str  # đơn vị viết sau số tiền, vd "VNĐ" (lương trong hợp đồng lao động: "đồng")
+
+
+class XStyle(_Strict):
+    """Quy ước văn phong của X — bộ nhớ tổ chức: X tự soạn hợp đồng thì viết thế nào.
+    `legal-agent knowledge validate` kiểm khớp với hợp đồng mẫu của X (review/style.py)."""
+
+    version: str
+    review: ReviewInfo | None = None
+    numbering: NumberStyle  # đánh số khoản
+    points: Literal["(a)", "a)"]  # đánh điểm trong khoản
+    blank: str  # ô để trống chờ điền, vd "[●]"
+    contract_types: dict[str, XTypeStyle]  # loại hợp đồng → cách gọi các bên, đơn vị tiền

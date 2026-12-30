@@ -7,6 +7,7 @@ data/
 │   ├── checklist.yaml      89 câu hỏi kiểm tra rủi ro — 89/89 đã chốt (74 đối chiếu luật, 15 chính sách đã duyệt)
 │   ├── legal_sources.yaml  11 văn bản luật được trích dẫn + nguồn lấy toàn văn
 │   ├── cited_laws.yaml     44 văn bản hay được viện dẫn ở phần "Căn cứ", văn bản thay thế (docs/legal-bases.md)
+│   ├── style.yaml          quy ước văn phong của X: cách gọi các bên, đánh số khoản (docs/style.md)
 │   └── cited_laws_vbpl.json  tình trạng hiệu lực trên vbpl.vn — SINH bởi `legal-agent corpus status`
 ├── contracts/          # Hợp đồng mẫu của X + hợp đồng thử có nhãn (YAML) — CÓ trong git
 │   ├── templates/          MAU-MB, MAU-DV, MAU-LD: mẫu chuẩn của X

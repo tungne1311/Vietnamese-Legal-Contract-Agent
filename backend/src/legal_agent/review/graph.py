@@ -275,7 +275,12 @@ def build_review_graph(
 
     def propose(state: ReviewState) -> ReviewState:
         findings, rejected = agent.propose(
-            state["findings"], state["parts"], state["base"], state["context"], state["redactor"]
+            state["findings"],
+            state["parts"],
+            state["base"],
+            state["context"],
+            state["redactor"],
+            contract=state["contract"],
         )
         return {"findings": findings, "proposals_rejected": rejected}
 
