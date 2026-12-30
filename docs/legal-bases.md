@@ -94,6 +94,12 @@ Bộ đọc hợp đồng lấy các dòng mở đầu bằng "Căn cứ" hoặc
 "– Căn cứ …"). Trước việc 5.4, bộ đọc bỏ mất các dòng có gạch đầu dòng: 3 hợp đồng thử (HD-MB-04, 06,
 10) mất cả phần căn cứ. Sau khi sửa, cả 35 hợp đồng thử đọc đủ 106 dòng căn cứ như trong file gốc.
 
+Bản scan mờ (việc 7.3): OCR hay đọc "Căn cứ" thành "Cân cử", "Cần cử"…, làm mất 16/106 dòng căn cứ.
+Bộ đọc và `find_references` giờ dùng chung một mẫu `BASIS_WORD` (`contract_reader/structure.py`) nhận
+chữ này với mọi dấu đọc sai ở a và u: bản scan mờ đọc đủ 106/106 dòng, và ở 33/35 hợp đồng tìm ra đúng
+các văn bản như trên PDF (trước 23/35). Hai hợp đồng còn lại do OCR đọc sai chính số hiệu ("QH15" →
+"QHIS") — không nới mẫu số hiệu để khỏi khớp nhầm văn bản khác.
+
 Trong mỗi dòng, `find_references` tìm từng văn bản pháp luật:
 - Một văn bản bắt đầu bằng loại văn bản viết hoa chữ đầu (Bộ luật, Luật, Pháp lệnh, Nghị định, Nghị
   quyết, Thông tư, Quyết định), đứng sau "Căn cứ", dấu phẩy, "và", "hoặc"…. "… của Bộ luật Lao động"

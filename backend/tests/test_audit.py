@@ -279,7 +279,7 @@ def test_stale_run_and_chosen_party_are_logged(env: Env) -> None:
             session, contract, version, owner_id, llm_model=None, llm_effort=None, x_party="B"
         )
         run_id = run.id
-        run.started_at = datetime.now(UTC) - timedelta(minutes=16)
+        run.heartbeat_at = datetime.now(UTC) - timedelta(minutes=6)  # máy chủ tắt giữa chừng
         session.add(run)
         session.commit()
         assert runs.expire_stale_runs(session) == 1

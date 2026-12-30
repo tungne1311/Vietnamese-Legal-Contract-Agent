@@ -8,12 +8,13 @@ from google.cloud import documentai
 
 from legal_agent.config import REPO_ROOT
 from legal_agent.contract_reader import ScannedDocumentError, parse_contract, read_contract
-from legal_agent.contract_reader.evaluation import score_reading
-from legal_agent.contract_reader.models import Line, TableBlock
+from legal_agent.contract_reader.evaluation import char_errors, score_reading, summarize
+from legal_agent.contract_reader.models import Line, OcrText, TableBlock
 from legal_agent.contract_reader.ocr import DocumentAiOcr, OcrError, document_lines, split_pdf
 from legal_agent.contract_reader.readers import (
     ContractReadError,
     clean_ocr_lines,
+    ocr_quality_warning,
     reflow,
     text_layer_problem,
 )
@@ -108,6 +109,60 @@ def test_articles_clauses_and_points_in_several_numbering_styles():
     assert len(first.lines) == 6  # nguyên văn mọi đoạn, không mất dòng nào
 
 
+def test_keywords_misread_by_ocr_on_a_blurry_scan_are_still_recognised():
+    """Scan mờ: OCR đọc sai dấu ở "Điều", "BÊN", viết hoa "SỐ" — một từ khóa đọc sai không được
+    làm mất cả một bên hay mọi Điều phía sau (việc 7.3)."""
+    c = _parse(
+        "HỢP ĐỒNG DỊCH VỤ",
+        "SỐ: 06/2026/HĐDV",
+        "Cân cử Bộ luật Dân sự số 91/2015/QH13;",  # "Căn cứ" đọc sai
+        "Cần cử Luật Thương mại số 36/2005/QH11;",
+        "BẾN A (Bên đặt hàng):",
+        "CÔNG TY CỔ PHẦN TẬP ĐOÀN X",
+        "Mã số doanh nghiệp: 0100000001",
+        "BEN B (Bên cung cấp):",
+        "ÔNG TRẦN VĂN C",
+        "Tài khoản số: 0021 0045 2871 tại Ngân hàng TMCP Hưng Phát",
+        "Nghề nghiệp: Họa sĩ",
+        "Điều 1. Phạm vi",
+        "Bên B thiết kế ấn phẩm cho Bên A.",
+        "Diều 2. Giá dịch vụ",  # "Đ" đọc thành "D"
+        "Giá 10.000.000 đồng.",
+        "ĐIÊU 3. THANH TOÁN",  # mất dấu huyền
+        "Thanh toán trong 30 ngày.",
+        "Điều 4. Hiệu lực",
+        "Hợp đồng có hiệu lực từ ngày ký.",
+    )
+    assert c.number == "SỐ: 06/2026/HĐDV"
+    assert [line[:6] for line in c.preamble] == ["Cân cử", "Cần cử"]
+    assert [(p.role, p.name) for p in c.parties] == [
+        ("A", "CÔNG TY CỔ PHẦN TẬP ĐOÀN X"),
+        ("B", "ÔNG TRẦN VĂN C"),
+    ]
+    assert c.x_party == "A"
+    assert [k for k, _ in c.parties[1].details] == ["Tài khoản số", "Nghề nghiệp"]
+    assert [(a.number, a.title) for a in c.articles] == [
+        ("1", "Phạm vi"),
+        ("2", "Giá dịch vụ"),
+        ("3", "THANH TOÁN"),
+        ("4", "Hiệu lực"),
+    ]
+
+
+def test_misread_keywords_do_not_turn_ordinary_lines_into_parties_or_articles():
+    c = _parse(
+        "BÊN A: CÔNG TY CỔ PHẦN TẬP ĐOÀN X",
+        "BẾN THÀNH LOGISTICS",  # tên dài xuống dòng, không phải nhãn một bên
+        "Điều 1. Giao hàng",
+        "Giao tại bến cảng Cát Lái.",
+        "Đều 2. Không phải tiêu đề",  # không phải "Điều"
+        "Điều 2. Thanh toán",
+        "Chuyển khoản.",
+    )
+    assert [p.name for p in c.parties] == ["CÔNG TY CỔ PHẦN TẬP ĐOÀN X BẾN THÀNH LOGISTICS"]
+    assert [a.number for a in c.articles] == ["1", "2"]
+
+
 def test_cited_article_inside_text_is_not_a_new_article():
     c = _parse(
         "Điều 11. Chấm dứt",
@@ -168,6 +223,29 @@ def test_reflow_joins_wrapped_lines_but_never_across_new_blocks():
     ]
 
 
+def test_reflow_is_not_fooled_by_many_short_table_lines():
+    """Hợp đồng dài nhiều bảng (việc 7.3): mỗi ô bảng trong PDF là một dòng ngắn. Độ dài dòng kín
+    khổ vẫn phải ước theo dòng văn bản, không thì tiêu đề Điều, tên phụ lục bị nối dòng sau vào."""
+    prose = "Bên A thanh toán cho Bên B toàn bộ giá trị hợp đồng trong thời hạn đã thỏa thuận và"
+    lines = [
+        prose,
+        "đúng phương thức nêu tại Điều 3.",
+        "Điều 26. Chuyển giao quyền và nghĩa vụ",
+        "Bên B không được chuyển giao quyền, nghĩa vụ khi chưa có chấp thuận của Bên A.",
+        "PHỤ LỤC 03: DANH MỤC PHỤ TÙNG, VẬT TƯ THAY THẾ",
+        "(Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)",
+        *["Cái", "1.710.000", "03 ngày", "Gioăng"] * 30,  # 120 ô bảng
+    ]
+    out = reflow(lines)
+    assert out[:5] == [
+        f"{prose} đúng phương thức nêu tại Điều 3.",
+        "Điều 26. Chuyển giao quyền và nghĩa vụ",
+        lines[3],
+        "PHỤ LỤC 03: DANH MỤC PHỤ TÙNG, VẬT TƯ THAY THẾ",
+        lines[5],
+    ]
+
+
 def test_every_test_contract_is_read_back_exactly_from_docx(tmp_path):
     for doc in load_contracts(REPO_ROOT / "data" / "contracts"):
         path = tmp_path / f"{doc.id}.docx"
@@ -195,8 +273,9 @@ def _blank_pdf(pages: int) -> bytes:
 class FakeDocAi:
     """Client Document AI giả: lần gọi thứ i trả về texts[i], ghi lại các request."""
 
-    def __init__(self, *texts: str) -> None:
+    def __init__(self, *texts: str, confidence: list[float] | None = None) -> None:
         self.texts = list(texts)
+        self.confidence = confidence  # độ tin cậy của từng dòng (mặc định 0,99)
         self.requests = []
 
     def process_document(self, request):
@@ -205,16 +284,17 @@ class FakeDocAi:
         lines = [  # mỗi dòng chữ là một Line, trỏ vào toàn văn bằng text_anchor
             documentai.Document.Page.Line(
                 layout=documentai.Document.Page.Layout(
+                    confidence=self.confidence[i] if self.confidence else 0.99,
                     text_anchor=documentai.Document.TextAnchor(
                         text_segments=[
                             documentai.Document.TextAnchor.TextSegment(
                                 start_index=start, end_index=start + len(part)
                             )
                         ]
-                    )
+                    ),
                 )
             )
-            for start, part in _offsets(text.split("\n"))
+            for i, (start, part) in enumerate(_offsets(text.split("\n")))
         ]
         document = documentai.Document(text=text, pages=[documentai.Document.Page(lines=lines)])
         return documentai.ProcessResponse(document=document)
@@ -254,12 +334,50 @@ def test_document_ai_lines_follow_text_anchors():
     assert document_lines(response.document) == ["Điều 1. Tên", "1.1. Nội dung"]
 
 
+def test_blurry_scan_gets_a_warning_from_document_ai_confidence(tmp_path):
+    scan = tmp_path / "scan.pdf"
+    scan.write_bytes(_blank_pdf(1))
+    text = "Điều 1. Đối tượng\nBên A bán máy in.\nĐiều 2. Giá\nGiá 10 triệu đồng."
+    clear = DocumentAiOcr("p", "us", "x", client=FakeDocAi(text, confidence=[0.97] * 4))
+    assert read_contract(scan, ocr=clear).warnings[-2:] == [
+        "Không thấy phần thông tin các bên trước Điều 1",
+        "Nhận ra 0 bên, cần đúng 2",
+    ]
+    blurry = DocumentAiOcr(
+        "p", "us", "x", client=FakeDocAi(text, confidence=[0.97, 0.8, 0.95, 0.85])
+    )
+    warning = read_contract(scan, ocr=blurry).warnings[0]
+    assert warning.startswith("Bản scan có vẻ mờ: OCR không chắc chắn ở 50% số dòng")
+
+
+def test_ocr_quality_warning_needs_enough_unsure_lines():
+    assert ocr_quality_warning(OcrText(["a"] * 20, [0.95] * 14 + [0.9] * 6)) is not None  # 30%
+    assert ocr_quality_warning(OcrText(["a"] * 20, [0.95] * 15 + [0.9] * 5)) is None  # 25%
+    assert ocr_quality_warning(OcrText(["a"] * 20)) is None  # bộ đệm cũ: không có điểm
+
+
+def test_ocr_cache_keeps_confidence_and_reads_the_old_format(tmp_path):
+    scan = tmp_path / "scan.pdf"
+    scan.write_bytes(_blank_pdf(1))
+    cache = tmp_path / "cache"
+    ocr = DocumentAiOcr(
+        "p", "us", "x", client=FakeDocAi("A\nB", confidence=[0.9, 0.5]), cache_dir=cache
+    )
+    ocr.read(scan)
+    again = DocumentAiOcr("p", "us", "x", client=FakeDocAi(), cache_dir=cache).read(scan)
+    assert (again.lines, again.confidences) == (["A", "B"], [0.9, 0.5])
+    (cached,) = cache.iterdir()
+    cached.write_text('["A", "B"]', encoding="utf-8")  # bộ đệm ghi trước việc 7.3
+    old = DocumentAiOcr("p", "us", "x", client=FakeDocAi(), cache_dir=cache).read(scan)
+    assert (old.lines, old.confidences) == (["A", "B"], None)
+
+
 def test_ocr_cache_avoids_paying_twice_for_the_same_file(tmp_path):
     scan = tmp_path / "scan.pdf"
     scan.write_bytes(_blank_pdf(2))
     client = FakeDocAi("Điều 1. Đối tượng", "không được gọi lần hai")
     ocr = DocumentAiOcr("du-an", "us", "abc123", client=client, cache_dir=tmp_path / "cache")
-    assert ocr.read(scan) == ocr.read(scan) == ["Điều 1. Đối tượng"]
+    assert ocr.read(scan).lines == ocr.read(scan).lines == ["Điều 1. Đối tượng"]
     assert len(client.requests) == 1
     no_cache = DocumentAiOcr("du-an", "us", "abc123", client=FakeDocAi("A", "B"))
     no_cache.read(scan)
@@ -482,3 +600,30 @@ def test_detail_lines_glued_together_are_split():
     assert split_details("Trụ sở", "Số 5 phố Địa chỉ Mới, Hà Nội") == [
         ("Trụ sở", "Số 5 phố Địa chỉ Mới, Hà Nội")
     ]
+
+
+def test_char_errors_counts_edits():
+    assert char_errors("Điều 5. Thanh toán", "Điều 5. Thanh toán") == 0
+    assert char_errors("Diều 5. Thanh toán", "Điều 5. Thanh toán") == 1  # thay 1 ký tự
+    assert char_errors("Điều 5. Thanh toan", "Điều 5. Thanh toán") == 1
+    assert char_errors("Điều 5.", "Điều 5. Phạt") == 5  # thiếu " Phạt"
+    assert char_errors("", "abc") == 3
+
+
+def test_cer_counts_only_the_misread_characters(tmp_path):
+    """Một chữ đọc sai trong tên Điều: Điều đó bị chấm sai, nhưng CER chỉ tính 1 ký tự."""
+    doc = load_contracts(REPO_ROOT / "data" / "contracts")[0]
+    path = tmp_path / f"{doc.id}.docx"
+    render_docx(doc, path)
+    parsed = read_contract(path, x_tax_codes=X_CODES, x_name_pattern=X_NAME)
+    clean = score_reading(parsed, doc)
+    assert clean.chars > 1000 and clean.char_errors == 0
+    assert summarize([clean])["cer"] == 0
+
+    first = parsed.articles[0]
+    misread = first.model_copy(update={"title": "#" + first.title[1:]})
+    blurred = parsed.model_copy(update={"articles": [misread, *parsed.articles[1:]]})
+    score = score_reading(blurred, doc)
+    assert score.headings_ok == len(doc.articles) - 1
+    assert score.char_errors == 1
+    assert 0 < summarize([score])["cer"] < 0.001

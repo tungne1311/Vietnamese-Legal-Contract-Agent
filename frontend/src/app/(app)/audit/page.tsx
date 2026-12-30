@@ -5,7 +5,15 @@ import { AuditLog, AuditPager } from "@/components/audit-log";
 import { NoAccess } from "@/components/no-access";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ROLE_LABELS } from "@/lib/api/labels";
-import { ALL_GROUPS, apiGroup, DEFAULT_GROUP, GROUP_LABELS, parseFilters, type AuditGroup } from "@/lib/audit";
+import {
+  ALL_GROUPS,
+  apiGroup,
+  DEFAULT_GROUP,
+  emptyAuditMessage,
+  GROUP_LABELS,
+  parseFilters,
+  type AuditGroup,
+} from "@/lib/audit";
 import { requireAccess, serverApi } from "@/lib/server/session";
 import { cn } from "@/lib/utils";
 
@@ -77,7 +85,11 @@ export default async function AuditPage({ searchParams }: Props) {
         ) : null}
       </form>
 
-      <AuditLog entries={log.data.entries} showContract />
+      <AuditLog
+        entries={log.data.entries}
+        showContract
+        empty={emptyAuditMessage(group, filters.actorId !== undefined, filters.before !== undefined)}
+      />
       <AuditPager path="/audit" filters={filters} nextBefore={log.data.next_before} />
     </>
   );

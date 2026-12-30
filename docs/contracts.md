@@ -10,12 +10,17 @@ bản chuẩn của X, Agent dùng để đề xuất sửa và so sánh (diff).
 ```
 data/contracts/
 ├── templates/   MAU-MB.yaml, MAU-DV.yaml, MAU-LD.yaml   hợp đồng mẫu chuẩn của X
-└── test/        HD-MB-01.yaml …, HD-DV-01.yaml …, HD-LD-01.yaml …   hợp đồng thử + nhãn
+├── test/        HD-MB-01.yaml …, HD-DV-01.yaml …, HD-LD-01.yaml …   hợp đồng thử + nhãn
+└── long/        HD-MB-DAI.yaml   hợp đồng thử dài 39 trang (việc 7.3) — chỉ để thử phần đọc
 ```
+
+`long/` sinh bằng `backend/scripts/make_long_contract.py` từ HD-MB-03 (31 Điều, 8 phụ lục). Không nằm
+trong bộ 35 hợp đồng mà các bài chấm rà soát dùng, nên các con số đã đo không đổi; chấm phần đọc bằng
+`legal-agent contracts eval-read --long` — [contract-reader.md](contract-reader.md).
 
 ```powershell
 legal-agent contracts validate   # kiểm tra nhãn khớp nội dung + thống kê độ phủ checklist
-legal-agent contracts render     # sinh .docx → data/processed/contracts/{templates,test}/
+legal-agent contracts render     # sinh .docx → data/processed/contracts/{templates,test,long}/
 legal-agent index eval --source contracts   # chấm phần tìm căn cứ luật bằng điều khoản hợp đồng thật
 ```
 

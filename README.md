@@ -109,6 +109,8 @@ TẾ" mà bước nhận loại hợp đồng chưa nhận ra (xem [Giới hạn
 
 **Đọc hợp đồng** — 35 hợp đồng, 578 Điều ([docs/contract-reader.md](docs/contract-reader.md)):
 `.docx` đúng 100% mọi chỉ số; PDF chia đoạn đúng 99,7%; bản scan qua OCR đúng nguyên văn 96,9% số Điều.
+Hợp đồng dài 39 trang (31 Điều, 8 phụ lục) đọc đúng hết từ `.docx` và PDF. Bản scan mờ: đúng số và tên
+93,9% số Điều, sai 0,5% số ký tự, cả 35 bản đều có cảnh báo "Bản scan có vẻ mờ".
 
 **Tìm căn cứ luật** — 73 câu hỏi, 155 căn cứ ([docs/retrieval.md](docs/retrieval.md)): hybrid
 hit@5 **86,3%**, recall@10 77,4%, MRR 0,750.
@@ -327,17 +329,17 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 685 test
+pytest                      # 698 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 95 test: bộ nhớ tổ chức, quản lý kho, soạn tiếp, câu cài lệnh cho AI, soạn dự thảo, nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, tìm đoạn trích
+npm test                    # 97 test: thời gian rà soát theo độ dài, nhật ký trống theo bộ lọc, bộ nhớ tổ chức, quản lý kho, soạn tiếp, câu cài lệnh cho AI, soạn dự thảo, nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, tìm đoạn trích
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build
-npm run test:e2e            # 18 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
+npm run test:e2e            # 19 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
 ```
 
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,
@@ -411,6 +413,8 @@ Kế hoạch chi tiết và tiến độ từng việc: [docs/sprint-plan.md](do
 - API vẫn công khai trên Internet (vẫn phải đăng nhập mới đọc được dữ liệu); bộ đếm giới hạn tần suất
   nằm trong bộ nhớ của một máy chủ — xem [docs/security.md](docs/security.md#việc-chưa-làm).
 - Chất lượng lời văn của đoạn sửa chưa có đáp án để chấm tự động — cần luật sư đọc.
+- Bản scan mờ: OCR hay đọc sai dấu ở tên riêng và mã số ("CỔ PHẦN" → "CÓ PHẦN"); bộ đọc cảnh báo chứ
+  không đoán lại — [docs/contract-reader.md](docs/contract-reader.md#hợp-đồng-dài-và-bản-scan-mờ-việc-73-30122026).
 
 Danh sách đầy đủ: [docs/review.md](docs/review.md#giới-hạn-đã-biết).
 

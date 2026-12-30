@@ -3,7 +3,10 @@
 # vào phiên Word bạn đang mở thì dừng ngay, không đóng tài liệu nào của bạn.
 #
 #   powershell -ExecutionPolicy Bypass -File backend\scripts\docx_to_pdf.ps1
+#   powershell -ExecutionPolicy Bypass -File backend\scripts\docx_to_pdf.ps1 -Long   # long\*.docx -> long\pdf
+param([switch] $Long)
 $root = Join-Path $PSScriptRoot "..\..\data\processed\contracts" | Resolve-Path
+if ($Long) { $root = Join-Path $root "long" }
 $out = Join-Path $root "pdf"
 New-Item -ItemType Directory -Force $out | Out-Null
 
@@ -16,7 +19,10 @@ $word.Visible = $false
 $word.DisplayAlerts = 0
 $count = 0
 try {
-    $files = Get-ChildItem (Join-Path $root "templates\*.docx"), (Join-Path $root "test\*.docx") |
+    $sources = if ($Long) { @(Join-Path $root "*.docx") } else {
+        @((Join-Path $root "templates\*.docx"), (Join-Path $root "test\*.docx"))
+    }
+    $files = Get-ChildItem $sources |
         Where-Object { $_.Name -notlike '~$*' }
     foreach ($f in $files) {
         $doc = $word.Documents.Open($f.FullName, $false, $true)   # ConfirmConversions, ReadOnly

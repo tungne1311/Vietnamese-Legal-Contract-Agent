@@ -223,3 +223,15 @@ export function filterCounts(findings: readonly Pick<Finding, "decision">[]): Re
 export function filterFindings<T extends Pick<Finding, "decision">>(findings: readonly T[], filter: DecisionFilter): T[] {
   return filter === "tat_ca" ? [...findings] : findings.filter((finding) => decisionOf(finding) === filter);
 }
+
+/**
+ * Rà soát mất bao lâu, theo độ dài hợp đồng (việc 7.3): số lần gọi mô hình tăng theo số Điều và
+ * phụ lục. Đo trên bộ thử: 19 Điều + 1 phụ lục ≈ 22 lần gọi, 2–3 phút trên Cloud Run; hợp đồng
+ * thử dài 31 Điều + 8 phụ lục (39 trang) ≈ 45 lần gọi và phần chuẩn bị lâu gấp đôi.
+ */
+export function reviewDuration(articles: number, appendices: number): string {
+  const parts = articles + appendices;
+  if (parts <= 25) return "2–3 phút";
+  if (parts <= 45) return "5–10 phút";
+  return "10–15 phút";
+}

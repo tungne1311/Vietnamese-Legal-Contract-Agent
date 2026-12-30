@@ -341,6 +341,9 @@ class ReviewRun(SQLModel, table=True):
     cost_usd: Decimal | None = Field(default=None, sa_type=Numeric(10, 6))
     started_at: datetime = _timestamp()
     finished_at: datetime | None = _optional_timestamp()
+    # nhịp tim (việc 7.3): cập nhật mỗi phút và mỗi bước khi đang chạy — lâu không có là máy chủ
+    # đã tắt giữa chừng (review/runs.py: expire_stale_runs)
+    heartbeat_at: datetime = _timestamp()
 
 
 class Finding(SQLModel, table=True):

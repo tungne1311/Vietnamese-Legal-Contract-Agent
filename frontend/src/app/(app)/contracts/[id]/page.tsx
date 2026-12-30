@@ -1,4 +1,4 @@
-import { AlertCircleIcon, ArrowLeftIcon, ScaleIcon, ScrollTextIcon } from "lucide-react";
+import { AlertCircleIcon, ArrowLeftIcon, ScaleIcon, ScrollTextIcon, TriangleAlertIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +14,7 @@ import { countsLabel, illegalRejectedText } from "@/lib/contracts";
 import { continuableDraft } from "@/lib/drafts";
 import { formatDateTime } from "@/lib/format";
 import { reuseSummary } from "@/lib/rereview";
-import { articleLabel, insertAfter, isInsertion, rejectedIllegal } from "@/lib/review";
+import { articleLabel, insertAfter, isInsertion, rejectedIllegal, reviewDuration } from "@/lib/review";
 import { requireAccess, serverApi } from "@/lib/server/session";
 import { decidedText } from "@/lib/track-changes";
 import { canUploadVersion } from "@/lib/versions";
@@ -174,6 +174,7 @@ export default async function ContractReviewPage({ params }: Params) {
               xParty={version.x_party}
               rerun={shown !== null}
               baseVersionNo={version.review_base_version_no}
+              duration={reviewDuration(content.data.articles.length, content.data.appendices.length)}
             />
           </div>
           {detail && blocker ? (
@@ -238,8 +239,23 @@ function ContractMeta({
         <h1 className="text-2xl font-semibold text-balance">{contract.title}</h1>
         <ContractStatusBadge status={contract.status} />
       </div>
+      {/* Bản scan mờ, thiếu thông tin các bên… (việc 7.3): người dùng phải đối chiếu bản gốc, nên không để chìm */}
       {version.warnings.length > 0 ? (
-        <p className="text-sm text-muted-foreground">Lưu ý khi đọc file: {version.warnings.join("; ")}.</p>
+        <Alert className="max-w-3xl">
+          <TriangleAlertIcon />
+          <AlertTitle>Lưu ý khi đọc file</AlertTitle>
+          <AlertDescription>
+            {version.warnings.length === 1 ? (
+              <p>{version.warnings[0]}.</p>
+            ) : (
+              <ul className="list-disc pl-4">
+                {version.warnings.map((warning) => (
+                  <li key={warning}>{warning}.</li>
+                ))}
+              </ul>
+            )}
+          </AlertDescription>
+        </Alert>
       ) : null}
     </div>
   );

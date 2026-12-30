@@ -9,6 +9,7 @@ Không ghi nội dung hợp đồng vào log hay audit_log.
 """
 
 import logging
+import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
@@ -41,9 +42,14 @@ from legal_agent.review.service import ReviewToolkit
 
 logger = logging.getLogger(__name__)
 
-# Lần rà soát "đang chạy" lâu hơn timeout của Cloud Run là đã chết (máy chủ tắt giữa chừng)
-STALE_RUN = timedelta(minutes=15)
-STALE_MESSAGE = "Bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 15 phút) — hãy rà soát lại"
+# Nhịp tim (việc 7.3): lần đang chạy cập nhật `heartbeat_at` mỗi HEARTBEAT và mỗi khi sang bước
+# mới. Quá STALE_RUN không có nhịp tim là máy chủ đã tắt giữa chừng. Hợp đồng dài rà soát lâu bao
+# nhiêu cũng được, miễn còn nhịp tim — nhưng không quá MAX_RUN (timeout tối đa của Cloud Run):
+# quá nữa là treo (vd lần gọi API không trả lời).
+HEARTBEAT = timedelta(minutes=1)
+STALE_RUN = timedelta(minutes=5)
+MAX_RUN = timedelta(minutes=60)
+STALE_MESSAGE = "Bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 60 phút) — hãy rà soát lại"
 FAILED_MESSAGE = "Lần rà soát bị lỗi — hãy thử lại; lỗi lặp lại thì báo quản trị"
 
 # Tên hiển thị của từng bước (nút của đồ thị trong review/graph.py)
@@ -187,12 +193,17 @@ def _audit(session: Session, actor_id: int | None, action: str, contract_id: int
 
 
 def expire_stale_runs(session: Session, *, now: datetime | None = None) -> int:
-    """Chuyển các lần "đang chạy" quá 15 phút sang lỗi, ghi nhật ký (người làm: hệ thống) — chưa
-    commit. Trả về số lần bị chuyển."""
+    """Chuyển các lần "đang chạy" đã chết sang lỗi, ghi nhật ký (người làm: hệ thống) — chưa
+    commit. Chết: quá STALE_RUN không có nhịp tim, hoặc đã chạy quá MAX_RUN. Trả về số lần bị
+    chuyển."""
     now = now or _now()
     expired = session.exec(
         update(ReviewRun)
-        .where(col(ReviewRun.status) == "dang_chay", col(ReviewRun.started_at) < now - STALE_RUN)
+        .where(
+            col(ReviewRun.status) == "dang_chay",
+            (col(ReviewRun.heartbeat_at) < now - STALE_RUN)
+            | (col(ReviewRun.started_at) < now - MAX_RUN),
+        )
         .values(
             status="loi",
             finished_at=now,
@@ -405,9 +416,50 @@ def set_step(engine: Engine, run_id: int, step: str) -> None:
         session.exec(
             update(ReviewRun)
             .where(col(ReviewRun.id) == run_id, col(ReviewRun.status) == "dang_chay")
-            .values(current_step=step)
+            .values(current_step=step, heartbeat_at=_now())
         )
         session.commit()
+
+
+def beat(engine: Engine, run_id: int) -> None:
+    """Một nhịp tim: lần rà soát còn đang chạy."""
+    with Session(engine) as session:
+        session.exec(
+            update(ReviewRun)
+            .where(col(ReviewRun.id) == run_id, col(ReviewRun.status) == "dang_chay")
+            .values(heartbeat_at=_now())
+        )
+        session.commit()
+
+
+class Heartbeat:
+    """Luồng nền gửi nhịp tim mỗi HEARTBEAT trong lúc đồ thị chạy (một bước có thể dài hàng phút:
+    bước plan nhúng từng đoạn, bước hỏi chờ nhiều lần gọi LLM)."""
+
+    def __init__(self, engine: Engine, run_id: int, every: timedelta = HEARTBEAT) -> None:
+        self._stop = threading.Event()
+        self._thread = threading.Thread(
+            target=self._run, args=(engine, run_id, every.total_seconds()), daemon=True
+        )
+
+    def _run(self, engine: Engine, run_id: int, seconds: float) -> None:
+        while not self._stop.wait(seconds):
+            try:
+                beat(engine, run_id)
+            except Exception as exc:  # mất kết nối cơ sở dữ liệu một lúc: nhịp sau thử lại
+                logger.warning("Nhịp tim lần rà soát %s lỗi: %s", run_id, type(exc).__name__)
+
+    def __enter__(self) -> "Heartbeat":
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._stop.set()
+        self._thread.join(timeout=5)
+
+
+class RunExpired(Exception):
+    """Lần rà soát đã bị coi là chết (expire_stale_runs) trước khi kịp lưu kết quả."""
 
 
 def mark_failed(engine: Engine, run_id: int, message: str = FAILED_MESSAGE) -> None:
@@ -442,7 +494,10 @@ def save_result(
         seconds=round(seconds, 1),
     )
     with Session(engine) as session:
-        run = session.get_one(ReviewRun, run_id)
+        # khóa dòng: không chen được với expire_stale_runs; đã bị chuyển sang lỗi thì không lưu đè
+        run = session.get_one(ReviewRun, run_id, with_for_update=True)
+        if run.status != "dang_chay":
+            raise RunExpired(run_id)
         rows: list[FindingRow] = []
         for position, finding in enumerate(result.findings):
             proposal = finding.proposal
@@ -582,18 +637,23 @@ def execute_run(
     try:
         graph = toolkit.build_graph(llm, preferred, notes)
         state: dict[str, Any] = {}
-        for task in graph.stream(inputs, stream_mode="tasks"):
-            step = task["name"]
-            if "result" not in task:  # bước bắt đầu
-                set_step(engine, run_id, step)
-                emit(step_event(step, "bat_dau"))
-                continue
-            update_ = task["result"] or {}
-            state.update(update_)
-            emit(step_event(step, "xong", **_step_details(step, update_, state)))
+        with Heartbeat(engine, run_id):
+            for task in graph.stream(inputs, stream_mode="tasks"):
+                step = task["name"]
+                if "result" not in task:  # bước bắt đầu
+                    set_step(engine, run_id, step)
+                    emit(step_event(step, "bat_dau"))
+                    continue
+                update_ = task["result"] or {}
+                state.update(update_)
+                emit(step_event(step, "xong", **_step_details(step, update_, state)))
         summary = save_result(
             engine, run_id, state["base"], state["result"], time.monotonic() - started
         )
+    except RunExpired:
+        logger.warning("Rà soát %s xong khi đã bị coi là dừng giữa chừng: không lưu", run_id)
+        emit(ErrorEvent(run_id=run_id, message=STALE_MESSAGE))
+        return
     except Exception as exc:
         # Chỉ log loại lỗi: thông điệp lỗi có thể chứa nội dung hợp đồng (vd lỗi kiểm tra dữ liệu)
         logger.warning("Rà soát %s lỗi: %s", run_id, type(exc).__name__)

@@ -19,6 +19,7 @@ from legal_agent.config import Settings, get_settings
 from legal_agent.contracts import (
     ContractFileError,
     load_contracts,
+    load_long_contracts,
     render_docx,
     validate_contracts,
 )
@@ -590,23 +591,24 @@ def contracts_validate_real(
 
 @contracts_app.command("render")
 def contracts_render() -> None:
-    """Sinh file .docx cho mọi hợp đồng → data/processed/contracts/."""
+    """Sinh file .docx cho mọi hợp đồng → data/processed/contracts/ (hợp đồng dài: long/)."""
     settings = get_settings()
     try:
         docs = load_contracts(settings.contracts_dir)
+        long_docs = load_long_contracts(settings.contracts_dir)
     except ContractFileError as exc:
         console.print(f"[red]LỖI[/red] {exc}")
         raise typer.Exit(1) from exc
     output = settings.processed_dir / "contracts"
     locked = []
-    for doc in docs:
-        path = output / ("templates" if doc.kind == "template" else "test") / f"{doc.id}.docx"
+    for doc in [*docs, *long_docs]:
+        path = _docx_file(output, doc, long=doc in long_docs)
         try:
             render_docx(doc, path)
         except PermissionError:  # file đang mở trong Word
             locked.append(path.name)
     console.print(
-        f"[green]OK[/green] — {len(docs) - len(locked)} file .docx trong "
+        f"[green]OK[/green] — {len(docs) + len(long_docs) - len(locked)} file .docx trong "
         f"{output.relative_to(settings.data_dir).as_posix()}/"
     )
     if locked:
@@ -668,37 +670,57 @@ def contracts_read(
 @contracts_app.command("eval-read")
 def contracts_eval_read(
     source_format: Annotated[
-        str, typer.Option("--format", help="docx | pdf | scan (scan cần Document AI).")
+        str,
+        typer.Option(
+            "--format",
+            help="docx | pdf | scan | scan_mo (scan mờ, việc 7.3); scan, scan_mo cần Document AI.",
+        ),
     ] = "docx",
+    long: Annotated[
+        bool,
+        typer.Option(
+            "--long", help="Chấm hợp đồng thử dài (data/contracts/long/) thay cho bộ 35 hợp đồng."
+        ),
+    ] = False,
 ) -> None:
     """Chấm phần đọc hợp đồng: đọc file sinh từ hợp đồng mẫu/thử rồi so với YAML gốc."""
+    import time
+
     from legal_agent.contract_reader import ContractReadError, read_contract
     from legal_agent.contract_reader.evaluation import score_reading, summarize
     from legal_agent.contract_reader.ocr import OcrError
+    from legal_agent.contract_reader.readers import BLURRY_WARNING
 
-    if source_format not in ("docx", "pdf", "scan"):
-        console.print("[red]--format phải là docx, pdf hoặc scan[/red]")
+    if source_format not in SOURCE_FORMATS:
+        console.print("[red]--format phải là docx, pdf, scan hoặc scan_mo[/red]")
         raise typer.Exit(1)
     settings = get_settings()
-    base = settings.processed_dir / "contracts"
-    ocr = _ocr(settings, cache_dir=base / "ocr_cache") if source_format == "scan" else None
-    if source_format == "scan" and ocr is None:
+    root = settings.processed_dir / "contracts"
+    base = root / "long" if long else root
+    scanned = source_format in ("scan", "scan_mo")
+    ocr = _ocr(settings, cache_dir=root / "ocr_cache") if scanned else None
+    if scanned and ocr is None:
         console.print(
             "[red]Chưa cấu hình Document AI[/red] (LCA_DOCAI_*) — xem docs/contract-reader.md"
         )
         raise typer.Exit(1)
     try:
-        docs = load_contracts(settings.contracts_dir)
+        docs = (load_long_contracts if long else load_contracts)(settings.contracts_dir)
     except ContractFileError as exc:
         console.print(f"[red]LỖI[/red] {exc}")
         raise typer.Exit(1) from exc
 
-    scores, missing = [], []
+    scores, missing, seconds, blurry = [], [], 0.0, 0
     for doc in docs:
-        path = _test_file(base, doc.id, doc.kind, source_format)
+        path = (
+            base / f"{doc.id}.docx"
+            if long and source_format == "docx"
+            else _test_file(base, doc.id, doc.kind, source_format)
+        )
         if not path.exists():
             missing.append(doc.id)
             continue
+        started = time.perf_counter()
         try:
             parsed = read_contract(
                 path,
@@ -709,7 +731,9 @@ def contracts_eval_read(
         except (ContractReadError, OcrError) as exc:
             console.print(f"[red]{doc.id}: {exc}[/red]")
             continue
+        seconds += time.perf_counter() - started
         scores.append(score_reading(parsed, doc))
+        blurry += any(w.startswith(BLURRY_WARNING) for w in parsed.warnings)
     if missing:
         console.print(
             f"[yellow]Chưa có file {source_format} cho {len(missing)} hợp đồng[/yellow] "
@@ -719,7 +743,10 @@ def contracts_eval_read(
         raise typer.Exit(1)
 
     s = summarize(scores)
-    table = Table(title=f"Đọc {len(scores)} hợp đồng ({source_format}), {int(s['articles'])} Điều")
+    table = Table(
+        title=f"Đọc {len(scores)} hợp đồng ({source_format}), {int(s['articles'])} Điều, "
+        f"{seconds:.1f} giây"
+    )
     table.add_column("Chỉ số")
     table.add_column("Đúng", justify="right")
     for label, key in (
@@ -730,10 +757,14 @@ def contracts_eval_read(
         ("Số hợp đồng", "numbers"),
         ("Tên hai bên", "parties"),
         ("Nhận ra X là Bên nào", "x_party"),
+        ("Phần căn cứ: đủ các dòng", "preamble"),
         ("Phụ lục", "appendices"),
         ("Hợp đồng đọc không sai chỗ nào", "perfect"),
     ):
         table.add_row(label, f"{s[key]:.1%}")
+    table.add_row("Ký tự đọc sai (CER, càng thấp càng tốt)", f"{s['cer']:.2%}")
+    if scanned:
+        table.add_row("Có cảnh báo bản scan mờ", f"{blurry}/{len(scores)}")
     console.print(table)
     for score in scores:
         if not score.perfect:
@@ -2137,6 +2168,15 @@ def _ocr(settings: Settings, cache_dir: Path | None = None) -> "OcrEngine | None
     from legal_agent.contract_reader.ocr import ocr_from_settings
 
     return ocr_from_settings(settings, cache_dir)
+
+
+SOURCE_FORMATS = ("docx", "pdf", "scan", "scan_mo")
+
+
+def _docx_file(base: Path, doc, *, long: bool = False) -> Path:
+    """File .docx sinh từ một hợp đồng mẫu / thử / thử dài."""
+    sub = "long" if long else "templates" if doc.kind == "template" else "test"
+    return base / sub / f"{doc.id}.docx"
 
 
 def _test_file(base: Path, doc_id: str, kind: str, source_format: str) -> Path:

@@ -245,10 +245,10 @@ def test_cannot_delete_while_a_review_runs(env: Env) -> None:
     assert _contract_rows(env, seeded)["contracts"] == 1
     assert _storage(env).load(_keys(env, seeded.contract_id)[0])
 
-    # Lần rà soát kẹt từ lâu (máy chủ tắt giữa chừng) không chặn việc xóa
+    # Lần rà soát kẹt (máy chủ tắt giữa chừng: quá 5 phút không còn tín hiệu) không chặn việc xóa
     with Session(env.engine) as session:
         stale = session.get_one(m.ReviewRun, run_id)
-        stale.started_at = datetime.now(UTC) - timedelta(minutes=16)
+        stale.started_at = stale.heartbeat_at = datetime.now(UTC) - timedelta(minutes=6)
         session.add(stale)
         session.commit()
     done = env.client.delete(f"/contracts/{seeded.contract_id}", headers=bearer(manager))

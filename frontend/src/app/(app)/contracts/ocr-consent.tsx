@@ -29,6 +29,8 @@ type Props = {
   retry?: boolean;
   /** Mở sẵn hộp xác nhận (ngay sau khi tải lên một bản scan). */
   defaultOpen?: boolean;
+  /** Đọc xong: nơi gọi cập nhật phần của mình (vd khung "Đã tải lên" — router.refresh không đổi được). */
+  onRead?: () => void | Promise<void>;
 };
 
 const DEFAULT_NOTICE =
@@ -38,7 +40,7 @@ const DEFAULT_NOTICE =
  * Bản scan chỉ được gửi đi OCR khi người dùng đồng ý — backend ghi nhận ai đồng ý, lúc nào trước khi
  * gửi (docs/upload.md). Hộp xác nhận hiện nguyên văn lời báo của backend.
  */
-export function OcrConsent({ contractId, versionNo, notice, retry = false, defaultOpen = false }: Props) {
+export function OcrConsent({ contractId, versionNo, notice, retry = false, defaultOpen = false, onRead }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(defaultOpen);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,7 @@ export function OcrConsent({ contractId, versionNo, notice, retry = false, defau
           return;
         }
         setOpen(false);
+        await onRead?.();
         router.refresh();
       } catch {
         setError("Không kết nối được máy chủ. Thử lại sau ít phút.");

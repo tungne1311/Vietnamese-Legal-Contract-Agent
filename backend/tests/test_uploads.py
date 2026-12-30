@@ -25,7 +25,7 @@ from legal_agent import auth, uploads
 from legal_agent.api.main import create_app
 from legal_agent.api.security import SERVER_ERROR
 from legal_agent.config import Settings
-from legal_agent.contract_reader import ScannedDocumentError
+from legal_agent.contract_reader import OcrText, ScannedDocumentError
 from legal_agent.contract_reader.ocr import OcrError
 from legal_agent.db.models import AuditLog, Contract, ContractVersion, Finding, ReviewRun
 from legal_agent.storage import GcsStorage, LocalStorage, StorageError, new_contract_key
@@ -69,11 +69,11 @@ class FakeOcr:
         self.calls = 0
         self.fail = False
 
-    def read(self, path: Path) -> list[str]:
+    def read(self, path: Path) -> OcrText:
         self.calls += 1
         if self.fail:
             raise OcrError("upload.pdf: Document AI báo lỗi: hết hạn mức")
-        return CONTRACT_LINES
+        return OcrText(CONTRACT_LINES)
 
 
 # --- Không cần PostgreSQL ----------------------------------------------------------------
@@ -367,10 +367,24 @@ def test_scan_waits_for_consent_then_ocr(env: Env) -> None:
 
     again = env.client.post(ocr_url, headers=_auth(token))
     assert again.status_code == 409 and env.ocr.calls == 1  # không gửi lần hai
+    # đọc xong: tên hợp đồng lấy theo tiêu đề trong file thay cho tên file
+    detail = env.client.get(f"/contracts/{contract_id}", headers=_auth(token)).json()
+    assert detail["title"] == "HỢP ĐỒNG MUA BÁN HÀNG HÓA số 01/2026/HĐMB"
 
     logs = env.audit(contract_id)
     assert [log.action for log in logs] == ["upload", "dong_y_ocr", "doc_ocr"]
     assert logs[1].details == {"version_no": 1, "so_trang": 2, "gui_toi": "Google Document AI (us)"}
+
+
+def test_scan_keeps_the_title_the_user_gave(env: Env) -> None:
+    token = _token(env.client, env.engine)
+    response = _upload(env.client, token, "scan.pdf", blank_pdf(1), title="HĐ gạo bản scan")
+    contract_id = response.json()["id"]
+    assert env.client.post(
+        f"/contracts/{contract_id}/versions/1/ocr", headers=_auth(token)
+    ).is_success
+    detail = env.client.get(f"/contracts/{contract_id}", headers=_auth(token)).json()
+    assert detail["title"] == "HĐ gạo bản scan"
 
 
 def test_ocr_not_configured(env: Env) -> None:

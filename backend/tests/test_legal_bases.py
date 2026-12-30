@@ -453,3 +453,13 @@ def test_preamble_item_is_not_a_company_policy(kb):
     item = next(i for i in kb.checklist.items if i.id == "CC-01")
     assert item.check_method == "can_cu" and item.legal_basis == []
     assert not item.is_policy and item.is_settled
+
+
+def test_basis_line_misread_by_ocr_is_still_checked(index):
+    """Bản scan mờ: OCR đọc "Căn cứ" thành "Cân cử", sai dấu trong tên luật (việc 7.3)."""
+    assert _refs("Cân cử Bộ luật Lao động số 10/2012/QH13;", index) == [
+        ("Bộ luật Lao động số 10/2012/QH13", "het_hieu_luc", "BLLD2012")
+    ]
+    assert _refs("Cần cử Bộ luật Lao đông số 45/2019/QH14:", index) == [
+        ("Bộ luật Lao đông số 45/2019/QH14", "het_hieu_luc_mot_phan", "BLLD2019")
+    ]

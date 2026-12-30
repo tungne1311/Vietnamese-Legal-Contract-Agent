@@ -25,3 +25,5 @@ export const ILLEGAL =
 /** Phần căn cứ của HD-DV-03 viện dẫn Bộ luật Dân sự 2005 đã hết hiệu lực (việc 5.4) — trùng với e2e_server.py. */
 export const OLD_BASIS_FILE = path.join(import.meta.dirname, ".fixtures", "HD-DV-03-can-cu-cu.docx");
 export const OLD_BASIS = "Căn cứ Bộ luật Dân sự số 33/2005/QH11;";
+/** Hợp đồng thử dài 39 trang: 31 Điều, 8 phụ lục (việc 7.3) — trùng với e2e_server.py. */
+export const LONG_FILE = path.join(import.meta.dirname, ".fixtures", "HD-MB-DAI.docx");

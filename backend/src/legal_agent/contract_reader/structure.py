@@ -22,6 +22,7 @@ from legal_agent.contract_reader.models import (
     ParsedContract,
     ParsedParty,
     ParsedPoint,
+    ReaderNote,
     TableBlock,
 )
 
@@ -31,16 +32,22 @@ _HEADER_NOISE_RE = re.compile(
     re.IGNORECASE,
 )
 _TITLE_RE = re.compile(r"^HỢP ĐỒNG\b")
-_NUMBER_RE = re.compile(r"^Số\s*[:：]")
+_NUMBER_RE = re.compile(r"^S[ốỐ]\s*[:：]")  # "Số:" hoặc "SỐ:"
+# "Căn cứ" — kể cả khi bản scan mờ bị OCR đọc thành "Cân cử", "Cần cử", "Căn cử" (việc 7.3):
+# dòng căn cứ đọc sai bị bỏ, và bước kiểm tra văn bản hết hiệu lực (việc 5.4, legal_bases.py)
+# không thấy văn bản đó.
+BASIS_WORD = r"C[aăâàằầáắấảẳẩãẵẫạặậ]n\s+c[uưúứùừủửũữụự]"
 # Dòng căn cứ, kể cả có gạch đầu dòng ("- Căn cứ …") và dòng "Xét …" (nhu cầu, đề nghị của các bên)
-_BASIS_RE = re.compile(r"^(?:[-–+•*]\s*)?(?:Căn cứ|Xét)\b")
+_BASIS_RE = re.compile(rf"^(?:[-–+•*]\s*)?(?:{BASIS_WORD}|Xét)\b")
 _INTRO_RE = re.compile(r"chúng tôi gồm|^Hôm nay\b", re.IGNORECASE)
 # Nhãn một bên (có thể có số thứ tự đứng trước: "1.BÊN MUA (BÊN A) :", "1. BÊN A: …"):
 #   viết HOA ở đầu dòng            "BÊN MUA (sau đây gọi là “Bên A”):", "NGƯỜI LAO ĐỘNG:"
 #   chữ thường, ngay sau là : / (   "Bên A : CÔNG TY …"
 #   vai trò + "(… Bên A)"           "Chủ đầu tư (sau đây gọi là Bên A)", "NHÀ THẦU (BÊN B): …"
 _PARTY_NUMBERING_RE = re.compile(r"^(?:\d{1,2}|[IVX]{1,4})[.)]\s*(?=\S)")
-_PARTY_RE = re.compile(r"^(BÊN\b|NGƯỜI SỬ DỤNG LAO ĐỘNG|NGƯỜI LAO ĐỘNG)")
+# Bản scan mờ hay đọc "BÊN A" thành "BẾN A"/"BEN A" (việc 7.3) — nhãn đọc sai là mất cả một bên.
+# Chữ đọc sai dấu chỉ được nhận khi ngay sau là A/B, để không nhận nhầm tên riêng ("BẾN THÀNH").
+_PARTY_RE = re.compile(r"^(BÊN\b|B[EẾỀỂỄỆ]N\s+[AB](?!\w)|NGƯỜI SỬ DỤNG LAO ĐỘNG|NGƯỜI LAO ĐỘNG)")
 # Ngoặc phải KẾT THÚC nhãn (sau đó là ":" hoặc hết dòng) — để không nhận nhầm câu bị ngắt dòng
 # kiểu "Bên B (kể cả ngoài giờ làm việc) và cung cấp …" trong thân hợp đồng.
 _PARTY_MIXED_CASE_RE = re.compile(r"^Bên\s+[AB]\s*(?::|\([^()]{0,40}\)\s*(?::|$))")
@@ -51,7 +58,7 @@ _PARTY_ROLE_IN_PARENS_RE = re.compile(
 )
 # Phần sau dấu ":" chỉ là tên vai trò, chưa phải tên bên: "BÊN A: BÊN SỬ DỤNG DỊCH VỤ"
 _ROLE_DESCRIPTION_RE = re.compile(r"^(BÊN|NGƯỜI)\b")
-_ROLE_RE = re.compile(r"\bBên\s*[“\"]?\s*([AB])(?!\w)", re.IGNORECASE)
+_ROLE_RE = re.compile(r"\bB[eêếềểễệ]n\s*[“\"]?\s*([AB])(?!\w)", re.IGNORECASE)
 _LEAD_IN_RE = re.compile(
     r"(thỏa thuận|thoả thuận|thống nhất|đồng ý)\b.*\b(ký kết|giao kết|điều khoản)", re.IGNORECASE
 )
@@ -59,7 +66,11 @@ _LEAD_IN_RE = re.compile(
 _LEAD_IN_START_RE = re.compile(
     r"^(Hai|Các) bên\b|^Sau khi (bàn bạc|thỏa thuận|thoả thuận)", re.IGNORECASE
 )
-_ARTICLE_RE = re.compile(r"^(?:Điều|ĐIỀU)\s+(\d+[a-z]?)\s*(?:[.:\-–—]\s*(.*))?$")
+# "Điều" / "ĐIỀU" — kể cả khi OCR đọc sai dấu ở bản scan mờ ("Diều", "DIỀU", "ĐIÊU", "DIỆU", việc
+# 7.3): chỉ một tiêu đề đọc sai là mọi Điều phía sau bị bỏ theo, vì Điều sau phải đúng số tiếp theo.
+# Vẫn chỉ nhận khi đúng số thứ tự tiếp theo và có tên Điều / viết hoa — trích dẫn không lọt vào.
+_ARTICLE_WORD = r"(?:[ĐD][iìíỉĩị][eèéẻẽẹêềếểễệ][uùúủũụ]|[ĐD][IÌÍỈĨỊ][EÈÉẺẼẸÊỀẾỂỄỆ][UÙÚỦŨỤ])"
+_ARTICLE_RE = re.compile(rf"^{_ARTICLE_WORD}\s+(\d+[a-z]?)\s*(?:[.:\-–—]\s*(.*))?$")
 _APPENDIX_RE = re.compile(r"^PHỤ LỤC\b")
 MAX_SIGNATURE_LINES = 30  # bản scan có thể kéo theo chữ rác sau khối ký tên
 _SIGNATURE_RE = re.compile(r"^(ĐẠI DIỆN\b|\(Ký\b)")
@@ -71,7 +82,7 @@ _DETAIL_START_RE = re.compile(
     r"^(Mã số|MST|Địa chỉ|Trụ sở|Điện thoại|Fax|E-?mail|Website|Số tài khoản|Tài khoản"
     r"|Người đại diện|Đại diện|Chức vụ|Chức danh|Người giao kết|Giấy ủy quyền|Văn bản ủy quyền"
     r"|Ngày sinh|Giới tính|Quốc tịch|Nơi cư trú|Địa chỉ thường trú|Hộ khẩu|Số định danh|Số CCCD"
-    r"|CCCD|CMND|Căn cước|Trình độ)\b[^:]{0,60}:",
+    r"|CCCD|CMND|Căn cước|Trình độ|Nghề nghiệp)\b[^:]{0,60}:",
     re.IGNORECASE,
 )
 # Khoản: "9.2." / "9.2" / "9A.2." (Điều chèn thêm) / "2." / "2)" / "(2)" — số khoản là số cuối
@@ -90,7 +101,7 @@ _NAME_KEY_RE = re.compile(
 _EMBEDDED_DETAIL_RE = re.compile(
     r"(?<=\S)\s+(?=(?:Người đại diện|Đại diện|Chức vụ|Chức danh|Địa chỉ|Điện thoại|Mã số"
     r"|MST|Số tài khoản|Tài khoản|E-?mail|Fax|Ngày sinh|Giới tính|Quốc tịch|Nơi cư trú"
-    r"|Số CCCD|CCCD|CMND|Căn cước)\b[^:]{0,60}:)"
+    r"|Số CCCD|CCCD|CMND|Căn cước|Nghề nghiệp)\b[^:]{0,60}:)"
 )
 
 
@@ -158,12 +169,16 @@ def parse_contract(
     x_name_pattern: str | None = None,
 ) -> ParsedContract:
     parser = _Parser(ParsedContract(source=source, source_format=source_format))
+    notes = []
     for block in blocks:
         if isinstance(block, TableBlock):
             parser.table(block.rows)
+        elif isinstance(block, ReaderNote):
+            notes.append(block.text)
         elif text := " ".join(block.text.split()):
             parser.line(text)
     contract = parser.contract
+    contract.warnings[:0] = notes
     mark_x(contract.parties, x_tax_codes, x_name_pattern)
     if not contract.articles:
         contract.warnings.append("Không nhận ra Điều nào (tiêu đề dạng “Điều 1. …”)")
@@ -210,10 +225,10 @@ class _Parser:
             self._parties(text)
         elif c.title is None and _TITLE_RE.match(text):
             c.title = text
+        elif c.number is None and _NUMBER_RE.match(text):  # trước: "SỐ: …" viết hoa toàn bộ
+            c.number = text
         elif c.title and not (c.number or c.preamble or c.intro) and text.isupper():
             c.title = f"{c.title} {text}"  # tên hợp đồng xuống 2 dòng
-        elif c.number is None and _NUMBER_RE.match(text):
-            c.number = text
         elif _BASIS_RE.match(text):
             c.preamble.append(text)
         elif _INTRO_RE.search(text):

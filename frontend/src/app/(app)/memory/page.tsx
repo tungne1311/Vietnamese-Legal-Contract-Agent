@@ -65,6 +65,12 @@ export default async function MemoryPage() {
             {counts.byType.length > 0 ? ": " + counts.byType.map((t) => `${t.label} ${t.count}`).join(", ") : ""}.
           </p>
           <ul className="flex flex-col gap-0.5 text-muted-foreground">
+            {counts.inUse === 0 && counts.waiting === 0 ? (
+              <li>
+                Chuyên viên sửa một đề xuất (“Sửa”) rồi bấm “Đề nghị đưa vào kho”; trưởng phòng duyệt thì điều khoản
+                vào kho.
+              </li>
+            ) : null}
             {counts.waiting > 0 ? (
               <li>
                 <Link href="/preferred-clauses?status=cho_duyet" className="text-link hover:underline">

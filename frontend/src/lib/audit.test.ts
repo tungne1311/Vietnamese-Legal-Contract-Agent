@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { actorLabel, apiGroup, auditHref, contractLabel, parseFilters, subjectLabel } from "./audit.ts";
+import {
+  actorLabel,
+  apiGroup,
+  auditHref,
+  contractLabel,
+  emptyAuditMessage,
+  parseFilters,
+  subjectLabel,
+} from "./audit.ts";
 
 test("người làm: tài khoản, quản trị, hệ thống, không rõ", () => {
   assert.equal(actorLabel({ actor_kind: "nguoi_dung", actor_id: 3, actor_name: "Trần Thị B" }), "Trần Thị B");
@@ -54,4 +62,13 @@ test("bộ lọc trên địa chỉ trang", () => {
   assert.equal(auditHref("/audit", { group: "tat_ca" }), "/audit?group=tat_ca");
   assert.equal(auditHref("/audit", { group: "tai_khoan", actorId: 2, before: 50 }), "/audit?group=tai_khoan&actor=2&before=50");
   assert.equal(auditHref("/contracts/7/audit", { before: 9 }), "/contracts/7/audit?before=9");
+});
+
+test("nhật ký trống: nói rõ là trống theo bộ lọc nào", () => {
+  assert.equal(emptyAuditMessage("hop_dong", false, false).title, "Chưa có việc nào trong nhóm “Hợp đồng”");
+  assert.match(emptyAuditMessage("hop_dong", false, false).description, /“Tất cả”/);
+  assert.equal(emptyAuditMessage("tai_khoan", true, false).title, "Chưa có việc nào của người này trong nhóm “Đăng nhập, tài khoản”");
+  assert.equal(emptyAuditMessage("tat_ca", false, false).title, "Chưa có dòng nào");
+  assert.equal(emptyAuditMessage("tat_ca", true, false).title, "Người này chưa làm việc gì");
+  assert.equal(emptyAuditMessage("hop_dong", false, true).title, "Hết nhật ký"); // trang sau cùng
 });

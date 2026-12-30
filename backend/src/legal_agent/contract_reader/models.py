@@ -18,7 +18,22 @@ class TableBlock:
     rows: list[list[str]] = field(default_factory=list)
 
 
-Block = Line | TableBlock
+@dataclass(frozen=True)
+class ReaderNote:
+    """Ghi chú của bộ đọc file, không phải chữ hợp đồng (vd. bản scan mờ) → thành cảnh báo."""
+
+    text: str
+
+
+Block = Line | TableBlock | ReaderNote
+
+
+@dataclass
+class OcrText:
+    """Kết quả OCR: các dòng chữ theo thứ tự đọc và độ tin cậy (0–1) của từng dòng."""
+
+    lines: list[str]
+    confidences: list[float] | None = None  # cùng thứ tự với lines; None = không có điểm
 
 
 # --- Kết quả --------------------------------------------------------------------------

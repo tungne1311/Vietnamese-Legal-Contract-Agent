@@ -28,9 +28,9 @@ Bộ tách chỉ dựa vào **chữ**, không dựa vào in đậm hay cỡ ch�
 
 | Phần | Nhận ra bằng | Ví dụ |
 |---|---|---|
-| Đầu | quốc hiệu (bỏ qua), `HỢP ĐỒNG …`, `Số: …`, `Căn cứ …` / `Xét …` (kể cả có gạch đầu dòng — từ việc 5.4, trước đó dòng `- Căn cứ …` bị bỏ mất), `Hôm nay … chúng tôi gồm:` | `- Căn cứ Bộ luật Dân sự số 91/2015/QH13;` |
-| Các bên | nhãn bên (có thể có số đứng trước): dòng VIẾT HOA bắt đầu bằng `BÊN` / `NGƯỜI SỬ DỤNG LAO ĐỘNG` / `NGƯỜI LAO ĐỘNG`; `Bên A :` chữ thường; vai trò bất kỳ kèm `(… Bên A)` rồi `:` hoặc hết dòng. Vai trò lấy từ chữ “Bên A/B”, không có thì theo thứ tự. Sau đó là tên (ngay sau nhãn, hoặc dòng `Tên …:`, `Ông/bà:`, `Cơ quan, đơn vị:`) và các dòng `Khóa: giá trị` | `BÊN MUA (sau đây gọi là “Bên A”):`, `1.BÊN MUA (BÊN A) : …`, `Chủ đầu tư (sau đây gọi là Bên A)` |
-| Thân | `Điều 5. Tên` hoặc `ĐIỀU 5: TÊN` (tên có thể ở dòng sau) → khoản `5.1.` / `1.` / `(1)` → điểm `a)`. Khoản của Điều chèn thêm `5A.1.` cũng là khoản (từ việc 6.3) | |
+| Đầu | quốc hiệu (bỏ qua), `HỢP ĐỒNG …`, `Số: …` / `SỐ: …`, `Căn cứ …` / `Xét …` (kể cả có gạch đầu dòng — từ việc 5.4, trước đó dòng `- Căn cứ …` bị bỏ mất; kể cả OCR đọc sai thành `Cân cử`, `Cần cử` — việc 7.3), `Hôm nay … chúng tôi gồm:` | `- Căn cứ Bộ luật Dân sự số 91/2015/QH13;` |
+| Các bên | nhãn bên (có thể có số đứng trước): dòng VIẾT HOA bắt đầu bằng `BÊN` / `NGƯỜI SỬ DỤNG LAO ĐỘNG` / `NGƯỜI LAO ĐỘNG` (OCR đọc sai `BẾN A`, `BEN B` vẫn nhận khi ngay sau là A/B — việc 7.3); `Bên A :` chữ thường; vai trò bất kỳ kèm `(… Bên A)` rồi `:` hoặc hết dòng. Vai trò lấy từ chữ “Bên A/B”, không có thì theo thứ tự. Sau đó là tên (ngay sau nhãn, hoặc dòng `Tên …:`, `Ông/bà:`, `Cơ quan, đơn vị:`) và các dòng `Khóa: giá trị` (`Nghề nghiệp:` của bên là cá nhân là một mục riêng từ việc 7.3) | `BÊN MUA (sau đây gọi là “Bên A”):`, `1.BÊN MUA (BÊN A) : …`, `Chủ đầu tư (sau đây gọi là Bên A)` |
+| Thân | `Điều 5. Tên` hoặc `ĐIỀU 5: TÊN` (tên có thể ở dòng sau) → khoản `5.1.` / `1.` / `(1)` → điểm `a)`. Khoản của Điều chèn thêm `5A.1.` cũng là khoản (từ việc 6.3). Chữ "Điều" OCR đọc sai dấu (`Diều`, `ĐIÊU`, `DIỆU` — việc 7.3) vẫn là tiêu đề, vẫn phải đúng số thứ tự tiếp theo | |
 | Chữ ký | bảng hoặc dòng VIẾT HOA `ĐẠI DIỆN BÊN …`, `NGƯỜI LAO ĐỘNG` — giữ riêng trong `signature` (tối đa 30 dòng) để rà soát thẩm quyền người ký; không lẫn vào Điều cuối | |
 | Phụ lục | `PHỤ LỤC …`: các đoạn + bảng | |
 
@@ -49,7 +49,9 @@ Bốn tình huống khó đã được xử lý, đều phát hiện nhờ bộ 
 
 **Gộp dòng PDF:** một dòng (không phải đầu Điều, khoản, điểm…) được nối vào đoạn trước khi: nó bắt
 đầu bằng chữ thường; **hoặc** dòng trước gần kín khổ (từ 90% độ dài dòng đầy); **hoặc** dòng trước
-khá dài (từ 75%) và không kết thúc bằng dấu câu.
+khá dài (từ 75%) và không kết thúc bằng dấu câu. "Độ dài dòng đầy" là phân vị 90 của các dòng dài
+(từ nửa dòng dài nhất trở lên) — không tính các ô bảng ngắn: hợp đồng có phụ lục toàn bảng thì các ô
+ngắn kéo ước lượng xuống, làm tên Điều bị nối vào nội dung (việc 7.3, xem dưới).
 
 ## Kết quả (22/10/2026)
 
@@ -93,6 +95,93 @@ Chỉ số "hai bên" được chấm chặt hơn từ 22/10: phải đọc ra �
    chấm lại không phải trả tiền lại. Khi đọc hợp đồng thật thì **không** lưu đệm, để nội dung hợp đồng
    không bị giữ trên ổ đĩa.
 
+## Hợp đồng dài và bản scan mờ (việc 7.3, 30/12/2026)
+
+**Bộ thử mới** (chỉ dữ liệu giả, không dùng hợp đồng thật):
+
+- **Hợp đồng dài** `data/contracts/long/HD-MB-DAI.yaml` — sinh bằng `scripts/make_long_contract.py`
+  từ HD-MB-03: chèn 12 Điều trung tính (lắp đặt, bảo trì, nhân sự, bảo hiểm…), đánh số lại Điều cũ
+  và mọi trích dẫn "Điều N", "khoản N.M"; thêm 7 phụ lục toàn bảng (207 hàng). **31 Điều, 8 phụ lục,
+  39 trang** khi Word xuất PDF. Đặt riêng thư mục để không lẫn vào bộ 35 hợp đồng (các bài chấm rà
+  soát giữ nguyên).
+- **Bản scan mờ** `scan_mo/` (`scripts/make_scans.py --mo`): 110 DPI, chữ nhòe (Gauss σ 0,85), mực
+  nhạt, sáng tối không đều, nhiễu, đốm, lệch tới 1,5°, JPEG chất lượng 45 — như bản photo nhiều lần
+  rồi chụp bằng điện thoại. 208 trang (35 hợp đồng) + 39 trang (hợp đồng dài).
+
+**Chỉ số mới của bộ chấm:** *phần căn cứ đủ các dòng* (bước kiểm tra văn bản hết hiệu lực — việc
+5.4 — chỉ thấy văn bản nằm trong dòng căn cứ đọc ra), *tỷ lệ ký tự đọc sai (CER)* trên chữ của mọi
+Điều — tách chất lượng OCR khỏi chuyện tách cấu trúc — và *số bản có cảnh báo scan mờ*.
+
+| Chỉ số (35 hợp đồng, 578 Điều) | `.docx` | `.pdf` | scan rõ | scan mờ |
+|---|---|---|---|---|
+| Điều: đúng số và tên | 100% | 100% | 100% | 93,9% (trước sửa: 87,9%) |
+| Điều: đúng nguyên văn | 100% | 100% | 96,9% | 20,4% |
+| Tên hợp đồng | 100% | 100% | 100% | 100% (97,1%) |
+| Số hợp đồng | 100% | 100% | 91,4% | 22,9% |
+| Hai bên: đúng tên và đủ từng mục | 100% | **100%** (97,1%) | **97,1%** (94,3%) | 37,1% |
+| Nhận ra X là Bên nào | 100% | 100% | 100% | 100% (97,1%) |
+| Phần căn cứ: đủ các dòng | 100% | 100% | 100% | **100%** (90/106 dòng) |
+| Phụ lục | 100% | 100% | 94,3% | 88,6% |
+| Hợp đồng không sai chỗ nào | 100% | **94,3%** (91,4%) | **80,0%** (77,1%) | 0% |
+| Ký tự đọc sai (CER) | 0% | 0% | 0,01% | **0,50%** |
+| Có cảnh báo bản scan mờ | — | — | 0/35 | 35/35 |
+
+| Hợp đồng dài (31 Điều, 8 phụ lục) | `.docx` | `.pdf` | scan rõ | scan mờ |
+|---|---|---|---|---|
+| Không sai chỗ nào | ✅ | ✅ (trước sửa: 4 lỗi) | chỉ sai tên PL06: OCR đọc "SỰ CỐ" → "SỰ CÓ" | CER 0,46%, 30/31 tên Điều đúng |
+| OCR (Document AI) | — | — | 40 giây, 3 lần gọi | 51 giây |
+| Cảnh báo scan mờ | — | — | không | có |
+
+**Lỗi đã sửa:**
+
+1. **PDF dài, phụ lục toàn bảng:** hàng trăm ô bảng ngắn kéo "độ dài dòng đầy" xuống, nên dòng
+   thường bị coi là "gần kín khổ" và bị nối nhầm: tên Điều 26 dính vào nội dung, tên phụ lục nuốt
+   dòng "(Kèm theo…)", các dòng thông tin của một bên dính nhau. Ước lượng độ dài dòng đầy giờ chỉ
+   tính các dòng dài (`_full_width` trong `readers.py`). Bộ 35 hợp đồng không đổi chỉ số nào.
+2. **Một chữ "Điều" đọc sai làm mất cả loạt Điều:** Điều sau phải đúng số tiếp theo, nên khi OCR đọc
+   "Điều 4" thành "Diều 4", mọi Điều 4–18 của HD-MB-01 bị gộp vào Điều 3. Tiêu đề Điều giờ nhận
+   "Điều" với mọi dấu đọc sai ở chữ i, ê, u (`Diều`, `ĐIÊU`, `DIỆU`) — vẫn phải đúng số thứ tự tiếp
+   theo và có tên Điều, nên trích dẫn và câu "Đều …" không lọt vào. Bản scan mờ không còn thiếu Điều
+   nào (trước: 7 hợp đồng mất từ 1 tới 16 Điều).
+3. **"BẾN A" thay cho "BÊN A":** mất cả một bên (HD-DV-07), nên không nhận ra X. Nhãn bên đọc sai
+   dấu vẫn nhận khi ngay sau là A/B (không nhận nhầm tên riêng "BẾN THÀNH …").
+4. **"Cân cử" thay cho "Căn cứ":** dòng căn cứ bị bỏ (16/106 dòng) và văn bản trong đó không được
+   kiểm hiệu lực. Bộ tách và bước kiểm tra văn bản (việc 5.4) dùng chung một mẫu `BASIS_WORD`. Bước
+   5.4 trên bản scan mờ tìm đúng các văn bản như trên PDF ở 33/35 hợp đồng (trước sửa 23/35); 2 hợp
+   đồng còn lại do OCR đọc sai chính số hiệu ("QH15" → "QHIS") — không nới, để không khớp nhầm.
+5. **"SỐ:" viết hoa toàn bộ** bị nối vào tên hợp đồng như dòng thứ hai của tên — giờ nhận số hợp đồng
+   trước. **"Nghề nghiệp:"** (bên là cá nhân) bị nối vào dòng "Tài khoản" phía trên — giờ là mục
+   riêng; đây là lỗi duy nhất còn lại của PDF ở phần các bên.
+
+**Phần sai còn lại của bản scan mờ là lỗi chữ của OCR**, bộ tách không sửa được: 54% là dấu thanh
+(hỏi/sắc/huyền), 35% dấu câu (":" → ";" 143 lần), còn lại ngoặc kép và chữ. Hay rơi vào tên riêng
+và mã số: "CỔ PHẦN" → "CÓ PHẦN" (gần hết lỗi "tên hai bên"), "HĐLĐ" → "HDLD" (gần hết lỗi "số hợp
+đồng"). Vì vậy bộ đọc **cảnh báo** thay vì đoán:
+
+**Cảnh báo bản scan mờ.** Document AI chấm độ tin cậy 0–1 cho từng dòng; bộ đệm OCR lưu kèm điểm này
+(bộ đệm cũ chỉ có dòng chữ vẫn đọc được, chỉ là không có cảnh báo). Có từ **30%** số dòng dưới
+**0,93** thì kết quả đọc có cảnh báo "Bản scan có vẻ mờ: OCR không chắc chắn ở N% số dòng — tên, số
+tiền, ngày tháng có thể bị đọc sai; hãy đối chiếu với bản gốc hoặc tải lên bản scan rõ hơn"; giao diện
+hiện nó trong khung "Lưu ý khi đọc file" ở đầu trang hợp đồng. Hiệu chỉnh trên đúng 35 cặp scan rõ /
+scan mờ: bản rõ có tối đa 16% dòng dưới 0,93 (trung vị 4%), bản mờ tối thiểu 52% (trung vị 58%) — tách
+hết, mỗi phía còn dư xa. Lấy ngưỡng 0,9 thì hai loại chồng nhau (bản rõ tới 13%, bản mờ từ 9%). Bản
+scan thật (chụp điện thoại, con dấu, chữ viết tay) có thể nằm giữa — ngưỡng là lựa chọn ban đầu.
+
+**Rà soát hợp đồng dài** (LLM giả của test, `fake_llm.OpenLlm`, không tốn tiền; máy phát triển):
+
+| | HD-MB-03 (19 Điều, 1 phụ lục) | HD-MB-DAI (31 Điều, 8 phụ lục) |
+|---|---|---|
+| Bước plan (nhúng từng đoạn) | 12,8 giây | 30,7 giây |
+| Lần gọi LLM | 22 | 45 (tóm tắt 3, hỏi theo phần 36, toàn hợp đồng 1, vấn đề mở 5) |
+| Chữ gửi đi (không tính phần lưu đệm prompt) | 89.669 ký tự | 298.322 ký tự |
+
+Lần đo thật của HD-MB-03 (việc 5.5): 27 lần gọi, 74,8 giây, 0,024 US$. Ước lượng HD-MB-DAI trên
+Cloud Run (1 vCPU, bước plan chậm ~6–9 lần): **6–9 phút, khoảng 0,05–0,08 US$**. Hai thay đổi đi kèm:
+giao diện báo thời gian theo độ dài (≤ 25 Điều + phụ lục: "2–3 phút"; ≤ 45: "5–10 phút"; hơn: "10–15
+phút" — `reviewDuration`, [frontend.md](frontend.md)), và lần rà soát dài không còn bị đánh dấu "kẹt"
+sau 15 phút — nhịp tim của lần rà soát ([review-api.md](review-api.md)). Timeout 15 phút của Cloud Run
+chỉ cắt kết nối xem tiến độ; API để CPU luôn được cấp nên lần rà soát chạy nốt và lưu kết quả.
+
 **Lưu ý khi đọc các con số:** các file `.docx` do chính dự án sinh ra, còn PDF do Word xuất từ chúng.
 Bộ đọc đã được chỉnh trên đúng bộ này. Hợp đồng thật (do đối tác soạn bằng mẫu riêng, scan mờ,
 có bảng phức tạp) sẽ khó hơn. Nên bổ sung hợp đồng thật đã che thông tin để thử, khi có điều kiện.
@@ -103,6 +192,8 @@ legal-agent contracts read hop-dong.pdf --json          # toàn bộ kết quả
 legal-agent contracts eval-read                         # chấm trên .docx
 legal-agent contracts eval-read --format pdf            # … trên PDF
 legal-agent contracts eval-read --format scan           # … trên bản scan (cần Document AI)
+legal-agent contracts eval-read --format scan_mo        # … trên bản scan mờ (việc 7.3)
+legal-agent contracts eval-read --long --format pdf     # hợp đồng dài (docx | pdf | scan | scan_mo)
 ```
 
 Tạo lại bộ thử PDF và scan:
@@ -111,7 +202,20 @@ Tạo lại bộ thử PDF và scan:
 legal-agent contracts render                                         # YAML → .docx
 powershell -ExecutionPolicy Bypass -File scripts\docx_to_pdf.ps1     # .docx → .pdf (cần Word)
 python scripts\make_scans.py                                         # .pdf → scan giả (ảnh 150 DPI, lệch ≤ 0,8°)
+python scripts\make_scans.py --mo                                    # .pdf → scan mờ (scan_mo/, cần pillow)
 ```
+
+Hợp đồng dài (việc 7.3):
+
+```powershell
+python scripts\make_long_contract.py                                 # HD-MB-03 → data/contracts/long/HD-MB-DAI.yaml
+legal-agent contracts render                                         # cũng sinh processed/contracts/long/*.docx
+powershell -ExecutionPolicy Bypass -File scripts\docx_to_pdf.ps1 -Long
+python scripts\make_scans.py --long                                  # scan rõ; thêm --mo cho scan mờ
+```
+
+**Không sinh lại bộ `scan/` mặc định** khi không cần: ảnh sinh lại không giống từng byte, nên bộ đệm OCR
+(khóa theo nội dung file) mất hiệu lực và phải trả tiền OCR lại.
 
 ## Cài Google Document AI (bạn tự làm)
 

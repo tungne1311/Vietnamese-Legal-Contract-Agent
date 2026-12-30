@@ -39,7 +39,13 @@ của cùng hợp đồng → không gửi gì đi, trả về `can_dong_y_ocr` 
 | `GET /contracts/{id}/versions/{no}/file` | Tải file gốc |
 | `POST /contracts/{id}/versions/{no}/ocr` | **Đồng ý** gửi bản scan tới Google Document AI, rồi đọc |
 
-Tên hợp đồng: người dùng nhập → tiêu đề đọc được trong file (kèm số hợp đồng) → tên file.
+Tên hợp đồng: người dùng nhập → tiêu đề đọc được trong file (kèm số hợp đồng) → tên file. Bản scan
+chưa đọc được gì nên lúc tải lên mang tên file; sau khi người dùng đồng ý OCR và đọc xong, tên đó được
+thay bằng tiêu đề đọc được — chỉ ở phiên bản 1 và chỉ khi người dùng không tự đặt tên (việc 7.3).
+
+Bản scan mờ: Document AI chấm độ tin cậy từng dòng; có từ 30% số dòng dưới 0,93 thì kết quả đọc có
+cảnh báo "Bản scan có vẻ mờ…" (trong `warnings`, giao diện hiện ở khung "Lưu ý khi đọc file"). Cách
+hiệu chỉnh: [contract-reader.md](contract-reader.md#hợp-đồng-dài-và-bản-scan-mờ-việc-73-30122026).
 
 ## Quyền theo dữ liệu
 

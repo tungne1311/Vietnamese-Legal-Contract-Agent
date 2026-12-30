@@ -9,6 +9,7 @@ Chưa nhận diện loại điều khoản (taxonomy) — bước sau.
 """
 
 from legal_agent.contract_reader.models import (
+    OcrText,
     ParsedAppendix,
     ParsedArticle,
     ParsedClause,
@@ -28,6 +29,7 @@ from legal_agent.contract_reader.structure import parse_contract
 __all__ = [
     "ContractReadError",
     "OcrEngine",
+    "OcrText",
     "ParsedAppendix",
     "ParsedArticle",
     "ParsedClause",

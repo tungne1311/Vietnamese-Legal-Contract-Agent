@@ -264,11 +264,16 @@ def _seed_without_findings(session: Session) -> _Run:
         )
         .scalar_one()
     )
-    run = m.ReviewRun(version_id=version_id, started_by=user.id)
-    session.add(run)
-    session.flush()
-    assert run.id is not None
-    return _Run(run.id)
+    # review_runs cũng vậy: `heartbeat_at` thêm ở migration 0013
+    run_id = (
+        session.connection()
+        .execute(
+            text("INSERT INTO review_runs (version_id, started_by) VALUES (:v, :u) RETURNING id"),
+            {"v": version_id, "u": user.id},
+        )
+        .scalar_one()
+    )
+    return _Run(run_id)
 
 
 def test_full_flow_and_latest_decision(engine: Engine) -> None:

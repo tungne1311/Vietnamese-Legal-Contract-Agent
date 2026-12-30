@@ -46,6 +46,8 @@ api = [
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
+    # chỉ cho scripts/make_scans.py --mo: lưu trang scan mờ dạng JPEG (việc 7.3)
+    "pillow>=13,<14",
 ]
 
 [project.scripts]

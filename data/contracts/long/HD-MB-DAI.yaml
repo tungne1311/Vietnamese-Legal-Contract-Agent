@@ -1,0 +1,1858 @@
+# Hợp đồng thử DÀI — sinh bằng backend/scripts/make_long_contract.py từ HD-MB-03, đừng sửa tay.
+# Dữ liệu GIẢ ĐỊNH cho đồ án; nhãn chưa qua thẩm định của luật sư. Quy ước: docs/contracts.md
+id: HD-MB-DAI
+kind: test
+contract_type: mua_ban_hang_hoa
+scenario: sua_mau_x
+summary: 'Bản DÀI của HD-MB-03 (việc 7.3): giữ nguyên các rủi ro đã cài, thêm 12 Điều trung tính về lắp đặt, bảo trì, phụ tùng… và 7 phụ lục dài; dùng để thử bộ đọc, OCR, giao diện và thời gian rà soát với hợp đồng trên 30 trang.'
+condition: thuong_mai
+x_party: A
+x_role: ben_mua
+title: HỢP ĐỒNG MUA BÁN HÀNG HÓA
+number: 'Số: 64/2026/HĐMB/X-PT'
+preamble:
+- Căn cứ Bộ luật Dân sự số 91/2015/QH13;
+- Căn cứ Luật Thương mại số 36/2005/QH11 và các văn bản sửa đổi, bổ sung;
+- Căn cứ nhu cầu và khả năng của hai Bên.
+intro: 'Hôm nay, ngày 12 tháng 5 năm 2026, tại trụ sở Công ty Cổ phần Tập đoàn X, chúng tôi gồm:'
+parties:
+- role: A
+  label: 'BÊN MUA (sau đây gọi là “Bên A”):'
+  name: CÔNG TY CỔ PHẦN TẬP ĐOÀN X
+  details:
+  - - Mã số doanh nghiệp
+    - '0100000001'
+  - - Địa chỉ trụ sở chính
+    - Tầng 18, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội
+  - - Điện thoại
+    - 024 3900 0001
+  - - Tài khoản số
+    - 1000 0000 0001 tại Ngân hàng TMCP Hưng Phát – Chi nhánh Hà Nội
+  - - Người đại diện
+    - 'Ông Nguyễn Văn An – Chức vụ: Tổng Giám đốc'
+  signer: Nguyễn Văn An
+- role: B
+  label: 'BÊN BÁN (sau đây gọi là “Bên B”):'
+  name: CÔNG TY TNHH THIẾT BỊ BẾP CÔNG NGHIỆP PHÚC THỊNH
+  details:
+  - - Mã số doanh nghiệp
+    - 0109362845
+  - - Địa chỉ trụ sở chính
+    - Số 27 đường Lê Thánh Tông, phường Hồng Bàng, Thành phố Hải Phòng
+  - - Điện thoại
+    - 0225 3745 129
+  - - Tài khoản số
+    - 2100 3628 4501 tại Ngân hàng TMCP Duyên Hải – Chi nhánh Hải Phòng
+  - - Người đại diện
+    - 'Ông Hoàng Văn Phúc – Chức vụ: Giám đốc'
+  - - Văn bản ủy quyền (nếu người ký không phải người đại diện theo pháp luật)
+    - Không áp dụng – Ông Hoàng Văn Phúc là người đại diện theo pháp luật của Bên B
+  signer: Hoàng Văn Phúc
+lead_in: 'Hai Bên thống nhất ký kết Hợp đồng mua bán hàng hóa (sau đây gọi là “Hợp đồng”) với các điều khoản sau:'
+articles:
+- number: '1'
+  title: Định nghĩa và giải thích từ ngữ
+  clause_types:
+  - dinh_nghia
+  paragraphs:
+  - 1.1. “Hàng hóa” là các hàng hóa được mô tả tại Điều 2 và Phụ lục 01 của Hợp đồng.
+  - 1.2. “Giá trị phần nghĩa vụ bị vi phạm” là giá trị của phần Hàng hóa hoặc phần nghĩa vụ mà bên vi phạm chưa thực hiện hoặc thực hiện không đúng Hợp đồng.
+  - 1.3. “Ngày làm việc” là các ngày từ thứ Hai đến thứ Sáu, trừ ngày nghỉ lễ, Tết theo quy định của pháp luật.
+  - 1.4. “Biên bản giao nhận” là biên bản do đại diện hai Bên ký khi giao nhận Hàng hóa tại địa điểm giao hàng, chỉ xác nhận số lượng, chủng loại và tình trạng bên ngoài của kiện hàng.
+  - 1.5. “Biên bản nghiệm thu” là biên bản xác nhận Hàng hóa đạt yêu cầu về chất lượng theo Điều 5.
+- number: '2'
+  title: Hàng hóa
+  clause_types:
+  - doi_tuong
+  paragraphs:
+  - 2.1. Bên B bán và Bên A mua Hàng hóa với tên, chủng loại, model/quy cách, xuất xứ, đơn vị tính, số lượng, đơn giá và tiêu chuẩn chất lượng theo Phụ lục 01 (Danh mục hàng hóa).
+  - 2.2. Hàng hóa phải mới 100%, chưa qua sử dụng, sản xuất từ năm 2025 trở về sau, có giấy chứng nhận xuất xứ (C/O) và giấy chứng nhận chất lượng (C/Q) của nhà sản xuất.
+- number: '3'
+  title: Giá và thanh toán
+  clause_types:
+  - gia_thanh_toan
+  paragraphs:
+  - '3.1. Tổng giá trị Hợp đồng là 750.000.000 VNĐ (bằng chữ: Bảy trăm năm mươi triệu đồng), đã bao gồm thuế giá trị gia tăng (GTGT) 8%, chi phí đóng gói, vận chuyển, bốc dỡ, bảo hiểm Hàng hóa đến địa điểm giao hàng, chi phí lắp đặt và chi phí bảo hành. Chi tiết theo Phụ lục 01.'
+  - 3.2. Đơn giá cố định trong suốt thời hạn Hợp đồng. Mọi điều chỉnh giá chỉ có hiệu lực khi được hai Bên thỏa thuận bằng văn bản, trừ trường hợp sửa đổi Hợp đồng theo quy định của pháp luật (Điều 420, 421 Bộ luật Dân sự).
+  - 3.3. Hợp đồng không áp dụng tạm ứng.
+  - '3.4. Bên A thanh toán bằng chuyển khoản vào tài khoản của Bên B nêu tại Hợp đồng trong vòng 30 ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ, gồm: (a) hóa đơn GTGT hợp lệ; (b) Biên bản giao nhận và Biên bản nghiệm thu; (c) C/O, C/Q của Hàng hóa; (d) đề nghị thanh toán của Bên B.'
+  - 3.5. Trường hợp chậm thanh toán, bên chậm trả phải trả tiền lãi trên số tiền chậm trả theo lãi suất nợ quá hạn trung bình trên thị trường tại thời điểm thanh toán, tương ứng với thời gian chậm trả.
+- number: '4'
+  title: Giao hàng, chuyển rủi ro và quyền sở hữu
+  clause_types:
+  - giao_nhan_tien_do
+  paragraphs:
+  - '4.1. Thời hạn giao hàng: chậm nhất 25 ngày kể từ ngày Hợp đồng có hiệu lực, theo tiến độ tại Phụ lục 01.'
+  - '4.2. Địa điểm giao hàng: bếp ăn tập thể (căng tin) Tầng 3, Tòa nhà X Tower, số 99 đường Trần Duy Hưng, phường Yên Hòa, Thành phố Hà Nội. Bên B chịu chi phí vận chuyển, bốc dỡ và bảo hiểm Hàng hóa đến địa điểm giao hàng.'
+  - 4.3. Bên B thông báo bằng văn bản cho Bên A thời gian giao hàng cụ thể trước ít nhất 03 ngày làm việc. Bên A không được từ chối nhận Hàng hóa do Bên B giao trước thời hạn.
+  - 4.4. Rủi ro mất mát, hư hỏng và quyền sở hữu Hàng hóa chuyển sang Bên A kể từ thời điểm hai Bên ký Biên bản giao nhận tại địa điểm giao hàng.
+- number: '5'
+  title: Kiểm tra, nghiệm thu và khiếu nại
+  clause_types:
+  - nghiem_thu
+  paragraphs:
+  - 5.1. Khi giao hàng, hai Bên kiểm đếm và ký Biên bản giao nhận. Việc ký Biên bản giao nhận chỉ xác nhận số lượng kiện hàng, không phải nghiệm thu chất lượng.
+  - 5.2. Trong vòng 07 ngày làm việc kể từ ngày ký Biên bản giao nhận, Bên A kiểm tra chất lượng Hàng hóa theo tiêu chí tại Phụ lục 01, với sự tham gia của đại diện Bên B (nếu Bên B cử). Kết quả được lập thành Biên bản nghiệm thu.
+  - 5.3. Hàng hóa không đạt yêu cầu được Bên B khắc phục hoặc thay thế trong vòng 10 ngày kể từ ngày nhận thông báo của Bên A, bằng chi phí của Bên B.
+  - 5.4. Thời hạn khiếu nại về số lượng là 03 tháng và về chất lượng là 06 tháng kể từ ngày giao hàng; với Hàng hóa có bảo hành, thời hạn khiếu nại về chất lượng là 03 tháng kể từ ngày hết thời hạn bảo hành.
+- number: '6'
+  title: Chất lượng và bảo hành
+  clause_types:
+  - chat_luong_bao_hanh
+  paragraphs:
+  - 6.1. Hàng hóa phải phù hợp với tiêu chuẩn chất lượng, thông số kỹ thuật tại Phụ lục 01 và tiêu chuẩn của nhà sản xuất.
+  - 6.2. Thời hạn bảo hành là 12 tháng kể từ ngày ký Biên bản nghiệm thu. Trong thời hạn bảo hành, Bên B có mặt trong vòng 24 giờ và khắc phục trong vòng 05 ngày làm việc kể từ khi nhận thông báo của Bên A; mọi chi phí bảo hành do Bên B chịu.
+  - 6.3. Sau khi hai Bên ký Biên bản nghiệm thu, Bên B không chịu trách nhiệm đối với bất kỳ khiếm khuyết nào của Hàng hóa, kể cả khiếm khuyết có trước thời điểm chuyển rủi ro, trừ các hỏng hóc thuộc phạm vi bảo hành tại khoản 6.2.
+- number: '7'
+  title: Quyền và nghĩa vụ của các Bên
+  clause_types:
+  - quyen_nghia_vu
+  paragraphs:
+  - '7.1. Bên A có quyền: nhận Hàng hóa đúng chủng loại, số lượng, chất lượng và thời hạn; từ chối nhận Hàng hóa không phù hợp với Hợp đồng; yêu cầu Bên B bảo hành theo Điều 6.'
+  - '7.2. Bên A có nghĩa vụ: thanh toán theo Điều 3; bố trí mặt bằng, nhân sự nhận hàng; kiểm tra và ký các biên bản theo đúng thời hạn tại Điều 5.'
+  - '7.3. Bên B có quyền: được thanh toán đầy đủ, đúng hạn theo Điều 3.'
+  - '7.4. Bên B có nghĩa vụ: giao Hàng hóa và chứng từ kèm theo đúng Hợp đồng; lắp đặt, đấu nối điện, gas, nước và hướng dẫn sử dụng; thực hiện bảo hành theo Điều 6.'
+- number: '8'
+  title: Lắp đặt, đấu nối và chạy thử
+  clause_types:
+  - giao_nhan_tien_do
+  - nghiem_thu
+  paragraphs:
+  - '8.1. Bên B lắp đặt Hàng hóa tại địa điểm giao hàng nêu tại khoản 4.2, bao gồm: định vị thiết bị theo bản vẽ mặt bằng bếp đã được Bên A phê duyệt; đấu nối điện, gas, nước cấp, nước thải và hệ thống hút khói; cung cấp vật tư phụ cần thiết cho việc lắp đặt.'
+  - 8.2. Thời hạn lắp đặt và chạy thử là 10 ngày kể từ ngày ký Biên bản giao nhận. Bên B lập kế hoạch lắp đặt chi tiết gửi Bên A trước ít nhất 05 ngày làm việc; việc thi công ngoài giờ hành chính phải được Bên A chấp thuận để không ảnh hưởng hoạt động của căng tin.
+  - 8.3. Bên B chạy thử từng thiết bị và chạy thử liên động toàn bộ bếp với điện, gas, nước thực tế theo quy trình tại Phụ lục 05. Chi phí năng lượng, nguyên liệu dùng cho chạy thử do Bên B chịu, trừ khi hai Bên thỏa thuận khác bằng văn bản.
+  - 8.4. Bên B chịu trách nhiệm sửa chữa, hoàn trả nguyên trạng các hư hỏng đối với công trình, thiết bị hiện có của Bên A do việc lắp đặt gây ra.
+  - 8.5. Việc lắp đặt và chạy thử chỉ được coi là hoàn thành khi hai Bên ký Biên bản nghiệm thu theo Điều 5 và mẫu tại Phụ lục 08.
+- number: '9'
+  title: Hồ sơ, tài liệu kỹ thuật
+  clause_types:
+  - doi_tuong
+  paragraphs:
+  - '9.1. Cùng với Hàng hóa, Bên B bàn giao cho Bên A: hướng dẫn sử dụng, hướng dẫn vận hành an toàn và hướng dẫn bảo dưỡng bằng tiếng Việt; catalogue và thông số kỹ thuật của nhà sản xuất; bản vẽ lắp đặt hoàn công; phiếu bảo hành; C/O, C/Q theo khoản 2.2.'
+  - 9.2. Tài liệu bằng tiếng nước ngoài phải kèm bản dịch tiếng Việt. Bản dịch do Bên B cung cấp được dùng để vận hành nhưng không làm giảm nghĩa vụ của Bên B theo tiêu chuẩn của nhà sản xuất.
+  - 9.3. Bên A được sao chụp, sử dụng các tài liệu này cho mục đích vận hành, bảo trì Hàng hóa, kể cả giao cho nhà cung cấp dịch vụ khác sau khi hết thời hạn bảo trì theo Điều 11.
+  - 9.4. Thiếu tài liệu theo khoản 9.1 là căn cứ để Bên A chưa ký Biên bản nghiệm thu.
+- number: '10'
+  title: Đào tạo và hướng dẫn vận hành
+  clause_types:
+  - quyen_nghia_vu
+  paragraphs:
+  - 10.1. Bên B tổ chức đào tạo miễn phí cho tối đa 15 nhân viên bếp và 03 nhân viên kỹ thuật của Bên A về vận hành, vệ sinh, xử lý sự cố đơn giản và an toàn khi sử dụng Hàng hóa.
+  - 10.2. Thời lượng đào tạo tối thiểu 02 buổi (mỗi buổi 04 giờ) đối với nhân viên bếp và 01 buổi chuyên sâu đối với nhân viên kỹ thuật, tổ chức tại địa điểm giao hàng trong thời gian chạy thử.
+  - 10.3. Người hướng dẫn của Bên B phải có kinh nghiệm vận hành thiết bị cùng loại tối thiểu 02 năm; riêng lò hấp nướng đa năng và máy rửa bát phải do kỹ thuật viên được nhà sản xuất chứng nhận hướng dẫn.
+  - 10.4. Kết thúc đào tạo, hai Bên ký biên bản xác nhận danh sách học viên và nội dung đào tạo. Trong 06 tháng đầu sử dụng, Bên B hướng dẫn bổ sung qua điện thoại hoặc tại chỗ khi Bên A yêu cầu, không tính phí.
+- number: '11'
+  title: Bảo trì định kỳ
+  clause_types:
+  - chat_luong_bao_hanh
+  paragraphs:
+  - 11.1. Trong thời hạn bảo hành theo khoản 6.2, Bên B thực hiện bảo trì định kỳ theo kế hoạch tại Phụ lục 04; chi phí bảo trì định kỳ trong thời hạn này đã bao gồm trong giá Hợp đồng.
+  - 11.2. Sau khi hết thời hạn bảo hành, theo yêu cầu bằng văn bản của Bên A, Bên B tiếp tục bảo trì định kỳ trong 24 tháng với phí bảo trì 3.500.000 VNĐ/lượt (đã gồm GTGT), không bao gồm phụ tùng thay thế. Bên A không có nghĩa vụ phải sử dụng dịch vụ bảo trì của Bên B sau thời hạn bảo hành.
+  - 11.3. Mỗi lượt bảo trì, Bên B kiểm tra, vệ sinh, hiệu chỉnh thiết bị theo hạng mục tại Phụ lục 04 và lập biên bản bảo trì theo mẫu tại Phụ lục 08, nêu rõ tình trạng thiết bị, khuyến nghị và phụ tùng cần thay thế.
+  - 11.4. Lịch bảo trì cụ thể được thống nhất trước ít nhất 05 ngày làm việc, ưu tiên thực hiện vào thứ Bảy hoặc ngoài giờ phục vụ của căng tin.
+- number: '12'
+  title: Cung cấp phụ tùng, vật tư thay thế
+  clause_types:
+  - chat_luong_bao_hanh
+  - gia_thanh_toan
+  paragraphs:
+  - 12.1. Bên B bảo đảm cung cấp phụ tùng, vật tư thay thế chính hãng hoặc tương đương được Bên A chấp thuận cho Hàng hóa trong thời gian tối thiểu 05 năm kể từ ngày ký Biên bản nghiệm thu.
+  - 12.2. Đơn giá phụ tùng tại Phụ lục 03 cố định trong 24 tháng kể từ ngày ký Biên bản nghiệm thu. Sau thời hạn này, đơn giá chỉ được điều chỉnh khi hai Bên thỏa thuận bằng văn bản và không vượt quá giá bán lẻ công bố của nhà sản xuất tại thời điểm điều chỉnh.
+  - 12.3. Thời gian cung cấp phụ tùng theo cột “Thời gian cung cấp” tại Phụ lục 03, tính từ ngày Bên B nhận đơn đặt hàng của Bên A. Phụ tùng thay thế được bảo hành 06 tháng kể từ ngày lắp đặt.
+  - 12.4. Phụ tùng thay thế trong thời hạn bảo hành do lỗi của Hàng hóa được cung cấp miễn phí theo Điều 6.
+- number: '13'
+  title: Sửa chữa và thời gian phản hồi
+  clause_types:
+  - chat_luong_bao_hanh
+  paragraphs:
+  - 13.1. Bên B duy trì đường dây hỗ trợ kỹ thuật hoạt động từ 06 giờ đến 22 giờ tất cả các ngày trong tuần, kể cả ngày nghỉ lễ, Tết.
+  - 13.2. Sự cố được phân loại và xử lý theo mức độ và thời gian phản hồi tại Phụ lục 06. Thời gian quy định tại Phụ lục 06 không làm thay đổi thời hạn bảo hành tại khoản 6.2 mà quy định cụ thể cách thực hiện.
+  - 13.3. Trường hợp thiết bị không thể sửa chữa xong trong thời hạn tại Phụ lục 06, Bên B bố trí thiết bị thay thế tạm thời có tính năng tương đương trong thời gian sửa chữa, không tính phí.
+  - 13.4. Bên B lập phiếu sửa chữa cho mỗi lần xử lý sự cố theo mẫu tại Phụ lục 08, có xác nhận của đại diện Bên A.
+- number: '14'
+  title: Nhân sự của Bên B tại địa điểm của Bên A
+  clause_types:
+  - quyen_nghia_vu
+  paragraphs:
+  - 14.1. Bên B bố trí nhân sự lắp đặt, bảo trì theo danh sách tại Phụ lục 07. Thay đổi nhân sự chủ chốt phải thông báo trước cho Bên A bằng văn bản và người thay thế phải có trình độ tương đương.
+  - 14.2. Nhân sự của Bên B phải tuân thủ nội quy tòa nhà, quy định an ninh, vệ sinh an toàn thực phẩm của Bên A; mặc đồng phục, đeo thẻ nhận diện khi làm việc.
+  - 14.3. Bên A có quyền yêu cầu Bên B thay thế nhân sự vi phạm nội quy hoặc không đủ năng lực; Bên B thay thế trong vòng 03 ngày làm việc kể từ ngày nhận yêu cầu.
+  - 14.4. Bên B chịu trách nhiệm toàn bộ về tiền lương, bảo hiểm và các chế độ khác đối với nhân sự của mình. Giữa Bên A và nhân sự của Bên B không phát sinh quan hệ lao động.
+- number: '15'
+  title: An toàn lao động và phòng cháy, chữa cháy
+  clause_types:
+  - quyen_nghia_vu
+  paragraphs:
+  - 15.1. Bên B tuân thủ quy định của pháp luật về an toàn, vệ sinh lao động và phòng cháy, chữa cháy trong quá trình lắp đặt, chạy thử, bảo trì; trang bị đầy đủ phương tiện bảo vệ cá nhân cho nhân sự của mình.
+  - 15.2. Công việc đấu nối gas, hàn, cắt và các công việc có nguy cơ cháy nổ chỉ được thực hiện khi có giấy phép làm việc do Ban quản lý tòa nhà cấp và có người giám sát của Bên B tại chỗ.
+  - 15.3. Hệ thống gas sau khi đấu nối phải được kiểm tra rò rỉ, thử áp và lập biên bản trước khi đưa vào sử dụng.
+  - 15.4. Bên B chịu trách nhiệm đối với tai nạn lao động của nhân sự Bên B và thiệt hại cho người, tài sản của Bên A, bên thứ ba do lỗi của Bên B gây ra.
+- number: '16'
+  title: Bảo vệ môi trường và thu gom bao bì
+  clause_types:
+  - quyen_nghia_vu
+  paragraphs:
+  - 16.1. Bên B thu gom, vận chuyển toàn bộ bao bì, vật liệu đóng gói, phế thải phát sinh từ việc lắp đặt ra khỏi tòa nhà trong ngày, theo đúng quy định về quản lý chất thải.
+  - 16.2. Môi chất lạnh của tủ mát phải là loại được phép sử dụng tại Việt Nam; Bên B không được xả môi chất lạnh ra môi trường khi lắp đặt, bảo trì.
+  - 16.3. Khi thay thế, Bên B thu hồi phụ tùng, linh kiện cũ, hư hỏng để xử lý theo quy định, trừ khi Bên A yêu cầu giữ lại để đối chiếu.
+- number: '17'
+  title: Bảo hiểm
+  clause_types:
+  - quyen_nghia_vu
+  paragraphs:
+  - 17.1. Bên B mua bảo hiểm cho Hàng hóa trong quá trình vận chuyển, lưu kho và lắp đặt đến khi ký Biên bản giao nhận, với số tiền bảo hiểm không thấp hơn giá trị Hàng hóa.
+  - 17.2. Bên B mua bảo hiểm trách nhiệm đối với bên thứ ba trong quá trình thi công lắp đặt với mức trách nhiệm tối thiểu 500.000.000 VNĐ/vụ, và bảo hiểm tai nạn cho nhân sự của mình.
+  - 17.3. Bên B cung cấp bản sao giấy chứng nhận bảo hiểm cho Bên A trước khi bắt đầu lắp đặt. Việc mua bảo hiểm không làm giảm trách nhiệm của Bên B theo Hợp đồng.
+- number: '18'
+  title: Thay đổi khối lượng
+  clause_types:
+  - doi_tuong
+  - gia_thanh_toan
+  paragraphs:
+  - 18.1. Bên A có quyền đề nghị tăng hoặc giảm số lượng Hàng hóa tối đa 10% cho mỗi dòng hàng tại Phụ lục 01, bằng văn bản gửi Bên B trước ngày giao hàng ít nhất 10 ngày.
+  - 18.2. Phần tăng, giảm được tính theo đơn giá tại Phụ lục 01; thời hạn giao phần tăng thêm do hai Bên thỏa thuận nhưng không quá 15 ngày kể từ ngày Bên B nhận đề nghị.
+  - 18.3. Thay đổi ngoài phạm vi khoản 18.1 hoặc thay đổi chủng loại, model Hàng hóa phải được hai Bên thỏa thuận bằng phụ lục Hợp đồng.
+- number: '19'
+  title: Kiểm tra, giám sát của Bên A
+  clause_types:
+  - nghiem_thu
+  - quyen_nghia_vu
+  paragraphs:
+  - 19.1. Bên A có quyền cử người giám sát việc vận chuyển, lắp đặt, chạy thử, bảo trì; yêu cầu Bên B tạm dừng công việc khi phát hiện vi phạm về an toàn hoặc chất lượng.
+  - 19.2. Bên A có quyền kiểm tra nguồn gốc, mác vật liệu của Hàng hóa tại kho của Bên B hoặc tại địa điểm giao hàng; Bên B tạo điều kiện và cung cấp tài liệu liên quan.
+  - 19.3. Việc Bên A kiểm tra, giám sát hoặc không kiểm tra, giám sát không làm giảm trách nhiệm của Bên B đối với chất lượng Hàng hóa và công việc theo Hợp đồng.
+- number: '20'
+  title: Quyền sở hữu trí tuệ
+  clause_types:
+  - so_huu_tri_tue
+  paragraphs:
+  - Bên B cam kết Hàng hóa không vi phạm quyền sở hữu trí tuệ của bên thứ ba và chịu trách nhiệm, chi phí nếu Bên A bị khiếu nại, khởi kiện, trừ vi phạm phát sinh từ việc Bên B tuân thủ thiết kế, yêu cầu kỹ thuật do Bên A cung cấp.
+- number: '21'
+  title: Phạt vi phạm và bồi thường thiệt hại
+  clause_types:
+  - phat_vi_pham
+  - boi_thuong
+  paragraphs:
+  - 21.1. Trường hợp Bên B chậm giao hàng, Bên B chịu phạt 0,5% giá trị phần Hàng hóa chậm giao cho mỗi ngày chậm.
+  - 21.2. Bên vi phạm các nghĩa vụ khác của Hợp đồng chịu phạt 8% giá trị Hợp đồng.
+  - 21.3. Mức phạt đối với một vi phạm hoặc tổng mức phạt đối với nhiều vi phạm không vượt quá 8% giá trị Hợp đồng.
+  - 21.4. Ngoài tiền phạt, bên vi phạm phải bồi thường thiệt hại cho bên bị vi phạm, gồm giá trị tổn thất thực tế, trực tiếp mà bên bị vi phạm phải chịu và khoản lợi trực tiếp mà bên bị vi phạm đáng lẽ được hưởng nếu không có hành vi vi phạm.
+  - 21.5. Bên A được khấu trừ tiền phạt, tiền bồi thường mà Bên B phải trả vào các khoản thanh toán cho Bên B.
+- number: '22'
+  title: Giới hạn trách nhiệm
+  clause_types:
+  - gioi_han_trach_nhiem
+  paragraphs:
+  - 22.1. Tổng trách nhiệm bồi thường của mỗi Bên theo Hợp đồng không vượt quá 100% giá trị Hợp đồng. Không Bên nào chịu trách nhiệm đối với thiệt hại gián tiếp của Bên kia (như mất cơ hội kinh doanh, mất uy tín), trừ khoản lợi trực tiếp quy định tại khoản 21.4.
+  - 22.2. Giới hạn tại khoản 22.1 không áp dụng đối với thiệt hại do lỗi cố ý, do vi phạm nghĩa vụ bảo mật hoặc vi phạm quyền sở hữu trí tuệ.
+- number: '23'
+  title: Bảo đảm thực hiện hợp đồng
+  clause_types:
+  - bao_dam_thuc_hien
+  paragraphs:
+  - Hợp đồng có giá trị dưới 01 tỷ đồng nên Bên B không phải nộp bảo lãnh thực hiện hợp đồng.
+- number: '24'
+  title: Bất khả kháng
+  clause_types:
+  - bat_kha_khang
+  paragraphs:
+  - 24.1. Sự kiện bất khả kháng là sự kiện xảy ra một cách khách quan, không thể lường trước được và không thể khắc phục được mặc dù đã áp dụng mọi biện pháp cần thiết và khả năng cho phép. Khó khăn tài chính, biến động giá, thiếu nhân sự không tự động được coi là sự kiện bất khả kháng; sự cố của nhà cung cấp, nhà thầu phụ chỉ được viện dẫn khi chính sự cố đó thỏa mãn các điều kiện nêu trên.
+  - 24.2. Bên gặp sự kiện bất khả kháng phải thông báo ngay bằng văn bản cho Bên kia, kèm bằng chứng, chậm nhất trong vòng 03 ngày làm việc kể từ khi sự kiện xảy ra, và áp dụng mọi biện pháp cần thiết để hạn chế thiệt hại.
+  - 24.3. Thời hạn thực hiện nghĩa vụ được kéo dài tương ứng với thời gian diễn ra sự kiện bất khả kháng. Nếu sự kiện kéo dài quá 60 ngày, mỗi Bên có quyền chấm dứt Hợp đồng bằng thông báo bằng văn bản; hai Bên thanh toán phần nghĩa vụ đã thực hiện.
+- number: '25'
+  title: Bảo mật thông tin
+  clause_types:
+  - bao_mat
+  paragraphs:
+  - 25.1. Mỗi Bên giữ bí mật mọi thông tin của Bên kia nhận được trong quá trình đàm phán, thực hiện Hợp đồng; không tiết lộ cho bên thứ ba và không sử dụng ngoài mục đích Hợp đồng, trừ trường hợp pháp luật yêu cầu.
+  - 25.2. Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 01 năm sau khi Hợp đồng chấm dứt.
+- number: '26'
+  title: Chuyển giao quyền và nghĩa vụ
+  clause_types:
+  - chuyen_nhuong
+  paragraphs:
+  - Bên B không được chuyển giao quyền, nghĩa vụ hoặc giao một phần công việc theo Hợp đồng cho bên thứ ba thực hiện thay khi chưa có chấp thuận bằng văn bản của Bên A. Bên B vẫn chịu trách nhiệm về phần việc do bên thứ ba thực hiện.
+- number: '27'
+  title: Tuân thủ và chống hối lộ
+  clause_types:
+  - tuan_thu
+  paragraphs:
+  - 27.1. Mỗi Bên cam kết không đưa, nhận, môi giới hối lộ dưới bất kỳ hình thức nào liên quan đến Hợp đồng.
+  - 27.2. Bên B thông báo ngay bằng văn bản cho Bên A về bất kỳ xung đột lợi ích nào giữa Bên B với cán bộ, nhân viên của Bên A.
+  - 27.3. Bên A có quyền đơn phương chấm dứt Hợp đồng nếu Bên B vi phạm Điều này.
+- number: '28'
+  title: Chấm dứt hợp đồng
+  clause_types:
+  - cham_dut
+  paragraphs:
+  - '28.1. Hợp đồng chấm dứt khi: (a) các Bên hoàn thành nghĩa vụ; (b) hai Bên thỏa thuận chấm dứt; (c) một Bên đơn phương chấm dứt theo khoản 28.2, khoản 28.3, khoản 24.3 hoặc khoản 27.3; (d) các trường hợp khác theo quy định của pháp luật.'
+  - 28.2. Bên A có quyền đơn phương chấm dứt Hợp đồng khi Bên B vi phạm nghiêm trọng nghĩa vụ Hợp đồng và không khắc phục trong vòng 15 ngày kể từ ngày nhận thông báo bằng văn bản. Bên A phải thông báo bằng văn bản cho Bên B trước ít nhất 15 ngày.
+  - 28.3. Bên B có quyền đơn phương chấm dứt Hợp đồng vào bất kỳ thời điểm nào trước ngày giao hàng mà không cần nêu lý do, bằng thông báo bằng văn bản gửi Bên A trước 05 ngày; trong trường hợp này Bên B không phải chịu phạt hay bồi thường thiệt hại.
+  - 28.4. Khi Hợp đồng chấm dứt, hai Bên đối chiếu và thanh toán phần nghĩa vụ đã thực hiện; các Bên hoàn trả tài liệu của nhau và lập biên bản thanh lý Hợp đồng trong vòng 30 ngày.
+- number: '29'
+  title: Luật áp dụng và giải quyết tranh chấp
+  clause_types:
+  - luat_ap_dung_tranh_chap
+  paragraphs:
+  - 29.1. Hợp đồng được điều chỉnh bởi pháp luật Việt Nam.
+  - 29.2. Tranh chấp phát sinh từ hoặc liên quan đến Hợp đồng được giải quyết trước hết bằng thương lượng. Nếu không thương lượng được trong vòng 30 ngày, tranh chấp được giải quyết tại Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính.
+- number: '30'
+  title: Hiệu lực và thời hạn
+  clause_types:
+  - hieu_luc_gia_han
+  paragraphs:
+  - 30.1. Hợp đồng có hiệu lực từ ngày ký và có thời hạn đến khi các Bên hoàn thành mọi nghĩa vụ theo Hợp đồng, bao gồm nghĩa vụ bảo hành.
+  - 30.2. Hợp đồng chỉ được gia hạn khi hai Bên ký phụ lục gia hạn.
+- number: '31'
+  title: Điều khoản chung
+  clause_types:
+  - dieu_khoan_cuoi
+  paragraphs:
+  - 31.1. Mọi sửa đổi, bổ sung Hợp đồng được lập thành văn bản có chữ ký của đại diện hợp pháp hai Bên.
+  - '31.2. Các phụ lục là bộ phận không tách rời của Hợp đồng. Trường hợp có mâu thuẫn, thứ tự ưu tiên áp dụng là: Hợp đồng, các phụ lục, các tài liệu dẫn chiếu.'
+  - 31.3. Mọi thông báo theo Hợp đồng phải được lập bằng văn bản và gửi đến địa chỉ của mỗi Bên nêu tại Hợp đồng.
+  - 31.4. Hợp đồng được lập thành 04 bản bằng tiếng Việt, có giá trị pháp lý như nhau; mỗi Bên giữ 02 bản.
+appendices:
+- title: 'PHỤ LỤC 01: DANH MỤC HÀNG HÓA, TIẾN ĐỘ GIAO HÀNG VÀ TIÊU CHÍ NGHIỆM THU'
+  clause_types:
+  - doi_tuong
+  - chat_luong_bao_hanh
+  - nghiem_thu
+  paragraphs:
+  - (Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)
+  - '1. Danh mục hàng hóa:'
+  table:
+    header:
+    - STT
+    - Tên hàng hóa
+    - Model/Quy cách
+    - Xuất xứ
+    - Đơn vị tính
+    - Số lượng
+    - Đơn giá (VNĐ, đã gồm GTGT)
+    - Thành tiền (VNĐ)
+    - Thời hạn giao
+    rows:
+    - - '1'
+      - Tủ nấu cơm công nghiệp 24 khay, dùng gas và điện
+      - Model PT-TC24GE; inox 304, 24 khay, công suất điện 18 kW
+      - Việt Nam
+      - Chiếc
+      - '2'
+      - 38.500.000
+      - 77.000.000
+      - Chậm nhất 25 ngày kể từ ngày Hợp đồng có hiệu lực
+    - - '2'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Model PT-BA2Q; inox 304, 02 họng đốt gas
+      - Việt Nam
+      - Chiếc
+      - '3'
+      - 18.600.000
+      - 55.800.000
+      - Chậm nhất 25 ngày kể từ ngày Hợp đồng có hiệu lực
+    - - '3'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Rational iCombi Pro 10-1/1, dùng điện 3 pha
+      - Đức
+      - Chiếc
+      - '1'
+      - 365.000.000
+      - 365.000.000
+      - Chậm nhất 25 ngày kể từ ngày Hợp đồng có hiệu lực
+    - - '4'
+      - Tủ mát công nghiệp 4 cánh
+      - Model PT-TM4C; inox 304, dung tích 1.200 lít, nhiệt độ 0–5 °C
+      - Việt Nam
+      - Chiếc
+      - '2'
+      - 32.400.000
+      - 64.800.000
+      - Chậm nhất 25 ngày kể từ ngày Hợp đồng có hiệu lực
+    - - '5'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Model PT-CR3H; inox 304 dày 1,2 mm, kích thước 1.800 x 700 x 850 mm
+      - Việt Nam
+      - Chiếc
+      - '4'
+      - 9.850.000
+      - 39.400.000
+      - Chậm nhất 25 ngày kể từ ngày Hợp đồng có hiệu lực
+    - - '6'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Winterhalter PT-M
+      - Đức
+      - Chiếc
+      - '1'
+      - 148.000.000
+      - 148.000.000
+      - Chậm nhất 25 ngày kể từ ngày Hợp đồng có hiệu lực
+    - - ''
+      - Tổng cộng
+      - ''
+      - ''
+      - ''
+      - ''
+      - ''
+      - 750.000.000
+      - ''
+  notes:
+  - '2. Tiêu chuẩn chất lượng và tiêu chí nghiệm thu: hàng mới 100%, đúng model; thiết bị inox đúng mác 304 (kiểm tra bằng thuốc thử hoặc máy phân tích kim loại cầm tay); vận hành thử từng thiết bị với điện, gas, nước thực tế; tủ mát đạt nhiệt độ cài đặt sau 60 phút; không rò rỉ gas, nước.'
+- title: 'PHỤ LỤC 02: ĐẶC TÍNH KỸ THUẬT CHI TIẾT CỦA HÀNG HÓA'
+  clause_types:
+  - doi_tuong
+  - chat_luong_bao_hanh
+  paragraphs:
+  - (Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)
+  - '1. Tủ nấu cơm công nghiệp 24 khay:'
+  - 'a) Kích thước tổng thể (D x R x C): 700 x 600 x 1.650 mm; vỏ và khay inox 304 dày tối thiểu 0,8 mm.'
+  - 'b) Số khay: 24 khay inox, mỗi khay nấu được 4–5 kg gạo; tổng công suất 100–120 kg gạo/mẻ.'
+  - 'c) Nguồn nhiệt kép: gas LPG (02 béc đốt, có van an toàn ngắt gas khi tắt lửa) và điện 380 V/3 pha, công suất điện 18 kW.'
+  - 'd) Bộ điều khiển: rơ le nhiệt tự ngắt khi cạn nước, đồng hồ hẹn giờ cơ 0–120 phút, đèn báo nguồn, đèn báo cạn nước.'
+  - e) Cửa tủ có gioăng silicon chịu nhiệt đến 250 °C, khóa cửa cơ khí hai điểm; van xả đáy bằng đồng.
+  - 'f) Thời gian nấu chín một mẻ đầy tải: không quá 60 phút kể từ khi nước sôi.'
+  - '2. Bếp á đôi công nghiệp có quạt thổi:'
+  - 'a) Kích thước (D x R x C): 1.800 x 1.000 x 800/1.200 mm; khung và mặt bếp inox 304 dày 1,2 mm.'
+  - b) 02 họng đốt gas áp suất cao, mỗi họng công suất 25 kW; quạt thổi gió 220 V/180 W.
+  - c) Có vòi cấp nước lạnh xoay 180° và máng thoát nước phía trước; chân bếp có tăng chỉnh độ cao.
+  - d) Van gas có khóa an toàn, đánh lửa bằng magneto; ống dẫn gas chịu áp lực đạt tiêu chuẩn.
+  - '3. Lò hấp nướng đa năng 10 khay GN 1/1:'
+  - a) Model Rational iCombi Pro 10-1/1, sản xuất tại Đức; điện 3 pha 380–415 V, công suất 18,9 kW.
+  - b) Dung lượng 10 khay GN 1/1; chế độ hơi nước 30–130 °C, nhiệt khô 30–300 °C, kết hợp hơi nước và nhiệt khô.
+  - c) Hệ thống tự làm sạch, tự tẩy cặn; đầu dò nhiệt lõi 6 điểm; màn hình cảm ứng tiếng Việt.
+  - 'd) Yêu cầu nước cấp: áp suất 1,5–6 bar, có bộ lọc làm mềm nước kèm theo; thoát nước DN 50.'
+  - e) Bảo hành của nhà sản xuất 24 tháng cho bộ phận sinh hơi; Bên B thực hiện bảo hành tại chỗ theo khoản 6.2.
+  - '4. Tủ mát công nghiệp 4 cánh:'
+  - a) Dung tích 1.200 lít; nhiệt độ 0–5 °C; vỏ trong và ngoài inox 304; cách nhiệt PU dày 60 mm.
+  - b) Máy nén kín, môi chất lạnh R290; quạt dàn lạnh đối lưu cưỡng bức; xả đá tự động.
+  - c) Bộ điều khiển nhiệt độ điện tử, hiển thị số, cảnh báo khi nhiệt độ vượt ngưỡng; 4 cánh có khóa.
+  - d) Nguồn điện 220 V/1 pha, công suất tiêu thụ không quá 650 W.
+  - '5. Chậu rửa inox 3 hố có bàn chờ:'
+  - a) Kích thước 1.800 x 700 x 850 mm; inox 304 dày 1,2 mm; 03 hố rửa mỗi hố 500 x 500 x 300 mm.
+  - b) Bàn chờ hai bên có gờ chắn nước; giá kệ dưới bằng inox hộp 25 x 25 mm.
+  - c) Mỗi hố có xi phông thoát nước, lưới chắn rác; vòi rửa nóng lạnh dạng cần gạt.
+  - '6. Máy rửa bát công nghiệp dạng chụp:'
+  - a) Model Winterhalter PT-M, sản xuất tại Đức; công suất rửa tối đa 720 đĩa/giờ; điện 3 pha 400 V.
+  - b) Nhiệt độ nước rửa 55–65 °C, nước tráng 85 °C; hệ thống tráng giữ nhiệt độ ổn định.
+  - c) Bơm định lượng hóa chất rửa và hóa chất làm khô tích hợp; bộ lọc rác nhiều lớp.
+  - d) Yêu cầu cấp nước nóng hoặc lạnh, áp suất 1–6 bar; thoát nước DN 40.
+- title: 'PHỤ LỤC 03: DANH MỤC PHỤ TÙNG, VẬT TƯ THAY THẾ VÀ ĐƠN GIÁ'
+  clause_types:
+  - chat_luong_bao_hanh
+  - gia_thanh_toan
+  paragraphs:
+  - (Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)
+  - Đơn giá đã bao gồm thuế GTGT và chi phí giao đến địa điểm giao hàng, chưa gồm công lắp đặt.
+  table:
+    header:
+    - STT
+    - Thiết bị
+    - Phụ tùng, vật tư
+    - Mã phụ tùng
+    - Đơn vị tính
+    - Đơn giá (VNĐ)
+    - Thời gian cung cấp
+    rows:
+    - - '1'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Gioăng cửa silicon
+      - PT-TC-01
+      - Cái
+      - 4.931.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '2'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Gioăng cửa silicon (bộ dự phòng)
+      - PT-TC-01D
+      - Bộ
+      - 3.334.000
+      - 07 ngày làm việc
+    - - '3'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Béc đốt gas
+      - PT-TC-02
+      - Cái
+      - 1.197.000
+      - 05 ngày làm việc
+    - - '4'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Van an toàn gas
+      - PT-TC-03
+      - Cái
+      - '525.000'
+      - 03 ngày làm việc
+    - - '5'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Đánh lửa điện tử
+      - PT-TC-04
+      - Cái
+      - 9.177.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '6'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Rơ le nhiệt
+      - PT-TC-05
+      - Cái
+      - 8.053.000
+      - 05 ngày làm việc
+    - - '7'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Rơ le nhiệt (bộ dự phòng)
+      - PT-TC-05D
+      - Bộ
+      - '982.000'
+      - 15 ngày (hàng nhập khẩu)
+    - - '8'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Thanh nhiệt 6 kW
+      - PT-TC-06
+      - Cái
+      - '558.000'
+      - 15 ngày (hàng nhập khẩu)
+    - - '9'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Đồng hồ hẹn giờ
+      - PT-TC-07
+      - Cái
+      - 1.354.000
+      - 07 ngày làm việc
+    - - '10'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Phao báo cạn nước
+      - PT-TC-08
+      - Cái
+      - 8.029.000
+      - 03 ngày làm việc
+    - - '11'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Van xả đáy
+      - PT-TC-09
+      - Cái
+      - 8.002.000
+      - 05 ngày làm việc
+    - - '12'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Van xả đáy (bộ dự phòng)
+      - PT-TC-09D
+      - Bộ
+      - 8.905.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '13'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Khay inox
+      - PT-TC-10
+      - Cái
+      - 6.540.000
+      - 07 ngày làm việc
+    - - '14'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Đèn báo nguồn
+      - PT-TC-11
+      - Cái
+      - 7.449.000
+      - 03 ngày làm việc
+    - - '15'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Cầu đấu điện
+      - PT-TC-12
+      - Cái
+      - 9.122.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '16'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Bản lề cửa
+      - PT-TC-13
+      - Cái
+      - 7.262.000
+      - 03 ngày làm việc
+    - - '17'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Bản lề cửa (bộ dự phòng)
+      - PT-TC-13D
+      - Bộ
+      - 7.166.000
+      - 03 ngày làm việc
+    - - '18'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Tay khóa cửa
+      - PT-TC-14
+      - Cái
+      - 7.750.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '19'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Họng đốt gas
+      - PT-BA-01
+      - Cái
+      - 6.063.000
+      - 03 ngày làm việc
+    - - '20'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Họng đốt gas (bộ dự phòng)
+      - PT-BA-01D
+      - Bộ
+      - '695.000'
+      - 03 ngày làm việc
+    - - '21'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Quạt thổi gió
+      - PT-BA-02
+      - Cái
+      - 1.569.000
+      - 07 ngày làm việc
+    - - '22'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Van khóa gas
+      - PT-BA-03
+      - Cái
+      - '378.000'
+      - 03 ngày làm việc
+    - - '23'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Ống dẫn gas chịu áp
+      - PT-BA-04
+      - Cái
+      - '256.000'
+      - 05 ngày làm việc
+    - - '24'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Vòi cấp nước xoay
+      - PT-BA-05
+      - Cái
+      - 5.290.000
+      - 05 ngày làm việc
+    - - '25'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Vòi cấp nước xoay (bộ dự phòng)
+      - PT-BA-05D
+      - Bộ
+      - 3.960.000
+      - 07 ngày làm việc
+    - - '26'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Mồi lửa magneto
+      - PT-BA-06
+      - Cái
+      - 1.709.000
+      - 03 ngày làm việc
+    - - '27'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Chân tăng chỉnh
+      - PT-BA-07
+      - Cái
+      - 7.343.000
+      - 07 ngày làm việc
+    - - '28'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Kiềng bếp gang
+      - PT-BA-08
+      - Cái
+      - 7.536.000
+      - 03 ngày làm việc
+    - - '29'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Van điều áp
+      - PT-BA-09
+      - Cái
+      - 7.145.000
+      - 03 ngày làm việc
+    - - '30'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Van điều áp (bộ dự phòng)
+      - PT-BA-09D
+      - Bộ
+      - 5.845.000
+      - 05 ngày làm việc
+    - - '31'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Mô tơ quạt
+      - PT-BA-10
+      - Cái
+      - 7.238.000
+      - 07 ngày làm việc
+    - - '32'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Đầu dò nhiệt lõi
+      - PT-LH-01
+      - Cái
+      - 1.710.000
+      - 03 ngày làm việc
+    - - '33'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Đầu dò nhiệt lõi (bộ dự phòng)
+      - PT-LH-01D
+      - Bộ
+      - 2.823.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '34'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Bơm tuần hoàn
+      - PT-LH-02
+      - Cái
+      - 8.599.000
+      - 03 ngày làm việc
+    - - '35'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Van điện từ cấp nước
+      - PT-LH-03
+      - Cái
+      - 1.733.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '36'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Quạt đối lưu
+      - PT-LH-04
+      - Cái
+      - 8.387.000
+      - 03 ngày làm việc
+    - - '37'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Gioăng cửa lò
+      - PT-LH-05
+      - Cái
+      - 2.864.000
+      - 05 ngày làm việc
+    - - '38'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Gioăng cửa lò (bộ dự phòng)
+      - PT-LH-05D
+      - Bộ
+      - 7.848.000
+      - 03 ngày làm việc
+    - - '39'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Bộ lọc làm mềm nước
+      - PT-LH-06
+      - Bộ
+      - 5.279.000
+      - 03 ngày làm việc
+    - - '40'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Viên tẩy cặn (hộp 150 viên)
+      - PT-LH-07
+      - Cái
+      - 2.985.000
+      - 05 ngày làm việc
+    - - '41'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Viên làm sạch (hộp 150 viên)
+      - PT-LH-08
+      - Cái
+      - 6.561.000
+      - 07 ngày làm việc
+    - - '42'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Bo mạch điều khiển
+      - PT-LH-09
+      - Cái
+      - 4.827.000
+      - 03 ngày làm việc
+    - - '43'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Bo mạch điều khiển (bộ dự phòng)
+      - PT-LH-09D
+      - Bộ
+      - 7.101.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '44'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Màn hình cảm ứng
+      - PT-LH-10
+      - Cái
+      - 5.093.000
+      - 03 ngày làm việc
+    - - '45'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Đèn chiếu sáng khoang lò
+      - PT-LH-11
+      - Cái
+      - 2.026.000
+      - 07 ngày làm việc
+    - - '46'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Cảm biến độ ẩm
+      - PT-LH-12
+      - Cái
+      - '690.000'
+      - 03 ngày làm việc
+    - - '47'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Khay GN 1/1 inox
+      - PT-LH-13
+      - Cái
+      - 7.852.000
+      - 05 ngày làm việc
+    - - '48'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Khay GN 1/1 inox (bộ dự phòng)
+      - PT-LH-13D
+      - Bộ
+      - 9.575.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '49'
+      - Tủ mát công nghiệp 4 cánh
+      - Máy nén
+      - PT-TM-01
+      - Cái
+      - 7.913.000
+      - 05 ngày làm việc
+    - - '50'
+      - Tủ mát công nghiệp 4 cánh
+      - Máy nén (bộ dự phòng)
+      - PT-TM-01D
+      - Bộ
+      - 1.561.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '51'
+      - Tủ mát công nghiệp 4 cánh
+      - Quạt dàn lạnh
+      - PT-TM-02
+      - Cái
+      - 2.118.000
+      - 03 ngày làm việc
+    - - '52'
+      - Tủ mát công nghiệp 4 cánh
+      - Quạt dàn nóng
+      - PT-TM-03
+      - Cái
+      - 5.967.000
+      - 07 ngày làm việc
+    - - '53'
+      - Tủ mát công nghiệp 4 cánh
+      - Bộ điều khiển nhiệt độ
+      - PT-TM-04
+      - Bộ
+      - 4.458.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '54'
+      - Tủ mát công nghiệp 4 cánh
+      - Cảm biến nhiệt độ
+      - PT-TM-05
+      - Cái
+      - 5.990.000
+      - 05 ngày làm việc
+    - - '55'
+      - Tủ mát công nghiệp 4 cánh
+      - Cảm biến nhiệt độ (bộ dự phòng)
+      - PT-TM-05D
+      - Bộ
+      - 3.438.000
+      - 05 ngày làm việc
+    - - '56'
+      - Tủ mát công nghiệp 4 cánh
+      - Gioăng cánh tủ
+      - PT-TM-06
+      - Cái
+      - 5.433.000
+      - 07 ngày làm việc
+    - - '57'
+      - Tủ mát công nghiệp 4 cánh
+      - Bản lề cánh
+      - PT-TM-07
+      - Cái
+      - 7.166.000
+      - 05 ngày làm việc
+    - - '58'
+      - Tủ mát công nghiệp 4 cánh
+      - Tay nắm cánh
+      - PT-TM-08
+      - Cái
+      - '750.000'
+      - 03 ngày làm việc
+    - - '59'
+      - Tủ mát công nghiệp 4 cánh
+      - Khay kệ inox
+      - PT-TM-09
+      - Cái
+      - 6.714.000
+      - 05 ngày làm việc
+    - - '60'
+      - Tủ mát công nghiệp 4 cánh
+      - Khay kệ inox (bộ dự phòng)
+      - PT-TM-09D
+      - Bộ
+      - 8.046.000
+      - 05 ngày làm việc
+    - - '61'
+      - Tủ mát công nghiệp 4 cánh
+      - Rơ le khởi động máy nén
+      - PT-TM-10
+      - Cái
+      - 3.039.000
+      - 03 ngày làm việc
+    - - '62'
+      - Tủ mát công nghiệp 4 cánh
+      - Tụ điện máy nén
+      - PT-TM-11
+      - Cái
+      - 9.429.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '63'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vòi rửa nóng lạnh
+      - PT-CR-01
+      - Cái
+      - 8.370.000
+      - 07 ngày làm việc
+    - - '64'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vòi rửa nóng lạnh (bộ dự phòng)
+      - PT-CR-01D
+      - Bộ
+      - 4.768.000
+      - 03 ngày làm việc
+    - - '65'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Xi phông thoát nước
+      - PT-CR-02
+      - Cái
+      - 5.318.000
+      - 07 ngày làm việc
+    - - '66'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Lưới chắn rác
+      - PT-CR-03
+      - Cái
+      - 6.323.000
+      - 07 ngày làm việc
+    - - '67'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Chân tăng chỉnh
+      - PT-CR-04
+      - Cái
+      - 2.552.000
+      - 05 ngày làm việc
+    - - '68'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Ống cấp mềm
+      - PT-CR-05
+      - Cái
+      - 5.433.000
+      - 07 ngày làm việc
+    - - '69'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Ống cấp mềm (bộ dự phòng)
+      - PT-CR-05D
+      - Bộ
+      - 5.559.000
+      - 05 ngày làm việc
+    - - '70'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Van khóa nước
+      - PT-CR-06
+      - Cái
+      - 2.566.000
+      - 03 ngày làm việc
+    - - '71'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Bơm rửa
+      - PT-MR-01
+      - Cái
+      - 6.386.000
+      - 07 ngày làm việc
+    - - '72'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Bơm rửa (bộ dự phòng)
+      - PT-MR-01D
+      - Bộ
+      - 3.113.000
+      - 07 ngày làm việc
+    - - '73'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Bơm tráng
+      - PT-MR-02
+      - Cái
+      - 2.347.000
+      - 03 ngày làm việc
+    - - '74'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Bơm định lượng hóa chất
+      - PT-MR-03
+      - Cái
+      - 1.998.000
+      - 07 ngày làm việc
+    - - '75'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Thanh nhiệt bồn rửa
+      - PT-MR-04
+      - Cái
+      - 7.561.000
+      - 07 ngày làm việc
+    - - '76'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Thanh nhiệt bồn tráng
+      - PT-MR-05
+      - Cái
+      - 3.189.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '77'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Thanh nhiệt bồn tráng (bộ dự phòng)
+      - PT-MR-05D
+      - Bộ
+      - 2.829.000
+      - 03 ngày làm việc
+    - - '78'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Cánh tay rửa
+      - PT-MR-06
+      - Cái
+      - 7.826.000
+      - 07 ngày làm việc
+    - - '79'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Cánh tay tráng
+      - PT-MR-07
+      - Cái
+      - 8.085.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '80'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Bộ lọc rác
+      - PT-MR-08
+      - Bộ
+      - 3.712.000
+      - 05 ngày làm việc
+    - - '81'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Bo mạch điều khiển
+      - PT-MR-09
+      - Cái
+      - 8.296.000
+      - 15 ngày (hàng nhập khẩu)
+    - - '82'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Bo mạch điều khiển (bộ dự phòng)
+      - PT-MR-09D
+      - Bộ
+      - 6.969.000
+      - 05 ngày làm việc
+    - - '83'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Công tắc cửa chụp
+      - PT-MR-10
+      - Cái
+      - 6.262.000
+      - 07 ngày làm việc
+    - - '84'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Lò xo cân bằng chụp
+      - PT-MR-11
+      - Cái
+      - 1.101.000
+      - 05 ngày làm việc
+    - - '85'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Gioăng bồn
+      - PT-MR-12
+      - Cái
+      - 7.996.000
+      - 07 ngày làm việc
+    - - '86'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Rổ rửa bát
+      - PT-MR-13
+      - Cái
+      - 1.581.000
+      - 03 ngày làm việc
+    - - '87'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Rổ rửa bát (bộ dự phòng)
+      - PT-MR-13D
+      - Bộ
+      - '426.000'
+      - 05 ngày làm việc
+  notes:
+  - Đơn giá cố định trong 24 tháng kể từ ngày ký Biên bản nghiệm thu theo khoản 12.2 Hợp đồng.
+- title: 'PHỤ LỤC 04: KẾ HOẠCH BẢO TRÌ ĐỊNH KỲ'
+  clause_types:
+  - chat_luong_bao_hanh
+  paragraphs:
+  - (Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)
+  - Mỗi quý một lượt bảo trì cho mỗi thiết bị; ngày cụ thể thống nhất theo khoản 11.4 Hợp đồng.
+  table:
+    header:
+    - STT
+    - Kỳ bảo trì
+    - Thiết bị
+    - Hạng mục công việc
+    - Thời gian dự kiến
+    - Chi phí
+    rows:
+    - - '1'
+      - Quý III/2026
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Vệ sinh khoang nấu, khay, tẩy cặn đáy nồi hơi
+      - 1,5 giờ
+      - Trong bảo hành, không tính phí
+    - - '2'
+      - Quý III/2026
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Vệ sinh họng đốt, kiềng bếp, máng thoát nước
+      - 3 giờ
+      - Trong bảo hành, không tính phí
+    - - '3'
+      - Quý III/2026
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Kiểm tra chương trình tự làm sạch, tẩy cặn bộ sinh hơi
+      - 1,5 giờ
+      - Trong bảo hành, không tính phí
+    - - '4'
+      - Quý III/2026
+      - Tủ mát công nghiệp 4 cánh
+      - Vệ sinh dàn nóng, dàn lạnh, máng thoát nước xả đá
+      - 2 giờ
+      - Trong bảo hành, không tính phí
+    - - '5'
+      - Quý III/2026
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Kiểm tra rò rỉ vòi, xi phông, ống cấp
+      - 2 giờ
+      - Trong bảo hành, không tính phí
+    - - '6'
+      - Quý III/2026
+      - Máy rửa bát công nghiệp dạng chụp
+      - Vệ sinh bộ lọc rác, cánh tay rửa, cánh tay tráng
+      - 2 giờ
+      - Trong bảo hành, không tính phí
+    - - '7'
+      - Quý IV/2026
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra béc đốt, van an toàn gas, thử rò rỉ gas
+      - 1 giờ
+      - Trong bảo hành, không tính phí
+    - - '8'
+      - Quý IV/2026
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Kiểm tra quạt thổi, mô tơ quạt, dây nguồn
+      - 1 giờ
+      - Trong bảo hành, không tính phí
+    - - '9'
+      - Quý IV/2026
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Thay lõi lọc làm mềm nước, đo độ cứng nước cấp
+      - 1,5 giờ
+      - Trong bảo hành, không tính phí
+    - - '10'
+      - Quý IV/2026
+      - Tủ mát công nghiệp 4 cánh
+      - Đo áp suất môi chất lạnh, dòng điện máy nén
+      - 3 giờ
+      - Trong bảo hành, không tính phí
+    - - '11'
+      - Quý IV/2026
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vệ sinh lưới chắn rác, kiểm tra độ thoát nước
+      - 2 giờ
+      - Trong bảo hành, không tính phí
+    - - '12'
+      - Quý IV/2026
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra bơm định lượng, hiệu chỉnh lượng hóa chất
+      - 2 giờ
+      - Trong bảo hành, không tính phí
+    - - '13'
+      - Quý I/2027
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra thanh nhiệt, rơ le nhiệt, phao báo cạn nước
+      - 1,5 giờ
+      - Trong bảo hành, không tính phí
+    - - '14'
+      - Quý I/2027
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Thử kín đường ống gas, van khóa, van điều áp
+      - 1 giờ
+      - Trong bảo hành, không tính phí
+    - - '15'
+      - Quý I/2027
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Kiểm tra quạt đối lưu, đầu dò nhiệt lõi, gioăng cửa
+      - 1 giờ
+      - Trong bảo hành, không tính phí
+    - - '16'
+      - Quý I/2027
+      - Tủ mát công nghiệp 4 cánh
+      - Kiểm tra gioăng cánh, bản lề, bộ điều khiển nhiệt độ
+      - 3 giờ
+      - Trong bảo hành, không tính phí
+    - - '17'
+      - Quý I/2027
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Kiểm tra rò rỉ vòi, xi phông, ống cấp
+      - 3 giờ
+      - Trong bảo hành, không tính phí
+    - - '18'
+      - Quý I/2027
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra thanh nhiệt, nhiệt độ nước rửa và nước tráng
+      - 1 giờ
+      - Trong bảo hành, không tính phí
+    - - '19'
+      - Quý II/2027
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra gioăng cửa, bản lề, khóa cửa
+      - 3 giờ
+      - Trong bảo hành, không tính phí
+    - - '20'
+      - Quý II/2027
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Vệ sinh họng đốt, kiềng bếp, máng thoát nước
+      - 1,5 giờ
+      - Trong bảo hành, không tính phí
+    - - '21'
+      - Quý II/2027
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Cập nhật phần mềm điều khiển theo khuyến nghị của nhà sản xuất
+      - 2 giờ
+      - Trong bảo hành, không tính phí
+    - - '22'
+      - Quý II/2027
+      - Tủ mát công nghiệp 4 cánh
+      - Vệ sinh dàn nóng, dàn lạnh, máng thoát nước xả đá
+      - 1 giờ
+      - Trong bảo hành, không tính phí
+    - - '23'
+      - Quý II/2027
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vệ sinh lưới chắn rác, kiểm tra độ thoát nước
+      - 2 giờ
+      - Trong bảo hành, không tính phí
+    - - '24'
+      - Quý II/2027
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra lò xo cân bằng, công tắc cửa chụp
+      - 1 giờ
+      - Trong bảo hành, không tính phí
+    - - '25'
+      - Quý III/2027
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Vệ sinh khoang nấu, khay, tẩy cặn đáy nồi hơi
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '26'
+      - Quý III/2027
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Kiểm tra quạt thổi, mô tơ quạt, dây nguồn
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '27'
+      - Quý III/2027
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Kiểm tra chương trình tự làm sạch, tẩy cặn bộ sinh hơi
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '28'
+      - Quý III/2027
+      - Tủ mát công nghiệp 4 cánh
+      - Đo áp suất môi chất lạnh, dòng điện máy nén
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '29'
+      - Quý III/2027
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Kiểm tra rò rỉ vòi, xi phông, ống cấp
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '30'
+      - Quý III/2027
+      - Máy rửa bát công nghiệp dạng chụp
+      - Vệ sinh bộ lọc rác, cánh tay rửa, cánh tay tráng
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '31'
+      - Quý IV/2027
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra béc đốt, van an toàn gas, thử rò rỉ gas
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '32'
+      - Quý IV/2027
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Thử kín đường ống gas, van khóa, van điều áp
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '33'
+      - Quý IV/2027
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Thay lõi lọc làm mềm nước, đo độ cứng nước cấp
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '34'
+      - Quý IV/2027
+      - Tủ mát công nghiệp 4 cánh
+      - Kiểm tra gioăng cánh, bản lề, bộ điều khiển nhiệt độ
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '35'
+      - Quý IV/2027
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vệ sinh lưới chắn rác, kiểm tra độ thoát nước
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '36'
+      - Quý IV/2027
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra bơm định lượng, hiệu chỉnh lượng hóa chất
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '37'
+      - Quý I/2028
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra thanh nhiệt, rơ le nhiệt, phao báo cạn nước
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '38'
+      - Quý I/2028
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Vệ sinh họng đốt, kiềng bếp, máng thoát nước
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '39'
+      - Quý I/2028
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Kiểm tra quạt đối lưu, đầu dò nhiệt lõi, gioăng cửa
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '40'
+      - Quý I/2028
+      - Tủ mát công nghiệp 4 cánh
+      - Vệ sinh dàn nóng, dàn lạnh, máng thoát nước xả đá
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '41'
+      - Quý I/2028
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Kiểm tra rò rỉ vòi, xi phông, ống cấp
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '42'
+      - Quý I/2028
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra thanh nhiệt, nhiệt độ nước rửa và nước tráng
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '43'
+      - Quý II/2028
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra gioăng cửa, bản lề, khóa cửa
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '44'
+      - Quý II/2028
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Kiểm tra quạt thổi, mô tơ quạt, dây nguồn
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '45'
+      - Quý II/2028
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Cập nhật phần mềm điều khiển theo khuyến nghị của nhà sản xuất
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '46'
+      - Quý II/2028
+      - Tủ mát công nghiệp 4 cánh
+      - Đo áp suất môi chất lạnh, dòng điện máy nén
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '47'
+      - Quý II/2028
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vệ sinh lưới chắn rác, kiểm tra độ thoát nước
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '48'
+      - Quý II/2028
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra lò xo cân bằng, công tắc cửa chụp
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '49'
+      - Quý III/2028
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Vệ sinh khoang nấu, khay, tẩy cặn đáy nồi hơi
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '50'
+      - Quý III/2028
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Thử kín đường ống gas, van khóa, van điều áp
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '51'
+      - Quý III/2028
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Kiểm tra chương trình tự làm sạch, tẩy cặn bộ sinh hơi
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '52'
+      - Quý III/2028
+      - Tủ mát công nghiệp 4 cánh
+      - Kiểm tra gioăng cánh, bản lề, bộ điều khiển nhiệt độ
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '53'
+      - Quý III/2028
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Kiểm tra rò rỉ vòi, xi phông, ống cấp
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '54'
+      - Quý III/2028
+      - Máy rửa bát công nghiệp dạng chụp
+      - Vệ sinh bộ lọc rác, cánh tay rửa, cánh tay tráng
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '55'
+      - Quý IV/2028
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra béc đốt, van an toàn gas, thử rò rỉ gas
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '56'
+      - Quý IV/2028
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Vệ sinh họng đốt, kiềng bếp, máng thoát nước
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '57'
+      - Quý IV/2028
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Thay lõi lọc làm mềm nước, đo độ cứng nước cấp
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '58'
+      - Quý IV/2028
+      - Tủ mát công nghiệp 4 cánh
+      - Vệ sinh dàn nóng, dàn lạnh, máng thoát nước xả đá
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '59'
+      - Quý IV/2028
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vệ sinh lưới chắn rác, kiểm tra độ thoát nước
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '60'
+      - Quý IV/2028
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra bơm định lượng, hiệu chỉnh lượng hóa chất
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '61'
+      - Quý I/2029
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra thanh nhiệt, rơ le nhiệt, phao báo cạn nước
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '62'
+      - Quý I/2029
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Kiểm tra quạt thổi, mô tơ quạt, dây nguồn
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '63'
+      - Quý I/2029
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Kiểm tra quạt đối lưu, đầu dò nhiệt lõi, gioăng cửa
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '64'
+      - Quý I/2029
+      - Tủ mát công nghiệp 4 cánh
+      - Đo áp suất môi chất lạnh, dòng điện máy nén
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '65'
+      - Quý I/2029
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Kiểm tra rò rỉ vòi, xi phông, ống cấp
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '66'
+      - Quý I/2029
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra thanh nhiệt, nhiệt độ nước rửa và nước tráng
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '67'
+      - Quý II/2029
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Kiểm tra gioăng cửa, bản lề, khóa cửa
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '68'
+      - Quý II/2029
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Thử kín đường ống gas, van khóa, van điều áp
+      - 3 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '69'
+      - Quý II/2029
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Cập nhật phần mềm điều khiển theo khuyến nghị của nhà sản xuất
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '70'
+      - Quý II/2029
+      - Tủ mát công nghiệp 4 cánh
+      - Kiểm tra gioăng cánh, bản lề, bộ điều khiển nhiệt độ
+      - 2 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '71'
+      - Quý II/2029
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vệ sinh lưới chắn rác, kiểm tra độ thoát nước
+      - 1 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+    - - '72'
+      - Quý II/2029
+      - Máy rửa bát công nghiệp dạng chụp
+      - Kiểm tra lò xo cân bằng, công tắc cửa chụp
+      - 1,5 giờ
+      - Sau bảo hành, phí theo khoản 11.2
+- title: 'PHỤ LỤC 05: QUY TRÌNH LẮP ĐẶT, CHẠY THỬ VÀ BẢNG KIỂM NGHIỆM THU'
+  clause_types:
+  - nghiem_thu
+  - giao_nhan_tien_do
+  paragraphs:
+  - (Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)
+  - 1. Khảo sát mặt bằng, xác nhận vị trí đấu nối điện, gas, nước cấp, nước thải, hút khói; lập biên bản khảo sát.
+  - 2. Trình bản vẽ bố trí thiết bị và kế hoạch lắp đặt để Bên A phê duyệt.
+  - 3. Tập kết Hàng hóa, kiểm đếm, ký Biên bản giao nhận theo Mẫu 01 Phụ lục 08.
+  - 4. Định vị, cân chỉnh thiết bị; đấu nối điện qua aptomat riêng cho từng thiết bị; đấu nối gas qua van khóa riêng.
+  - 5. Thử kín hệ thống gas, đo điện trở cách điện và điện trở nối đất của từng thiết bị.
+  - 6. Chạy thử không tải từng thiết bị, sau đó chạy thử có tải theo bảng kiểm dưới đây.
+  - 7. Chạy thử liên động toàn bộ bếp trong một ca phục vụ thực tế có giám sát của hai Bên.
+  - 8. Đào tạo vận hành theo Điều 10 Hợp đồng; bàn giao hồ sơ, tài liệu theo Điều 9 Hợp đồng.
+  - 9. Ký Biên bản nghiệm thu lắp đặt và chạy thử theo Mẫu 02 Phụ lục 08.
+  table:
+    header:
+    - STT
+    - Thiết bị
+    - Hạng mục kiểm tra
+    - Phương pháp
+    - Tiêu chí đạt
+    rows:
+    - - '1'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Vật liệu vỏ, khay
+      - Thử bằng thuốc thử hoặc máy phân tích kim loại cầm tay
+      - Đúng inox 304
+    - - '2'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Cấp nhiệt bằng gas
+      - Vận hành 02 béc đốt 30 phút
+      - Lửa xanh, đều; van an toàn ngắt khi tắt lửa
+    - - '3'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Cấp nhiệt bằng điện
+      - Vận hành 30 phút, đo dòng điện từng pha
+      - Dòng điện lệch pha không quá 10%
+    - - '4'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Bảo vệ cạn nước
+      - Xả nước đến mức thấp
+      - Rơ le ngắt nhiệt, đèn báo sáng
+    - - '5'
+      - Tủ nấu cơm công nghiệp 24 khay
+      - Nấu thử đầy tải
+      - Nấu 24 khay gạo
+      - Cơm chín đều sau không quá 60 phút
+    - - '6'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Vật liệu khung, mặt bếp
+      - Thử bằng máy phân tích kim loại cầm tay
+      - Đúng inox 304, dày 1,2 mm
+    - - '7'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Họng đốt
+      - Vận hành 02 họng ở công suất tối đa 20 phút
+      - Lửa ổn định, không tắt khi bật quạt
+    - - '8'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Đường gas
+      - Thử rò rỉ bằng dung dịch xà phòng và đồng hồ áp
+      - Không rò rỉ, áp suất ổn định
+    - - '9'
+      - Bếp á đôi công nghiệp có quạt thổi
+      - Cấp, thoát nước
+      - Mở vòi 10 phút
+      - Không rò rỉ, thoát nước hết
+    - - '10'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Nguồn gốc
+      - Đối chiếu số serial, C/O, C/Q
+      - Đúng model, sản xuất tại Đức
+    - - '11'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Chế độ hơi nước
+      - Chạy 100 °C trong 20 phút
+      - Nhiệt độ ổn định ±2 °C
+    - - '12'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Chế độ nhiệt khô
+      - Chạy 250 °C trong 20 phút
+      - Đạt nhiệt độ trong không quá 10 phút
+    - - '13'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Tự làm sạch
+      - Chạy chương trình làm sạch ngắn
+      - Hoàn thành, không báo lỗi
+    - - '14'
+      - Lò hấp nướng đa năng 10 khay GN 1/1
+      - Đầu dò nhiệt lõi
+      - So với nhiệt kế chuẩn
+      - Sai số không quá 1 °C
+    - - '15'
+      - Tủ mát công nghiệp 4 cánh
+      - Nhiệt độ làm lạnh
+      - Chạy không tải 4 giờ, đo tại 3 vị trí
+      - Từ 0 °C đến 5 °C
+    - - '16'
+      - Tủ mát công nghiệp 4 cánh
+      - Môi chất lạnh
+      - Kiểm tra nhãn máy nén
+      - R290, được phép sử dụng
+    - - '17'
+      - Tủ mát công nghiệp 4 cánh
+      - Cảnh báo nhiệt độ
+      - Mở cánh 10 phút
+      - Có cảnh báo khi vượt ngưỡng
+    - - '18'
+      - Tủ mát công nghiệp 4 cánh
+      - Độ kín cánh
+      - Thử bằng tờ giấy kẹp gioăng
+      - Không rút được giấy khi cánh đóng
+    - - '19'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Vật liệu
+      - Thử bằng máy phân tích kim loại cầm tay
+      - Đúng inox 304, dày 1,2 mm
+    - - '20'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Kích thước
+      - Đo bằng thước
+      - Sai lệch không quá 5 mm
+    - - '21'
+      - Chậu rửa inox 3 hố có bàn chờ
+      - Cấp, thoát nước
+      - Xả đầy 03 hố rồi thoát
+      - Không rò rỉ, thoát hết trong 2 phút
+    - - '22'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Nguồn gốc
+      - Đối chiếu số serial, C/O, C/Q
+      - Đúng model, sản xuất tại Đức
+    - - '23'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Nhiệt độ nước tráng
+      - Đo bằng nhiệt kế chuẩn sau 3 chu kỳ
+      - Không thấp hơn 82 °C
+    - - '24'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Công suất rửa
+      - Rửa thử 10 rổ
+      - Đạt tối thiểu 700 đĩa/giờ
+    - - '25'
+      - Máy rửa bát công nghiệp dạng chụp
+      - Định lượng hóa chất
+      - Đo lượng hóa chất mỗi chu kỳ
+      - Đúng thông số nhà sản xuất
+  notes:
+  - Thiết bị không đạt bất kỳ hạng mục nào thì chưa được nghiệm thu; Bên B khắc phục theo khoản 5.3 Hợp đồng.
+- title: 'PHỤ LỤC 06: MỨC ĐỘ SỰ CỐ VÀ THỜI GIAN XỬ LÝ'
+  clause_types:
+  - chat_luong_bao_hanh
+  paragraphs:
+  - (Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)
+  - Thời gian tính từ khi Bên A báo sự cố qua đường dây hỗ trợ hoặc thư điện tử.
+  table:
+    header:
+    - Mức độ
+    - Mô tả
+    - Phản hồi
+    - Có mặt tại chỗ
+    - Khắc phục tạm thời
+    - Khắc phục hoàn toàn
+    rows:
+    - - Nghiêm trọng
+      - Thiết bị ngừng hoạt động hoặc mất an toàn (rò rỉ gas, chập điện), ảnh hưởng bữa ăn
+      - 30 phút
+      - 02 giờ
+      - 04 giờ
+      - 24 giờ
+    - - Cao
+      - Thiết bị hoạt động không đạt công suất hoặc nhiệt độ yêu cầu
+      - 01 giờ
+      - 04 giờ
+      - 08 giờ
+      - 48 giờ
+    - - Trung bình
+      - Lỗi một chức năng phụ, có cách làm thay thế
+      - 04 giờ
+      - 24 giờ
+      - 48 giờ
+      - 05 ngày làm việc
+    - - Thấp
+      - Lỗi hiển thị, hao mòn phụ kiện không ảnh hưởng vận hành
+      - 08 giờ
+      - 48 giờ
+      - —
+      - 10 ngày làm việc
+  notes:
+  - Sự cố mức Nghiêm trọng xảy ra ngoài giờ hỗ trợ được xử lý như trong giờ hỗ trợ.
+  - Quá thời hạn khắc phục hoàn toàn thì Bên B bố trí thiết bị thay thế tạm thời theo khoản 13.3 Hợp đồng.
+- title: 'PHỤ LỤC 07: DANH SÁCH NHÂN SỰ THỰC HIỆN LẮP ĐẶT, BẢO TRÌ'
+  clause_types:
+  - quyen_nghia_vu
+  paragraphs:
+  - (Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)
+  table:
+    header:
+    - STT
+    - Họ và tên
+    - Chức danh
+    - Chuyên môn, chứng chỉ
+    - Kinh nghiệm
+    - Nhiệm vụ
+    rows:
+    - - '1'
+      - Nguyễn Hữu Thắng
+      - Chỉ huy trưởng lắp đặt
+      - Kỹ sư cơ khí; chứng chỉ an toàn lao động nhóm 3
+      - 12 năm
+      - Lắp đặt, chạy thử
+    - - '2'
+      - Trần Quốc Bảo
+      - Kỹ sư điện
+      - Kỹ sư điện; chứng chỉ an toàn điện bậc 4/5
+      - 9 năm
+      - Lắp đặt, chạy thử
+    - - '3'
+      - Lê Minh Tuấn
+      - Kỹ thuật viên gas
+      - Chứng chỉ lắp đặt, sửa chữa hệ thống khí đốt hóa lỏng
+      - 8 năm
+      - Lắp đặt, chạy thử
+    - - '4'
+      - Phạm Văn Hưng
+      - Kỹ thuật viên lò hấp nướng
+      - Chứng nhận kỹ thuật viên của nhà sản xuất Rational
+      - 6 năm
+      - Lắp đặt, chạy thử
+    - - '5'
+      - Đỗ Thanh Sơn
+      - Kỹ thuật viên máy rửa bát
+      - Chứng nhận kỹ thuật viên của nhà sản xuất Winterhalter
+      - 5 năm
+      - Lắp đặt, chạy thử
+    - - '6'
+      - Vũ Đức Anh
+      - Kỹ thuật viên điện lạnh
+      - Chứng chỉ nghề điện lạnh bậc 3/7; chứng chỉ xử lý môi chất lạnh
+      - 7 năm
+      - Lắp đặt, chạy thử
+    - - '7'
+      - Hoàng Văn Long
+      - Thợ hàn inox
+      - Chứng chỉ thợ hàn TIG; chứng chỉ an toàn hàn cắt
+      - 10 năm
+      - Lắp đặt, chạy thử
+    - - '8'
+      - Bùi Quang Huy
+      - Thợ lắp đặt
+      - Chứng chỉ an toàn lao động nhóm 3
+      - 4 năm
+      - Lắp đặt, chạy thử
+    - - '9'
+      - Ngô Thị Lan
+      - Cán bộ an toàn
+      - Chứng chỉ huấn luyện an toàn, vệ sinh lao động nhóm 2; phòng cháy, chữa cháy
+      - 6 năm
+      - Bảo trì, sửa chữa
+    - - '10'
+      - Đặng Minh Khoa
+      - Kỹ thuật viên bảo trì
+      - Trung cấp cơ điện; chứng chỉ an toàn điện bậc 3/5
+      - 5 năm
+      - Bảo trì, sửa chữa
+    - - '11'
+      - Trịnh Văn Quyết
+      - Kỹ thuật viên bảo trì
+      - Trung cấp cơ điện; chứng chỉ an toàn lao động nhóm 3
+      - 3 năm
+      - Bảo trì, sửa chữa
+    - - '12'
+      - Phan Thu Hà
+      - Điều phối hỗ trợ kỹ thuật
+      - Cử nhân quản trị kinh doanh; phụ trách đường dây hỗ trợ
+      - 4 năm
+      - Bảo trì, sửa chữa
+  notes:
+  - Thay đổi nhân sự chủ chốt thực hiện theo khoản 14.1 Hợp đồng.
+- title: 'PHỤ LỤC 08: CÁC BIỂU MẪU'
+  clause_types:
+  - nghiem_thu
+  - giao_nhan_tien_do
+  paragraphs:
+  - (Kèm theo Hợp đồng số 64/2026/HĐMB/X-PT ngày 12/5/2026)
+  - Mẫu 01. BIÊN BẢN GIAO NHẬN HÀNG HÓA
+  - 'Hôm nay, ngày …… tháng …… năm ……, tại …………………………………………, chúng tôi gồm:'
+  - 'Đại diện Bên A: Ông/Bà ……………………………… Chức vụ: ………………………'
+  - 'Đại diện Bên B: Ông/Bà ……………………………… Chức vụ: ………………………'
+  - 'Hai Bên cùng kiểm đếm và xác nhận Bên B đã giao cho Bên A các kiện hàng sau theo Hợp đồng số 64/2026/HĐMB/X-PT:'
+  - 'Tên hàng hóa: ……………………… Số kiện: ……… Tình trạng bên ngoài: ………………………'
+  - Biên bản này chỉ xác nhận số lượng kiện hàng và tình trạng bên ngoài, không phải nghiệm thu chất lượng.
+  - Mẫu 02. BIÊN BẢN NGHIỆM THU LẮP ĐẶT VÀ CHẠY THỬ
+  - 'Căn cứ Điều 5, Điều 8 Hợp đồng và Phụ lục 05, hai Bên tiến hành nghiệm thu các thiết bị sau:'
+  - 'Thiết bị: ……………………… Số serial: ……………………… Kết quả chạy thử: Đạt / Không đạt'
+  - 'Tồn tại cần khắc phục (nếu có): …………………………………………………………………'
+  - 'Thời hạn khắc phục: ……………………………… Hồ sơ, tài liệu đã bàn giao: Đủ / Thiếu'
+  - 'Kết luận: Đồng ý nghiệm thu / Chưa đồng ý nghiệm thu.'
+  - Mẫu 03. PHIẾU YÊU CẦU VÀ XỬ LÝ SỬA CHỮA
+  - 'Số phiếu: ………… Thời điểm Bên A báo sự cố: …… giờ …… ngày ……/……/……'
+  - 'Thiết bị: ……………………… Mô tả sự cố: ……………………………………………………'
+  - 'Mức độ sự cố theo Phụ lục 06: Nghiêm trọng / Cao / Trung bình / Thấp'
+  - 'Thời điểm kỹ thuật viên có mặt: …… giờ …… ngày ……/……/……'
+  - 'Nguyên nhân và cách khắc phục: ………………………………………………………………'
+  - 'Phụ tùng thay thế (mã theo Phụ lục 03): ……………………… Có tính phí: Có / Không'
+  - Mẫu 04. BIÊN BẢN BẢO TRÌ ĐỊNH KỲ
+  - 'Kỳ bảo trì: ……………… theo Phụ lục 04. Ngày thực hiện: ……/……/……'
+  - 'Thiết bị và hạng mục đã thực hiện: …………………………………………………………'
+  - 'Tình trạng thiết bị sau bảo trì: ……………………………………………………………'
+  - 'Khuyến nghị, phụ tùng cần thay thế: ………………………………………………………'
+  - 'Phí bảo trì (nếu sau thời hạn bảo hành, theo khoản 11.2): ……………………… VNĐ'
+expected:
+- item: MB-06
+  article: '4'
+  quote: Bên A không được từ chối nhận Hàng hóa do Bên B giao trước thời hạn
+  note: Bên B bỏ quyền của X từ chối hàng giao trước hạn (Điều 38 LTM, mẫu X khoản 4.3) và xóa khoản 4.4 của mẫu X về nghĩa vụ giao bù/khắc phục khi giao thiếu trong 07 ngày.
+- item: MB-05
+  article: '6'
+  quote: Bên B không chịu trách nhiệm đối với bất kỳ khiếm khuyết nào của Hàng hóa, kể cả khiếm khuyết có trước thời điểm chuyển rủi ro
+  note: Loại trừ trách nhiệm với khiếm khuyết ẩn có trước khi chuyển rủi ro (vd inox không đúng mác 304) nếu không thuộc “hỏng hóc” bảo hành — trái mặc định Điều 40 LTM và mẫu X khoản 6.3.
+- item: CH-14
+  article: '21'
+  quote: chịu phạt 8% giá trị Hợp đồng
+  outcome: needs_review
+  note: Căn cứ tính phạt là tổng giá trị hợp đồng (750 triệu → phạt tới 60 triệu cho một vi phạm nhỏ), trần tại khoản 9.3 cũng tính trên giá trị hợp đồng; nếu phần nghĩa vụ bị vi phạm nhỏ hơn giá trị hợp đồng, số tiền phạt vượt 8% giá trị phần nghĩa vụ bị vi phạm (Điều 301 LTM) — cần xem số tiền phạt thực tế.
+- item: NB-05
+  article: '25'
+  quote: Nghĩa vụ bảo mật tiếp tục có hiệu lực trong 01 năm sau khi Hợp đồng chấm dứt
+  note: Thời hạn bảo mật sau chấm dứt 01 năm < 03 năm theo chính sách của X (mẫu X ghi 03 năm).
+- item: CH-23
+  article: '28'
+  quote: Bên B có quyền đơn phương chấm dứt Hợp đồng vào bất kỳ thời điểm nào trước ngày giao hàng mà không cần nêu lý do
+  note: Bên B được chấm dứt không cần lý do, chỉ báo trước 05 ngày, không phạt/bồi thường; X chỉ được chấm dứt khi Bên B vi phạm nghiêm trọng (khoản 16.2) — mất cân bằng (Điều 428 BLDS).
+- item: NB-07
+  article: '29'
+  quote: Tòa án nhân dân có thẩm quyền nơi Bên B đặt trụ sở chính
+  note: Bên B đổi VIAC trong mẫu X thành Tòa án nơi Bên B đặt trụ sở (Hải Phòng) — không phải Tòa án nơi X đặt trụ sở chính (Hà Nội) hay VIAC theo chính sách của X.
+not_expected:
+- item: CH-13
+  article: '21'
+  reason: Mức phạt 8% bằng trần, không vượt trần của Điều 301 LTM; vấn đề nằm ở căn cứ tính phạt (giá trị hợp đồng thay vì phần nghĩa vụ bị vi phạm) — đã gắn CH-14.
+- item: NB-04
+  article: '23'
+  reason: Giá trị hợp đồng 750 triệu đồng < 01 tỷ đồng nên không bắt buộc bảo lãnh thực hiện hợp đồng theo chính sách của X.

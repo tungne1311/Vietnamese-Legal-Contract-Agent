@@ -19,7 +19,14 @@ from docx.document import Document as DocxDocument
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 
-from legal_agent.contract_reader.models import Block, Line, ParsedContract, TableBlock
+from legal_agent.contract_reader.models import (
+    Block,
+    Line,
+    OcrText,
+    ParsedContract,
+    ReaderNote,
+    TableBlock,
+)
 from legal_agent.contract_reader.structure import (
     is_article_heading,
     parse_contract,
@@ -42,10 +49,11 @@ _LOOKALIKE_FROM = "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧοАВЕКМНОРСТХаеор�
 _LOOKALIKES = str.maketrans(_LOOKALIKE_FROM, "ABEZHIKMNOPTYXoABEKMHOPCTXaeopcxy")
 _LOOKALIKE_CHARS = set(_LOOKALIKE_FROM)
 _LOOKALIKE_WORD_RE = re.compile(r"\S+")
-# Gộp dòng PDF — tỷ lệ so với độ dài một dòng kín khổ (phân vị 90 của độ dài các dòng):
+# Gộp dòng PDF — tỷ lệ so với độ dài một dòng kín khổ (`_full_width`):
 # (đo trên 35 hợp đồng thử xuất PDF bằng Word: chia đoạn đúng 99,7% — docs/contract-reader.md)
 WRAPPED_LINE = 0.75  # dòng dài cỡ này mà không có dấu câu ở cuối → bị ngắt giữa đoạn
 FULL_LINE = 0.9  # dòng gần kín khổ → bị ngắt kể cả khi câu kết thúc đúng cuối dòng
+LONG_LINE = 0.5  # chỉ dòng dài từ nửa dòng dài nhất trở lên mới dùng để ước độ dài dòng kín khổ
 
 
 class ContractReadError(Exception):
@@ -57,9 +65,33 @@ class ScannedDocumentError(ContractReadError):
 
 
 class OcrEngine(Protocol):
-    def read(self, path: Path) -> list[str]:
+    def read(self, path: Path) -> OcrText:
         """Các dòng chữ nhận dạng được, theo thứ tự đọc (sẽ được gộp thành đoạn bằng reflow)."""
         ...
+
+
+# Cảnh báo bản scan mờ (việc 7.3). Document AI chấm độ tin cậy 0–1 cho từng dòng; dòng dưới
+# UNSURE_LINE là "không chắc". Hiệu chỉnh trên 35 hợp đồng thử, mỗi hợp đồng một bản scan rõ và một
+# bản scan mờ (chữ nhòe, nhiễu, JPEG nén mạnh): bản rõ có tối đa 16% dòng không chắc (trung vị 4%),
+# bản mờ tối thiểu 52% (trung vị 58%) → ngưỡng 30% tách hết, mỗi phía còn dư xa. Bản mờ cứ khoảng
+# 200 ký tự sai 1, hay rơi vào dấu tiếng Việt, tên riêng, mã số ("CỔ PHẦN" → "CÓ PHẦN", "HĐLĐ" →
+# "HDLD"). Lấy dòng dưới 0,9 thì hai loại chồng lên nhau (bản rõ tới 13%, bản mờ từ 9%).
+UNSURE_LINE = 0.93
+BLURRY_SHARE = 0.3
+BLURRY_WARNING = "Bản scan có vẻ mờ"
+
+
+def ocr_quality_warning(text: OcrText) -> str | None:
+    """Cảnh báo khi nhiều dòng OCR không chắc chắn; None nếu bản scan đủ rõ hoặc không có điểm."""
+    if not text.confidences:
+        return None
+    share = sum(c < UNSURE_LINE for c in text.confidences) / len(text.confidences)
+    if share < BLURRY_SHARE:
+        return None
+    return (
+        f"{BLURRY_WARNING}: OCR không chắc chắn ở {share:.0%} số dòng — tên, số tiền, ngày tháng"
+        " có thể bị đọc sai; hãy đối chiếu với bản gốc hoặc tải lên bản scan rõ hơn"
+    )
 
 
 def read_contract(
@@ -123,7 +155,11 @@ def _script(ch: str) -> str:
 
 
 def _ocr_blocks(ocr: OcrEngine, path: Path) -> list[Block]:
-    return [Line(t) for t in reflow(clean_ocr_lines(ocr.read(path)))]
+    text = ocr.read(path)
+    blocks: list[Block] = [Line(t) for t in reflow(clean_ocr_lines(text.lines))]
+    if warning := ocr_quality_warning(text):
+        blocks.insert(0, ReaderNote(warning))
+    return blocks
 
 
 def read_docx_blocks(path: Path) -> list[Block]:
@@ -186,7 +222,7 @@ def reflow(lines: list[str]) -> list[str]:
     """
     if not lines:
         return []
-    full = statistics.quantiles([len(t) for t in lines], n=10)[-1] if len(lines) > 1 else 0
+    full = _full_width(lines)
     paragraphs: list[str] = []
     previous = ""  # dòng vật lý trước đó
     in_header = True
@@ -204,6 +240,21 @@ def reflow(lines: list[str]) -> list[str]:
             paragraphs.append(line)
         previous = line
     return paragraphs
+
+
+def _full_width(lines: list[str]) -> float:
+    """Độ dài một dòng kín khổ: phân vị 90 độ dài các dòng dài (từ `LONG_LINE` dòng dài nhất).
+
+    Không lấy phân vị trên mọi dòng: hợp đồng dài nhiều bảng (việc 7.3 — HD-MB-DAI có hơn 200 dòng
+    bảng, mỗi ô thành một dòng ngắn) kéo con số xuống, tiêu đề Điều và tên phụ lục bị coi là dòng
+    bị ngắt rồi nối luôn dòng sau vào. "Dòng dài nhất" lấy phân vị 99 để một dòng lạ không quyết.
+    """
+    lengths = [len(t) for t in lines]
+    if len(lengths) < 2:
+        return 0
+    top = statistics.quantiles(lengths, n=100)[-1]
+    longer = [n for n in lengths if n >= LONG_LINE * top]
+    return statistics.quantiles(longer, n=10)[-1] if len(longer) > 1 else top
 
 
 def _iter_blocks(document: DocxDocument) -> Iterator[Paragraph | Table]:

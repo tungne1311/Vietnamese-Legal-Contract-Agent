@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from legal_agent.contract_reader.models import ParsedContract
+from legal_agent.contract_reader.structure import BASIS_WORD
 from legal_agent.knowledge.cited import CitedDoc, CitedLawIndex, name_key, number_key
 from legal_agent.knowledge.models import NAMED_TYPES, ChecklistItem
 from legal_agent.legal_corpus.citations import CitationError, LegalRef
@@ -38,9 +39,9 @@ _TYPE_RE = re.compile(
     r"|Nghị\s+quyết|NGHỊ\s+QUYẾT|Thông\s+tư(?:\s+liên\s+tịch)?|THÔNG\s+TƯ(?:\s+LIÊN\s+TỊCH)?"
     r"|Quyết\s+định|QUYẾT\s+ĐỊNH)(?!\w)"
 )
-# Một văn bản mới chỉ bắt đầu sau "Căn cứ", dấu phẩy, "và"… — "… của Bộ luật Lao động" trong trích
-# yếu của Nghị định không phải văn bản thứ hai
-_STARTER_RE = re.compile(r"(?:^|[Cc]ăn\s+cứ|CĂN\s+CỨ|[Xx]ét|[,;:(–—-]|\bvà|\bhoặc|\bcùng)\s*$")
+# Một văn bản mới chỉ bắt đầu sau "Căn cứ" (kể cả OCR đọc sai: "Cân cử"), dấu phẩy, "và"… — "… của
+# Bộ luật Lao động" trong trích yếu của Nghị định không phải văn bản thứ hai
+_STARTER_RE = re.compile(rf"(?:^|(?i:{BASIS_WORD})|[Xx]ét|[,;:(–—-]|\bvà|\bhoặc|\bcùng)\s*$")
 _NUMBER_RE = re.compile(
     r"(?<![\w/])(?:\d{1,4}[a-zA-Z]?\s*/\s*(?:19|20)\d{2}\s*/\s*[A-ZĐa-zđ][A-ZĐa-zđ0-9]*"
     r"(?:\s*[-–]\s*[A-ZĐa-zđ0-9]+)*"

@@ -12,7 +12,8 @@ Hợp đồng thử HD-DV-03 (`legal-agent contracts`) được ghi ra `frontend
 để Playwright tải lên, cùng bốn bản biến thể: `cai-lenh-ai.docx` (câu cài lệnh cho AI, việc 4.6),
 `HD-DV-03-ban-sua.docx` (bản sửa có thêm khoản 8.5, việc 5.1), `HD-DV-03-phat-12.docx` (thêm
 khoản 12.5 phạt 12%, việc 5.3) và `HD-DV-03-can-cu-cu.docx` (phần căn cứ viện dẫn Bộ luật Dân sự
-2005 đã hết hiệu lực, việc 5.4 — code tìm ra, không cần LLM). Kịch bản LLM giả:
+2005 đã hết hiệu lực, việc 5.4 — code tìm ra, không cần LLM); thêm hợp đồng thử dài `HD-MB-DAI.docx`
+(39 trang, 31 Điều, 8 phụ lục — việc 7.3). Kịch bản LLM giả:
 - CH-23 (Điều 17: chỉ Bên B được đơn phương chấm dứt) là rủi ro, kèm đoạn sửa kiểu "thay".
 - NB-08 (thiếu cam kết chống hối lộ) — bước kiểm tra "thiếu" của code tìm ra — kèm điều khoản chèn.
 - Điều 12 có khoản 12.5 thì mức phạt trích được là 12% → CH-13 (phạt quá 8%) là cảnh báo trái luật.
@@ -42,7 +43,7 @@ from sqlmodel import Session  # noqa: E402
 from legal_agent import auth  # noqa: E402
 from legal_agent.api.main import create_app  # noqa: E402
 from legal_agent.config import REPO_ROOT, Settings  # noqa: E402
-from legal_agent.contracts import load_contracts, render_docx  # noqa: E402
+from legal_agent.contracts import load_contracts, load_long_contracts, render_docx  # noqa: E402
 from legal_agent.drafting.intake import IntakeReply, IntakeValue  # noqa: E402
 from legal_agent.knowledge import load_knowledge  # noqa: E402
 from legal_agent.knowledge.cited import CitedLawIndex  # noqa: E402
@@ -74,6 +75,8 @@ ILLEGAL = (
 )
 # Phần căn cứ viện dẫn văn bản đã hết hiệu lực (việc 5.4) — trùng với accounts.ts
 OLD_BASIS_FIXTURE = FIXTURE.with_name("HD-DV-03-can-cu-cu.docx")
+# Hợp đồng thử dài 39 trang (việc 7.3) — trùng với accounts.ts
+LONG_FIXTURE = FIXTURE.with_name("HD-MB-DAI.docx")
 OLD_BASIS = "Căn cứ Bộ luật Dân sự số 33/2005/QH11;"
 # Chỉ dùng cho database tạm của máy chủ thử — trùng với frontend/e2e/accounts.ts
 PASSWORD = "mat-khau-e2e-123456"
@@ -160,6 +163,8 @@ def main() -> None:
     # dòng căn cứ đầu (Bộ luật Dân sự 2015) thành Bộ luật Dân sự 2005
     old_basis = contract.model_copy(update={"preamble": [OLD_BASIS, *contract.preamble[1:]]})
     render_docx(old_basis, OLD_BASIS_FIXTURE)
+    (long,) = load_long_contracts(REPO_ROOT / "data" / "contracts")
+    render_docx(long, LONG_FIXTURE)
 
     toolkit = ReviewToolkit(
         taxonomy=kb.taxonomy,

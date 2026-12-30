@@ -87,3 +87,25 @@ export function auditHref(path: string, filters: AuditFilters): string {
   const text = query.toString();
   return text ? `${path}?${text}` : path;
 }
+
+/**
+ * Lời nhắn khi nhật ký chung không có dòng nào (việc 7.3): nói rõ là trống THEO BỘ LỌC — mặc định chỉ
+ * xem nhóm "Hợp đồng", nên lúc mới dùng chưa thấy cả các lần đăng nhập.
+ */
+export function emptyAuditMessage(
+  group: GroupFilter,
+  byActor: boolean,
+  olderPage: boolean,
+): { title: string; description: string } {
+  if (olderPage) return { title: "Hết nhật ký", description: "Không còn dòng nào cũ hơn." };
+  const who = byActor ? " của người này" : "";
+  if (group === ALL_GROUPS) {
+    return byActor
+      ? { title: "Người này chưa làm việc gì", description: "Chọn “Tất cả” ở ô Người làm để xem việc của mọi người." }
+      : { title: "Chưa có dòng nào", description: "Mỗi việc làm với hợp đồng hoặc tài khoản sẽ được ghi ở đây." };
+  }
+  return {
+    title: `Chưa có việc nào${who} trong nhóm “${GROUP_LABELS[group]}”`,
+    description: "Chọn nhóm “Tất cả” để xem mọi việc, kể cả đăng nhập và quản lý tài khoản.",
+  };
+}

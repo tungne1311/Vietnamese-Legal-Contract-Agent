@@ -93,8 +93,17 @@ dùng được `EventSource` của trình duyệt vì nó chỉ gửi `GET` và 
   lần khi máy chủ khởi động.
 - Tối đa `LCA_REVIEW_MAX_CONCURRENT` (2) lần rà soát cùng lúc trên một máy (1 vCPU).
 - Mỗi phiên bản chỉ một lần rà soát đang chạy (index `uq_review_runs_running_version`). Lần "đang
-  chạy" quá 15 phút (máy chủ tắt giữa chừng) tự chuyển sang `loi` với lời nhắc rà soát lại, và ghi
+  chạy" bị kẹt (máy chủ tắt giữa chừng) tự chuyển sang `loi` với lời nhắc rà soát lại, và ghi
   nhật ký `ra_soat_loi` (người làm: hệ thống) — [audit.md](audit.md).
+- **Nhịp tim (việc 7.3).** Trước đây lần chạy quá 15 phút kể từ lúc bắt đầu bị coi là kẹt — hợp
+  đồng dài (39 trang, ~45 lần gọi LLM) có thể chạy lâu hơn thế, bị đánh dấu `loi` khi vẫn đang chạy,
+  rồi lúc xong lại ghi đè thành `xong`. Giờ khi đồ thị chạy, một luồng nền cập nhật
+  `review_runs.heartbeat_at` mỗi phút (`Heartbeat` trong `review/runs.py`; mỗi bước mới cũng cập
+  nhật). Lần chạy chỉ bị coi là kẹt khi **quá 5 phút không có nhịp tim** (`STALE_RUN`) hoặc **chạy
+  quá 60 phút** (`MAX_RUN`, chặn lần chạy treo mà vẫn đập nhịp). Lần đã bị chuyển `loi` mà đồ thị
+  chạy xong sau đó: `save_result` khóa dòng (`SELECT … FOR UPDATE`), thấy không còn `dang_chay` thì
+  **không ghi kết quả** (`RunExpired`) — trạng thái `loi` giữ nguyên, sự kiện `error` báo người dùng
+  rà soát lại.
 - Lỗi trong đồ thị → lần rà soát `loi`, sự kiện `error`. Log máy chủ chỉ ghi **loại lỗi**, vì thông
   điệp lỗi có thể chứa nội dung hợp đồng.
 

@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { API_BASE, errorMessage, type Schemas } from "@/lib/api/client";
+import { api, API_BASE, errorMessage, type Schemas } from "@/lib/api/client";
 import { loginPath } from "@/lib/auth/paths";
 import { ACCEPTED_FILES, checkFile } from "@/lib/contracts";
 import { formatBytes } from "@/lib/format";
@@ -120,6 +120,18 @@ export function UploadContract({ contractId }: { contractId?: number } = {}) {
     }
   }
 
+  /** Bản scan vừa đọc xong (đồng ý OCR ở khung kết quả): lấy lại hợp đồng — tên, số Điều, cảnh báo. */
+  async function scanRead(id: number) {
+    const { data } = await api.GET("/contracts/{contract_id}", { params: { path: { contract_id: id } } });
+    if (!data) return;
+    const added = data.versions.at(-1);
+    if (contractId && added?.read_status === "da_doc") {
+      router.push(compareHref(contractId, added.version_no)); // như bản sửa .docx: xem ngay khác gì
+      return;
+    }
+    setState({ step: "done", contract: data });
+  }
+
   function pick(files: FileList | null) {
     const file = files?.[0];
     if (file && !busy) void upload(file);
@@ -205,12 +217,26 @@ export function UploadContract({ contractId }: { contractId?: number } = {}) {
         </Alert>
       ) : null}
 
-      {state.step === "done" ? <UploadResult contract={state.contract} newVersion={contractId !== undefined} /> : null}
+      {state.step === "done" ? (
+        <UploadResult
+          contract={state.contract}
+          newVersion={contractId !== undefined}
+          onScanRead={() => scanRead(state.contract.id)}
+        />
+      ) : null}
     </section>
   );
 }
 
-function UploadResult({ contract, newVersion }: { contract: Uploaded; newVersion: boolean }) {
+function UploadResult({
+  contract,
+  newVersion,
+  onScanRead,
+}: {
+  contract: Uploaded;
+  newVersion: boolean;
+  onScanRead: () => Promise<void>;
+}) {
   const version = contract.versions.at(-1);
   if (!version) return null;
   const scan = version.read_status === "can_dong_y_ocr";
@@ -229,6 +255,7 @@ function UploadResult({ contract, newVersion }: { contract: Uploaded; newVersion
               versionNo={version.version_no}
               notice={version.ocr_notice}
               defaultOpen
+              onRead={onScanRead}
             />
           </div>
         ) : (

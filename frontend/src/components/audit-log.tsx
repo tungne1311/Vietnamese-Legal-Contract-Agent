@@ -18,7 +18,16 @@ import { cn } from "@/lib/utils";
  * Các dòng nhật ký, mới nhất trước: lúc nào, ai, làm gì (việc 4.4). Chỉ để xem — nhật ký không
  * sửa, không xóa được (docs/audit.md).
  */
-export function AuditLog({ entries, showContract }: { entries: AuditEntry[]; showContract: boolean }) {
+export function AuditLog({
+  entries,
+  showContract,
+  empty,
+}: {
+  entries: AuditEntry[];
+  showContract: boolean;
+  /** Lời nhắn khi không có dòng nào — vd theo bộ lọc đang chọn; mặc định: nhật ký còn trống. */
+  empty?: { title: string; description: string };
+}) {
   if (entries.length === 0) {
     return (
       <Empty className="border">
@@ -26,8 +35,10 @@ export function AuditLog({ entries, showContract }: { entries: AuditEntry[]; sho
           <EmptyMedia variant="icon">
             <ScrollTextIcon />
           </EmptyMedia>
-          <EmptyTitle>Chưa có dòng nào</EmptyTitle>
-          <EmptyDescription>Mỗi việc làm với hợp đồng hoặc tài khoản sẽ được ghi ở đây.</EmptyDescription>
+          <EmptyTitle>{empty?.title ?? "Chưa có dòng nào"}</EmptyTitle>
+          <EmptyDescription>
+            {empty?.description ?? "Mỗi việc làm với hợp đồng hoặc tài khoản sẽ được ghi ở đây."}
+          </EmptyDescription>
         </EmptyHeader>
       </Empty>
     );

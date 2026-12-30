@@ -29,7 +29,7 @@ erDiagram
 | `user_sessions` | Một phiên đăng nhập | Migration 0002 (việc 2.2). Chỉ lưu mã băm SHA-256 của token; hết hạn, thu hồi — xem [auth.md](auth.md) |
 | `contracts` | Một hợp đồng cần rà soát | `status`: `dang_ra_soat` → `da_trinh` → `da_duyet` / `tra_lai` (Sprint 4) |
 | `contract_versions` | Một file hợp đồng đã tải lên | Số phiên bản 1, 2, 3… trong mỗi hợp đồng; thông tin file (tên, dung lượng, SHA-256, vị trí trên Cloud Storage); kết quả đọc thành cấu trúc (`parsed`, JSONB). Đã thiết kế sẵn cho Sprint 5 (so sánh phiên bản): `parent_version_id`, `origin = ap_dung` cho bản sinh ra từ các đề xuất đã chấp nhận khi trưởng phòng duyệt (việc 4.3), kèm `applied_changes` (JSONB: đề xuất nào đã / chưa vào văn bản và vì sao — chỉ mã và số; migration 0004). `origin = du_thao` cho bản soạn từ mẫu của X (việc 6.4), kèm `draft` (JSONB: mẫu, mã các thông tin đã điền, số ô trống, điều khoản ưa dùng đã thêm, kết quả tự rà soát; migration 0011, [drafting.md](drafting.md)). Từ việc 6.5 `draft.entered` có thêm giá trị như người soạn nhập, để soạn tiếp từ phiếu (giá trị vốn đã có trong file và nội dung đã đọc của phiên bản; không vào nhật ký) |
-| `review_runs` | Một lần chạy Agent rà soát trên một phiên bản | Trạng thái, bước đang chạy (để báo tiến độ), mô hình, hồ sơ hợp đồng (Plan), tóm tắt, lỗi, token, chi phí |
+| `review_runs` | Một lần chạy Agent rà soát trên một phiên bản | Trạng thái, bước đang chạy (để báo tiến độ), mô hình, hồ sơ hợp đồng (Plan), tóm tắt, lỗi, token, chi phí. `heartbeat_at` (migration 0013, việc 7.3): nhịp tim mỗi phút khi đang chạy — quá 5 phút không có nhịp tim, hoặc chạy quá 60 phút, thì coi là kẹt ([review-api.md](review-api.md)) |
 | `findings` | Một đề xuất cho luật sư | Item checklist, Điều (`"CC"`: phần căn cứ), cách kiểm (`method`: `missing` / `rule` / `llm` / `can_cu` — văn bản hết hiệu lực ở phần căn cứ, migration 0007, việc 5.4 / `ngoai_checklist` — rủi ro checklist chưa hỏi, Agent tự nêu rồi tra luật, migration 0008, việc 5.5), mức độ, loại rủi ro (`risk_kind`, migration 0006; `trai_luat`: cảnh báo trái luật, việc 5.3), giải thích, nguyên văn trích, căn cứ luật, đoạn sửa riêng (thay / chèn). Đề xuất chép từ lần rà soát bản trước cho phần không đổi có `carried_from_id` (việc 5.2) |
 | `decisions` | Một quyết định của luật sư | `chap_nhan` / `tu_choi` (bắt buộc lý do) / `sua_chap_nhan` (bắt buộc câu đã sửa). **Chỉ thêm**. Quyết định giữ từ lần rà soát bản trước có `carried_from_id` trỏ về quyết định gốc (việc 5.2) |
 | `approvals` | Một lần trình / duyệt / trả lại | Trả lại bắt buộc có nhận xét. **Chỉ thêm** |
@@ -138,6 +138,7 @@ sinh ra (autogenerate không biết trigger, không so ràng buộc CHECK, khôn
 | 0010 | 6.2 | Bảng `item_notes`: ghi chú áp dụng của checklist, index UNIQUE một phần (một bản đang dùng mỗi item); hạ cấp xóa bảng — [item-notes.md](item-notes.md) |
 | 0011 | 6.4 | `contract_versions.origin` thêm `du_thao`; cột `draft` (JSONB), CHECK: có khi và chỉ khi `origin = du_thao`; hạ cấp đổi dự thảo thành bản `upload`, xóa cột — [drafting.md](drafting.md) |
 | 0012 | 6.5 | `preferred_clauses.replaces_id` (UNIQUE) và `merged_into_id` (index): khóa ngoại tới chính bảng `ON DELETE RESTRICT`; CHECK khác chính nó, `merged_into_id` chỉ khi `ngung_dung`; hạ cấp xóa hai cột — [preferred-clauses.md](preferred-clauses.md) |
+| 0013 | 7.3 | `review_runs.heartbeat_at` (NOT NULL, mặc định `now()`; các lần đã có lấy `started_at`); hạ cấp xóa cột — [review-api.md](review-api.md) |
 
 Test: `pytest tests/test_db.py`. Mỗi lần chạy tạo một database tạm (`legal_agent_test_…`), chạy
 migration, test rồi xóa. Không có PostgreSQL thì các test này bị bỏ qua và cuối kết quả pytest có
@@ -146,9 +147,9 @@ dòng cảnh báo đếm số test bị bỏ qua — để không tưởng "pass
 
 ## Việc để sau
 
-- **Việc 2.4:** nếu máy Cloud Run tắt giữa chừng, lần rà soát kẹt ở `dang_chay` và chặn lần rà soát
-  mới của phiên bản đó. Khi bắt đầu rà soát, chuyển các lần `dang_chay` quá 15 phút (timeout của
-  Cloud Run) sang `loi`.
+- ~~**Việc 2.4:** nếu máy Cloud Run tắt giữa chừng, lần rà soát kẹt ở `dang_chay` và chặn lần rà
+  soát mới của phiên bản đó.~~ Đã làm: chuyển lần kẹt sang `loi`; từ việc 7.3 theo nhịp tim
+  (`heartbeat_at`), không theo giờ bắt đầu — [review-api.md](review-api.md).
 - **Việc 2.7:** chạy `alembic upgrade head` lên Cloud SQL trước khi deploy bản mới (image đã có thư
   mục `migrations`). Kết nối qua Unix socket:
   `postgresql+psycopg://USER:PASS@/DB?host=/cloudsql/PROJECT:REGION:INSTANCE`.

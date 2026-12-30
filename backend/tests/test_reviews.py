@@ -27,7 +27,13 @@ from legal_agent.api.main import create_app
 from legal_agent.audit import describe
 from legal_agent.config import REPO_ROOT, Settings
 from legal_agent.contracts import load_contracts, render_docx
-from legal_agent.db.models import AuditLog, Decision, PreferredClause, ReviewRun
+from legal_agent.db.models import (
+    AuditLog,
+    ContractVersion,
+    Decision,
+    PreferredClause,
+    ReviewRun,
+)
 from legal_agent.db.models import Finding as FindingRow
 from legal_agent.knowledge import load_knowledge
 from legal_agent.review import ClauseClassifier, item_notes, runs
@@ -352,8 +358,6 @@ def test_review_without_api_key(env: Env, hd_dv_03) -> None:
 
 def _running_run(engine: Engine, contract_id: int, started_at: datetime) -> int:
     with Session(engine) as session:
-        from legal_agent.db.models import ContractVersion
-
         version = session.exec(
             select(ContractVersion).where(ContractVersion.contract_id == contract_id)
         ).one()
@@ -375,16 +379,93 @@ def test_one_running_review_per_version_and_stale_runs_expire(env: Env, hd_dv_03
     busy = env.review(token, contract_id)
     assert busy.status_code == 409 and "đang được rà soát" in busy.json()["detail"]
 
-    # Máy chủ tắt giữa chừng 16 phút trước: lần đó coi như lỗi, được rà soát lại
-    with Session(env.engine) as session:
-        run = session.get_one(ReviewRun, running)
-        run.started_at = datetime.now(UTC) - timedelta(minutes=16)
-        session.add(run)
-        session.commit()
+    # Hợp đồng dài (việc 7.3): chạy đã 20 phút nhưng còn nhịp tim → vẫn đang chạy
+    _set_run(env.engine, running, started_at=datetime.now(UTC) - timedelta(minutes=20))
+    assert env.review(token, contract_id).status_code == 409
+
+    # Máy chủ tắt giữa chừng: 6 phút không có nhịp tim → coi như lỗi, được rà soát lại
+    _set_run(env.engine, running, heartbeat_at=datetime.now(UTC) - timedelta(minutes=6))
     listed = env.client.get(f"/contracts/{contract_id}/versions/1/reviews", headers=_auth(token))
     stale = next(r for r in listed.json() if r["id"] == running)
     assert stale["status"] == "loi" and stale["errors"] == [runs.STALE_MESSAGE]
     assert env.review(token, contract_id).status_code == 200
+
+
+def _set_run(engine: Engine, run_id: int, **values) -> None:
+    with Session(engine) as session:
+        run = session.get_one(ReviewRun, run_id)
+        for key, value in values.items():
+            setattr(run, key, value)
+        session.add(run)
+        session.commit()
+
+
+def test_run_with_heartbeat_still_expires_after_max_run(env: Env, hd_dv_03) -> None:
+    """Còn nhịp tim mà chạy quá 60 phút là treo (vd lần gọi API không trả lời): cũng chuyển lỗi,
+    để phiên bản không bị khóa "đang rà soát" mãi."""
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    running = _running_run(env.engine, contract_id, datetime.now(UTC) - timedelta(minutes=61))
+    with Session(env.engine) as session:
+        assert runs.expire_stale_runs(session) == 1
+        session.commit()
+        assert session.get_one(ReviewRun, running).status == "loi"
+
+
+def test_heartbeat_keeps_a_long_run_alive(env: Env, hd_dv_03) -> None:
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    old = datetime.now(UTC) - timedelta(minutes=4)
+    running = _running_run(env.engine, contract_id, old)
+    _set_run(env.engine, running, heartbeat_at=old)
+    with runs.Heartbeat(env.engine, running, every=timedelta(seconds=0.05)):
+        time.sleep(0.3)
+    with Session(env.engine) as session:
+        assert session.get_one(ReviewRun, running).heartbeat_at > old + timedelta(minutes=3)
+        assert runs.expire_stale_runs(session) == 0
+
+
+def test_result_of_an_expired_run_is_not_saved_over_the_error(env: Env, hd_dv_03) -> None:
+    """Lần rà soát bị coi là dừng giữa chừng (người dùng đã được báo lỗi, có thể đã rà soát lại)
+    mà vẫn chạy nốt: kết quả không đè lên trạng thái lỗi."""
+    token = env.token()
+    contract_id = env.upload(token, hd_dv_03[0])
+    make = env.app.state.llm_factory
+
+    def expiring_llm():
+        llm = make()
+        parse = llm.parse
+
+        def parse_after_expiry(**kwargs):
+            with Session(env.engine) as session:
+                run = session.exec(
+                    select(ReviewRun)
+                    .join(ContractVersion, col(ContractVersion.id) == col(ReviewRun.version_id))
+                    .where(
+                        ContractVersion.contract_id == contract_id,
+                        ReviewRun.status == "dang_chay",
+                    )
+                ).one()
+                run.heartbeat_at = datetime.now(UTC) - timedelta(minutes=6)
+                session.add(run)
+                session.commit()
+                runs.expire_stale_runs(session)
+                session.commit()
+            llm.parse = parse
+            return parse(**kwargs)
+
+        llm.parse = parse_after_expiry
+        return llm
+
+    env.app.state.llm_factory = expiring_llm
+    response = env.review(token, contract_id)
+    kind, last = sse(response.text)[-1]
+    assert kind == "error" and last["message"] == runs.STALE_MESSAGE
+    with Session(env.engine) as session:
+        run = session.get_one(ReviewRun, last["run_id"])
+        assert run.status == "loi" and run.errors == [runs.STALE_MESSAGE]
+        assert not session.exec(select(FindingRow).where(FindingRow.run_id == run.id)).all()
+    assert _audit(env.engine, contract_id)[-2:] == ["ra_soat", "ra_soat_loi"]
 
 
 def test_too_many_reviews_at_once(env: Env, hd_dv_03) -> None:

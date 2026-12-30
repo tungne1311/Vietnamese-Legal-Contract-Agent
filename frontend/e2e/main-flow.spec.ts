@@ -7,7 +7,8 @@
  * cứ (5.4); kho điều khoản ưa dùng — đề nghị câu đã sửa, trưởng phòng duyệt (6.1); trưởng phòng đọc lý do
  * từ chối gom theo item rồi viết ghi chú áp dụng (6.2); soạn dự thảo từ mẫu của X — điền phiếu từ mô
  * tả, hỏi lại thông tin thiếu, thêm điều khoản ưa dùng, tự rà soát (6.4); bộ nhớ tổ chức — soạn tiếp dự
- * thảo từ phiếu, tìm trong kho, gộp điều khoản gần giống, sửa thành bản sửa (6.5). Backend là máy chủ thử với LLM giả
+ * thảo từ phiếu, tìm trong kho, gộp điều khoản gần giống, sửa thành bản sửa (6.5); hợp đồng dài 39 trang
+ * (7.3). Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -21,6 +22,7 @@ import {
   CONTRACT_FILE,
   ILLEGAL,
   ILLEGAL_FILE,
+  LONG_FILE,
   MANAGER,
   OLD_BASIS,
   OLD_BASIS_FILE,
@@ -340,7 +342,7 @@ test("trưởng phòng xóa hẳn hợp đồng theo yêu cầu; nhật ký vẫ
   await expect(page.getByRole("row").filter({ hasText: "HD-DV-03" })).toHaveCount(0);
 
   await page.goto(contractPath);
-  await expect(page.getByRole("heading", { name: "Không tìm thấy trang" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Không tìm thấy hợp đồng" })).toBeVisible();
 
   // Nhật ký giữ dòng xóa, không còn tên hợp đồng và không còn đường dẫn tới nó
   await page.goto("/audit");
@@ -881,6 +883,26 @@ test("bộ nhớ tổ chức: trưởng phòng gộp hai điều khoản gần g
     /Sửa câu chữ trong kho điều khoản ưa dùng: điều khoản #\d+ \(CH-23, .+\) thay cho điều khoản #\d+/,
   );
   await expect(auditLog(page)).not.toContainText("15 ngày"); // nhật ký không chép câu chữ
+});
+
+test("hợp đồng dài 39 trang: đọc đủ 31 Điều và 8 phụ lục, báo trước rà soát mất 5–10 phút", async ({ page }) => {
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await expect(page).toHaveURL(/\/contracts$/);
+  await page.locator("#contract-file").setInputFiles(LONG_FILE);
+  await expect(page.getByText(/^Đã đọc 31 Điều; Tập đoàn X là Bên A/)).toBeVisible();
+  await page.getByRole("row").filter({ hasText: "HD-MB-DAI.docx" }).getByRole("link").click();
+  await expect(page).toHaveURL(/\/contracts\/\d+$/);
+  await expect(contractText(page)).toContainText("PHỤ LỤC 08: CÁC BIỂU MẪU");
+
+  await page.getByRole("button", { name: "Rà soát hợp đồng" }).click();
+  await expect(page.getByText(/^Rà soát lúc/)).toBeVisible({ timeout: 60_000 });
+  // Hợp đồng thường "2–3 phút"; hợp đồng dài: số lần gọi mô hình tăng theo số Điều và phụ lục
+  await page.getByRole("button", { name: "Rà soát lại" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("mất 5–10 phút");
+  await dialog.getByRole("button", { name: "Thôi" }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test("header bảo mật; yêu cầu ghi gửi từ trang web khác bị chặn", async ({ page, request }) => {

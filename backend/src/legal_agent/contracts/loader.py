@@ -1,4 +1,5 @@
-"""Đọc hợp đồng mẫu (data/contracts/templates/) và hợp đồng thử (data/contracts/test/)."""
+"""Đọc hợp đồng mẫu (data/contracts/templates/), hợp đồng thử (data/contracts/test/) và hợp đồng
+thử dài (data/contracts/long/, việc 7.3 — không thuộc bộ 35 hợp đồng, không vào splits)."""
 
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from legal_agent.contracts.models import ContractDoc
 
 TEMPLATES_DIR = "templates"
 TEST_DIR = "test"
+LONG_DIR = "long"
 
 
 class ContractFileError(Exception):
@@ -35,6 +37,11 @@ def load_contracts(contracts_dir: Path) -> list[ContractDoc]:
         for sub in (TEMPLATES_DIR, TEST_DIR)
         for path in sorted((contracts_dir / sub).glob("*.yaml"))
     ]
+
+
+def load_long_contracts(contracts_dir: Path) -> list[ContractDoc]:
+    """Hợp đồng thử dài (trên 30 trang) — chỉ để thử bộ đọc, OCR, giao diện và thời gian rà soát."""
+    return [load_contract(path) for path in sorted((contracts_dir / LONG_DIR).glob("*.yaml"))]
 
 
 SPLITS_FILE = "splits.yaml"

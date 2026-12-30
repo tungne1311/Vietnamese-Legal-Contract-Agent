@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING, Any
 
 import pypdfium2 as pdfium
 
+from legal_agent.contract_reader.models import OcrText
+
 if TYPE_CHECKING:
     from legal_agent.config import Settings
 
@@ -66,20 +68,24 @@ class DocumentAiOcr:
         self._processor = f"projects/{project_id}/locations/{location}/processors/{processor_id}"
         self._cache_dir = cache_dir
 
-    def read(self, path: Path) -> list[str]:
-        """Các dòng chữ theo thứ tự đọc (dòng vật lý — việc gộp thành đoạn để readers.py làm)."""
+    def read(self, path: Path) -> OcrText:
+        """Các dòng chữ theo thứ tự đọc (dòng vật lý — việc gộp thành đoạn để readers.py làm),
+        kèm độ tin cậy của từng dòng."""
         mime_type = MIME_TYPES.get(path.suffix.lower())
         if mime_type is None:
             raise OcrError(f"{path.name}: Document AI không nhận định dạng {path.suffix}")
         content = path.read_bytes()
         cached = self._cache_path(content)
         if cached and cached.exists():
-            return json.loads(cached.read_text(encoding="utf-8"))
-        lines = self._recognise(path, content, mime_type)
+            data = json.loads(cached.read_text(encoding="utf-8"))
+            # bộ đệm cũ (trước việc 7.3) chỉ có danh sách dòng, không có độ tin cậy
+            return OcrText(data) if isinstance(data, list) else OcrText(**data)
+        text = self._recognise(path, content, mime_type)
         if cached:
             cached.parent.mkdir(parents=True, exist_ok=True)
-            cached.write_text(json.dumps(lines, ensure_ascii=False), encoding="utf-8")
-        return lines
+            data = {"lines": text.lines, "confidences": text.confidences}
+            cached.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return text
 
     def _cache_path(self, content: bytes) -> Path | None:
         if self._cache_dir is None:
@@ -87,7 +93,7 @@ class DocumentAiOcr:
         key = hashlib.sha256(content + f"{self._processor}|{_CACHE_VERSION}".encode()).hexdigest()
         return self._cache_dir / f"{key[:32]}.json"
 
-    def _recognise(self, path: Path, content: bytes, mime_type: str) -> list[str]:
+    def _recognise(self, path: Path, content: bytes, mime_type: str) -> OcrText:
         parts = (
             split_pdf(content, MAX_PAGES_PER_REQUEST)
             if mime_type == "application/pdf"
@@ -98,6 +104,7 @@ class DocumentAiOcr:
             ocr_config=documentai.OcrConfig(hints=documentai.OcrConfig.Hints(language_hints=["vi"]))
         )
         lines: list[str] = []
+        confidences: list[float] = []
         for part in parts:
             request = documentai.ProcessRequest(
                 name=self._processor,
@@ -108,26 +115,34 @@ class DocumentAiOcr:
                 result = self._client.process_document(request=request)
             except Exception as exc:  # lỗi mạng / quyền / hạn mức có nhiều kiểu
                 raise OcrError(f"{path.name}: Document AI báo lỗi: {exc}") from exc
-            lines += document_lines(result.document)
-        return lines
+            text = document_text(result.document)
+            lines += text.lines
+            confidences += text.confidences or []
+        return OcrText(lines, confidences)
 
 
 def document_lines(document: Any) -> list[str]:
-    """Các dòng chữ theo thứ tự đọc, lấy từ kết quả Document AI (`documentai.Document`).
+    return document_text(document).lines
+
+
+def document_text(document: Any) -> OcrText:
+    """Các dòng chữ theo thứ tự đọc, lấy từ kết quả Document AI (`documentai.Document`), kèm độ
+    tin cậy Document AI chấm cho từng dòng.
 
     Dùng DÒNG thay vì "đoạn" của Document AI: đoạn được gom theo bố cục trang nên hay gộp nhầm
     ("…như sau: Điều 1. Thiết bị…", "đ) … e) …") hoặc cắt đôi một dòng thông tin. Mỗi dòng trỏ
     vào toàn văn `document.text` bằng các khoảng [start_index, end_index).
     """
     text = document.text
-    lines = []
+    lines, confidences = [], []
     for page in document.pages:
         for item in page.lines or page.paragraphs:
             segments = item.layout.text_anchor.text_segments
             chunk = "".join(text[int(s.start_index) : int(s.end_index)] for s in segments)
             if chunk := " ".join(chunk.split()):
                 lines.append(chunk)
-    return lines
+                confidences.append(round(float(item.layout.confidence), 3))
+    return OcrText(lines, confidences)
 
 
 def split_pdf(content: bytes, max_pages: int) -> list[bytes]:

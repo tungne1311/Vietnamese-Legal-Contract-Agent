@@ -628,6 +628,10 @@ def consent_and_ocr(
     version.parsed = parsed.model_dump(mode="json")
     version.source_format = parsed.source_format
     version.read_status = "da_doc"
+    # Lúc tải lên, bản scan chưa đọc được nên hợp đồng mang tên file; đọc xong thì lấy tên ghi
+    # trong hợp đồng — trừ khi người dùng đã tự đặt tên (việc 7.3)
+    if version_no == 1 and contract.title == uploads.contract_title(None, None, version.file_name):
+        contract.title = uploads.contract_title(None, parsed, version.file_name)
     contract.updated_at = datetime.now(UTC)
     db.add_all([version, contract])
     audit(db, user, "doc_ocr", contract.id, version_no=version_no, so_trang=pages)

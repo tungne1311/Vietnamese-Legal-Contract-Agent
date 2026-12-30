@@ -522,6 +522,12 @@ dùng).
 **Bước plan chậm trên 1 vCPU** (83 giây so với 9 giây trên máy phát triển): bước này nhúng từng đoạn
 của hợp đồng. Cả lần rà soát vẫn trong timeout 15 phút; nếu cần nhanh hơn thì tăng lên 2 vCPU.
 
+**Hợp đồng dài (việc 7.3):** hợp đồng 31 Điều + 8 phụ lục ước lượng 6–9 phút, vẫn dưới timeout. Không
+tăng timeout: timeout chỉ cắt kết nối xem tiến độ, còn lần rà soát chạy nốt vì CPU luôn được cấp, và
+có nhịp tim mỗi phút nên không bị coi là kẹt (chỉ khi mất nhịp tim 5 phút, hoặc chạy quá 60 phút —
+[review-api.md](review-api.md)). Khi kết nối bị cắt, giao diện báo lần rà soát vẫn chạy tiếp, và trang
+hợp đồng tự làm mới khi lần rà soát mới nhất còn "đang chạy".
+
 **Giới hạn đăng nhập theo IP đã kiểm trên Cloud Run:** 20 lần sai → lần 21 trả 429; gửi kèm tiêu đề
 giả `X-Forwarded-For: 1.2.3.4` vẫn 429 — Cloud Run thêm IP thật vào cuối tiêu đề, `LCA_TRUSTED_PROXY_HOPS=1`
 lấy đúng IP đó. Sau bài thử đã tạo revision mới để xóa bộ đếm.

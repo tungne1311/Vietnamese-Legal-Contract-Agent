@@ -39,6 +39,7 @@ export function RunReview({
   xParty,
   rerun,
   baseVersionNo,
+  duration,
 }: {
   contractId: number;
   versionNo: number;
@@ -48,6 +49,8 @@ export function RunReview({
   rerun: boolean;
   /** Bản trước đã rà soát mà lần này dùng lại được kết quả; null: rà soát toàn bộ. */
   baseVersionNo: number | null;
+  /** Thời gian dự kiến theo độ dài hợp đồng ("2–3 phút", "5–10 phút" — reviewDuration). */
+  duration: string;
 }) {
   const router = useRouter();
   const [party, setParty] = useState<Party | null>(null);
@@ -120,7 +123,7 @@ export function RunReview({
           ))}
         </ol>
         <p className="text-xs text-muted-foreground">
-          Thường mất 2–3 phút. Có thể rời trang: lần rà soát vẫn chạy tiếp và lưu kết quả.
+          Thường mất {duration}. Có thể rời trang: lần rà soát vẫn chạy tiếp và lưu kết quả.
         </p>
       </div>
     );
@@ -161,7 +164,7 @@ export function RunReview({
             <AlertDialogHeader>
               <AlertDialogTitle>Rà soát lại hợp đồng này?</AlertDialogTitle>
               <AlertDialogDescription>
-                Lần rà soát mới gọi lại mô hình ngôn ngữ (mất 2–3 phút, có chi phí) và thay kết quả hiện
+                Lần rà soát mới gọi lại mô hình ngôn ngữ (mất {duration}, có chi phí) và thay kết quả hiện
                 tại. Các quyết định đã ghi vẫn được lưu trong lịch sử, nhưng đề xuất mới cần quyết định
                 lại.
               </AlertDialogDescription>
