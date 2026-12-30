@@ -7,6 +7,10 @@ Mỗi chunk là một "điểm" (point) trong collection, gồm:
 
 Kết hợp hai cách tìm bằng RRF (Reciprocal Rank Fusion): mỗi cách cho một bảng xếp hạng, chunk
 đứng cao ở cả hai bảng thì được đẩy lên đầu — không cần cân chỉnh trọng số giữa hai loại điểm.
+
+`memory_index` dựng cùng collection đó trong bộ nhớ (Qdrant chạy trong tiến trình, không cần máy
+chủ) từ chunks.jsonl + vector đã lưu đệm: 2.292 chunk mất khoảng 1,3 giây. Bước tìm rủi ro ngoài
+checklist (việc 5.5) dùng cách này khi chạy trên Cloud Run — câu hỏi tra luật không rời máy chủ.
 """
 
 import uuid
@@ -64,8 +68,10 @@ class LegalIndex:
     def count(self) -> int:
         return self.client.count(self.collection).count if self.exists() else 0
 
-    def recreate(self, dimension: int) -> None:
-        """Xóa và tạo lại collection — kho luật nhỏ nên nạp lại toàn bộ cho chắc chắn."""
+    def recreate(self, dimension: int, *, payload_indexes: bool = True) -> None:
+        """Xóa và tạo lại collection — kho luật nhỏ nên nạp lại toàn bộ cho chắc chắn.
+
+        payload_indexes=False: Qdrant trong bộ nhớ (không dùng tới chỉ mục, chỉ cảnh báo)."""
         if self.exists():
             self.client.delete_collection(self.collection)
         self.client.create_collection(
@@ -77,7 +83,7 @@ class LegalIndex:
                 KEYWORDS: models.SparseVectorParams(modifier=models.Modifier.IDF)
             },
         )
-        for field in _FILTER_FIELDS:
+        for field in _FILTER_FIELDS if payload_indexes else ():
             self.client.create_payload_index(
                 self.collection, field, models.PayloadSchemaType.KEYWORD
             )
@@ -184,6 +190,21 @@ class LegalRetriever:
         return self.index.search(
             dense=dense, keywords=sparse, limit=limit, contract_types=contract_types, codes=codes
         )
+
+
+def memory_index(
+    chunks: Sequence[LegalChunk],
+    vectors: Sequence[Sequence[float]],
+    collection: str = "legal_chunks",
+) -> LegalIndex:
+    """Kho luật trong bộ nhớ: cùng collection, cùng cách tìm với Qdrant chạy riêng (kết quả gần
+    như trùng — chênh ở thứ tự giữa các chunk bằng điểm). vectors: cùng thứ tự với chunks."""
+    index = LegalIndex(QdrantClient(location=":memory:"), collection)
+    texts = [c.text for c in chunks]
+    keywords = KeywordEncoder.fit(texts)
+    index.recreate(len(vectors[0]) if len(vectors) else 0, payload_indexes=False)
+    index.upsert(chunks, vectors, [keywords.encode_document(t) for t in texts], batch_size=256)
+    return index
 
 
 def _sparse(vector: SparseVector) -> models.SparseVector:

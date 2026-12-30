@@ -951,7 +951,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "missing" | "rule" | "llm" | "can_cu";
+            method: "missing" | "rule" | "llm" | "can_cu" | "ngoai_checklist";
             /** Severity */
             severity: ("cao" | "trung_binh" | "thap") | null;
             /** Risk Kind */
@@ -1239,7 +1239,7 @@ export interface components {
              */
             status: "dang_chay" | "xong" | "loi";
             /** Current Step */
-            current_step: ("nap_mo_hinh" | "plan" | "prepare" | "digest" | "assign" | "ask" | "verify" | "ask_again" | "verify_again" | "propose" | "finalize") | null;
+            current_step: ("nap_mo_hinh" | "plan" | "prepare" | "digest" | "assign" | "ask" | "verify" | "ask_again" | "verify_again" | "explore" | "propose" | "finalize") | null;
             /** Current Step Label */
             current_step_label: string | null;
             /** Started By */
@@ -1324,7 +1324,7 @@ export interface components {
              */
             status: "dang_chay" | "xong" | "loi";
             /** Current Step */
-            current_step: ("nap_mo_hinh" | "plan" | "prepare" | "digest" | "assign" | "ask" | "verify" | "ask_again" | "verify_again" | "propose" | "finalize") | null;
+            current_step: ("nap_mo_hinh" | "plan" | "prepare" | "digest" | "assign" | "ask" | "verify" | "ask_again" | "verify_again" | "explore" | "propose" | "finalize") | null;
             /** Current Step Label */
             current_step_label: string | null;
             /** Started By */
@@ -1412,7 +1412,7 @@ export interface components {
              * Step
              * @enum {string}
              */
-            step: "nap_mo_hinh" | "plan" | "prepare" | "digest" | "assign" | "ask" | "verify" | "ask_again" | "verify_again" | "propose" | "finalize";
+            step: "nap_mo_hinh" | "plan" | "prepare" | "digest" | "assign" | "ask" | "verify" | "ask_again" | "verify_again" | "explore" | "propose" | "finalize";
             /** Label */
             label: string;
             /**

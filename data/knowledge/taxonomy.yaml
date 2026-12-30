@@ -72,6 +72,9 @@ check_methods:
   can_cu: >-
     Code đối chiếu văn bản được viện dẫn ở phần "Căn cứ" với danh mục cited_laws.yaml và tình
     trạng hiệu lực lấy từ vbpl.vn — không gọi LLM (việc 5.4)
+  ngoai_checklist: >-
+    Rủi ro checklist chưa hỏi: LLM nêu vấn đề kèm câu hỏi pháp lý, code tìm điều luật bằng câu
+    hỏi đó, LLM đối chiếu và chỉ giữ vấn đề có căn cứ trong kho luật — luôn "cần xem xét" (việc 5.5)
 
 # --- Đơn vị của giá trị trong rule (bắt buộc ghi để không so nhầm ngày lịch với ngày làm việc) ---
 units:
@@ -146,6 +149,15 @@ clause_types:
     description: >-
       Các dòng "Căn cứ …" ở đầu hợp đồng: văn bản pháp luật, văn bản nội bộ, nhu cầu của các
       bên. Không phải một Điều nên không dùng để xếp loại Điều (việc 5.4).
+    aliases: []
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    mandatory_for: []
+
+  - code: ngoai_checklist
+    name: Rủi ro ngoài checklist
+    description: >-
+      Vấn đề pháp lý mà checklist chưa có câu hỏi, do Agent tự nêu và đối chiếu với điều luật tìm
+      được trong kho luật (việc 5.5). Không phải một loại Điều nên không dùng để xếp loại Điều.
     aliases: []
     contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
     mandatory_for: []

@@ -2,8 +2,14 @@
 
 Hai bộ đề, cùng đáp án = các chunk chứa căn cứ trong `legal_basis` của item checklist:
 - checklist (`build_cases`): câu hỏi = `question` của item — phép đo gần đúng.
-- contracts (`build_contract_cases`): câu hỏi = nội dung Điều của hợp đồng thử có cài rủi ro —
-  sát thực tế hơn, vì khi chạy thật Agent tìm bằng chính điều khoản hợp đồng.
+- contracts (`build_contract_cases`): mỗi rủi ro cài trong một Điều của hợp đồng thử là một câu
+  hỏi, đặt theo một trong các cách (QueryStyle):
+    article        A. nguyên văn cả Điều
+    quote          B. tên Điều + câu chứa rủi ro
+    checklist      C. câu chứa rủi ro + câu hỏi checklist của item đáp án (lạc quan: biết item)
+    rewrite        D. câu hỏi pháp lý LLM viết cho câu chứa rủi ro — đúng cách bước tìm rủi ro
+                      ngoài checklist (việc 5.5) tìm luật
+    rewrite_quote  E. như D, thêm câu chứa rủi ro
 
 Chỉ số (k = số kết quả đầu được xem):
 - recall@k — theo CĂN CỨ: bao nhiêu % căn cứ có chunk chứa nó nằm trong k kết quả đầu.
@@ -11,14 +17,19 @@ Chỉ số (k = số kết quả đầu được xem):
 - MRR      — trung bình 1/hạng của căn cứ đầu tiên tìm thấy (không thấy = 0); 1,0 = luôn đứng đầu.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Literal, get_args
 
-from legal_agent.contracts.models import ContractDoc
+from legal_agent.contracts.models import ContractArticle, ContractDoc
 from legal_agent.knowledge.models import ChecklistItem
 from legal_agent.legal_corpus.chunking import chunk_covers
 from legal_agent.legal_corpus.citations import CitationError, LegalRef
 from legal_agent.legal_corpus.models import LegalChunk
+
+QueryStyle = Literal["article", "quote", "checklist", "rewrite", "rewrite_quote"]
+QUERY_STYLES: tuple[QueryStyle, ...] = get_args(QueryStyle)
+NEEDS_REWRITE: tuple[QueryStyle, ...] = ("rewrite", "rewrite_quote")
 
 
 @dataclass(frozen=True)
@@ -72,16 +83,25 @@ def build_cases(items: Sequence[ChecklistItem]) -> list[EvalCase]:
     return cases
 
 
-def build_contract_cases(
-    docs: Sequence[ContractDoc], items: Sequence[ChecklistItem]
-) -> list[EvalCase]:
-    """Một câu hỏi cho mỗi rủi ro cài sẵn nằm trong một Điều và có căn cứ luật.
+@dataclass(frozen=True)
+class ContractRisk:
+    """Một rủi ro cài sẵn trong một Điều của hợp đồng thử, có căn cứ luật."""
 
-    Câu hỏi = tên + nội dung Điều đó; id dạng "HD-MB-03:CH-13". Rủi ro "thiếu điều khoản" không
-    có Điều để tìm nên không nằm trong bộ đề này.
-    """
+    id: str  # "HD-MB-03:CH-13"
+    doc: ContractDoc
+    article: ContractArticle
+    quote: str  # câu chứa rủi ro; nhãn không ghi thì cả Điều
+    item: ChecklistItem
+    refs: tuple[str, ...]
+
+
+def contract_risks(
+    docs: Sequence[ContractDoc], items: Sequence[ChecklistItem]
+) -> list[ContractRisk]:
+    """Rủi ro cài sẵn nằm trong một Điều và có căn cứ luật. Rủi ro "thiếu điều khoản" không có
+    Điều để tìm nên không nằm trong bộ đề này."""
     by_id = {i.id: i for i in items}
-    cases = []
+    risks = []
     for doc in docs:
         if doc.kind != "test":
             continue
@@ -89,16 +109,38 @@ def build_contract_cases(
             item = by_id.get(finding.item)
             article = doc.article(finding.article) if finding.article else None
             refs = tuple(r for r in item.legal_basis if _is_valid(r)) if item else ()
-            if article is None or not refs:
+            if item is None or article is None or not refs:
                 continue
-            cases.append(
-                EvalCase(
-                    f"{doc.id}:{finding.item}",
-                    f"{article.title}\n{article.text}",
-                    refs,
-                    (doc.contract_type,),
-                )
-            )
+            quote = finding.quote or article.text
+            risks.append(ContractRisk(f"{doc.id}:{item.id}", doc, article, quote, item, refs))
+    return risks
+
+
+def build_contract_cases(
+    docs: Sequence[ContractDoc],
+    items: Sequence[ChecklistItem],
+    query: QueryStyle = "article",
+    rewrites: Mapping[str, str] | None = None,
+) -> list[EvalCase]:
+    """Một câu hỏi cho mỗi rủi ro của `contract_risks`, đặt theo cách `query`; id dạng
+    "HD-MB-03:CH-13". rewrites: id → câu hỏi pháp lý LLM viết (cần cho rewrite, rewrite_quote)."""
+    if query in NEEDS_REWRITE and rewrites is None:
+        raise ValueError(f"Cách đặt câu hỏi '{query}' cần câu hỏi do LLM viết (rewrites)")
+    cases = []
+    for risk in contract_risks(docs, items):
+        article = risk.article
+        match query:
+            case "article":
+                text = f"{article.title}\n{article.text}"
+            case "quote":
+                text = f"{article.title}\n{risk.quote}"
+            case "checklist":
+                text = f"{risk.quote}\n{risk.item.question}"
+            case "rewrite":
+                text = rewrites[risk.id]  # type: ignore[index]
+            case "rewrite_quote":
+                text = f"{rewrites[risk.id]}\n{risk.quote}"  # type: ignore[index]
+        cases.append(EvalCase(risk.id, text, risk.refs, (risk.doc.contract_type,)))
     return cases
 
 

@@ -92,6 +92,7 @@ loại mọi thứ, chỉ mở đúng những gì cần.
 | `data/knowledge` | Taxonomy, checklist 89 câu, danh mục văn bản luật, danh mục văn bản ở phần căn cứ kèm tình trạng vbpl.vn (việc 5.4) |
 | `data/contracts/templates`, `data/contracts/test` | Bộ xếp loại Điều học từ các Điều đã gắn nhãn |
 | `data/processed/legal/*.json` (10 văn bản) | Nguyên văn căn cứ luật |
+| `data/processed/legal/chunks.jsonl`, `data/processed/legal/embeddings` | Kho luật để tìm kiếm cho bước rủi ro ngoài checklist (việc 5.5): dựng trong bộ nhớ lúc khởi động, khoảng 1,3 giây (`LCA_LEGAL_SOURCE=memory`). File không vào git: tạo bằng `legal-agent corpus chunk` và `legal-agent index embed`; thiếu vector của chunk nào thì máy chủ báo lỗi `LegalStoreError` |
 | `data/processed/contracts/embeddings` | Vector các Điều mẫu và 1.449 khoản mẫu (tầng 4, việc 5.6) — khỏi nhúng lại vài phút mỗi lần máy bật. File không vào git: trước khi build image, chạy một lệnh dựng bộ xếp loại trên máy (vd `legal-agent review eval`) để đệm có đủ vector |
 
 **Không bao giờ** có trong image: `data/private` (hợp đồng thật, file upload), `data/contracts/real`

@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from legal_agent.knowledge.cited import CitedLawIndex
     from legal_agent.retrieval import Embedder, LegalIndex
     from legal_agent.review.agent import AgentReview, ContractAgent
+    from legal_agent.review.open_issues import LawSearch
 
 # Console Windows (hoặc output bị pipe) có thể dùng cp1252 → không in được tiếng Việt.
 # Phải đặt ở mức module vì --help được xử lý trước cả callback.
@@ -1061,6 +1062,177 @@ def review_eval_mixed(
         console.print("Bỏ qua: " + ", ".join(f"{k}: {v}" for k, v in skipped.most_common()))
 
 
+@review_app.command("eval-open")
+def review_eval_open(
+    split: Annotated[
+        str, typer.Option(help="tune | holdout | all (data/contracts/splits.yaml).")
+    ] = "tune",
+    only: Annotated[
+        list[str] | None, typer.Option("--only", help="Chỉ chấm các hợp đồng này (lặp lại được).")
+    ] = None,
+    label: Annotated[str, typer.Option(help="Tên file báo cáo trong data/processed/review/.")] = "",
+) -> None:
+    """Rủi ro ngoài checklist (việc 5.5): ẩn item đáp án khỏi checklist, Agent có tự nêu được không.
+
+    Mỗi hợp đồng thử: bỏ item trong nhãn khỏi danh sách câu checklist đã hỏi, rồi chạy bước tìm
+    rủi ro ngoài checklist (explore → tìm luật → judge) — review/open_eval.py. GỌI LLM (tóm tắt +
+    explore + judge cho mỗi hợp đồng). Chọn cách làm trên tune; holdout chỉ để báo cáo.
+    """
+    import time
+    from dataclasses import replace
+
+    from legal_agent.contract_reader import read_contract
+    from legal_agent.contracts import select_split
+    from legal_agent.review import review_contract
+    from legal_agent.review.open_eval import hidden_items, score_open, summarize_open
+
+    settings = get_settings()
+    try:
+        kb = load_knowledge(settings.knowledge_dir)
+        all_docs = load_contracts(settings.contracts_dir)
+        docs = select_split(settings.contracts_dir, all_docs, split)
+    except (KnowledgeFileError, ContractFileError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    if only:
+        docs = [d for d in docs if d.id in set(only)]
+        if not docs:
+            console.print(f"[red]Không có hợp đồng nào trong '{split}' khớp --only[/red]")
+            raise typer.Exit(1)
+    if not settings.open_issues:
+        console.print("[red]LCA_OPEN_ISSUES=false[/red] — bật lại để chấm bước này.")
+        raise typer.Exit(1)
+    agent = _contract_agent(settings)
+    finder = agent.open_issues
+    if finder is None:
+        console.print("[red]Checklist không có item `ngoai_checklist`[/red] (NC-01).")
+        raise typer.Exit(1)
+    if split == "holdout":
+        console.print(
+            "[yellow]Đang chấm HOLDOUT: chỉ dùng số liệu để báo cáo, "
+            "đừng sửa prompt theo lỗi ở đây.[/yellow]"
+        )
+    classifier = _clause_classifier(settings, kb, all_docs, True)
+    cited_laws = _cited_laws(kb)
+    base = settings.processed_dir / "contracts"
+    out = settings.processed_dir / "review" / f"{label or f'eval_open_{split}'}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    scores, details = [], []
+    total_cost, started = 0.0, time.monotonic()
+    for n, doc in enumerate(docs, 1):
+        t0 = time.monotonic()
+        contract = read_contract(
+            _test_file(base, doc.id, doc.kind, "docx"),
+            x_tax_codes=settings.x_tax_codes,
+            x_name_pattern=settings.x_name_pattern,
+        )
+        result = review_contract(
+            contract,
+            kb.taxonomy,
+            kb.checklist.items,
+            classifier,
+            exclude_source=doc.id,
+            cited_laws=cited_laws,
+        )
+        before = agent.usage_snapshot()
+        errors: list[str] = []
+        rejected: list = []
+        redactor, parts, _ = agent.prepare(contract)
+        _, context = agent.summarize(contract, result, parts, redactor, errors)
+        hidden = hidden_items(doc)
+        tasks = []
+        for task in agent.assign(result, parts):
+            asked = [i for i in task.items if i.id not in hidden]
+            if asked:
+                tasks.append(replace(task, items=asked))
+        explored = finder.explore(
+            parts, tasks, list(result.findings), context, redactor, rejected, errors
+        )
+        found = finder.judge(
+            explored, result.profile.contract_type, context, redactor, rejected, errors
+        )
+        usage = agent.usage_since(before)
+        total_cost += usage["cost_usd"]
+        score = score_open(doc, kb.checklist.items, explored, found)
+        scores.append(score)
+        risks = len(score.risks)
+        console.print(
+            f"[{n}/{len(docs)}] {doc.id}: nêu {score.issues} vấn đề, giữ {score.findings} · "
+            f"đáp án đúng Điều {len(score.explored)}/{risks} → giữ {len(score.kept)}/{risks}, "
+            f"căn cứ đúng {len(score.basis_ok)}/{len(score.with_basis)} · ngoài nhãn "
+            f"{score.outside} · lỗi {len(errors)} · {time.monotonic() - t0:.0f}s · "
+            f"{usage['cost_usd']:.4f} USD"
+        )
+        details.append(
+            {
+                "id": doc.id,
+                "hidden": sorted(hidden),
+                "score": score.__dict__,
+                "explored": [
+                    {
+                        "article": e.part.label,
+                        "quote": e.quote,
+                        "concern": redactor.restore(e.concern),
+                        "question": e.question,
+                    }
+                    for e in explored
+                ],
+                "findings": [f.model_dump() for f in found],
+                "rejected": [r.model_dump() for r in rejected],
+                "errors": errors,
+                "usage": usage,
+                "seconds": round(time.monotonic() - t0, 1),
+            }
+        )
+        out.write_text(
+            json.dumps(
+                {
+                    "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                    "split": split,
+                    "model": settings.llm_model,
+                    "effort": settings.llm_effort,
+                    "complete": n == len(docs),
+                    "summary": summarize_open(scores),
+                    "cost_usd": round(total_cost, 6),
+                    "contracts": details,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+    s = summarize_open(scores)
+
+    def part(name: str, whole: str = "risks") -> str:
+        return f"{int(s[name])}/{int(s[whole])} ({s[name] / s[whole]:.0%})" if s[whole] else "—"
+
+    table = Table(
+        title=f"Rủi ro ngoài checklist — {split}, {len(scores)} hợp đồng (ẩn item đáp án)"
+    )
+    table.add_column("Chỉ số")
+    table.add_column("Kết quả", justify="right")
+    for row in (
+        ("Rủi ro đáp án (trong một Điều)", f"{int(s['risks'])}"),
+        ("Explore nêu đúng Điều", part("explored")),
+        ("… đúng câu của nhãn", part("explored_quote")),
+        ("Giữ sau khi tra luật — đúng Điều", part("kept")),
+        ("… đúng câu của nhãn", part("kept_quote")),
+        ("Căn cứ cùng Điều luật với item", part("basis_ok", "with_basis")),
+        ("Vấn đề explore nêu / đề xuất giữ lại", f"{int(s['issues'])} / {int(s['findings'])}"),
+        ("Đề xuất ở Điều không có nhãn (hợp đồng thử)", f"{int(s['outside_tests'])}"),
+        (
+            f"Đề xuất trên hợp đồng mẫu ({int(s['templates'])} mẫu, 0 rủi ro)",
+            f"{int(s['findings_templates'])}",
+        ),
+        ("Chi phí", f"{total_cost:.4f} USD (≈ {total_cost / len(scores):.4f}/hợp đồng)"),
+        ("Thời gian", f"{time.monotonic() - started:.0f}s"),
+    ):
+        table.add_row(*row)
+    console.print(table)
+    console.print(f"Báo cáo chi tiết: {out}")
+
+
 @review_app.command("eval-real")
 def review_eval_real(
     use_ocr: Annotated[
@@ -1530,10 +1702,31 @@ def index_eval(
             "contracts: câu hỏi = Điều có cài rủi ro trong hợp đồng thử."
         ),
     ] = "checklist",
+    query: Annotated[
+        str,
+        typer.Option(
+            help="(--source contracts) article: cả Điều · quote: tên Điều + câu chứa rủi ro · "
+            "checklist: câu chứa rủi ro + câu hỏi checklist · rewrite: câu hỏi pháp lý LLM viết "
+            "(GỌI LLM, lưu đệm) · rewrite_quote: rewrite + câu chứa rủi ro."
+        ),
+    ] = "article",
+    split: Annotated[
+        str, typer.Option(help="(--source contracts) all | tune | holdout (splits.yaml).")
+    ] = "all",
+    memory: Annotated[
+        bool,
+        typer.Option(
+            "--memory/--server",
+            help="Dựng kho luật trong bộ nhớ (không cần Qdrant chạy riêng) hay dùng Qdrant.",
+        ),
+    ] = False,
 ) -> None:
     """Đo chất lượng tìm kiếm: câu hỏi có tìm ra đúng căn cứ luật của item checklist không."""
+    from legal_agent.contracts import select_split
     from legal_agent.retrieval import SEARCH_MODES, KeywordEncoder
     from legal_agent.retrieval.evaluation import (
+        NEEDS_REWRITE,
+        QUERY_STYLES,
         EvalCase,
         build_cases,
         build_contract_cases,
@@ -1543,19 +1736,37 @@ def index_eval(
     if source not in ("checklist", "contracts"):
         console.print("[red]--source phải là checklist hoặc contracts[/red]")
         raise typer.Exit(1)
+    if query not in QUERY_STYLES:
+        console.print(f"[red]--query phải là một trong: {', '.join(QUERY_STYLES)}[/red]")
+        raise typer.Exit(1)
     settings = get_settings()
     try:
-        items = load_knowledge(settings.knowledge_dir).checklist.items
+        kb = load_knowledge(settings.knowledge_dir)
+        items = kb.checklist.items
         docs = load_contracts(settings.contracts_dir) if source == "contracts" else []
+        if docs:
+            docs = select_split(settings.contracts_dir, docs, split)
     except (KnowledgeFileError, ContractFileError) as exc:
         console.print(f"[red]LỖI[/red] {exc}")
         raise typer.Exit(1) from exc
-    cases = build_cases(items) if source == "checklist" else build_contract_cases(docs, items)
+    if source == "checklist":
+        cases = build_cases(items)
+    else:
+        rewrites = _rewrites(settings, kb, docs, items) if query in NEEDS_REWRITE else None
+        cases = build_contract_cases(docs, items, query, rewrites)  # type: ignore[arg-type]
     if not cases:
         console.print("[red]Không có câu hỏi nào để đánh giá.[/red]")
         raise typer.Exit(1)
-    index = _ensure_built(_connect_index(settings))
     embedder = _embedder(settings)
+    if memory:
+        from legal_agent.retrieval import memory_index
+
+        chunks = _load_chunks(settings)
+        _, chunk_vectors = _embed_chunks(settings, chunks)
+        with console.status(f"Dựng kho luật trong bộ nhớ ({len(chunks)} chunk)..."):
+            index = memory_index(chunks, chunk_vectors, settings.qdrant_collection)
+    else:
+        index = _ensure_built(_connect_index(settings))
     with console.status(f"Nhúng {len(cases)} câu hỏi..."):
         query_vectors = dict(
             zip((c.item_id for c in cases), embedder.embed([c.query for c in cases]), strict=True)
@@ -1578,8 +1789,9 @@ def index_eval(
 
     ks = [k for k in (1, 3, 5, 10) if k <= limit]
     n_refs = sum(len(c.refs) for c in cases)
+    what = source if source == "checklist" else f"{source}, {query}, {split}"
     table = Table(
-        title=f"Đánh giá tìm kiếm — {len(cases)} câu hỏi ({source}), {n_refs} căn cứ"
+        title=f"Đánh giá tìm kiếm — {len(cases)} câu hỏi ({what}), {n_refs} căn cứ"
         + (" (lọc theo loại hợp đồng)" if filter_by_contract else "")
     )
     table.add_column("Cách tìm")
@@ -1611,6 +1823,10 @@ def index_eval(
             console.print(f"  - {result.case.item_id}: {ranks}")
 
     suffix = "" if source == "checklist" else f"_{source}"
+    if source == "contracts" and query != "article":
+        suffix += f"_{query}"
+    if source == "contracts" and split != "all":
+        suffix += f"_{split}"
     output = settings.processed_dir / "legal" / f"retrieval_eval{suffix}.json"
     output.write_text(
         json.dumps(
@@ -1618,7 +1834,10 @@ def index_eval(
                 "evaluated_at": datetime.now(UTC).isoformat(timespec="seconds"),
                 "model": embedder.fingerprint,
                 "collection": index.collection,
+                "memory": memory,
                 "source": source,
+                "query": query if source == "contracts" else None,
+                "split": split if source == "contracts" else None,
                 "filter_by_contract": filter_by_contract,
                 "limit": limit,
                 "metrics": {
@@ -1653,6 +1872,78 @@ def index_eval(
 # --- Hỗ trợ cho các lệnh `index` ------------------------------------------------------
 
 
+def _rewrites(settings: Settings, kb, docs, items) -> dict[str, str]:
+    """Câu hỏi pháp lý LLM viết cho từng rủi ro của bộ đề contracts (cách D, việc 5.5) — đúng câu
+    lệnh của bước tìm rủi ro ngoài checklist. Lưu đệm trong data/processed/review/rewrites.json
+    (không đóng vào image) theo câu lệnh + mô hình + nội dung: chạy lại không gọi LLM; đổi câu
+    lệnh thì viết lại."""
+    import hashlib
+
+    from legal_agent.llm import LlmError
+    from legal_agent.retrieval.evaluation import contract_risks
+    from legal_agent.review.open_issues import build_rewrite_system, rewrite_question
+    from legal_agent.review.service import make_llm
+
+    risks = contract_risks(docs, items)
+    path = settings.processed_dir / "review" / "rewrites.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cached = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    prompt = hashlib.sha256(
+        f"{build_rewrite_system()}\n{settings.llm_model}\n{settings.llm_effort}".encode()
+    ).hexdigest()[:16]
+    if cached.get("prompt") != prompt:
+        cached = {"prompt": prompt, "model": settings.llm_model, "questions": {}}
+    questions: dict[str, dict] = cached["questions"]
+
+    def context(doc) -> str:
+        types, roles = kb.taxonomy.contract_types, kb.taxonomy.x_roles
+        condition = {"thuong_mai": "hợp đồng thương mại", "dan_su": "hợp đồng dân sự"}
+        kind = types[doc.contract_type].name
+        if doc.condition:
+            kind += f" · {condition[doc.condition]}"
+        return "\n".join(
+            [
+                "# BỐI CẢNH HỢP ĐỒNG",
+                f"Loại: {kind}",
+                f"X là Bên {doc.x_party} — vai trò của X: {roles.get(doc.x_role, doc.x_role)}",
+            ]
+        )
+
+    def key(risk) -> str:
+        text = f"{risk.article.number}\n{risk.article.title}\n{risk.article.text}\n{risk.quote}"
+        return hashlib.sha256(f"{context(risk.doc)}\n{text}".encode()).hexdigest()[:16]
+
+    pending = [r for r in risks if questions.get(r.id, {}).get("key") != key(r)]
+    if pending:
+        llm = make_llm(settings)
+        if llm is None:
+            console.print("[red]Chưa có khóa API[/red] — cách rewrite cần LLM viết câu hỏi.")
+            raise typer.Exit(1)
+        with console.status(f"LLM viết câu hỏi pháp lý cho {len(pending)} rủi ro..."):
+            for risk in pending:
+                heading = f"Điều {risk.article.number}. {risk.article.title}"
+                try:
+                    answer = rewrite_question(
+                        llm, context(risk.doc), heading, risk.article.text, risk.quote
+                    )
+                except LlmError as exc:
+                    console.print(f"[red]{risk.id}: {exc}[/red]")
+                    raise typer.Exit(1) from exc
+                questions[risk.id] = {
+                    "key": key(risk),
+                    "concern": answer.concern,
+                    "question": answer.question,
+                }
+                path.write_text(json.dumps(cached, ensure_ascii=False, indent=2), "utf-8")
+        console.print(
+            f"Câu hỏi pháp lý: {len(pending)} câu mới, {llm.usage.calls} lần gọi, "
+            f"{llm.usage.cost_usd:.4f} USD — đệm: {path.name}"
+        )
+    from legal_agent.review.open_issues import search_query
+
+    return {r.id: search_query(questions[r.id]["question"]) for r in risks}
+
+
 def _load_chunks(settings: Settings) -> list[LegalChunk]:
     path = settings.processed_dir / "legal" / "chunks.jsonl"
     if not path.exists():
@@ -1662,18 +1953,31 @@ def _load_chunks(settings: Settings) -> list[LegalChunk]:
         return [LegalChunk.model_validate_json(line) for line in f if line.strip()]
 
 
+_EMBEDDERS: dict[tuple, "Embedder"] = {}
+
+
 def _embedder(settings: Settings) -> "Embedder":
+    """Mô hình nhúng — nạp một lần cho cả lệnh (~2,3 GB RAM): bộ xếp loại Điều và bước tìm luật
+    của rủi ro ngoài checklist dùng chung."""
     from legal_agent.retrieval import SentenceTransformerEmbedder
 
-    with console.status(f"Nạp mô hình {settings.embedding_model}..."):
-        return SentenceTransformerEmbedder(
-            settings.embedding_model,
-            revision=settings.embedding_revision,
-            cache_dir=settings.models_dir,
-            device=settings.embedding_device,
-            max_seq_length=settings.embedding_max_seq_length,
-            batch_size=settings.embedding_batch_size,
-        )
+    key = (
+        settings.embedding_model,
+        settings.embedding_revision,
+        settings.embedding_device,
+        settings.embedding_max_seq_length,
+    )
+    if key not in _EMBEDDERS:
+        with console.status(f"Nạp mô hình {settings.embedding_model}..."):
+            _EMBEDDERS[key] = SentenceTransformerEmbedder(
+                settings.embedding_model,
+                revision=settings.embedding_revision,
+                cache_dir=settings.models_dir,
+                device=settings.embedding_device,
+                max_seq_length=settings.embedding_max_seq_length,
+                batch_size=settings.embedding_batch_size,
+            )
+    return _EMBEDDERS[key]
 
 
 def _embedding_cache_path(settings: Settings) -> Path:
@@ -1682,10 +1986,11 @@ def _embedding_cache_path(settings: Settings) -> Path:
 
 
 def _embed_chunks(settings: Settings, chunks: list[LegalChunk]) -> tuple["Embedder", "np.ndarray"]:
-    from legal_agent.retrieval import EmbeddingCache, embed_with_cache
+    from legal_agent.retrieval import embed_with_cache
+    from legal_agent.review.service import legal_embedding_cache
 
     embedder = _embedder(settings)
-    cache = EmbeddingCache(_embedding_cache_path(settings), embedder.fingerprint)
+    cache = legal_embedding_cache(settings, embedder.fingerprint)
     texts = [c.text for c in chunks]
     pending = len(cache.missing(texts))
     console.print(f"Vector: {len(texts) - pending} đã có sẵn trong đệm, {pending} cần nhúng")
@@ -1762,6 +2067,23 @@ def _clause_classifier(settings: Settings, kb, docs, use_embeddings: bool, *, me
         return clause_classifier(settings, kb.taxonomy, docs, embedder)
 
 
+def _law_search(settings: Settings) -> "LawSearch | None":
+    """Tìm điều luật cho bước rủi ro ngoài checklist (việc 5.5); None khi LCA_OPEN_ISSUES=false."""
+    from legal_agent.retrieval import QdrantUnavailableError
+    from legal_agent.review.service import LegalStoreError, law_search_for
+
+    if not settings.open_issues:
+        return None
+    try:
+        embedder = _embedder(settings)
+        with console.status("Dựng kho luật để tìm kiếm..."):
+            return law_search_for(settings, embedder)
+    except (LegalStoreError, QdrantUnavailableError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        console.print("Hoặc tắt bước rủi ro ngoài checklist: đặt LCA_OPEN_ISSUES=false")
+        raise typer.Exit(1) from exc
+
+
 def _contract_agent(settings: Settings) -> "ContractAgent":
     """Agent rà soát có LLM; dừng với thông báo rõ ràng nếu chưa có khóa API."""
     from legal_agent.llm import AnthropicLlm
@@ -1808,6 +2130,7 @@ def _contract_agent(settings: Settings) -> "ContractAgent":
         redact=settings.llm_redact,
         workers=settings.llm_workers,
         template_clauses=template_clauses,
+        law=_law_search(settings),
     )
 
 
@@ -1872,6 +2195,7 @@ def _eval_agent(
 
     scores, details = [], []
     plans_ok = 0
+    open_total = open_cover = 0  # rủi ro ngoài checklist (việc 5.5): tổng số, bù được bỏ sót
     cited_laws = _cited_laws(kb)
     total_cost = 0.0
     started = time.monotonic()
@@ -1915,12 +2239,24 @@ def _eval_agent(
         scores.append(score)
         total_cost += review.usage["cost_usd"]
         proposed = sum(f.proposal is not None for f in review.findings)
+        # Rủi ro ngoài checklist không chấm theo nhãn (nhãn là item checklist); chỉ đếm, và đếm
+        # rủi ro bị bỏ sót mà Điều đó có đề xuất ngoài checklist (luật sư vẫn được nhắc xem)
+        opened = [f for f in review.findings if f.method == "ngoai_checklist"]
+        skipped = set(score.skipped)
+        covered = [
+            e.item
+            for e in truth.expected
+            if e.item in skipped and e.article and any(f.article == e.article for f in opened)
+        ]
+        open_total += len(opened)
+        open_cover += len(covered)
         console.print(
             f"[{n}/{len(cases)}] {truth.id}: đúng {len(score.found)}/"
             f"{len(score.found) + len(score.skipped)}, báo nhầm {len(score.false)}, "
             f"dính bẫy {len(score.traps)}/{score.trap_total}, loại {len(review.rejected)}, "
             f"hỏi lại {len(review.retried)}, "
             f"sửa riêng {proposed}/{proposed + len(review.proposals_rejected)}, "
+            f"ngoài checklist {len(opened)}, "
             f"lỗi {len(review.errors)} · "
             f"{time.monotonic() - t0:.0f}s · "
             f"{review.usage['cost_usd']:.4f} USD"
@@ -1935,6 +2271,8 @@ def _eval_agent(
                 "skipped": score.skipped,
                 "false": score.false,
                 "traps": score.traps,
+                "open_issues": len(opened),
+                "open_covers_skipped": covered,
                 "findings": [f.model_dump() for f in review.findings],
                 "rejected": [r.model_dump() for r in review.rejected],
                 "errors": review.errors,
@@ -1963,6 +2301,10 @@ def _eval_agent(
         ("Dính bẫy", f"{int(s['traps'])}/{int(s['trap_total'])}"),
         ("Đúng Điều (trên rủi ro tìm đúng)", f"{s['article_accuracy']:.1%}"),
         ("Đúng kết luận rủi ro / cần xem xét", f"{s['outcome_agreement']:.1%}"),
+        (
+            "Ngoài checklist (cần xem xét, không chấm)",
+            f"{open_total} (ở Điều của {open_cover} rủi ro bị sót)",
+        ),
     ]
     for key in sorted(k for k in s if k.startswith("recall[")):
         name = key[len("recall[") : -1]

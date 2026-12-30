@@ -130,8 +130,10 @@ class ChecklistItem(_Strict):
     def is_policy(self) -> bool:
         """Item chính sách/thông lệ: không có điều luật nào để đối chiếu. Item `can_cu` (việc 5.4)
         không ghi legal_basis vì căn cứ của từng đề xuất là câu bãi bỏ văn bản cũ trong
-        cited_laws.yaml (`ended_by`), được đối chiếu bằng `legal-agent knowledge validate`."""
-        return not self.legal_basis and self.check_method != "can_cu"
+        cited_laws.yaml (`ended_by`), được đối chiếu bằng `legal-agent knowledge validate`; item
+        `ngoai_checklist` (việc 5.5) cũng vậy: căn cứ là điều luật Agent tìm được cho từng vấn
+        đề, code kiểm có nguyên văn trong kho trước khi lưu."""
+        return not self.legal_basis and self.check_method not in ("can_cu", "ngoai_checklist")
 
     @property
     def is_settled(self) -> bool:

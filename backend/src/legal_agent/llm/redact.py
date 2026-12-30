@@ -35,7 +35,10 @@ _PATTERNS = [
     ("SỐ", re.compile(_NOT_BEFORE + r"\d{9,}" + _NOT_AFTER)),
     ("ĐT", re.compile(_NOT_BEFORE + r"(?:\+84|0)\d{2,3}[ .]\d{3,4}[ .]?\d{3,4}" + _NOT_AFTER)),
 ]
-_PLACEHOLDER_RE = re.compile(r"\[(?:BÊN_[AB]_\w+|NGƯỜI_KÝ_\d+|EMAIL_\d+|SỐ_\d+|ĐT_\d+)\]")
+# Ký hiệu ẩn danh trong một đoạn văn bản (vd câu hỏi tra luật của bước rủi ro ngoài checklist bỏ
+# chúng đi trước khi tìm — review/open_issues.py)
+PLACEHOLDER_RE = re.compile(r"\[(?:BÊN_[AB]_\w+|NGƯỜI_KÝ_\d+|EMAIL_\d+|SỐ_\d+|ĐT_\d+)\]")
+_PLACEHOLDER_RE = PLACEHOLDER_RE
 # Họ phổ biến của người Việt — để nhận họ tên trong khối ký tên (không có "Ông/Bà" đứng trước)
 _SURNAME_LIST = (
     "nguyễn trần lê phạm hoàng huỳnh phan vũ võ đặng bùi đỗ hồ ngô dương lý đào đoàn vương "

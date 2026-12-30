@@ -11,6 +11,9 @@
 !data/contracts/templates
 !data/contracts/test
 !data/processed/legal/*.json
+# kho luật để tìm kiếm cho bước rủi ro ngoài checklist (việc 5.5, LCA_LEGAL_SOURCE=memory)
+!data/processed/legal/chunks.jsonl
+!data/processed/legal/embeddings
 !data/processed/contracts/embeddings
 
 # Loại lại trong các thư mục đã mở

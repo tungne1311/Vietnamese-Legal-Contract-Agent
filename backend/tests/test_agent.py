@@ -705,7 +705,12 @@ def test_graph_asks_again_only_when_needed(kb, hd_dv_03):
 
     quiet = ContractAgent(FakeLlm({}), kb.taxonomy, kb.checklist.items, FakeLegal())
     app = build_review_graph(quiet)
-    assert _nodes(app, {"contract": contract, "base": base}) == [*common, "propose", "finalize"]
+    assert _nodes(app, {"contract": contract, "base": base}) == [
+        *common,
+        "explore",
+        "propose",
+        "finalize",
+    ]
 
     skipping = RetryLlm({}, {(ch23.article, "CH-23"): _ch23(ch23.quote)}, skip={"CH-23"})
     agent = ContractAgent(skipping, kb.taxonomy, kb.checklist.items, FakeLegal())
@@ -714,6 +719,7 @@ def test_graph_asks_again_only_when_needed(kb, hd_dv_03):
         *common,
         "ask_again",
         "verify_again",
+        "explore",
         "propose",
         "finalize",
     ]

@@ -2,6 +2,8 @@
 
 import re
 
+from fake_retrieval import make_chunk
+
 from legal_agent.llm import Usage
 from legal_agent.review.agent import (
     Digest,
@@ -11,6 +13,7 @@ from legal_agent.review.agent import (
     WholeAnswer,
     WholeAnswers,
 )
+from legal_agent.review.open_issues import IssueVerdict, LawPick, OpenIssues
 from legal_agent.review.rules import ExtractedValue
 
 
@@ -83,3 +86,63 @@ class FakeLlm:
 class FakeLegal:
     def cite(self, ref_text):
         return f"Nội dung giả của {ref_text}"
+
+
+# --- Bước rủi ro ngoài checklist (việc 5.5) ---------------------------------------------
+
+LAW = make_chunk(
+    "BLDS2015#D421",
+    "1. Các bên thỏa thuận sửa đổi hợp đồng.\n2. Hợp đồng có thể được sửa đổi theo quy định.",
+    applies_to=["dich_vu"],
+)
+
+
+class FakeLaw:
+    def __init__(self, chunks=(LAW,)):
+        self.chunks = list(chunks)
+        self.queries: list[tuple[str, str | None]] = []
+
+    def find(self, query, contract_type, limit):
+        self.queries.append((query, contract_type))
+        return self.chunks[:limit]
+
+
+def make_verdict(verdict="can_xem_xet", basis=((1, "khoản 2"),), kind="trai_luat"):
+    return IssueVerdict(
+        reasoning="Điều 421 cho sửa đổi khi các bên thỏa thuận.",
+        verdict=verdict,
+        basis=[LawPick(number=n, clause=c) for n, c in basis],
+        risk_kind=kind,
+        explanation="Hợp đồng cho một bên tự sửa đổi; luật yêu cầu các bên thỏa thuận.",
+    )
+
+
+class OpenLlm(FakeLlm):
+    """FakeLlm + bước explore (trả `issues` cho lần gửi có Điều của vấn đề) và judge."""
+
+    def __init__(self, issues=(), verdict=None, answers=None):
+        super().__init__(answers or {})
+        self.issues = list(issues)
+        self.verdict = verdict or make_verdict()
+        self.explore_bodies: list[str] = []
+        self.judge_bodies: list[str] = []
+
+    def parse(self, *, system, blocks, schema, cached_blocks=0):
+        if schema is OpenIssues:
+            self.sent += [system, *blocks]
+            self.calls.append((schema.__name__, cached_blocks))
+            self.explore_bodies.append(blocks[-1])
+            wanted = [
+                i
+                for i in self.issues
+                if f'phan="Điều {i.article.removeprefix("Điều ")}"' in blocks[-1]
+            ]
+            return OpenIssues(issues=wanted)
+        if schema is IssueVerdict:
+            self.sent += [system, *blocks]
+            self.calls.append((schema.__name__, cached_blocks))
+            self.judge_bodies.append(blocks[-1])
+            return self.verdict
+        return super().parse(
+            system=system, blocks=blocks, schema=schema, cached_blocks=cached_blocks
+        )

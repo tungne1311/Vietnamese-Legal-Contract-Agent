@@ -25,6 +25,9 @@
 !/data/processed/legal/*.json
 /data/processed/legal/_report.json
 /data/processed/legal/retrieval_eval*.json
+# kho luật để tìm kiếm cho bước rủi ro ngoài checklist (việc 5.5, LCA_LEGAL_SOURCE=memory)
+!/data/processed/legal/chunks.jsonl
+!/data/processed/legal/embeddings/
 !/data/processed/contracts/
 /data/processed/contracts/*
 !/data/processed/contracts/embeddings/

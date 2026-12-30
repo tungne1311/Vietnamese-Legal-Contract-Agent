@@ -7,13 +7,14 @@
 #
 # Các trường:
 #   id             mã item (CH chung | MB mua bán | DV dịch vụ | LD lao động | NB nội bộ |
-#                  CC phần "Căn cứ", mọi loại hợp đồng)
+#                  CC phần "Căn cứ", mọi loại hợp đồng | NC rủi ro ngoài checklist)
 #   clause_type    mã loại điều khoản (taxonomy.yaml)
 #   contract_types loại hợp đồng áp dụng
 #   condition      (tùy chọn) thuong_mai | dan_su — bỏ trống = luôn áp dụng
 #   x_role         (tùy chọn) any | ben_mua | ben_ban | nsdld — bỏ trống = any
 #   risk_kind      trai_luat | thieu | bat_loi | mo_ho | kho_thuc_thi | noi_bo
-#   check_method   missing | rule | llm | can_cu (phần "Căn cứ" — code tra cited_laws.yaml)
+#   check_method   missing | rule | llm | can_cu (phần "Căn cứ" — code tra cited_laws.yaml) |
+#                  ngoai_checklist (rủi ro checklist chưa hỏi — Agent tự nêu rồi tra luật)
 #   severity       cao | trung_binh | thap
 #   question       câu hỏi kiểm tra (trả lời "CÓ" = có rủi ro; riêng item missing hỏi "có … không?")
 #   rule           (chỉ khi check_method = rule) giá trị cần trích + ĐƠN VỊ + ngưỡng.
@@ -22,7 +23,8 @@
 #   scope          (tùy chọn) whole_contract nếu cần đọc nhiều Điều cùng lúc
 #   legal_basis    căn cứ theo cú pháp "MÃ#D<điều>.<khoản>.<điểm>" — xem nguyên văn bằng
 #                  `legal-agent corpus cite <căn cứ>`. Item can_cu để trống: căn cứ của từng
-#                  đề xuất là câu bãi bỏ văn bản cũ (`ended_by` trong cited_laws.yaml)
+#                  đề xuất là câu bãi bỏ văn bản cũ (`ended_by` trong cited_laws.yaml). Item
+#                  ngoai_checklist cũng để trống: căn cứ là điều luật Agent tìm được cho từng vấn đề
 #   fix            đoạn text đề xuất sửa (Bên A = Tập đoàn X) — luôn qua luật sư Accept/Reject
 #   note           (tùy chọn) phạm vi áp dụng, ngoại lệ, điểm dễ báo sai
 #   verified       true  = căn cứ đã được ĐỐI CHIẾU với nguyên văn trong kho văn bản (xem
@@ -582,6 +584,26 @@ items:
     legal_basis: ["BLDS2015#D421.3"]
     fix: "Bổ sung: 'Mọi sửa đổi, bổ sung được lập thành văn bản có chữ ký của đại diện hợp pháp hai Bên. Trường hợp có khác biệt giữa bản tiếng Việt và bản tiếng nước ngoài, bản tiếng Việt được ưu tiên áp dụng.'"
     note: Hợp đồng sửa đổi phải tuân theo hình thức của hợp đồng ban đầu (Điều 421.3); ngôn ngữ ưu tiên là đề xuất soạn thảo.
+    verified: true
+
+  # ===========================================================================
+  # NC — RỦI RO NGOÀI CHECKLIST, mọi loại hợp đồng (việc 5.5, docs/open-issues.md)
+  # ===========================================================================
+  - id: NC-01
+    clause_type: ngoai_checklist
+    contract_types: [mua_ban_hang_hoa, dich_vu, lao_dong]
+    risk_kind: bat_loi
+    check_method: ngoai_checklist
+    severity: trung_binh
+    question: "Điều khoản có vấn đề pháp lý mà checklist của X chưa có câu hỏi, và điều luật tìm được cho thấy cần xem xét?"
+    legal_basis: []
+    fix: "Luật sư đối chiếu điều luật được dẫn và quyết định có cần sửa không. Rủi ro này hay gặp thì nên bổ sung một câu hỏi vào checklist, kèm căn cứ và hướng sửa đã được duyệt."
+    note: >-
+      Agent tự nêu vấn đề kèm câu hỏi pháp lý, tìm điều luật bằng câu hỏi đó, rồi chỉ giữ vấn đề
+      có căn cứ trong số điều luật tìm được. Luôn là "cần xem xét", không có đoạn sửa riêng. Mức
+      độ cố định ở đây (LLM không tự đặt); loại rủi ro (trái luật, bất lợi, mơ hồ, khó thực thi)
+      do LLM chọn cho từng vấn đề. Căn cứ của từng đề xuất là mã trong kho luật, code kiểm có
+      nguyên văn trước khi lưu.
     verified: true
 
   # ===========================================================================

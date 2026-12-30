@@ -56,6 +56,7 @@ STEP_LABELS = {
     "verify": "Kiểm tra trích dẫn nguyên văn, so ngưỡng",
     "ask_again": "Hỏi lại các câu bị sót hoặc trích sai",
     "verify_again": "Kiểm tra lần hỏi lại",
+    "explore": "Tìm rủi ro ngoài checklist và tra luật",
     "propose": "Viết đoạn sửa đề xuất",
     "finalize": "Sắp xếp đề xuất theo mức độ",
 }
@@ -70,6 +71,7 @@ Step = Literal[
     "verify",
     "ask_again",
     "verify_again",
+    "explore",
     "propose",
     "finalize",
 ]
@@ -123,7 +125,7 @@ class StepEvent(_Event):
     label: str  # tên tiếng Việt để hiển thị
     status: Literal["bat_dau", "xong"]
     plan: PlanSummary | None = None  # chỉ khi bước plan xong
-    findings_so_far: int | None = None  # chỉ khi bước verify / verify_again xong
+    findings_so_far: int | None = None  # chỉ khi bước verify / verify_again / explore xong
     reuse: ReuseInfo | None = None  # chỉ khi bước assign xong và có lần rà soát bản trước
 
 
@@ -545,7 +547,7 @@ def _step_details(step: str, update: dict[str, Any], state: dict[str, Any]) -> d
             preamble=sum(f.method == "can_cu" for f in base.findings),
         )
         return {"plan": plan}
-    if step in ("verify", "verify_again") and "findings" in update:
+    if step in ("verify", "verify_again", "explore") and "findings" in update:
         return {"findings_so_far": len(update["findings"])}
     return {}
 

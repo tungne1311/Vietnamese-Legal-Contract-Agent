@@ -42,8 +42,9 @@ COPY backend/migrations ./migrations
 
 # Dữ liệu cho bộ công cụ rà soát — đúng những thư mục được đọc lúc chạy (docs/review-api.md):
 # checklist + taxonomy, hợp đồng mẫu + hợp đồng thử có nhãn (bộ xếp loại Điều học từ đây), kho
-# luật đã tách cấu trúc (nguyên văn căn cứ), vector các Điều mẫu (khỏi nhúng lại vài phút mỗi
-# lần máy bật). Người dùng `app` ghi được: bộ nhớ đệm vector tự bổ sung nếu nhãn thay đổi.
+# luật đã tách cấu trúc (nguyên văn căn cứ) cùng các chunk + vector của nó (kho tìm kiếm dựng trong
+# bộ nhớ cho bước rủi ro ngoài checklist, việc 5.5), vector các Điều mẫu (khỏi nhúng lại vài phút
+# mỗi lần máy bật). Người dùng `app` ghi được: bộ nhớ đệm vector tự bổ sung nếu nhãn thay đổi.
 COPY --chown=app:app data/knowledge /app/data/knowledge
 COPY --chown=app:app data/contracts/templates /app/data/contracts/templates
 COPY --chown=app:app data/contracts/test /app/data/contracts/test

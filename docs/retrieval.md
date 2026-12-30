@@ -137,12 +137,30 @@ Hướng cải thiện (chọn theo số đo, không làm theo cảm tính):
 2. Để LLM viết lại điều khoản hợp đồng thành câu hỏi bằng ngôn ngữ luật trước khi tìm.
 3. Bổ sung bộ đề từ hợp đồng mẫu có gắn nhãn, để đo đúng tình huống chạy thật.
 
+### Câu hỏi pháp lý do LLM viết (30/12/2026, việc 5.5)
+
+Hướng 2 đã làm cho bước tìm rủi ro ngoài checklist ([open-issues.md](open-issues.md)). Lệnh
+`index eval --source contracts` có thêm `--query` (cách đặt câu hỏi), `--split` (tune / holdout) và
+`--memory` (dựng kho trong bộ nhớ, không cần Qdrant chạy riêng). Hai cách mới:
+
+| Câu hỏi đưa vào tìm kiếm | hit@1 | hit@5 | hit@10 | recall@10 | MRR |
+|---|---|---|---|---|---|
+| D. Câu hỏi pháp lý LLM viết cho câu chứa rủi ro | 50,9% | **78,7%** | 84,3% | 66,8% | 0,622 |
+| E. Như D, thêm câu chứa rủi ro | 56,5% | 77,8% | 85,2% | 69,8% | 0,656 |
+
+Cả 108 rủi ro; A/B/C đo lại trong bộ nhớ ra đúng bảng trên. D đứng giữa B (72,2%) và C (87,0%) mà
+không cần biết item đáp án. Trên phần tune, lấy 8 kết quả thì D có căn cứ đúng ở 87,0% rủi ro, bằng
+C ở top 5. Vì vậy bước đối chiếu đọc 8 điều luật thay cho việc thêm **reranker**: LLM đọc cả 8 điều
+và tự chọn căn cứ, còn reranker thêm một mô hình khoảng 2,3 GB, không lọt vào 4 GiB RAM của Cloud
+Run. Số theo tune / holdout và lý do chọn: [open-issues.md](open-issues.md#số-đo).
+
 ## Giới hạn và việc tiếp theo
 
 - **Bộ đề còn gần đúng.** Khi chạy thật, Agent tìm bằng *nội dung điều khoản hợp đồng*, không
   phải câu hỏi checklist. Cần bổ sung bộ đề từ hợp đồng mẫu có gắn nhãn (bước D/E).
 - **Chưa có bước xếp hạng lại (reranker).** Cùng nhóm tác giả có `AITeamVN/Vietnamese_Reranker`
-  (MRR@10 0,867 trên bộ đề Zalo). Có thể thêm sau nếu số đo cho thấy cần.
+  (MRR@10 0,867 trên bộ đề Zalo). Số đo 30/12 (việc 5.5) cho thấy chưa cần: LLM ở bước đối chiếu đọc
+  8 kết quả đầu, và 8 kết quả đầu đã chứa căn cứ đúng ở 87% rủi ro của phần tune.
 - **Deploy:** mô hình cần khoảng 2,3 GB RAM khi chạy, nên backend chạy trên Cloud Run 4 GiB (quyết
   định 23/11/2026, xem `docs/sprint-plan.md`); gói miễn phí của Render (512 MB) không đủ.
   Kho luật được nhúng sẵn trên máy, lúc chạy chỉ cần nhúng câu hỏi, nhưng vẫn phải nạp mô hình.

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from docx_factory import with_paragraph_after
-from fake_llm import FakeLegal, FakeLlm
+from fake_llm import FakeLaw, FakeLegal, FakeLlm, OpenLlm
 from fake_retrieval import FakeEmbedder
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
@@ -37,7 +37,7 @@ from legal_agent.storage import LocalStorage
 
 PASSWORD = "mat-khau-du-dai-123"
 SETTINGS = Settings(session_cookie_secure=False, review_max_concurrent=2)
-STEPS = ["plan", "prepare", "digest", "assign", "ask", "verify", "propose", "finalize"]
+STEPS = ["plan", "prepare", "digest", "assign", "ask", "verify", "explore", "propose", "finalize"]
 
 
 @pytest.fixture(scope="module")
@@ -104,7 +104,19 @@ def sse(text: str) -> list[tuple[str, dict]]:
     return events
 
 
-def _make_env(pg_engine, tmp_path, kb, hd_dv_03, *, classifier=None, load_toolkit=None, **settings):
+def _make_env(
+    pg_engine,
+    tmp_path,
+    kb,
+    hd_dv_03,
+    *,
+    classifier=None,
+    load_toolkit=None,
+    law=None,
+    issues=(),
+    **settings,
+):
+    """issues: vấn đề ngoài checklist LLM giả nêu ở bước explore (cần `law`, việc 5.5)."""
     _, ch23 = hd_dv_03
     toolkit = ReviewToolkit(
         taxonomy=kb.taxonomy,
@@ -112,6 +124,7 @@ def _make_env(pg_engine, tmp_path, kb, hd_dv_03, *, classifier=None, load_toolki
         classifier=classifier or ClauseClassifier(kb.taxonomy),
         legal=FakeLegal(),
         workers=2,
+        law=law,
     )
     llms: list[FakeLlm] = []
 
@@ -119,7 +132,7 @@ def _make_env(pg_engine, tmp_path, kb, hd_dv_03, *, classifier=None, load_toolki
         answer = ItemAnswer(
             item="CH-23", reasoning="Chỉ Bên B được chấm dứt.", quote=ch23.quote, answer="co"
         )
-        llms.append(FakeLlm({(ch23.article, "CH-23"): answer}))
+        llms.append(OpenLlm(issues, answers={(ch23.article, "CH-23"): answer}))
         return llms[-1]
 
     app = create_app(
@@ -232,6 +245,48 @@ def test_review_streams_each_step_and_saves_results(env: Env, hd_dv_03, kb) -> N
     # Tên các bên đã được ẩn danh trước khi gửi LLM
     sent = "\n".join(env.llms[0].sent)
     assert "CÔNG TY TNHH X" not in sent
+
+
+def test_out_of_checklist_issue_is_saved_and_shown_with_the_law_text(
+    pg_engine: Engine, tmp_path: Path, kb, hd_dv_03
+) -> None:
+    from legal_agent.review.open_issues import OpenIssue
+
+    doc = next(d for d in load_contracts(REPO_ROOT / "data" / "contracts") if d.id == "HD-DV-03")
+    article, quote = next(
+        (a.number, line)
+        for a in doc.articles
+        if a.number != hd_dv_03[1].article
+        for line in a.paragraphs
+        if len(line) > 40
+    )
+    issue = OpenIssue(
+        article=article, quote=quote, concern="Bất lợi cho X.", question="Bên mua có được không?"
+    )
+    app, llms, _ = _make_env(pg_engine, tmp_path, kb, hd_dv_03, law=FakeLaw(), issues=[issue])
+    with TestClient(app) as client:
+        env = Env(client, pg_engine, app, llms, hd_dv_03[1])
+        token = env.token()
+        contract_id = env.upload(token, hd_dv_03[0])
+        events = sse(env.review(token, contract_id).text)
+        run_id = events[0][1]["run_id"]
+        explore = next(
+            d for n, d in events if n == "step" and d["step"] == "explore" and d["status"] == "xong"
+        )
+        assert explore["label"] == "Tìm rủi ro ngoài checklist và tra luật"
+        detail = client.get(f"/reviews/{run_id}", headers=_auth(token)).json()
+    [found] = [f for f in detail["findings"] if f["method"] == "ngoai_checklist"]
+    assert (found["item"], found["article"], found["outcome"]) == ("NC-01", article, "needs_review")
+    assert found["clause_type_label"] == "Rủi ro ngoài checklist"
+    assert found["quote"] == quote and found["proposal"] is None
+    assert found["legal_basis"] == ["BLDS2015#D421.2"]
+    # nguyên văn căn cứ lấy từ kho luật (data/processed/legal), không do LLM viết
+    [citation] = found["citations"]
+    corpus = (REPO_ROOT / "data" / "processed" / "legal" / "BLDS2015.json").exists()
+    assert citation["ref"] == "BLDS2015#D421.2" and bool(citation["text"]) == corpus
+    with Session(pg_engine) as session:
+        row = session.exec(select(FindingRow).where(FindingRow.run_id == run_id)).all()
+    assert "ngoai_checklist" in {r.method for r in row}
 
 
 def test_review_needs_a_read_contract(env: Env) -> None:

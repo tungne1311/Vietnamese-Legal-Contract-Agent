@@ -131,8 +131,9 @@ flowchart LR
     prepare --> digest["digest<br/>tóm tắt · LLM"] --> assign["assign<br/>chọn câu hỏi"]
     assign --> ask["ask<br/>hỏi theo Điều · LLM"] --> verify["verify<br/>kiểm trích dẫn,<br/>so ngưỡng"]
     verify -->|có câu cần hỏi lại| again["ask_again →<br/>verify_again"]
-    verify --> propose["propose<br/>đoạn sửa · LLM<br/>+ mẫu từ Qdrant"]
-    again --> propose --> finalize["finalize<br/>xếp theo mức độ"]
+    verify --> explore["explore<br/>rủi ro ngoài checklist<br/>câu hỏi pháp lý → tra luật · LLM"]
+    again --> explore --> propose["propose<br/>đoạn sửa · LLM<br/>+ mẫu từ Qdrant"]
+    propose --> finalize["finalize<br/>xếp theo mức độ"]
 ```
 
 Nguyên tắc thiết kế:
@@ -250,9 +251,9 @@ CLI `legal-agent` dùng cho dữ liệu, đánh giá và quản trị (`legal-ag
 |---|---|
 | `knowledge validate` | Kiểm tra taxonomy, checklist, danh mục văn bản luật khớp nhau |
 | `corpus crawl` · `corpus chunk` · `corpus cite LTM2005#D301` | Xây kho văn bản luật, chia chunk, xem nguyên văn căn cứ |
-| `index build` · `index templates` · `index search "…"` · `index eval` | Nạp Qdrant (kho luật, điều khoản mẫu), tìm thử, đo chất lượng tìm kiếm |
+| `index build` · `index templates` · `index search "…"` · `index eval [--query …] [--memory]` | Nạp Qdrant (kho luật, điều khoản mẫu), tìm thử, đo chất lượng tìm kiếm (kể cả bằng câu hỏi pháp lý LLM viết) |
 | `contracts validate` · `contracts render` · `contracts read <file>` · `contracts eval-read` | Hợp đồng mẫu và hợp đồng thử: kiểm nhãn, sinh `.docx`, đọc thử, chấm bộ đọc |
-| `review run <file> [--llm]` · `review eval [--llm]` · `review eval-real` · `review eval-mixed` | Rà soát một file; chấm trên bộ có đáp án; bộ trộn khoản (rủi ro nằm lẫn ở Điều khác loại, không LLM) |
+| `review run <file> [--llm]` · `review eval [--llm]` · `review eval-real` · `review eval-mixed` · `review eval-open` | Rà soát một file; chấm trên bộ có đáp án; bộ trộn khoản (rủi ro nằm lẫn ở Điều khác loại, không LLM); rủi ro ngoài checklist (ẩn item đáp án, có LLM) |
 | `users seed-demo` · `users create` · `users list` · `users set-password` · `users unlock` | Quản lý tài khoản |
 
 Cơ sở dữ liệu: `alembic upgrade head`, `alembic check` (model và migration khớp nhau) —

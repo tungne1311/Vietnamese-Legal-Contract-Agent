@@ -2759,7 +2759,8 @@
               "missing",
               "rule",
               "llm",
-              "can_cu"
+              "can_cu",
+              "ngoai_checklist"
             ],
             "title": "Method"
           },
@@ -3765,6 +3766,7 @@
                   "verify",
                   "ask_again",
                   "verify_again",
+                  "explore",
                   "propose",
                   "finalize"
                 ]
@@ -4048,6 +4050,7 @@
                   "verify",
                   "ask_again",
                   "verify_again",
+                  "explore",
                   "propose",
                   "finalize"
                 ]
@@ -4318,6 +4321,7 @@
               "verify",
               "ask_again",
               "verify_again",
+              "explore",
               "propose",
               "finalize"
             ],

@@ -6,7 +6,7 @@
                                                                                              │
       ┌───────────────────── có câu cần hỏi lại ◄────────────────────────────────────────────┤
       ▼                                                                                      │
-    ask_again ─► verify_again ─► propose ─► finalize ─► END                                  │
+    ask_again ─► verify_again ─► explore ─► propose ─► finalize ─► END                       │
                                     ▲                                                        │
                                     └─────────────────── không có câu cần hỏi lại ──────────┘
 
@@ -21,12 +21,14 @@
 | verify        | Kiểm trích dẫn nguyên văn, so ngưỡng; gom câu cần hỏi lại            | không   |
 | ask_again     | Hỏi lại MỘT lần các câu bị bỏ sót / trích dẫn sai / lần gọi lỗi      | có      |
 | verify_again  | Kiểm chứng lần hỏi lại; sai nữa thì ghi lỗi                          | không   |
+| explore       | Rủi ro ngoài checklist: câu hỏi pháp lý → tìm luật → đối chiếu (5.5) | có      |
 | propose       | Đoạn sửa riêng cho rủi ro đã kết luận; code kiểm nguyên văn, con số  | có      |
 | finalize      | Xếp đề xuất theo mức độ; chi phí                                     | không   |
 
 Có `previous` (lần rà soát bản trước — việc 5.2, review/incremental.py): prepare tính phần nào
 không đổi và chép đề xuất cũ của các phần đó; assign bỏ câu hỏi cho các phần đó; digest và câu hỏi
-toàn bộ hợp đồng chỉ được dùng lại khi không phần nào đổi; propose không soạn lại đề xuất đã chép.
+toàn bộ hợp đồng chỉ được dùng lại khi không phần nào đổi; explore chỉ đọc các phần đã đổi; propose
+không soạn lại đề xuất đã chép.
 
 Logic của từng bước nằm ở ContractAgent (agent.py) và review_contract (__init__.py); file này chỉ
 quyết định thứ tự và rẽ nhánh. HITL (Chấp nhận / Từ chối) nằm ở tầng ứng dụng, không dùng
@@ -66,6 +68,7 @@ NODES = (
     "verify",
     "ask_again",
     "verify_again",
+    "explore",
     "propose",
     "finalize",
 )
@@ -226,7 +229,7 @@ def build_review_graph(
         }
 
     def needs_retry(state: ReviewState) -> str:
-        return "ask_again" if state["retries"] else "propose"
+        return "ask_again" if state["retries"] else "explore"
 
     def ask_again(state: ReviewState) -> ReviewState:
         retries = state["retries"]
@@ -252,6 +255,23 @@ def build_review_graph(
             "errors": errors,
             "rule_checks": checks,
         }
+
+    def explore(state: ReviewState) -> ReviewState:
+        rejected, errors = list(state["rejected"]), list(state["errors"])
+        reuse = state.get("reuse")
+        skip = frozenset(reuse.parts) if reuse is not None and reuse.active else frozenset()
+        found = agent.explore(
+            state["parts"],
+            state["tasks"],
+            state["findings"],
+            state["base"],
+            state["context"],
+            state["redactor"],
+            rejected,
+            errors,
+            skip=skip,
+        )
+        return {"findings": state["findings"] + found, "rejected": rejected, "errors": errors}
 
     def propose(state: ReviewState) -> ReviewState:
         findings, rejected = agent.propose(
@@ -297,6 +317,7 @@ def build_review_graph(
         ("verify", verify),
         ("ask_again", ask_again),
         ("verify_again", verify_again),
+        ("explore", explore),
         ("propose", propose),
         ("finalize", finalize),
     ):
@@ -310,10 +331,11 @@ def build_review_graph(
         ("assign", "ask"),
         ("ask", "verify"),
         ("ask_again", "verify_again"),
-        ("verify_again", "propose"),
+        ("verify_again", "explore"),
+        ("explore", "propose"),
         ("propose", "finalize"),
         ("finalize", END),
     ):
         graph.add_edge(source, target)
-    graph.add_conditional_edges("verify", needs_retry, ["ask_again", "propose"])
+    graph.add_conditional_edges("verify", needs_retry, ["ask_again", "explore"])
     return graph.compile()

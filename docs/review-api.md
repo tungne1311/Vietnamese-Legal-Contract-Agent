@@ -73,7 +73,8 @@ OpenAPI mô tả đủ 4 loại (oneOf + discriminator theo `type`), nên giao d
 kiện nằm ở dòng `event:` của SSE; chuyển vào `type` để OpenAPI mô tả được dữ liệu của từng loại.)*
 
 Các bước: `nap_mo_hinh` (chỉ khi máy chủ vừa khởi động) → `plan` → `prepare` → `digest` → `assign` →
-`ask` → `verify` → [`ask_again` → `verify_again`] → `propose` → `finalize`. `label` là tên tiếng
+`ask` → `verify` → [`ask_again` → `verify_again`] → `explore` (rủi ro ngoài checklist, việc 5.5) →
+`propose` → `finalize`. `label` là tên tiếng
 Việt để hiển thị. Sự kiện không chứa nội dung hợp đồng.
 
 Trên Swagger, kết quả chỉ hiện khi đã xong (Swagger không đọc luồng). Giao diện web đọc từng sự kiện

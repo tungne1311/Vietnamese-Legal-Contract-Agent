@@ -62,3 +62,12 @@ def test_dockerfile_only_copies_allowed_paths() -> None:
     for source in sources:
         assert not any(bad in source for bad in FORBIDDEN), source
         assert covered(source), f"{source} không có trong .dockerignore — Docker sẽ không thấy"
+
+
+def test_image_has_the_law_search_corpus() -> None:
+    """LCA_LEGAL_SOURCE=memory (mặc định) dựng kho luật để tìm kiếm từ chunks.jsonl + vector đã lưu
+    đệm (việc 5.5): thiếu thì máy chủ báo lỗi khi khởi động."""
+    for name in (".dockerignore", ".gcloudignore"):
+        allowed = _allowed(name)
+        assert "data/processed/legal/chunks.jsonl" in allowed, name
+        assert "data/processed/legal/embeddings" in allowed, name

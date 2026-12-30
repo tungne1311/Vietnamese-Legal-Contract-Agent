@@ -14,7 +14,10 @@ Chạy SAU `review_contract` (Plan + loại điều khoản + rủi ro "thiếu"
    checklist — LLM không tự đặt.
 5. Hỏi lại MỘT lần những câu bị bỏ sót, bị loại vì trích dẫn sai, hoặc thuộc lần gọi bị lỗi —
    kèm lời nhắc cụ thể cho từng câu. Lần hỏi lại vẫn qua bước kiểm chứng; sai nữa thì bỏ.
-6. Đề xuất sửa (propose): với rủi ro đã kết luận (không phải "cần xem xét"), viết đoạn sửa riêng
+6. Rủi ro ngoài checklist (explore, việc 5.5 — review/open_issues.py): LLM nêu vấn đề pháp lý mà
+   checklist chưa hỏi, kèm câu hỏi pháp lý; code tìm điều luật bằng câu hỏi đó, LLM đối chiếu và
+   chỉ giữ vấn đề có căn cứ trong kho luật. Luôn là "cần xem xét".
+7. Đề xuất sửa (propose): với rủi ro đã kết luận (không phải "cần xem xét"), viết đoạn sửa riêng
    cho hợp đồng này — thay câu đang có, hoặc chèn điều khoản còn thiếu — dựa trên hướng sửa của
    checklist và điều khoản cùng loại trong hợp đồng mẫu của X. Code kiểm tra: câu "trước" phải
    đúng nguyên văn, không có con số nào ngoài hợp đồng / mẫu / hướng sửa / ngưỡng luật. Sai thì
@@ -34,7 +37,7 @@ import re
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
@@ -60,6 +63,9 @@ from legal_agent.review.injection import (
 )
 from legal_agent.review.models import Finding, Proposal, ReviewResult, is_illegal
 from legal_agent.review.rules import ExtractedValue, Outcome, evaluate_item, group_label
+
+if TYPE_CHECKING:
+    from legal_agent.review.open_issues import LawSearch
 
 DIGEST_CHUNK_CHARS = 24_000  # ~8–10 nghìn token tiếng Việt cho mỗi lần tóm tắt
 LEGAL_TEXT_CHARS = 1_200  # nguyên văn mỗi căn cứ luật đưa vào câu hỏi (cắt bớt nếu dài)
@@ -478,6 +484,19 @@ class _Redaction(Protocol):
     def restore(self, text: str) -> str: ...
 
 
+def fenced_part(part: Part, redactor: _Redaction) -> str:
+    """Một phần của hợp đồng trong thẻ <hop_dong>, kèm lời nhắc nếu có câu giống lệnh cho AI."""
+    text = fence(redactor.redact(f"{part.heading}\n{part.text}"), part=part.where)
+    if not part.suspicious:
+        return text
+    lines = [text, _SUSPICIOUS_NOTE]
+    for line in part.suspicious:
+        short = " ".join(line.split())
+        short = short if len(short) <= 160 else short[:159] + "…"
+        lines.append(f"- «{neutralize(redactor.redact(short))}»")
+    return "\n".join(lines)
+
+
 @dataclass(frozen=True)
 class _Asked:
     """Kết quả hỏi LLM cho một phần: câu trả lời, hoặc lỗi của lần gọi."""
@@ -512,10 +531,13 @@ class ContractAgent:
         templates: Sequence = (),
         propose: bool = True,
         template_clauses: TemplateClauses | None = None,
+        law: "LawSearch | None" = None,
     ) -> None:
         """Nguồn điều khoản mẫu cho bước propose: template_clauses (kho trong Qdrant — việc 2.6),
         hoặc templates (hợp đồng mẫu của X, ContractDoc kind=template, đọc từ file).
-        propose=False: chỉ giữ hướng sửa chung của checklist."""
+        propose=False: chỉ giữ hướng sửa chung của checklist.
+        law: tìm điều luật cho bước rủi ro ngoài checklist (việc 5.5); None (hoặc checklist không
+        có item `ngoai_checklist`): bỏ bước đó."""
         self._llm = llm
         self._taxonomy = taxonomy
         self._items = list(items)
@@ -538,6 +560,12 @@ class ContractAgent:
         # (loại hợp đồng, item, đoạn rủi ro) → Điều mẫu; soạn câu hỏi và kiểm tra con số của
         # cùng một đề xuất phải thấy cùng các Điều mẫu
         self._template_cache: dict[tuple[str, str, str], list[TemplateClause]] = {}
+        self._open = None  # rủi ro ngoài checklist (việc 5.5)
+        open_item = next((i for i in self._items if i.check_method == "ngoai_checklist"), None)
+        if law is not None and open_item is not None:
+            from legal_agent.review.open_issues import OpenIssueFinder  # module đó import file này
+
+            self._open = OpenIssueFinder(llm, law, legal, open_item, workers=self._workers)
         # Dấu vân tay của checklist + câu lệnh + mô hình: kết quả của lần rà soát trước chỉ được
         # dùng lại cho phần không đổi khi dấu này khớp (việc 5.2, review/incremental.py)
         self.fingerprint = hashlib.sha256(
@@ -551,6 +579,7 @@ class ContractAgent:
                     getattr(llm, "effort", None),
                     redact,
                     propose,
+                    self._open.fingerprint() if self._open is not None else None,
                 ],
                 ensure_ascii=False,
                 sort_keys=True,
@@ -560,6 +589,11 @@ class ContractAgent:
     @property
     def items(self) -> list[ChecklistItem]:
         return self._items
+
+    @property
+    def open_issues(self):
+        """Bộ tìm rủi ro ngoài checklist (review/open_issues.py); None khi tắt — để đo từng bước."""
+        return self._open
 
     # -- điểm vào --
 
@@ -693,6 +727,35 @@ class ContractAgent:
                 again = [i for i in done.task.items if i.id in retry]
                 retries.append(_Task(done.task.part, again, done.task.whole, retry))
         return findings, retries
+
+    def explore(
+        self,
+        parts: list[Part],
+        tasks: list["_Task"],
+        findings: list[Finding],
+        base: ReviewResult,
+        context: str,
+        redactor: "_Redaction",
+        rejected: list[Rejected],
+        errors: list[str],
+        *,
+        skip: frozenset[str | None] = frozenset(),
+    ) -> list[Finding]:
+        """Rủi ro ngoài checklist (việc 5.5, review/open_issues.py) — "cần xem xét", có căn cứ
+        trong kho luật. skip: phần không đổi so với bản trước (đề xuất cũ đã được chép)."""
+        if self._open is None or not applies(self._open.item, base.profile):
+            return []
+        return self._open.run(
+            parts,
+            tasks,
+            findings,
+            base.profile.contract_type,
+            context,
+            redactor,
+            rejected,
+            errors,
+            skip=skip,
+        )
 
     def order(self, findings: list[Finding], parts: list[Part]) -> list[Finding]:
         """Rủi ro trái luật trước (việc 5.3), rồi theo mức độ, rồi theo thứ tự trong hợp đồng."""
@@ -1081,16 +1144,7 @@ class ContractAgent:
         )
 
     def _fenced(self, part: Part, redactor: _Redaction) -> str:
-        """Một phần của hợp đồng trong thẻ <hop_dong>, kèm lời nhắc nếu có câu giống lệnh cho AI."""
-        text = fence(redactor.redact(f"{part.heading}\n{part.text}"), part=part.where)
-        if not part.suspicious:
-            return text
-        lines = [text, _SUSPICIOUS_NOTE]
-        for line in part.suspicious:
-            short = " ".join(line.split())
-            short = short if len(short) <= 160 else short[:159] + "…"
-            lines.append(f"- «{neutralize(redactor.redact(short))}»")
-        return "\n".join(lines)
+        return fenced_part(part, redactor)
 
     def _question(self, item: ChecklistItem) -> str:
         if item.check_method == "rule":

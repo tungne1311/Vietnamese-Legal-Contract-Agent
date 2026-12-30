@@ -42,7 +42,8 @@ class ArticleTypes(BaseModel):
 
 
 # can_cu: văn bản hết hiệu lực ở phần "Căn cứ" — code tra cited_laws.yaml (việc 5.4)
-CheckMethod = Literal["missing", "rule", "llm", "can_cu"]
+# ngoai_checklist: rủi ro checklist chưa hỏi, Agent tự nêu rồi tra luật (việc 5.5)
+CheckMethod = Literal["missing", "rule", "llm", "can_cu", "ngoai_checklist"]
 
 
 class Proposal(BaseModel):

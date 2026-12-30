@@ -22,6 +22,10 @@ hợp đồng đã đọc (contract_reader)
   └─ 4. Phần "Căn cứ" ───── văn bản đã hết hiệu lực / sai số hiệu (CC-01, việc 5.4) — docs/legal-bases.md
 ```
 
+Sau các câu hỏi checklist, Agent có LLM còn tìm **rủi ro checklist chưa hỏi** (NC-01, việc 5.5): nêu
+vấn đề kèm câu hỏi pháp lý, tìm điều luật bằng câu hỏi đó, chỉ giữ vấn đề có căn cứ, luôn "cần xem
+xét" — [open-issues.md](open-issues.md).
+
 ## 1. Plan
 
 | Kết luận | Dựa vào | Ví dụ |
@@ -430,9 +434,9 @@ graph TD;
     start -.->|có hợp đồng| plan
     start -.->|đã có Plan| prepare
     read --> plan --> prepare --> digest --> assign --> ask --> verify
-    verify -.->|có câu cần hỏi lại| ask_again --> verify_again --> propose
-    verify -.->|không| propose
-    propose --> finalize
+    verify -.->|có câu cần hỏi lại| ask_again --> verify_again --> explore
+    verify -.->|không| explore
+    explore --> propose --> finalize
     finalize --> done([kết thúc])
 ```
 
@@ -447,6 +451,7 @@ graph TD;
 | `verify` | Kiểm trích dẫn nguyên văn, so ngưỡng; gom câu cần hỏi lại | không |
 | `ask_again` | Hỏi lại một lần câu bị bỏ sót, trích dẫn sai, lần gọi lỗi | có |
 | `verify_again` | Kiểm chứng lần hỏi lại; sai nữa thì ghi lỗi | không |
+| `explore` | Rủi ro ngoài checklist: nêu vấn đề + câu hỏi pháp lý → tìm điều luật → đối chiếu (việc 5.5, [open-issues.md](open-issues.md)) | có |
 | `propose` | Đoạn sửa riêng cho rủi ro đã kết luận; code kiểm nguyên văn và con số | có |
 | `finalize` | Xếp đề xuất theo mức độ; tính chi phí | không |
 

@@ -1,8 +1,9 @@
 """Bộ công cụ rà soát dùng chung cho API (việc 2.4) và CLI.
 
 Phần nặng dựng MỘT lần khi máy chủ khởi động (checklist, bộ xếp loại Điều kèm vector của các Điều
-mẫu, kho luật, kho điều khoản mẫu của X). Mỗi lần rà soát tạo Agent + đồ thị mới (rất nhẹ) với
-client LLM riêng — bộ đếm token / chi phí không bị lẫn khi hai hợp đồng được rà soát cùng lúc.
+mẫu, kho luật — cả bản để tìm kiếm cho bước rủi ro ngoài checklist —, kho điều khoản mẫu của X).
+Mỗi lần rà soát tạo Agent + đồ thị mới (rất nhẹ) với client LLM riêng — bộ đếm token / chi phí
+không bị lẫn khi hai hợp đồng được rà soát cùng lúc.
 """
 
 from collections.abc import Callable, Sequence
@@ -17,6 +18,7 @@ from legal_agent.knowledge import load_knowledge
 from legal_agent.knowledge.cited import CitedLawIndex
 from legal_agent.knowledge.models import ChecklistItem, Taxonomy
 from legal_agent.legal_corpus.citations import LegalCorpus
+from legal_agent.legal_corpus.models import LegalChunk
 from legal_agent.llm import StructuredLlm
 from legal_agent.retrieval import Embedder, EmbeddingCache, embed_with_cache
 from legal_agent.retrieval.templates import (
@@ -33,10 +35,16 @@ from legal_agent.review.classify import (
     split_clause_examples,
 )
 from legal_agent.review.graph import build_review_graph, make_planner
+from legal_agent.review.open_issues import LawSearch, RetrieverLawSearch
 
 
 class TemplateStoreError(Exception):
     """Kho điều khoản mẫu trong Qdrant chưa nạp (chạy `legal-agent index templates`)."""
+
+
+class LegalStoreError(Exception):
+    """Kho luật để tìm kiếm chưa sẵn sàng: thiếu chunks.jsonl / vector đã lưu đệm, hoặc collection
+    trong Qdrant trống (docs/open-issues.md)."""
 
 
 def _article_cache(settings: Settings, embedder: Embedder) -> EmbeddingCache:
@@ -89,6 +97,55 @@ def clause_classifier(
     )
 
 
+def legal_embedding_cache(settings: Settings, fingerprint: str) -> EmbeddingCache:
+    """Bộ nhớ đệm vector của các chunk kho luật (`legal-agent index embed`)."""
+    name = settings.embedding_model.replace("/", "__")
+    return EmbeddingCache(
+        settings.processed_dir / "legal" / "embeddings" / f"{name}.npz", fingerprint
+    )
+
+
+def load_legal_chunks(settings: Settings) -> list[LegalChunk]:
+    """Các chunk kho luật (`legal-agent corpus chunk`); chưa có → LegalStoreError."""
+    path = settings.processed_dir / "legal" / "chunks.jsonl"
+    if not path.exists():
+        raise LegalStoreError(f"Chưa có {path.name}: chạy `legal-agent corpus chunk`")
+    with path.open(encoding="utf-8") as f:
+        return [LegalChunk.model_validate_json(line) for line in f if line.strip()]
+
+
+def law_search_for(settings: Settings, embedder: Embedder) -> LawSearch | None:
+    """Tìm điều luật cho bước rủi ro ngoài checklist (việc 5.5); None khi LCA_OPEN_ISSUES=false.
+
+    memory (mặc định): dựng kho trong bộ nhớ từ chunks.jsonl + vector đã lưu đệm — thiếu vector
+    của chunk nào thì báo lỗi (không nhúng lại cả kho lúc máy chủ khởi động: mất hàng chục phút).
+    qdrant: collection LCA_QDRANT_COLLECTION (`legal-agent index build`)."""
+    from legal_agent.retrieval import LegalIndex, LegalRetriever, connect
+    from legal_agent.retrieval.index import memory_index
+
+    if not settings.open_issues:
+        return None
+    if settings.legal_source == "qdrant":
+        api_key = settings.qdrant_api_key.get_secret_value() if settings.qdrant_api_key else None
+        index = LegalIndex(connect(settings.qdrant_url, api_key), settings.qdrant_collection)
+        if index.count() == 0:
+            raise LegalStoreError(
+                f"Collection '{index.collection}' trống: chạy `legal-agent index build`"
+            )
+    else:
+        chunks = load_legal_chunks(settings)
+        cache = legal_embedding_cache(settings, embedder.fingerprint)
+        vectors = [cache.get(c.text) for c in chunks]
+        missing = sum(v is None for v in vectors)
+        if missing:
+            raise LegalStoreError(
+                f"{missing}/{len(chunks)} chunk kho luật chưa có vector đã lưu đệm: chạy "
+                "`legal-agent index embed`"
+            )
+        index = memory_index(chunks, np.stack(vectors), settings.qdrant_collection)
+    return RetrieverLawSearch(LegalRetriever(index, embedder))
+
+
 def template_vectors(
     settings: Settings, clauses: Sequence[TemplateClause], embedder: Embedder
 ) -> np.ndarray:
@@ -136,6 +193,8 @@ class ReviewToolkit:
     workers: int = 4
     # danh mục văn bản + tình trạng hiệu lực: kiểm phần "Căn cứ" (việc 5.4); None: không kiểm
     cited_laws: CitedLawIndex | None = None
+    # tìm điều luật cho bước rủi ro ngoài checklist (việc 5.5); None: bỏ bước đó
+    law: LawSearch | None = None
 
     def build_graph(self, llm: StructuredLlm):
         """Đồ thị cho MỘT lần rà soát; đầu vào {"contract": ParsedContract}, bắt đầu từ plan."""
@@ -147,6 +206,7 @@ class ReviewToolkit:
             redact=self.redact,
             workers=self.workers,
             template_clauses=self.template_clauses,
+            law=self.law,
         )
         return build_review_graph(
             agent,
@@ -168,6 +228,7 @@ def load_review_toolkit(settings: Settings, embedder: Embedder) -> ReviewToolkit
         redact=settings.llm_redact,
         workers=settings.llm_workers,
         cited_laws=CitedLawIndex(kb.cited_laws, kb.vbpl_status),
+        law=law_search_for(settings, embedder),
     )
 
 

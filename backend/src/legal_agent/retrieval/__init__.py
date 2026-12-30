@@ -24,6 +24,7 @@ from legal_agent.retrieval.index import (
     SearchHit,
     SearchMode,
     connect,
+    memory_index,
 )
 from legal_agent.retrieval.keywords import KeywordEncoder, SparseVector
 
@@ -42,4 +43,5 @@ __all__ = [
     "SparseVector",
     "connect",
     "embed_with_cache",
+    "memory_index",
 ]

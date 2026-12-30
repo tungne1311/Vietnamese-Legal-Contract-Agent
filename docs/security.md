@@ -21,7 +21,7 @@ Cloud Run (giao diện, API), Cloud SQL, Cloud Storage, Secret Manager ([deploy.
 |---|---|---|---|
 | **Anthropic** (Claude API) | Từng Điều của hợp đồng kèm bản tóm tắt, **đã ẩn danh**: tên các bên, họ tên người, mã số, địa chỉ, số tài khoản, CCCD, email, số điện thoại thay bằng ký hiệu như `[BÊN_A_TÊN]`, `[SỐ_1]` ([llm/redact.py](../backend/src/legal_agent/llm/redact.py)). Kèm checklist và căn cứ luật | Mỗi lần bấm "Rà soát hợp đồng". Hợp đồng 20 Điều ≈ 15 lần gọi | Mỹ |
 | **Google Document AI** | Toàn bộ file PDF scan, **không ẩn danh** (chưa đọc được chữ thì chưa ẩn danh được) | Chỉ khi người dùng bấm đồng ý gửi bản scan đi đọc ([upload.md](upload.md)). Tối đa 60 trang | Mỹ (`us`) |
-| **Qdrant Cloud** | **Không nhận nội dung hợp đồng.** Chỉ nhận yêu cầu đọc kho điều khoản mẫu của X, lọc theo loại hợp đồng và loại điều khoản (vd `dich_vu`, `phat_vi_pham`); xếp hạng điều khoản mẫu chạy trong API | Mỗi đề xuất sửa | Mỹ (`us-east4`, GCP) |
+| **Qdrant Cloud** | **Không nhận nội dung hợp đồng.** Chỉ nhận yêu cầu đọc kho điều khoản mẫu của X, lọc theo loại hợp đồng và loại điều khoản (vd `dich_vu`, `phat_vi_pham`); xếp hạng điều khoản mẫu chạy trong API. Câu hỏi tra luật của bước rủi ro ngoài checklist (việc 5.5) tìm trong kho luật dựng ở bộ nhớ của API, không gửi tới Qdrant | Mỗi đề xuất sửa | Mỹ (`us-east4`, GCP) |
 | Trình duyệt của người dùng | Nội dung hợp đồng để hiển thị | Khi mở màn rà soát | — |
 
 Những gì **không** rời hệ thống:

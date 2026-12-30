@@ -111,7 +111,8 @@ class FindingOut(BaseModel):
     # số Điều; "PL1": Phụ lục 1; "CC": phần căn cứ (việc 5.4); null: thiếu điều khoản / cả hợp đồng
     article: str | None
     outcome: Outcome  # finding (rủi ro) | needs_review (cần xem xét)
-    # missing (thiếu) | rule (so ngưỡng) | llm (đọc hiểu) | can_cu (văn bản ở phần căn cứ)
+    # missing (thiếu) | rule (so ngưỡng) | llm (đọc hiểu) | can_cu (văn bản ở phần căn cứ) |
+    # ngoai_checklist (rủi ro checklist chưa hỏi, Agent tự nêu rồi tra luật — việc 5.5)
     method: CheckMethod
     severity: Severity | None
     # loại rủi ro của item; trai_luat: cảnh báo trái luật (việc 5.3) — "cần xem xét" của item đó

@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     # bằng `legal-agent index templates`; "files": đọc thẳng data/contracts/templates (không Qdrant)
     template_source: Literal["qdrant", "files"] = "qdrant"
     qdrant_template_collection: str = "template_clauses"
+    # Kho luật cho bước tìm rủi ro ngoài checklist (việc 5.5) — docs/open-issues.md. "memory":
+    # dựng trong bộ nhớ từ data/processed/legal/chunks.jsonl + vector đã lưu đệm (~1,3 giây, câu
+    # hỏi tra luật không rời máy chủ); "qdrant": collection qdrant_collection ở trên
+    legal_source: Literal["memory", "qdrant"] = "memory"
+    open_issues: bool = True  # tắt: chỉ hỏi checklist, không tìm rủi ro ngoài checklist
 
     # Nhận ra bên nào là X trong hợp đồng upload: mã số thuế của các pháp nhân thuộc X,
     # hoặc tên có chữ "X" đứng riêng (vd "CÔNG TY TNHH X LOGISTICS") — dữ liệu giả định

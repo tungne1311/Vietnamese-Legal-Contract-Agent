@@ -37,6 +37,7 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | [contract-reader.md](contract-reader.md) | Đọc `.docx`, PDF, bản scan (Document AI) thành các bên → Điều → khoản; số đo trên 578 Điều |
 | [review.md](review.md) | Agent rà soát: Plan, xếp loại Điều, rủi ro "thiếu", Agent có LLM, cách chấm, số đo, đề xuất sửa, LangGraph, giới hạn |
 | [retrieval.md](retrieval.md) | Tìm căn cứ luật: mô hình embedding, Qdrant hybrid, đánh giá recall / hit / MRR |
+| [open-issues.md](open-issues.md) | Rủi ro ngoài checklist: LLM nêu vấn đề kèm câu hỏi pháp lý, tìm luật bằng câu hỏi đó, chỉ giữ vấn đề có căn cứ; số đo |
 | [templates.md](templates.md) | Kho điều khoản mẫu của X trong Qdrant, dùng ở bước đề xuất sửa |
 | [prompt-injection.md](prompt-injection.md) | Hợp đồng cài câu ra lệnh cho AI: ba lớp chặn, bộ phát hiện, cách thử và số đo trước / sau |
 
