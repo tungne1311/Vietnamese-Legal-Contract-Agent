@@ -23,6 +23,19 @@ export function formatDateTime(iso: string): string {
   return `${part.day}/${part.month}/${part.year} ${part.hour}:${part.minute}`;
 }
 
+const DAY_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * "08/12/2026": ngày của một mốc ISO 8601 theo giờ Việt Nam. Chuỗi chỉ có ngày ("2026-12-08") giữ
+ * nguyên ngày, không đổi múi giờ. Chuỗi không hợp lệ → trả lại nguyên văn.
+ */
+export function formatDate(iso: string): string {
+  const day = DAY_ONLY.exec(iso);
+  if (day) return `${day[3]}/${day[2]}/${day[1]}`;
+  const full = formatDateTime(iso);
+  return full === iso ? iso : full.slice(0, 10);
+}
+
 const DECIMAL = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 
 /** Dung lượng file: "850 B", "43,8 KB", "2,4 MB" (dấu phẩy thập phân kiểu Việt Nam). */

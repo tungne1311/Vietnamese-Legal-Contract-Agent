@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { TrackChanges } from "@/components/track-changes";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,6 @@ import {
   type Section,
 } from "@/lib/versions";
 
-import { TrackChanges } from "../track-changes";
 
 export const metadata: Metadata = { title: "So sánh phiên bản" };
 

@@ -6,7 +6,8 @@
  * rồi so với bản trước (5.1); cảnh báo trái luật thành nhóm riêng (5.3); văn bản hết hiệu lực ở phần căn
  * cứ (5.4); kho điều khoản ưa dùng — đề nghị câu đã sửa, trưởng phòng duyệt (6.1); trưởng phòng đọc lý do
  * từ chối gom theo item rồi viết ghi chú áp dụng (6.2); soạn dự thảo từ mẫu của X — điền phiếu từ mô
- * tả, hỏi lại thông tin thiếu, thêm điều khoản ưa dùng, tự rà soát (6.4). Backend là máy chủ thử với LLM giả
+ * tả, hỏi lại thông tin thiếu, thêm điều khoản ưa dùng, tự rà soát (6.4); bộ nhớ tổ chức — soạn tiếp dự
+ * thảo từ phiếu, tìm trong kho, gộp điều khoản gần giống, sửa thành bản sửa (6.5). Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -44,6 +45,12 @@ const ILLEGAL_REASON = "Khoản 12.5 sẽ sửa khi đàm phán vòng sau.";
 // Mô tả soạn dự thảo (việc 6.4); LLM giả chép các đoạn trong DRAFT_COPIES của e2e_server.py
 const DRAFT_REQUEST =
   "Hợp đồng thuê dịch vụ vệ sinh tòa nhà X Tower 12 tháng, X là bên thuê, đối tác Công ty TNHH Sạch Việt, giá 600 triệu, ký ngày 15/1/2027.";
+const DRAFT_TITLE = "Dự thảo hợp đồng dịch vụ – Công ty TNHH Sạch Việt";
+// Câu gần giống điều khoản LIBRARY_BODY (giống 88% theo từ): trưởng phòng gộp hai điều khoản (việc 6.5)
+const SIMILAR_BODY =
+  "Mỗi Bên có quyền đơn phương chấm dứt Hợp đồng khi Bên kia vi phạm nghiêm trọng nghĩa vụ và không khắc phục trong 30 ngày, thông báo bằng văn bản cho Bên kia.";
+const SIMILAR_TITLE = "Đơn phương chấm dứt, báo bằng văn bản";
+const REVISED_CLAUSE = LIBRARY_BODY.replace("30 ngày", "15 ngày");
 
 test.describe.configure({ mode: "serial" });
 
@@ -59,6 +66,13 @@ const finding = (page: Page, item: string) => findings(page).locator("article").
 const queue = (page: Page) => page.getByRole("region", { name: /^Chờ duyệt/ });
 const auditLog = (page: Page) => page.getByRole("list", { name: "Nhật ký, mới nhất trước" });
 const submitButton = (page: Page) => page.getByRole("button", { name: /^Trình (lại )?trưởng phòng$/ });
+// Bộ nhớ tổ chức (việc 6.5): mục "Bộ nhớ" trên thanh chính, các trang con trên thanh con
+const memoryNav = (page: Page) => page.getByRole("navigation", { name: "Bộ nhớ tổ chức" });
+async function openMemory(page: Page, sub?: "Kho điều khoản" | "Ghi chú checklist") {
+  await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Bộ nhớ" }).click();
+  await expect(page).toHaveURL(/\/memory$/);
+  if (sub) await memoryNav(page).getByRole("link", { name: sub }).click();
+}
 
 test("chưa đăng nhập thì về trang đăng nhập; đăng nhập sai báo lỗi và giữ email", async ({ page }) => {
   await page.goto("/contracts");
@@ -395,8 +409,13 @@ test("kho điều khoản: chuyên viên đề nghị đưa câu đã sửa vào
   await expect(ch23).toContainText("Đã đề nghị đưa vào kho, chờ trưởng phòng duyệt");
   await expect(ch23.getByRole("button", { name: "Đề nghị đưa vào kho" })).toHaveCount(0);
 
-  // Trang kho của chuyên viên: mặc định điều khoản đang dùng (chưa có); đề nghị của mình đang chờ
-  await page.getByRole("link", { name: "Kho điều khoản" }).click();
+  // Bộ nhớ tổ chức của chuyên viên: kho chưa có điều khoản đang dùng, đề nghị của mình đang chờ
+  await openMemory(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bộ nhớ tổ chức");
+  await expect(page.getByText("1 đề nghị của bạn đang chờ trưởng phòng duyệt")).toBeVisible();
+  await expect(memoryNav(page).getByRole("link", { name: "Ghi chú checklist" })).toHaveCount(0);
+  // Trang kho: mặc định điều khoản đang dùng (chưa có)
+  await memoryNav(page).getByRole("link", { name: "Kho điều khoản" }).click();
   await expect(page.getByText("Kho chưa có điều khoản nào đang dùng.")).toBeVisible();
   await page.getByRole("link", { name: "Chờ trưởng phòng duyệt" }).click();
   const card = page.getByRole("article").filter({ hasText: LIBRARY_TITLE });
@@ -568,7 +587,7 @@ test("ghi chú checklist: trưởng phòng đọc lý do từ chối theo item, 
 }) => {
   await page.goto("/contracts");
   await login(page, MANAGER);
-  await page.getByRole("link", { name: "Ghi chú checklist" }).click();
+  await openMemory(page, "Ghi chú checklist");
   await expect(page).toHaveURL(/\/checklist-notes$/);
   // Mặc định: các item có đề xuất bị từ chối, kèm lý do và hợp đồng
   const card = page.getByRole("article").filter({ hasText: "CH-13 · Phạt vi phạm" });
@@ -619,8 +638,11 @@ test("ghi chú checklist: trưởng phòng đọc lý do từ chối theo item, 
   await page.goto("/contracts");
   await login(page, SPECIALIST);
   await expect(page).toHaveURL(/\/contracts$/);
-  await expect(page.getByRole("link", { name: "Kho điều khoản" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Ghi chú checklist" })).toHaveCount(0);
+  await openMemory(page);
+  await expect(memoryNav(page).getByRole("link", { name: "Kho điều khoản" })).toBeVisible();
+  await expect(memoryNav(page).getByRole("link", { name: "Ghi chú checklist" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Quản lý ghi chú" })).toHaveCount(0);
   await page.goto("/checklist-notes");
   await expect(page.getByText("Không có quyền xem ghi chú checklist")).toBeVisible();
 });
@@ -720,7 +742,7 @@ test("soạn dự thảo: điền phiếu từ mô tả, hỏi lại thông tin 
   await page.getByRole("button", { name: "Soạn dự thảo" }).click();
 
   await expect(page).toHaveURL(/\/contracts\/\d+$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dự thảo hợp đồng dịch vụ – Công ty TNHH Sạch Việt");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(DRAFT_TITLE);
   const draft = page.getByRole("region", { name: /^Dự thảo soạn từ mẫu MAU-DV/ });
   await expect(draft).toContainText(/Điền 4 thông tin \(4 từ mô tả\), còn \d+ ô \[●\]/);
   await expect(draft).toContainText(/thêm 1 điều khoản ưa dùng \(Điều \d+\)/);
@@ -732,6 +754,133 @@ test("soạn dự thảo: điền phiếu từ mô tả, hỏi lại thông tin 
 
   await page.getByRole("link", { name: "Nhật ký hợp đồng" }).click();
   await expect(auditLog(page)).toContainText(/Soạn dự thảo phiên bản 1 từ mẫu MAU-DV: điền 4 thông tin \(4 từ mô tả\)/);
+});
+
+test("soạn tiếp dự thảo: danh sách đánh dấu dự thảo; phiếu điền sẵn như lần trước, điền nốt thành phiên bản 2", async ({
+  page,
+}) => {
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  const row = page.getByRole("row").filter({ hasText: DRAFT_TITLE });
+  await expect(row).toContainText("Dự thảo từ mẫu MAU-DV");
+  await row.getByRole("link", { name: DRAFT_TITLE }).click();
+  await page
+    .getByRole("region", { name: /^Dự thảo soạn từ mẫu MAU-DV/ })
+    .getByRole("link", { name: "Soạn tiếp từ phiếu" })
+    .click();
+  await expect(page).toHaveURL(/\/drafts\?soan_tiep=\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Soạn tiếp dự thảo");
+
+  // Phiếu như phiên bản 1: giá trị đã điền, điều khoản ưa dùng đã thêm; không đổi loại hợp đồng
+  await expect(page.getByLabel(/^Tên doanh nghiệp bên cung ứng dịch vụ/)).toHaveValue("Công ty TNHH Sạch Việt");
+  await expect(page.getByLabel(/^Dịch vụ cần thuê/)).toHaveValue("vệ sinh tòa nhà X Tower");
+  await expect(page.getByLabel(new RegExp(`^${LIBRARY_TITLE}`))).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Loại hợp đồng" })).toBeDisabled();
+  await expect(page.getByLabel("Tên hợp đồng (không bắt buộc)")).toHaveCount(0);
+  const save = page.getByRole("button", { name: "Soạn phiên bản 2" });
+  await expect(save).toBeDisabled();
+  await expect(page.getByText("Phiếu chưa đổi gì so với phiên bản 1")).toBeVisible();
+
+  await page.getByLabel(/^Thuế suất GTGT/).fill("8");
+  await save.click();
+  await expect(page).toHaveURL(/\/contracts\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(DRAFT_TITLE);
+  const draft = page.getByRole("region", { name: "Dự thảo soạn từ mẫu MAU-DV của X — phiên bản 2" });
+  await expect(draft).toContainText(/Điền 5 thông tin \(4 từ mô tả\), còn \d+ ô \[●\]/);
+  await expect(draft).toContainText(/thêm 1 điều khoản ưa dùng/);
+  await expect(contractText(page)).toContainText("đã bao gồm thuế GTGT 8%");
+  await page.getByRole("link", { name: "Nhật ký hợp đồng" }).click();
+  await expect(auditLog(page)).toContainText(
+    /Soạn dự thảo phiên bản 2 \(soạn tiếp từ phiên bản 1\) từ mẫu MAU-DV: điền 5 thông tin \(4 từ mô tả\)/,
+  );
+});
+
+test("bộ nhớ tổ chức: trưởng phòng gộp hai điều khoản gần giống, tìm không dấu, sửa câu chữ thành bản sửa", async ({
+  page,
+}) => {
+  // Chuyên viên đề nghị một câu gần giống điều khoản đã có trong kho (từ bản sửa của HD-DV-03)
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await page.getByRole("row").filter({ hasText: "HD-DV-03-ban-sua.docx" }).getByRole("link").click();
+  const ch23 = finding(page, "CH-23");
+  await ch23.getByRole("button", { name: "Sửa" }).click();
+  await ch23.getByLabel("Câu / điều khoản sau khi sửa").fill(SIMILAR_BODY);
+  await ch23.getByRole("button", { name: "Lưu và chấp nhận" }).click();
+  await ch23.getByRole("button", { name: "Đề nghị đưa vào kho" }).click();
+  const form = ch23.getByRole("form", { name: "Đề nghị đưa vào kho điều khoản" });
+  await expect(form.getByLabel("Câu chữ đưa vào kho")).toHaveValue(SIMILAR_BODY);
+  await form.getByLabel("Tên điều khoản").fill(SIMILAR_TITLE);
+  await form.getByRole("button", { name: "Gửi trưởng phòng duyệt" }).click();
+  await expect(ch23).toContainText("Đã đề nghị đưa vào kho, chờ trưởng phòng duyệt");
+
+  // Trưởng phòng: bộ nhớ tổ chức báo việc cần làm — đề nghị chờ duyệt, rồi cặp gần giống
+  await page.context().clearCookies();
+  await page.goto("/contracts");
+  await login(page, MANAGER);
+  await openMemory(page);
+  await expect(page.getByText(/^1 điều khoản đang dùng/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Phiếu soạn dự thảo" })).toContainText("Hợp đồng dịch vụ — mẫu MAU-DV");
+  await page.getByRole("link", { name: "1 đề nghị chờ bạn duyệt" }).click();
+  await page
+    .getByRole("article")
+    .filter({ hasText: SIMILAR_TITLE })
+    .getByRole("button", { name: "Duyệt vào kho" })
+    .click();
+  await expect(page.getByText("Không có đề nghị nào đang chờ duyệt.")).toBeVisible();
+
+  await openMemory(page);
+  await page.getByRole("link", { name: "1 cặp điều khoản gần giống nhau — xem và gộp" }).click();
+  await expect(page).toHaveURL(/\?status=da_duyet#gan-giong$/);
+  const pairs = page.getByRole("region", { name: "Điều khoản gần giống nhau (1)" });
+  await expect(pairs).toContainText("giống 88%");
+  await expect(pairs.locator("ins").filter({ hasText: "bằng văn bản cho Bên kia" })).toHaveCount(1);
+  // Giữ điều khoản đề nghị trước, gộp điều khoản mới vào
+  await pairs.getByRole("button", { name: /^Giữ #\d+, gộp #\d+ vào$/ }).first().click();
+  await pairs.getByLabel("Ghi chú khi gộp (không bắt buộc)").fill("Hai bản chỉ khác cách báo.");
+  await pairs.getByRole("button", { name: /^Gộp #\d+ vào #\d+$/ }).click();
+  await expect(pairs).toHaveCount(0);
+  const kept = page.getByRole("article").filter({ hasText: LIBRARY_TITLE });
+  await expect(kept).toContainText(/Liên quan: Gộp từ #\d+/);
+  await expect(page.getByRole("article").filter({ hasText: SIMILAR_TITLE })).toHaveCount(0);
+
+  // Tìm không dấu; bộ lọc trạng thái giữ chữ đang tìm
+  const search = page.getByRole("search", { name: "Tìm trong kho điều khoản" });
+  await search.getByRole("searchbox", { name: "Tìm điều khoản" }).fill("cham dut khac phuc");
+  await search.getByRole("button", { name: "Tìm" }).click();
+  await expect(page).toHaveURL(/\?status=da_duyet&q=cham\+dut\+khac\+phuc$/);
+  await expect(page.getByText("1 điều khoản khớp “cham dut khac phuc”.")).toBeVisible();
+  await page.getByRole("link", { name: "Tất cả", exact: true }).click();
+  await expect(page.getByText("2 điều khoản khớp “cham dut khac phuc”.")).toBeVisible();
+  const merged = page.getByRole("article").filter({ hasText: SIMILAR_TITLE });
+  await expect(merged).toContainText(/Ngừng dùng: Trưởng phòng thử, .+ — Gộp vào điều khoản #\d+: Hai bản chỉ khác cách báo\./);
+  await expect(merged).toContainText(/Liên quan: Đã gộp vào #\d+/);
+  await search.getByRole("searchbox", { name: "Tìm điều khoản" }).fill("bao hiem chay no");
+  await search.getByRole("button", { name: "Tìm" }).click();
+  await expect(page.getByText("Không có điều khoản nào khớp.")).toBeVisible();
+
+  // Sửa câu chữ: thành bản sửa đã duyệt, bản cũ ngừng dùng (vẫn tra lại được)
+  await page.goto("/preferred-clauses?status=da_duyet");
+  await kept.getByRole("button", { name: "Sửa" }).click();
+  const revise = kept.getByRole("form", { name: /^Sửa điều khoản #\d+$/ });
+  await expect(revise.getByRole("button", { name: "Lưu bản sửa" })).toBeDisabled(); // chưa sửa gì
+  await revise.getByLabel("Câu chữ", { exact: true }).fill(REVISED_CLAUSE);
+  await revise.getByLabel("Vì sao sửa (không bắt buộc)").fill("Rút ngắn thời hạn khắc phục.");
+  await revise.getByRole("button", { name: "Lưu bản sửa" }).click();
+  const revised = page.getByRole("article").filter({ hasText: REVISED_CLAUSE });
+  await expect(revised).toContainText(/Sửa và duyệt: Trưởng phòng thử, .+ — Rút ngắn thời hạn khắc phục\./);
+  await expect(revised).toContainText(/Liên quan: Bản sửa của #\d+/);
+  await expect(page.getByRole("article").filter({ hasText: LIBRARY_BODY })).toHaveCount(0);
+  await page.getByRole("link", { name: "Ngừng dùng", exact: true }).click();
+  await expect(page.getByRole("article").filter({ hasText: LIBRARY_BODY })).toContainText(
+    /Thay bằng bản sửa #\d+: Rút ngắn thời hạn khắc phục\./,
+  );
+
+  await page.goto("/audit?group=kho_dieu_khoan");
+  await expect(auditLog(page)).toContainText(/Gộp điều khoản #\d+ \(CH-23, .+\) vào điều khoản #\d+/);
+  await expect(auditLog(page)).toContainText(
+    /Sửa câu chữ trong kho điều khoản ưa dùng: điều khoản #\d+ \(CH-23, .+\) thay cho điều khoản #\d+/,
+  );
+  await expect(auditLog(page)).not.toContainText("15 ngày"); // nhật ký không chép câu chữ
 });
 
 test("header bảo mật; yêu cầu ghi gửi từ trang web khác bị chặn", async ({ page, request }) => {

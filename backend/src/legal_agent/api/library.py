@@ -4,8 +4,11 @@
   (`GET …/preferred-clause-draft`), sửa rồi đề nghị đưa vào kho (`POST …/preferred-clause`).
 - Trưởng phòng: duyệt / từ chối đề nghị, ngừng dùng điều khoản đã duyệt
   (`POST /preferred-clauses/{id}/review`). Chỉ điều khoản đã duyệt được bước đề xuất sửa dùng.
-- Ai cũng xem được kho (`GET /preferred-clauses`): trưởng phòng thấy hết, chuyên viên thấy điều
-  khoản đã duyệt / ngừng dùng và đề nghị của chính mình.
+- Ai cũng xem được kho (`GET /preferred-clauses`, tìm theo chữ `?q=`): trưởng phòng thấy hết,
+  chuyên viên thấy điều khoản đã duyệt / ngừng dùng và đề nghị của chính mình.
+- Quản lý kho (việc 6.5), trưởng phòng: sửa câu chữ điều khoản đang dùng
+  (`POST /preferred-clauses/{id}/revise` — thêm bản sửa, bản cũ ngừng dùng), xem các cặp gần giống
+  (`GET /preferred-clauses/similar`) và gộp (`POST /preferred-clauses/{id}/merge`).
 
 Quyền kiểm ở máy chủ (review/library.py): gọi thẳng API cũng không lách được.
 """
@@ -18,7 +21,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlmodel import Session, col, select
 
 from legal_agent.api.contracts import can_see
-from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep, SettingsDep
+from legal_agent.api.deps import CurrentUser, CurrentUserDep, DbDep, ManagerDep, SettingsDep
 from legal_agent.api.reviews import knowledge
 from legal_agent.auth import user_names
 from legal_agent.config import Settings
@@ -86,6 +89,20 @@ class PreferredReview(BaseModel):
         return self
 
 
+class PreferredRevision(BaseModel):
+    """Trưởng phòng sửa một điều khoản đang dùng: câu chữ mới thành bản sửa đã duyệt."""
+
+    title: str = Field(min_length=1, max_length=TITLE_CHARS)
+    body: str = Field(min_length=1, max_length=PREFERRED_CHARS)
+    clause_type: str = Field(min_length=1, max_length=100)
+    reason: str | None = Field(default=None, max_length=2000, description="Vì sao sửa")
+
+
+class PreferredMerge(BaseModel):
+    into_id: int = Field(description="Điều khoản được giữ; điều khoản trên đường dẫn ngừng dùng")
+    note: str | None = Field(default=None, max_length=2000)
+
+
 class PreferredClauseOut(BaseModel):
     id: int
     contract_type: ContractTypeCode
@@ -112,6 +129,37 @@ class PreferredClauseOut(BaseModel):
     retired_by_name: str | None
     retired_at: datetime | None
     retire_note: str | None
+    # Việc 6.5: bản sửa của điều khoản nào / được thay bằng bản sửa nào; gộp vào điều khoản nào /
+    # những điều khoản nào đã gộp vào đây
+    replaces_id: int | None
+    replaced_by_id: int | None
+    merged_into_id: int | None
+    merged_ids: list[int]
+
+
+class SimilarPairOut(BaseModel):
+    """Hai điều khoản đang dùng, cùng loại hợp đồng + loại điều khoản, câu chữ gần giống nhau."""
+
+    first: PreferredClauseOut  # đề nghị trước
+    second: PreferredClauseOut
+    similarity: float  # 0–1, theo từ (bỏ dấu)
+
+
+class ClauseTypeOut(BaseModel):
+    code: str
+    name: str
+    contract_types: list[ContractTypeCode]  # loại hợp đồng có loại điều khoản này
+
+
+def _clause_types_by_contract(settings: Settings) -> dict[str, dict[str, str]]:
+    """Loại hợp đồng → (loại điều khoản của checklist → tên), bỏ "Rủi ro ngoài checklist"."""
+    by_contract: dict[str, dict[str, str]] = {}
+    for ct in knowledge(settings).taxonomy.clause_types:
+        if ct.code in library.NOT_CLAUSE_TYPES:
+            continue
+        for contract_type in ct.contract_types:
+            by_contract.setdefault(contract_type, {})[ct.code] = ct.name
+    return by_contract
 
 
 def _labels(settings: Settings) -> tuple[dict[str, str], dict[str, str]]:
@@ -135,6 +183,21 @@ def _outs(
         uid for r in rows for uid in (r.reviewed_by, r.retired_by) if uid is not None
     }
     names = user_names(db, people)
+    row_ids = [r.id for r in rows if r.id is not None]
+    replaced_by: dict[int, int] = {}
+    merged: dict[int, list[int]] = {}
+    if row_ids:
+        for other in db.exec(
+            select(PreferredClause).where(
+                col(PreferredClause.replaces_id).in_(row_ids)
+                | col(PreferredClause.merged_into_id).in_(row_ids)
+            )
+        ).all():
+            assert other.id is not None
+            if other.replaces_id in row_ids:
+                replaced_by[other.replaces_id] = other.id
+            if other.merged_into_id in row_ids:
+                merged.setdefault(other.merged_into_id, []).append(other.id)
     outs = []
     for row in rows:
         assert row.id is not None
@@ -166,6 +229,10 @@ def _outs(
                 retired_by_name=names.get(row.retired_by) if row.retired_by else None,
                 retired_at=row.retired_at,
                 retire_note=row.retire_note,
+                replaces_id=row.replaces_id,
+                replaced_by_id=replaced_by.get(row.id),
+                merged_into_id=row.merged_into_id,
+                merged_ids=sorted(merged.get(row.id, [])),
             )
         )
     return outs
@@ -262,9 +329,11 @@ def list_preferred(
     status_: Annotated[PreferredStatus | None, Query(alias="status")] = None,
     contract_type: ContractTypeCode | None = None,
     clause_type: Annotated[str | None, Query(max_length=100)] = None,
+    q: Annotated[str | None, Query(max_length=200, description="Tìm theo chữ, bỏ dấu được")] = None,
 ) -> list[PreferredClauseOut]:
     """Điều khoản trong kho, mới đề nghị trước. Trưởng phòng thấy mọi đề nghị; chuyên viên thấy
-    điều khoản đã duyệt / ngừng dùng và đề nghị của chính mình."""
+    điều khoản đã duyệt / ngừng dùng và đề nghị của chính mình. `q`: mọi từ đều có trong tên, câu
+    chữ, lý do nên dùng, item, tên loại hợp đồng / loại điều khoản hoặc mã điều khoản."""
     assert user.id is not None
     rows = library.visible_clauses(
         db,
@@ -274,7 +343,52 @@ def list_preferred(
         contract_type=contract_type,
         clause_type=clause_type,
     )
-    return _outs(db, user, settings, list(rows))
+    outs = _outs(db, user, settings, list(rows))
+    if q and q.strip():
+        outs = [o for o in outs if library.matches(q, *_searchable(o))]
+    return outs
+
+
+def _searchable(clause: PreferredClauseOut) -> tuple[str | None, ...]:
+    return (
+        str(clause.id),
+        clause.title,
+        clause.body,
+        clause.note,
+        clause.item,
+        clause.contract_type_label,
+        clause.clause_type_label,
+    )
+
+
+@router.get("/clause-types")
+def clause_types(user: CurrentUserDep, settings: SettingsDep) -> list[ClauseTypeOut]:
+    """Loại điều khoản của checklist (taxonomy.yaml) và loại hợp đồng có nó — để chọn khi sửa một
+    điều khoản trong kho. Không có "Rủi ro ngoài checklist"."""
+    return [
+        ClauseTypeOut(code=ct.code, name=ct.name, contract_types=ct.contract_types)
+        for ct in knowledge(settings).taxonomy.clause_types
+        if ct.code not in library.NOT_CLAUSE_TYPES
+    ]
+
+
+@router.get("/preferred-clauses/similar")
+def similar_preferred(user: ManagerDep, db: DbDep, settings: SettingsDep) -> list[SimilarPairOut]:
+    """Trưởng phòng: các cặp điều khoản đang dùng gần giống nhau (cùng loại hợp đồng + loại điều
+    khoản, câu chữ giống từ 80% theo từ) — gợi ý gộp. Giống nhất trước."""
+    rows = db.exec(select(PreferredClause).where(PreferredClause.status == "da_duyet")).all()
+    pairs = library.similar_pairs(rows)
+    if not pairs:
+        return []
+    rows_shown = list({c.id: c for p in pairs for c in (p.first, p.second)}.values())
+    shown = {c.id: c for c in _outs(db, user, settings, rows_shown)}
+    return [
+        SimilarPairOut(
+            first=shown[p.first.id], second=shown[p.second.id], similarity=round(p.score, 3)
+        )
+        for p in pairs
+        if p.first.id is not None and p.second.id is not None
+    ]
 
 
 @router.post("/preferred-clauses/{clause_id}/review")
@@ -298,6 +412,64 @@ def review_preferred(
             user_id=user.id,
             role=user.role,
             action=body.action,
+            note=body.note,
+        )
+    except library.LibraryRejected as exc:
+        db.rollback()
+        raise _raise(exc) from None
+    return _outs(db, user, settings, [clause])[0]
+
+
+@router.post("/preferred-clauses/{clause_id}/revise", status_code=status.HTTP_201_CREATED)
+def revise_preferred(
+    clause_id: int,
+    body: PreferredRevision,
+    user: CurrentUserDep,
+    db: DbDep,
+    settings: SettingsDep,
+) -> PreferredClauseOut:
+    """Trưởng phòng sửa câu chữ, tên hoặc loại điều khoản của một điều khoản đang dùng. Trả bản sửa
+    (đã duyệt, `replaces_id` = điều khoản cũ); điều khoản cũ ngừng dùng, vẫn xem được trong kho.
+
+    Không phải trưởng phòng: 403. Điều khoản không còn dùng (kể cả bấm hai lần): 409. Câu còn họ
+    tên, email, điện thoại, mã số: 422. Không đổi gì / trùng điều khoản khác của kho: 409."""
+    assert user.id is not None
+    try:
+        clause = library.revise(
+            db,
+            clause_id=clause_id,
+            user_id=user.id,
+            role=user.role,
+            title=body.title,
+            body=body.body,
+            clause_type=body.clause_type,
+            reason=body.reason,
+            clause_names=_clause_types_by_contract(settings),
+        )
+    except library.LibraryRejected as exc:
+        db.rollback()
+        raise _raise(exc) from None
+    return _outs(db, user, settings, [clause])[0]
+
+
+@router.post("/preferred-clauses/{clause_id}/merge")
+def merge_preferred(
+    clause_id: int,
+    body: PreferredMerge,
+    user: CurrentUserDep,
+    db: DbDep,
+    settings: SettingsDep,
+) -> PreferredClauseOut:
+    """Trưởng phòng gộp điều khoản `clause_id` vào `into_id`: `clause_id` ngừng dùng, trỏ tới
+    điều khoản được giữ. Cả hai phải đang dùng, cùng loại hợp đồng và loại điều khoản (409)."""
+    assert user.id is not None
+    try:
+        clause = library.merge(
+            db,
+            clause_id=clause_id,
+            into_id=body.into_id,
+            user_id=user.id,
+            role=user.role,
             note=body.note,
         )
     except library.LibraryRejected as exc:

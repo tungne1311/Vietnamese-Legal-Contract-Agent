@@ -75,7 +75,8 @@ class VersionComparison(Comparison):
 # --- Tải phiên bản mới -------------------------------------------------------------------
 
 
-def _check_can_upload(db: Session, contract: Contract, user: CurrentUser) -> None:
+def check_can_upload(db: Session, contract: Contract, user: CurrentUser) -> None:
+    """Thêm được phiên bản mới (tải bản sửa, hoặc soạn tiếp dự thảo — việc 6.5) không."""
     if contract.created_by != user.id:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
@@ -127,7 +128,7 @@ def upload_version(
     contract = load_contract(db, contract_id, user)
     runs.expire_stale_runs(db)
     db.commit()
-    _check_can_upload(db, contract, user)
+    check_can_upload(db, contract, user)
     received = receive_upload(file, settings)
     versions = db.exec(
         select(ContractVersion.version_no, ContractVersion.sha256).where(
@@ -144,7 +145,7 @@ def upload_version(
     try:
         # Khóa dòng hợp đồng: không chen được với lúc bắt đầu rà soát, quyết định hay trình
         approvals.lock_contract(db, contract)
-        _check_can_upload(db, contract, user)
+        check_can_upload(db, contract, user)
         assert contract.id is not None and user.id is not None
         parent = approvals.latest_version(db, contract.id)
         version_no = parent.version_no + 1

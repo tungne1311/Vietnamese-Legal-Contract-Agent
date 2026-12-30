@@ -34,6 +34,7 @@ from legal_agent.api import (
     item_notes,
     library,
     reviews,
+    style,
     users,
     versions,
 )
@@ -189,6 +190,7 @@ def create_app(
     app.include_router(library.router)
     app.include_router(item_notes.router)
     app.include_router(drafts.router)
+    app.include_router(style.router)
     app.include_router(audit.router)
 
     def get_embedder(request: Request) -> Embedder:

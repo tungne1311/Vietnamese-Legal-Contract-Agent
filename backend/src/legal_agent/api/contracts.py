@@ -128,6 +128,8 @@ class ContractSummary(_ContractBase):
     latest_review: ReviewSummary | None
     # Lần trình / duyệt / trả lại gần nhất (ai, lúc nào, ghi chú); None: chưa trình lần nào
     last_approval: ApprovalOut | None
+    # Hợp đồng soạn từ mẫu của X (phiên bản 1 là dự thảo, việc 6.4): mã mẫu; None: tải lên
+    draft_template: str | None
 
 
 class ContractDeleted(BaseModel):
@@ -423,6 +425,7 @@ def list_contracts(
     # sinh khi duyệt) của mỗi hợp đồng; không tải nội dung đã đọc (parsed) cho danh sách
     latest: dict[int, ContractVersion] = {}
     reviewed: dict[int, ContractVersion] = {}
+    drafted: dict[int, str] = {}
     for version in db.exec(
         select(ContractVersion)
         .options(defer(ContractVersion.parsed), defer(ContractVersion.applied_changes))  # type: ignore[arg-type]
@@ -432,6 +435,8 @@ def list_contracts(
         latest[version.contract_id] = version
         if version.origin != "ap_dung":
             reviewed[version.contract_id] = version
+        if version.version_no == 1 and version.origin == "du_thao" and version.draft:
+            drafted[version.contract_id] = str(version.draft.get("template", ""))
     expire_stale(db)
     reviews = latest_reviews(db, reviewed.values())
     names = user_names(db, {contract.created_by for contract in contracts})
@@ -445,6 +450,7 @@ def list_contracts(
             if contract.id in reviewed
             else None,
             last_approval=approvals.get(contract.id),
+            draft_template=drafted.get(contract.id),
         )
         for contract in contracts
         if contract.id in latest

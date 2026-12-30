@@ -465,9 +465,52 @@ export interface paths {
         /**
          * List Preferred
          * @description Điều khoản trong kho, mới đề nghị trước. Trưởng phòng thấy mọi đề nghị; chuyên viên thấy
-         *     điều khoản đã duyệt / ngừng dùng và đề nghị của chính mình.
+         *     điều khoản đã duyệt / ngừng dùng và đề nghị của chính mình. `q`: mọi từ đều có trong tên, câu
+         *     chữ, lý do nên dùng, item, tên loại hợp đồng / loại điều khoản hoặc mã điều khoản.
          */
         get: operations["list_preferred"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clause-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clause Types
+         * @description Loại điều khoản của checklist (taxonomy.yaml) và loại hợp đồng có nó — để chọn khi sửa một
+         *     điều khoản trong kho. Không có "Rủi ro ngoài checklist".
+         */
+        get: operations["clause_types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferred-clauses/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Similar Preferred
+         * @description Trưởng phòng: các cặp điều khoản đang dùng gần giống nhau (cùng loại hợp đồng + loại điều
+         *     khoản, câu chữ giống từ 80% theo từ) — gợi ý gộp. Giống nhất trước.
+         */
+        get: operations["similar_preferred"];
         put?: never;
         post?: never;
         delete?: never;
@@ -493,6 +536,51 @@ export interface paths {
          *     Không phải trưởng phòng: 403. Sai trạng thái (kể cả bấm hai lần): 409.
          */
         post: operations["review_preferred"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferred-clauses/{clause_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Preferred
+         * @description Trưởng phòng sửa câu chữ, tên hoặc loại điều khoản của một điều khoản đang dùng. Trả bản sửa
+         *     (đã duyệt, `replaces_id` = điều khoản cũ); điều khoản cũ ngừng dùng, vẫn xem được trong kho.
+         *
+         *     Không phải trưởng phòng: 403. Điều khoản không còn dùng (kể cả bấm hai lần): 409. Câu còn họ
+         *     tên, email, điện thoại, mã số: 422. Không đổi gì / trùng điều khoản khác của kho: 409.
+         */
+        post: operations["revise_preferred"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preferred-clauses/{clause_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Preferred
+         * @description Trưởng phòng gộp điều khoản `clause_id` vào `into_id`: `clause_id` ngừng dùng, trỏ tới
+         *     điều khoản được giữ. Cả hai phải đang dùng, cùng loại hợp đồng và loại điều khoản (409).
+         */
+        post: operations["merge_preferred"];
         delete?: never;
         options?: never;
         head?: never;
@@ -629,8 +717,34 @@ export interface paths {
          *     khoản ưa dùng đã chọn, tự rà soát bằng các bước không cần LLM, lưu thành hợp đồng mới.
          *
          *     Thông tin bắt buộc chưa có mà không nằm trong `leave_blank` → 422 (hỏi lại người soạn).
+         *
+         *     `contract_id` (soạn tiếp): phiên bản mới của hợp đồng đó, sửa tiếp từ phiên bản mới nhất. Như
+         *     tải bản sửa: chỉ chuyên viên phụ trách (403); đang chờ duyệt / đang rà soát → 409. Phiên bản mới
+         *     nhất phải là dự thảo cùng loại (409: bản tải lên hay bản đã duyệt có thể đã sửa tay — soạn lại
+         *     từ phiếu sẽ mất phần đó); phiếu không đổi gì → 409.
          */
         post: operations["create_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/style": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * X Style
+         * @description Quy ước văn phong của X: cách gọi các bên, đánh số khoản / điểm, ô trống, đơn vị tiền theo
+         *     từng loại hợp đồng X tự soạn. Bước đề xuất sửa và soạn dự thảo dùng quy ước này.
+         */
+        get: operations["x_style"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -923,6 +1037,15 @@ export interface components {
             /** Text */
             text: string | null;
         };
+        /** ClauseTypeOut */
+        ClauseTypeOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Contract Types */
+            contract_types: ("mua_ban_hang_hoa" | "dich_vu" | "lao_dong")[];
+        };
         /**
          * ContractDecisionOut
          * @description Một quyết định kèm đề xuất mà nó áp vào — cho màn hình của trưởng phòng.
@@ -1032,6 +1155,8 @@ export interface components {
             latest_version: components["schemas"]["VersionInfo"];
             latest_review: components["schemas"]["ReviewSummary"] | null;
             last_approval: components["schemas"]["ApprovalOut"] | null;
+            /** Draft Template */
+            draft_template: string | null;
         };
         /**
          * CurrentUser
@@ -1195,13 +1320,20 @@ export interface components {
         };
         /**
          * DraftInfo
-         * @description = contract_versions.draft. Mã và số, không chứa giá trị người soạn nhập.
+         * @description = contract_versions.draft: mẫu, mã thông tin, số ô trống, điều khoản ưa dùng, tự rà soát —
+         *     và phiếu như người soạn đã điền (`entered`), để soạn tiếp phiên bản sau từ chính phiếu đó (việc
+         *     6.5). Các giá trị đó cũng nằm trong nội dung hợp đồng của phiên bản; không bao giờ vào nhật
+         *     ký.
          */
         DraftInfo: {
             /** Contract Type */
             contract_type: string;
             /** Template */
             template: string;
+            /** Entered */
+            entered?: {
+                [key: string]: string;
+            };
             /** Filled */
             filled: string[];
             /** From Request */
@@ -1243,6 +1375,8 @@ export interface components {
             from_request?: string[];
             /** Title */
             title?: string | null;
+            /** Contract Id */
+            contract_id?: number | null;
         };
         /** EmbeddingProbe */
         EmbeddingProbe: {
@@ -1723,6 +1857,14 @@ export interface components {
             retired_at: string | null;
             /** Retire Note */
             retire_note: string | null;
+            /** Replaces Id */
+            replaces_id: number | null;
+            /** Replaced By Id */
+            replaced_by_id: number | null;
+            /** Merged Into Id */
+            merged_into_id: number | null;
+            /** Merged Ids */
+            merged_ids: number[];
         };
         /**
          * PreferredDraft
@@ -1758,6 +1900,16 @@ export interface components {
             /** Max Body Chars */
             max_body_chars: number;
         };
+        /** PreferredMerge */
+        PreferredMerge: {
+            /**
+             * Into Id
+             * @description Điều khoản được giữ; điều khoản trên đường dẫn ngừng dùng
+             */
+            into_id: number;
+            /** Note */
+            note?: string | null;
+        };
         /** PreferredProposal */
         PreferredProposal: {
             /** Title */
@@ -1785,6 +1937,23 @@ export interface components {
              * @description Bắt buộc khi từ chối hoặc ngừng dùng
              */
             note?: string | null;
+        };
+        /**
+         * PreferredRevision
+         * @description Trưởng phòng sửa một điều khoản đang dùng: câu chữ mới thành bản sửa đã duyệt.
+         */
+        PreferredRevision: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Clause Type */
+            clause_type: string;
+            /**
+             * Reason
+             * @description Vì sao sửa
+             */
+            reason?: string | null;
         };
         /** ProposalOut */
         ProposalOut: {
@@ -2052,6 +2221,16 @@ export interface components {
             /** Needs Review */
             needs_review: string[];
         };
+        /**
+         * SimilarPairOut
+         * @description Hai điều khoản đang dùng, cùng loại hợp đồng + loại điều khoản, câu chữ gần giống nhau.
+         */
+        SimilarPairOut: {
+            first: components["schemas"]["PreferredClauseOut"];
+            second: components["schemas"]["PreferredClauseOut"];
+            /** Similarity */
+            similarity: number;
+        };
         /** SkippedOut */
         SkippedOut: {
             /** Id */
@@ -2085,6 +2264,49 @@ export interface components {
             /** Findings So Far */
             findings_so_far: number | null;
             reuse: components["schemas"]["ReuseInfo"] | null;
+        };
+        /** StyleOut */
+        StyleOut: {
+            /** Version */
+            version: string;
+            /**
+             * Numbering
+             * @enum {string}
+             */
+            numbering: "dieu_khoan" | "khoan" | "ngoac";
+            /** Numbering Example */
+            numbering_example: string;
+            /** Points */
+            points: string;
+            /** Blank */
+            blank: string;
+            /** Reviewed On */
+            reviewed_on: string | null;
+            /** Reviewer */
+            reviewer: string | null;
+            /** Pending */
+            pending: string | null;
+            /** Contract Types */
+            contract_types: components["schemas"]["StyleTypeOut"][];
+        };
+        /** StyleTypeOut */
+        StyleTypeOut: {
+            /** Contract Type */
+            contract_type: string;
+            /** Name */
+            name: string;
+            /** Template */
+            template: string | null;
+            /** X */
+            x: string;
+            /** Other */
+            other: string;
+            /** X Label */
+            x_label: string;
+            /** Other Label */
+            other_label: string;
+            /** Currency */
+            currency: string;
         };
         /**
          * SuspiciousLine
@@ -3015,6 +3237,8 @@ export interface operations {
                 status?: ("cho_duyet" | "da_duyet" | "tu_choi" | "ngung_dung") | null;
                 contract_type?: ("mua_ban_hang_hoa" | "dich_vu" | "lao_dong") | null;
                 clause_type?: string | null;
+                /** @description Tìm theo chữ, bỏ dấu được */
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -3042,6 +3266,46 @@ export interface operations {
             };
         };
     };
+    clause_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClauseTypeOut"][];
+                };
+            };
+        };
+    };
+    similar_preferred: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarPairOut"][];
+                };
+            };
+        };
+    };
     review_preferred: {
         parameters: {
             query?: never;
@@ -3054,6 +3318,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PreferredReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferredClauseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revise_preferred: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clause_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferredRevision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferredClauseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_preferred: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clause_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferredMerge"];
             };
         };
         responses: {
@@ -3283,6 +3617,26 @@ export interface operations {
             };
         };
     };
+    x_style: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StyleOut"];
+                };
+            };
+        };
+    };
     contract_audit: {
         parameters: {
             query?: {
@@ -3321,7 +3675,7 @@ export interface operations {
     all_audit: {
         parameters: {
             query?: {
-                /** @description hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, ngừng dùng điều khoản ưa dùng; ghi_chu_checklist: viết, sửa, bỏ ghi chú áp dụng của checklist; tai_khoan: đăng nhập, tài khoản */
+                /** @description hop_dong: việc với hợp đồng; kho_dieu_khoan: duyệt, từ chối, sửa, gộp, ngừng dùng điều khoản ưa dùng; ghi_chu_checklist: viết, sửa, bỏ ghi chú áp dụng của checklist; tai_khoan: đăng nhập, tài khoản */
                 group?: ("hop_dong" | "kho_dieu_khoan" | "ghi_chu_checklist" | "tai_khoan") | null;
                 /** @description Chỉ việc do người này làm */
                 actor_id?: number | null;

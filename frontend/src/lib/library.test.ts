@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canPropose, defaultStatus, libraryNote, parseStatus, sortClauses } from "./library.ts";
+import {
+  canPropose,
+  clauseAnchor,
+  defaultStatus,
+  kindOptions,
+  libraryHref,
+  libraryNote,
+  lineage,
+  parseQuery,
+  parseStatus,
+  revisionChanged,
+  similarityLabel,
+  sortClauses,
+} from "./library.ts";
 
 const brief = { id: 5, review_note: null, retire_note: null };
 
@@ -51,4 +64,43 @@ test("xem tất cả: chờ duyệt lên đầu, cùng trạng thái giữ thứ
     sortClauses(clauses).map((clause) => clause.id),
     [3, 2, 5, 4, 1],
   );
+});
+
+test("ô tìm: bỏ khoảng trắng, rỗng như không tìm, giữ bộ lọc trên địa chỉ", () => {
+  assert.equal(parseQuery("  phạt chậm "), "phạt chậm");
+  assert.equal(parseQuery(["bảo mật", "khác"]), "bảo mật");
+  assert.equal(parseQuery("   "), undefined);
+  assert.equal(parseQuery(undefined), undefined);
+  assert.equal(parseQuery("x".repeat(300))?.length, 200);
+  assert.equal(libraryHref("da_duyet"), "/preferred-clauses?status=da_duyet");
+  assert.equal(libraryHref("tat_ca", "phạt 8%"), "/preferred-clauses?status=tat_ca&q=ph%E1%BA%A1t+8%25");
+});
+
+test("lịch sử điều khoản: bản sửa, gộp", () => {
+  const plain = { replaces_id: null, replaced_by_id: null, merged_into_id: null, merged_ids: [] };
+  assert.deepEqual(lineage(plain), []);
+  assert.deepEqual(lineage({ ...plain, replaces_id: 4, merged_ids: [9, 7] }), [
+    { label: "Bản sửa của", ids: [4] },
+    { label: "Gộp từ", ids: [7, 9] },
+  ]);
+  assert.deepEqual(lineage({ ...plain, replaced_by_id: 12 }), [{ label: "Đã thay bằng bản sửa", ids: [12] }]);
+  assert.deepEqual(lineage({ ...plain, merged_into_id: 3 }), [{ label: "Đã gộp vào", ids: [3] }]);
+  assert.equal(clauseAnchor(12), "clause-12");
+  assert.equal(similarityLabel(0.916), "giống 92%");
+});
+
+test("sửa điều khoản: loại chọn được theo loại hợp đồng, phải đổi gì đó", () => {
+  const kinds = [
+    { code: "phat_vi_pham", name: "Phạt vi phạm", contract_types: ["mua_ban_hang_hoa", "dich_vu"] },
+    { code: "ld_thu_viec", name: "Thử việc", contract_types: ["lao_dong"] },
+  ] as const;
+  assert.deepEqual(
+    kindOptions(kinds as never, "dich_vu").map((kind) => kind.code),
+    ["phat_vi_pham"],
+  );
+  const clause = { title: "Phạt vi phạm", body: "Bên B chịu phạt 8%.", clause_type: "phat_vi_pham" };
+  const same = { title: "phạt  vi phạm ", body: "Bên B chịu\nphạt 8%.", clauseType: "phat_vi_pham" };
+  assert.equal(revisionChanged(clause, same), false);
+  assert.equal(revisionChanged(clause, { ...same, body: "Bên B chịu phạt 5%." }), true);
+  assert.equal(revisionChanged(clause, { ...same, clauseType: "bao_mat" }), true);
 });

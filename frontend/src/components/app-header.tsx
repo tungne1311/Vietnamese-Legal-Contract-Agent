@@ -7,7 +7,7 @@ import { navItemsFor } from "@/lib/auth/roles";
 
 export function AppHeader({ user }: { user: UserMenuProps }) {
   // Chỉ chuyển dữ liệu cần hiển thị sang Client Components (href, nhãn), không chuyển cả bảng quyền.
-  const items = navItemsFor(user.role).map(({ href, label }) => ({ href, label }));
+  const items = navItemsFor(user.role).map(({ href, label, also }) => ({ href, label, also }));
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       {/* Điện thoại: tên ứng dụng + tài khoản ở hàng trên, điều hướng ở hàng dưới. */}

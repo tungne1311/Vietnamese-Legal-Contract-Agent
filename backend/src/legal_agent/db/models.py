@@ -465,6 +465,11 @@ class PreferredClause(SQLModel, table=True):
     hợp đồng bằng chỗ trống; chỉ dòng `da_duyet` (trưởng phòng đã duyệt) được bước đề xuất sửa
     dùng. Không chỉ-thêm: trạng thái đổi tại chỗ, mỗi lần đổi ghi một dòng nhật ký. Không có
     `created_at` riêng: lúc đề nghị là `proposed_at`.
+
+    Câu chữ không bao giờ bị sửa tại chỗ (việc 6.5): trưởng phòng sửa một điều khoản đang dùng thì
+    thêm dòng mới (đã duyệt, không có quyết định gốc, `replaces_id` trỏ về dòng cũ) và dòng cũ ngừng
+    dùng; gộp hai điều khoản gần giống thì dòng bị gộp ngừng dùng, `merged_into_id` trỏ tới dòng
+    được giữ.
     """
 
     __tablename__ = "preferred_clauses"
@@ -483,6 +488,14 @@ class PreferredClause(SQLModel, table=True):
         CheckConstraint("(status = 'ngung_dung') = (retired_at IS NOT NULL)", name="retired"),
         CheckConstraint("(retired_by IS NULL) = (retired_at IS NULL)", name="retired_by"),
         CheckConstraint(f"retired_at IS NULL OR {_not_blank('retire_note')}", name="retire_note"),
+        # bản sửa trỏ về dòng khác; gộp vào dòng khác ⇒ đã ngừng dùng
+        CheckConstraint("replaces_id IS NULL OR replaces_id <> id", name="replaces"),
+        CheckConstraint(
+            "merged_into_id IS NULL OR (status = 'ngung_dung' AND merged_into_id <> id)",
+            name="merged",
+        ),
+        # mỗi dòng có tối đa một bản sửa: bấm hai lần không ra hai bản
+        UniqueConstraint("replaces_id"),
         # mỗi quyết định đề nghị một lần; cũng là index cho khóa ngoại decision_id
         UniqueConstraint("decision_id"),
         # mỗi lần rà soát đọc các điều khoản đã duyệt
@@ -510,6 +523,11 @@ class PreferredClause(SQLModel, table=True):
     retired_by: int | None = _fk("users.id", ondelete="RESTRICT", nullable=True)
     retired_at: datetime | None = _optional_timestamp()
     retire_note: str | None = Field(default=None, sa_type=Text)
+    # việc 6.5: dòng này là bản sửa của dòng nào; dòng này đã gộp vào dòng nào
+    replaces_id: int | None = _fk(
+        "preferred_clauses.id", ondelete="RESTRICT", index=False, nullable=True
+    )
+    merged_into_id: int | None = _fk("preferred_clauses.id", ondelete="RESTRICT", nullable=True)
 
 
 class ItemNote(SQLModel, table=True):

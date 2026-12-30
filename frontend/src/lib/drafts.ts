@@ -79,12 +79,16 @@ export function applyIntake(
   };
 }
 
-/** Thân request POST /drafts: chỉ ô có giá trị; "để trống" chỉ với ô chưa có giá trị. */
+/**
+ * Thân request POST /drafts: chỉ ô có giá trị; "để trống" chỉ với ô chưa có giá trị. `contractId`:
+ * soạn tiếp hợp đồng đó (việc 6.5) — máy chủ bỏ qua tên hợp đồng.
+ */
 export function draftRequest(
   form: DraftForm,
   state: FormState,
   preferredIds: readonly number[],
   title: string,
+  contractId?: number,
 ): DraftRequest {
   const keys = form.fields.map((field) => field.key);
   const values: Record<string, string> = {};
@@ -95,8 +99,84 @@ export function draftRequest(
     leave_blank: state.blank.filter((key) => keys.includes(key) && !(key in values)),
     preferred_ids: [...preferredIds],
     from_request: state.fromRequest.filter((key) => key in values),
-    title: title.trim() || null,
+    title: contractId === undefined ? title.trim() || null : null,
+    ...(contractId === undefined ? {} : { contract_id: contractId }),
   };
+}
+
+// --- Soạn tiếp từ phiếu (việc 6.5) --------------------------------------------------------------
+
+/** Trang soạn dự thảo mở phiếu của một dự thảo đã có: `/drafts?soan_tiep=12`. */
+export const CONTINUE_PARAM = "soan_tiep";
+
+export function continueHref(contractId: number): string {
+  return `/drafts?${CONTINUE_PARAM}=${contractId}`;
+}
+
+/** Mã hợp đồng cần soạn tiếp từ địa chỉ trang; không phải số nguyên dương thì null. */
+export function parseContinue(value: string | string[] | undefined): number | null {
+  const text = Array.isArray(value) ? value[0] : value;
+  if (!text || !/^\d+$/.test(text)) return null;
+  const id = Number(text);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+type Version = Pick<Schemas["VersionDetail"], "version_no" | "origin" | "draft">;
+
+/**
+ * Phiên bản soạn tiếp được: phiên bản mới nhất của hợp đồng (kể cả bản đã duyệt), là dự thảo soạn
+ * từ phiếu và còn lưu phiếu. Bản tải lên hay bản đã duyệt có thể đã sửa tay — soạn lại từ phiếu sẽ
+ * mất phần đó; dự thảo soạn trước việc 6.5 không lưu phiếu. Backend kiểm tra lại (409).
+ */
+export function continuableDraft<T extends Version>(versions: readonly T[]): (T & { draft: DraftInfo }) | null {
+  const latest = versions.reduce<T | null>((top, v) => (top === null || v.version_no > top.version_no ? v : top), null);
+  const info = latest?.draft;
+  if (!latest || latest.origin !== "du_thao" || !info) return null;
+  if (info.filled.length > 0 && Object.keys(info.entered ?? {}).length === 0) return null;
+  return latest as T & { draft: DraftInfo };
+}
+
+/** Phiếu như người soạn đã điền ở phiên bản trước: giá trị, ô chọn để trống, ô lấy từ mô tả. */
+export function stateFromDraft(form: DraftForm, info: DraftInfo): FormState {
+  const keys = new Set(form.fields.map((field) => field.key));
+  const values = Object.fromEntries(Object.entries(info.entered ?? {}).filter(([key]) => keys.has(key)));
+  return {
+    values,
+    blank: info.left_blank.filter((key) => keys.has(key) && !(key in values)),
+    fromRequest: info.from_request.filter((key) => key in values),
+  };
+}
+
+/**
+ * Điều khoản ưa dùng đã thêm ở phiên bản trước mà vẫn dùng được (còn trong kho, mẫu có Điều nhận);
+ * điều khoản đã ngừng dùng hoặc đã thay bằng bản sửa thì không chọn sẵn.
+ */
+export function preferredFromDraft(form: DraftForm, info: DraftInfo): number[] {
+  const usable = new Set(form.preferred.filter((clause) => clause.article !== null).map((clause) => clause.id));
+  return [...new Set(info.preferred.map((placed) => placed.id))].filter((id) => usable.has(id));
+}
+
+const sameSet = (a: readonly (string | number)[], b: readonly (string | number)[]) => {
+  const left = new Set(a);
+  const right = new Set(b);
+  return left.size === right.size && [...left].every((x) => right.has(x));
+};
+
+/** Phiếu soạn tiếp có khác phiếu của phiên bản trước không — như backend (409 nếu không đổi gì). */
+export function draftChanged(info: DraftInfo, body: Pick<DraftRequest, "values" | "leave_blank" | "preferred_ids">): boolean {
+  const before = info.entered ?? {};
+  const after = body.values;
+  const sameValues =
+    Object.keys(before).length === Object.keys(after).length &&
+    Object.entries(after).every(([key, value]) => before[key] === value);
+  return !(
+    sameValues &&
+    sameSet(info.left_blank, body.leave_blank ?? []) &&
+    sameSet(
+      info.preferred.map((placed) => placed.id),
+      body.preferred_ids ?? [],
+    )
+  );
 }
 
 const KIND_EXAMPLES: Partial<Record<DraftField["kind"], string>> = {

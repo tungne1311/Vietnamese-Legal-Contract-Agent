@@ -199,7 +199,11 @@ def main() -> None:
         )
         return E2eLlm({(ch23.article, "CH-23"): answer}, fixes=fixes)
 
-    settings = Settings(session_cookie_secure=False, review_max_concurrent=2)
+    # Trình duyệt tự động bấm nhanh hơn người thật nhiều (cả lúc trang tự cập nhật khi đang rà
+    # soát): nới giới hạn mọi API của một tài khoản; giới hạn đó đã có test riêng (test_security.py)
+    settings = Settings(
+        session_cookie_secure=False, review_max_concurrent=2, rate_requests_per_minute=3000
+    )
     with e2e_database() as engine, tempfile.TemporaryDirectory(prefix="lca-e2e-") as storage:
         with Session(engine) as session:
             for email, full_name, role in USERS:

@@ -34,7 +34,7 @@ lúc xem.
 | Mã | Ghi khi | Người làm | Câu mô tả (ví dụ) |
 |---|---|---|---|
 | `upload` | Tải hợp đồng lên | Người tải | Tải lên phiên bản 1 (Word, 43,8 KB) |
-| `soan_du_thao` | Soạn dự thảo từ mẫu của X thành hợp đồng mới (việc 6.4, [drafting.md](drafting.md)). Chỉ ghi mã mẫu và các con số: số thông tin đã điền (từ mô tả), ô trống còn lại, điều khoản ưa dùng đã thêm, kết quả tự rà soát; không có giá trị người soạn nhập hay mô tả | Người soạn | Soạn dự thảo phiên bản 1 từ mẫu MAU-DV: điền 6 thông tin (2 từ mô tả), còn 25 ô trống, thêm 1 điều khoản ưa dùng; tự rà soát: 0 rủi ro, 0 cần xem xét |
+| `soan_du_thao` | Soạn dự thảo từ mẫu của X thành hợp đồng mới (việc 6.4, [drafting.md](drafting.md)), hoặc soạn tiếp thành phiên bản mới (việc 6.5: `tu_phien_ban`, câu ghi "(soạn tiếp từ phiên bản 1)"). Chỉ ghi mã mẫu và các con số: số thông tin đã điền (từ mô tả), ô trống còn lại, điều khoản ưa dùng đã thêm, kết quả tự rà soát; không có giá trị người soạn nhập hay mô tả | Người soạn | Soạn dự thảo phiên bản 1 từ mẫu MAU-DV: điền 6 thông tin (2 từ mô tả), còn 25 ô trống, thêm 1 điều khoản ưa dùng; tự rà soát: 0 rủi ro, 0 cần xem xét |
 | `dong_y_ocr` | Đồng ý gửi bản scan đi đọc | Người đồng ý | Đồng ý gửi bản scan phiên bản 1 (3 trang) tới Google Document AI (us) |
 | `doc_ocr` / `loi_ocr` | Đọc bản scan xong / lỗi | Người đồng ý | Đọc xong bản scan phiên bản 1 (3 trang) |
 | `ra_soat` | Bắt đầu rà soát | Người bấm | Bắt đầu rà soát phiên bản 1; chỉ định Tập đoàn X là Bên B |
@@ -46,6 +46,8 @@ lúc xem.
 | `xoa_hop_dong` | Xóa hẳn hợp đồng theo yêu cầu (việc 4.5, [security.md](security.md#xóa-dữ-liệu-theo-yêu-cầu)) | Trưởng phòng | Xóa hợp đồng theo yêu cầu (2 phiên bản cùng file) |
 | `de_nghi_kho` | Đề nghị đưa câu đã sửa vào kho điều khoản ưa dùng (việc 6.1, [preferred-clauses.md](preferred-clauses.md)). Ghi vào nhật ký của hợp đồng gốc | Chuyên viên | Đề nghị đưa điều khoản #5 (CH-23, Tạm ngừng, chấm dứt, đơn phương chấm dứt) vào kho điều khoản ưa dùng |
 | `duyet_kho` / `tu_choi_kho` / `ngung_dung_kho` | Trưởng phòng duyệt, từ chối đề nghị; ngừng dùng điều khoản đã duyệt. Đối tượng là điều khoản (`entity_type = preferred_clause`) | Trưởng phòng | Duyệt điều khoản #5 (CH-23, …) vào kho điều khoản ưa dùng |
+| `sua_kho` | Trưởng phòng sửa một điều khoản đang dùng thành bản sửa (việc 6.5, [preferred-clauses.md](preferred-clauses.md)). Đối tượng là bản sửa; `details.thay_cho` là điều khoản cũ. Không ghi câu chữ hay lý do | Trưởng phòng | Sửa câu chữ trong kho điều khoản ưa dùng: điều khoản #9 (CH-23, …) thay cho điều khoản #5 |
+| `gop_kho` | Trưởng phòng gộp một điều khoản vào điều khoản gần giống (việc 6.5). Đối tượng là điều khoản bị gộp; `details.vao` là điều khoản giữ. Không ghi ghi chú khi gộp | Trưởng phòng | Gộp điều khoản #7 (CH-23, …) vào điều khoản #5 |
 | `ghi_chu_item` / `bo_ghi_chu_item` | Trưởng phòng viết / sửa / bỏ ghi chú áp dụng của một item checklist (việc 6.2, [item-notes.md](item-notes.md)). Đối tượng là ghi chú (`entity_type = item_note`); chỉ ghi mã item, số ghi chú, số bản được thay | Trưởng phòng | Sửa ghi chú áp dụng cho CH-13 (Phạt vi phạm) |
 | `dang_nhap` / `dang_xuat` | Đăng nhập, đăng xuất | Chủ tài khoản | Đăng nhập |
 | `dang_nhap_sai` | Sai mật khẩu, email không có tài khoản, tài khoản đã ngừng | Chủ tài khoản; **Không rõ** nếu email không có tài khoản | Đăng nhập sai mật khẩu (lần 2) |
@@ -90,7 +92,7 @@ Tham số:
 
 | Tham số | Ý nghĩa |
 |---|---|
-| `group` | `hop_dong`: việc với hợp đồng. `kho_dieu_khoan`: duyệt, từ chối, ngừng dùng điều khoản trong kho điều khoản ưa dùng (việc 6.1). `ghi_chu_checklist`: viết, sửa, bỏ ghi chú áp dụng của checklist (việc 6.2). `tai_khoan`: đăng nhập và tài khoản |
+| `group` | `hop_dong`: việc với hợp đồng. `kho_dieu_khoan`: duyệt, từ chối, ngừng dùng điều khoản trong kho điều khoản ưa dùng (việc 6.1); sửa, gộp (việc 6.5). `ghi_chu_checklist`: viết, sửa, bỏ ghi chú áp dụng của checklist (việc 6.2). `tai_khoan`: đăng nhập và tài khoản |
 | `actor_id` | Chỉ việc do người này làm. Dòng đăng nhập sai và khóa tài khoản tính theo chủ tài khoản |
 | `contract_id` | Chỉ một hợp đồng, kể cả hợp đồng đã xóa |
 | `limit` | Mặc định 50, tối đa 200 |

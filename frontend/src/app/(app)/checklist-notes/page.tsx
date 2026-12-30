@@ -2,6 +2,7 @@ import { NotebookPenIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { MemoryNav } from "@/components/memory-nav";
 import { NoAccess } from "@/components/no-access";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -43,7 +44,7 @@ const REASONS_OPEN = 3;
  * soát sau. Backend cũng chặn (403) và kiểm tra lại mọi thao tác.
  */
 export default async function ChecklistNotesPage({ searchParams }: Props) {
-  const { allowed } = await requireAccess("/checklist-notes");
+  const { allowed, user } = await requireAccess("/checklist-notes");
   if (!allowed) return <NoAccess what="ghi chú checklist" />;
   const chosen = parseFilter((await searchParams).filter);
 
@@ -68,6 +69,7 @@ export default async function ChecklistNotesPage({ searchParams }: Props) {
           viết mới đi kèm câu hỏi.
         </p>
       </div>
+      <MemoryNav role={user.role} />
 
       <nav aria-label="Lọc item" className="flex flex-wrap gap-1.5">
         {(Object.keys(FILTER_LABELS) as Filter[]).map((value) => (

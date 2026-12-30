@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircleIcon, ArchiveIcon, CheckIcon, XIcon } from "lucide-react";
+import { AlertCircleIcon, ArchiveIcon, CheckIcon, PencilIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -11,25 +11,30 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage, type Schemas } from "@/lib/api/client";
 import { loginPath } from "@/lib/auth/paths";
+import type { PreferredClause } from "@/lib/library";
+
+import { ReviseForm } from "./revise-form";
 
 type Action = Schemas["PreferredReview"]["action"];
 
 /**
- * Trưởng phòng: duyệt / từ chối (bắt buộc lý do) một đề nghị đang chờ; ngừng dùng (bắt buộc lý do)
- * một điều khoản đang dùng — từ lần rà soát sau bước đề xuất sửa không lấy nữa. Máy chủ kiểm tra lại
- * vai trò và trạng thái (bấm hai lần: 409).
+ * Trưởng phòng: duyệt / từ chối (bắt buộc lý do) một đề nghị đang chờ; với một điều khoản đang dùng:
+ * sửa (việc 6.5 — thành bản sửa, bản cũ ngừng dùng) hoặc ngừng dùng (bắt buộc lý do) — từ lần rà soát
+ * sau bước đề xuất sửa không lấy nữa. Máy chủ kiểm tra lại vai trò và trạng thái (bấm hai lần: 409).
  */
 export function ClauseActions({
-  clauseId,
-  status,
+  clause,
+  kinds,
   titleId,
 }: {
-  clauseId: number;
-  status: "cho_duyet" | "da_duyet";
+  clause: PreferredClause & { status: "cho_duyet" | "da_duyet" };
+  kinds: Schemas["ClauseTypeOut"][];
   titleId: string;
 }) {
   const router = useRouter();
-  const [asking, setAsking] = useState<Exclude<Action, "duyet"> | null>(null);
+  const clauseId = clause.id;
+  const status = clause.status;
+  const [asking, setAsking] = useState<Exclude<Action, "duyet"> | "sua" | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -76,12 +81,20 @@ export function ClauseActions({
               </Button>
             </>
           ) : (
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => setAsking("ngung_dung")}>
-              <ArchiveIcon data-icon="inline-start" />
-              Ngừng dùng
-            </Button>
+            <>
+              <Button size="sm" variant="outline" disabled={pending} onClick={() => setAsking("sua")}>
+                <PencilIcon data-icon="inline-start" />
+                Sửa
+              </Button>
+              <Button size="sm" variant="outline" disabled={pending} onClick={() => setAsking("ngung_dung")}>
+                <ArchiveIcon data-icon="inline-start" />
+                Ngừng dùng
+              </Button>
+            </>
           )}
         </div>
+      ) : asking === "sua" ? (
+        <ReviseForm clause={clause} kinds={kinds} onCancel={() => setAsking(null)} />
       ) : (
         <form
           className="flex flex-col gap-3"

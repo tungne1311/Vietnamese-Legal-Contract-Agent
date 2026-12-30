@@ -139,8 +139,9 @@ Bảng `item_notes` (migration 0010, [database.md](database.md)):
 
 ## Giao diện
 
-Trang "Ghi chú checklist" (`/checklist-notes`) chỉ có trên thanh điều hướng của trưởng phòng.
-Chuyên viên mở thẳng thì thấy "Không có quyền xem".
+Trang "Ghi chú checklist" (`/checklist-notes`) chỉ có trên thanh điều hướng của trưởng phòng; từ
+việc 6.5 nằm trên thanh con của mục "Bộ nhớ" ([memory.md](memory.md)). Chuyên viên mở thẳng thì
+thấy "Không có quyền xem"; trang "Bộ nhớ tổ chức" vẫn cho chuyên viên đọc các ghi chú đang dùng.
 
 - **Lọc:** "Có từ chối" (mặc định), "Có ghi chú", "Tất cả item". Item bị từ chối nhiều lên đầu.
 - **Thẻ item:** số đếm, tỷ lệ chấp nhận, 3 lý do từ chối mới nhất ("Xem thêm" cho phần còn lại),

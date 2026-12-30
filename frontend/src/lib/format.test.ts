@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatBytes, formatDateTime, initials } from "./format.ts";
+import { formatBytes, formatDate, formatDateTime, initials } from "./format.ts";
 
 test("dung lượng file kiểu Việt Nam", () => {
   assert.equal(formatBytes(850), "850 B");
@@ -17,8 +17,14 @@ test("giờ theo múi giờ Việt Nam", () => {
   assert.equal(formatDateTime("2026-12-08T17:30:00+00:00"), "09/12/2026 00:30");
 });
 
+test("chỉ ngày: mốc giờ theo giờ Việt Nam, chuỗi ngày giữ nguyên", () => {
+  assert.equal(formatDate("2026-12-08T17:30:00+00:00"), "09/12/2026");
+  assert.equal(formatDate("2026-12-15"), "15/12/2026");
+});
+
 test("chuỗi không phải ngày giờ thì giữ nguyên", () => {
   assert.equal(formatDateTime("không rõ"), "không rõ");
+  assert.equal(formatDate("không rõ"), "không rõ");
 });
 
 test("chữ cái đầu cho ảnh đại diện", () => {

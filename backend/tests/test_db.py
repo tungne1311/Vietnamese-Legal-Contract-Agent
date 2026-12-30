@@ -451,6 +451,12 @@ _FINDING = (
     " proposal_before, proposal_after) VALUES (:run, 1, 'MB-06', 'finding', 'llm', 'x', {values})"
 )
 _USER = "INSERT INTO users (email, full_name, role, password_hash) VALUES ({values}, 'h')"
+_CLAUSE = (
+    "INSERT INTO preferred_clauses (id, contract_type, clause_type, x_party, title, body, status,"
+    " proposed_by, reviewed_by, reviewed_at, {column}) OVERRIDING SYSTEM VALUE"
+    " VALUES (987654, 'dich_vu', 'phat_vi_pham', 'A', 't', 'b', 'da_duyet', :user, :user, now(),"
+    " {value})"
+)
 
 BAD_ROWS = {
     "email chữ hoa": (_USER.format(values="'Ab@x.vn', 'A', 'chuyen_vien'"), "ck_users_email"),
@@ -518,6 +524,14 @@ BAD_ROWS = {
         .replace("uploaded_by)", "uploaded_by, draft)")
         .replace(":user)", ":user, '{}')"),
         "ck_contract_versions_draft",
+    ),
+    "điều khoản đã gộp vào chỗ khác mà vẫn đang dùng": (
+        _CLAUSE.format(column="merged_into_id", value="1"),
+        "ck_preferred_clauses_merged",
+    ),
+    "điều khoản là bản sửa của chính nó": (
+        _CLAUSE.format(column="replaces_id", value="987654"),
+        "ck_preferred_clauses_replaces",
     ),
     "trả lại không nhận xét": (
         "INSERT INTO approvals (contract_id, version_id, actor_id, action)"

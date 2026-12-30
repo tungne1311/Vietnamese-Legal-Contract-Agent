@@ -62,6 +62,12 @@ export function ContractTable({
                   >
                     {contract.latest_version.file_name} ({formatBytes(contract.latest_version.size_bytes)})
                   </span>
+                  {/* Soạn từ mẫu của X (việc 6.4) — đánh dấu ở việc 6.5 */}
+                  {contract.draft_template ? (
+                    <Badge variant="secondary" title="Phiên bản đầu soạn từ hợp đồng mẫu của X">
+                      Dự thảo từ mẫu {contract.draft_template}
+                    </Badge>
+                  ) : null}
                   <ReadStatus contract={contract} />
                 </div>
               </TableCell>

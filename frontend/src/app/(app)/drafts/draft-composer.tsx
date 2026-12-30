@@ -16,38 +16,63 @@ import { api, errorMessage } from "@/lib/api/client";
 import { loginPath } from "@/lib/auth/paths";
 import {
   applyIntake,
+  continueHref,
+  draftChanged,
   draftRequest,
   EMPTY_STATE,
   fieldLabels,
   missingRequired,
   placeholder,
+  preferredFromDraft,
   rangeNote,
   REQUEST_CHARS,
   setBlank,
   setValue,
+  stateFromDraft,
   type DraftClause,
   type DraftField,
   type DraftForm,
+  type DraftInfo,
   type FormState,
   type Intake,
 } from "@/lib/drafts";
 
 const selectClass =
-  "h-8 w-full max-w-md rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+  "h-8 w-full max-w-md rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 dark:bg-input/30 dark:disabled:bg-input/80";
 
 type IntakeResult = { intake: Intake; added: string[]; kept: string[] };
+
+/** Soạn tiếp một dự thảo (việc 6.5): hợp đồng, phiên bản mới nhất và phiếu của phiên bản đó. */
+export type Continuing = { contractId: number; title: string; versionNo: number; info: DraftInfo };
 
 /**
  * Phiếu soạn dự thảo (việc 6.4). Mô tả bằng lời là tùy chọn: máy đọc rồi điền sẵn phiếu (mỗi giá trị
  * là đoạn chép nguyên văn từ mô tả), người soạn xem lại. Thông tin bắt buộc còn thiếu thì hỏi lại —
  * điền, hoặc chọn để trống (dự thảo giữ ô [●]).
+ *
+ * `continuing` (việc 6.5): phiếu điền sẵn như phiên bản trước, không đổi loại hợp đồng, không đặt tên;
+ * lưu thành phiên bản mới của hợp đồng đó.
  */
-export function DraftComposer({ forms, intakeEnabled }: { forms: readonly DraftForm[]; intakeEnabled: boolean }) {
+export function DraftComposer({
+  forms,
+  intakeEnabled,
+  continuing = null,
+}: {
+  forms: readonly DraftForm[];
+  intakeEnabled: boolean;
+  continuing?: Continuing | null;
+}) {
   const router = useRouter();
   const ids = useId();
-  const [type, setType] = useState(forms[0]?.contract_type ?? "");
-  const [states, setStates] = useState<Record<string, FormState>>({});
-  const [chosen, setChosen] = useState<Record<string, number[]>>({});
+  const [type, setType] = useState(continuing?.info.contract_type ?? forms[0]?.contract_type ?? "");
+  const [states, setStates] = useState<Record<string, FormState>>(() => {
+    const start = forms.find((f) => f.contract_type === continuing?.info.contract_type);
+    return continuing && start ? { [start.contract_type]: stateFromDraft(start, continuing.info) } : {};
+  });
+  const [chosen, setChosen] = useState<Record<string, number[]>>(() => {
+    const start = forms.find((f) => f.contract_type === continuing?.info.contract_type);
+    return continuing && start ? { [start.contract_type]: preferredFromDraft(start, continuing.info) } : {};
+  });
   const [title, setTitle] = useState("");
   const [request, setRequest] = useState("");
   const [intake, setIntake] = useState<IntakeResult | null>(null);
@@ -63,11 +88,15 @@ export function DraftComposer({ forms, intakeEnabled }: { forms: readonly DraftF
   const missing = missingRequired(form, state);
   const problems = intake?.intake.contract_type === type ? intake.intake.problems : {};
   const update = (next: FormState) => setStates((all) => ({ ...all, [type]: next }));
+  const body = draftRequest(form, state, preferred, title, continuing?.contractId);
+  // Soạn tiếp mà phiếu như phiên bản trước: máy chủ từ chối (409), nên không cho bấm
+  const unchanged = continuing !== null && !draftChanged(continuing.info, body);
+  const here = continuing ? continueHref(continuing.contractId) : "/drafts";
 
   async function guarded<T>(run: () => Promise<{ data?: T; error?: unknown; response: Response }>) {
     const { data, error: problem, response } = await run();
     if (response.status === 401) {
-      router.replace(loginPath("/drafts"));
+      router.replace(loginPath(here));
       return null;
     }
     if (!data) {
@@ -81,8 +110,10 @@ export function DraftComposer({ forms, intakeEnabled }: { forms: readonly DraftF
     setError(null);
     startReading(async () => {
       try {
-        const data = await guarded(() => api.POST("/drafts/intake", { body: { request } }));
-        if (!data) return;
+        const read = await guarded(() => api.POST("/drafts/intake", { body: { request } }));
+        if (!read) return;
+        // Soạn tiếp: loại hợp đồng giữ nguyên, mô tả chỉ điền thêm vào phiếu này
+        const data = continuing ? { ...read, contract_type: type } : read;
         const target = forms.find((f) => f.contract_type === data.contract_type);
         if (!target) {
           setIntake({ intake: data, added: [], kept: [] });
@@ -101,8 +132,7 @@ export function DraftComposer({ forms, intakeEnabled }: { forms: readonly DraftF
   function submit() {
     setAsked(true);
     setError(null);
-    if (!form || missing.length > 0) return;
-    const body = draftRequest(form, state, preferred, title);
+    if (!form || missing.length > 0 || unchanged) return;
     startSaving(async () => {
       try {
         const data = await guarded(() => api.POST("/drafts", { body }));
@@ -155,6 +185,7 @@ export function DraftComposer({ forms, intakeEnabled }: { forms: readonly DraftF
           value={type}
           onChange={(event) => setType(event.target.value)}
           className={selectClass}
+          disabled={continuing !== null}
         >
           {forms.map((f) => (
             <option key={f.contract_type} value={f.contract_type}>
@@ -164,6 +195,7 @@ export function DraftComposer({ forms, intakeEnabled }: { forms: readonly DraftF
         </select>
         <p className="text-sm text-muted-foreground">
           Theo mẫu {form.template} của X ({form.blanks} ô trống). {form.x_role}.
+          {continuing ? " Soạn tiếp không đổi được loại hợp đồng — cần loại khác thì soạn dự thảo mới." : ""}
         </p>
       </section>
 
@@ -217,16 +249,18 @@ export function DraftComposer({ forms, intakeEnabled }: { forms: readonly DraftF
         <h2 id={`${ids}-soan`} className="text-base font-semibold">
           {form.preferred.length > 0 ? "5" : "4"}. Soạn
         </h2>
-        <Field>
-          <FieldLabel htmlFor={`${ids}-title`}>Tên hợp đồng (không bắt buộc)</FieldLabel>
-          <Input
-            id={`${ids}-title`}
-            value={title}
-            maxLength={300}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder={`Dự thảo ${form.name.toLowerCase()} – tên đối tác`}
-          />
-        </Field>
+        {continuing ? null : (
+          <Field>
+            <FieldLabel htmlFor={`${ids}-title`}>Tên hợp đồng (không bắt buộc)</FieldLabel>
+            <Input
+              id={`${ids}-title`}
+              value={title}
+              maxLength={300}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder={`Dự thảo ${form.name.toLowerCase()} – tên đối tác`}
+            />
+          </Field>
+        )}
         {asked && missing.length > 0 ? (
           <Alert variant="destructive">
             <AlertCircleIcon />
@@ -247,13 +281,16 @@ export function DraftComposer({ forms, intakeEnabled }: { forms: readonly DraftF
           </Alert>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={submit} disabled={saving}>
+          <Button onClick={submit} disabled={saving || unchanged} aria-describedby={`${ids}-soan-note`}>
             {saving ? <Spinner data-icon="inline-start" /> : <FilePenLineIcon data-icon="inline-start" />}
-            Soạn dự thảo
+            {continuing ? `Soạn phiên bản ${continuing.versionNo + 1}` : "Soạn dự thảo"}
           </Button>
-          <p className="max-w-prose text-xs text-muted-foreground">
-            Máy ghép dự thảo, xuất file Word và tự rà soát (không dùng AI), rồi mở trang hợp đồng mới. Rà soát đầy đủ
-            bằng AI: nút “Rà soát” ở trang đó.
+          <p id={`${ids}-soan-note`} className="max-w-prose text-xs text-muted-foreground">
+            {unchanged && continuing
+              ? `Phiếu chưa đổi gì so với phiên bản ${continuing.versionNo} — điền thêm hoặc sửa một thông tin trước.`
+              : continuing
+                ? `Máy ghép lại dự thảo từ mẫu với phiếu này, xuất file Word và tự rà soát (không dùng AI), lưu thành phiên bản ${continuing.versionNo + 1} của hợp đồng; phiên bản trước giữ nguyên. Rà soát lại bằng nút “Rà soát”.`
+                : "Máy ghép dự thảo, xuất file Word và tự rà soát (không dùng AI), rồi mở trang hợp đồng mới. Rà soát đầy đủ bằng AI: nút “Rà soát” ở trang đó."}
           </p>
         </div>
       </section>

@@ -68,3 +68,69 @@ const ORDER: Record<PreferredStatus, number> = { cho_duyet: 0, da_duyet: 1, tu_c
 export function sortClauses<T extends Pick<PreferredClause, "status">>(clauses: readonly T[]): T[] {
   return clauses.toSorted((a, b) => ORDER[a.status] - ORDER[b.status]);
 }
+
+// --- Quản lý kho (việc 6.5) --------------------------------------------------------------------
+
+/** Độ dài tối đa của ô tìm, như backend (`q` ≤ 200 ký tự). */
+export const MAX_QUERY_CHARS = 200;
+
+/** Ô tìm từ địa chỉ trang (`?q=phạt`): bỏ khoảng trắng hai đầu; rỗng thì như không tìm. */
+export function parseQuery(value: string | string[] | undefined): string | undefined {
+  const text = (Array.isArray(value) ? value[0] : value)?.trim().slice(0, MAX_QUERY_CHARS);
+  return text ? text : undefined;
+}
+
+/** Địa chỉ trang kho với bộ lọc trạng thái và chữ đang tìm. */
+export function libraryHref(status: StatusFilter, query?: string): string {
+  const params = new URLSearchParams({ status });
+  if (query) params.set("q", query);
+  return `/preferred-clauses?${params}`;
+}
+
+export type ClauseLink = { label: string; ids: number[] };
+
+/**
+ * Điều khoản này nối với điều khoản nào: bản sửa của, đã thay bằng bản sửa, đã gộp vào, những điều
+ * khoản đã gộp vào đây. Câu chữ không bao giờ sửa tại chỗ nên lịch sử đi theo những liên kết này.
+ */
+export function lineage(
+  clause: Pick<PreferredClause, "replaces_id" | "replaced_by_id" | "merged_into_id" | "merged_ids">,
+): ClauseLink[] {
+  const links: ClauseLink[] = [];
+  if (clause.replaces_id !== null) links.push({ label: "Bản sửa của", ids: [clause.replaces_id] });
+  if (clause.replaced_by_id !== null) links.push({ label: "Đã thay bằng bản sửa", ids: [clause.replaced_by_id] });
+  if (clause.merged_into_id !== null) links.push({ label: "Đã gộp vào", ids: [clause.merged_into_id] });
+  if (clause.merged_ids.length > 0) links.push({ label: "Gộp từ", ids: clause.merged_ids.toSorted((a, b) => a - b) });
+  return links;
+}
+
+/** Thẻ điều khoản trên trang kho — để liên kết "#12" nhảy tới. */
+export function clauseAnchor(id: number): string {
+  return `clause-${id}`;
+}
+
+/** "giống 92%" — độ giống nhau theo từ của một cặp gợi ý gộp. */
+export function similarityLabel(score: number): string {
+  return `giống ${Math.round(score * 100)}%`;
+}
+
+type ClauseKind = Schemas["ClauseTypeOut"];
+
+/** Loại điều khoản chọn được khi sửa: những loại checklist có cho loại hợp đồng của điều khoản. */
+export function kindOptions(kinds: readonly ClauseKind[], contractType: PreferredClause["contract_type"]): ClauseKind[] {
+  return kinds.filter((kind) => kind.contract_types.includes(contractType));
+}
+
+const norm = (text: string) => text.split(/\s+/).filter(Boolean).join(" ").toLocaleLowerCase("vi-VN");
+
+/** Bản sửa có đổi gì không — như backend: tên, câu chữ (bỏ khác biệt khoảng trắng, hoa thường) hay loại. */
+export function revisionChanged(
+  clause: Pick<PreferredClause, "title" | "body" | "clause_type">,
+  draft: { title: string; body: string; clauseType: string },
+): boolean {
+  return (
+    norm(draft.title) !== norm(clause.title) ||
+    norm(draft.body) !== norm(clause.body) ||
+    draft.clauseType !== clause.clause_type
+  );
+}

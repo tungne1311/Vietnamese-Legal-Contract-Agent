@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from legal_agent import uploads
 from legal_agent.config import Settings
@@ -91,10 +91,15 @@ class SelfCheck(BaseModel):
 
 
 class DraftInfo(BaseModel):
-    """= contract_versions.draft. Mã và số, không chứa giá trị người soạn nhập."""
+    """= contract_versions.draft: mẫu, mã thông tin, số ô trống, điều khoản ưa dùng, tự rà soát —
+    và phiếu như người soạn đã điền (`entered`), để soạn tiếp phiên bản sau từ chính phiếu đó (việc
+    6.5). Các giá trị đó cũng nằm trong nội dung hợp đồng của phiên bản; không bao giờ vào nhật
+    ký."""
 
     contract_type: str
     template: str
+    # mã → giá trị như người soạn nhập ("600 triệu"); bản soạn trước việc 6.5 không có
+    entered: dict[str, str] = Field(default_factory=dict)
     filled: list[str]  # mã các thông tin đã điền
     from_request: list[str]  # trong đó: thông tin lấy từ mô tả bằng lời (LLM chép, code kiểm)
     left_blank: list[str]  # thông tin bắt buộc người soạn chọn để trống
@@ -147,6 +152,7 @@ def make_draft(
     *,
     left_blank: Sequence[str] = (),
     from_request: Sequence[str] = (),
+    entered: Mapping[str, str] | None = None,
 ) -> DraftFile:
     form = kit.drafting.forms[contract_type]
     template = kit.template(contract_type)
@@ -156,6 +162,7 @@ def make_draft(
     info = DraftInfo(
         contract_type=contract_type,
         template=template.id,
+        entered={k: v.strip() for k, v in (entered or {}).items() if k in values},
         filled=draft.filled,
         from_request=sorted(set(from_request) & set(draft.filled)),
         left_blank=sorted(left_blank),

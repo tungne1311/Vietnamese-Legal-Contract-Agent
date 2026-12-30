@@ -7,6 +7,9 @@ Luồng 3 của PRD: chuyên viên mô tả bằng lời ("hợp đồng thuê d
 thuê"). Hệ thống hỏi lại thông tin còn thiếu, ghép dự thảo từ mẫu của công ty, tự rà soát rồi xuất
 file Word.
 
+Việc 6.5 thêm **soạn tiếp**: mở lại phiếu của một dự thảo để điền nốt thông tin còn thiếu, ghép lại
+thành phiên bản mới của chính hợp đồng đó ([Soạn tiếp](#soạn-tiếp-việc-65)).
+
 Mã nguồn:
 
 - [drafting/values.py](../backend/src/legal_agent/drafting/values.py): đọc thông tin theo kiểu (tiền,
@@ -197,7 +200,7 @@ vẫn được gửi đi. Trang soạn nói rõ điều này, và việc mỗi l
 |---|---|---|
 | `GET /drafts/forms` | đã đăng nhập | Phiếu của từng loại hợp đồng; điều khoản ưa dùng đã duyệt cùng loại, kèm Điều sẽ nhận; `intake_enabled` (máy chủ có LLM) |
 | `POST /drafts/intake` | đã đăng nhập; tính vào giới hạn "rà soát" mỗi giờ | `{request}` (5–2.000 ký tự) → `{contract_type, x_note, values, problems, dropped}`. Không có LLM → 503 |
-| `POST /drafts` | đã đăng nhập; tính vào giới hạn "tải lên" mỗi giờ | `{contract_type, values, leave_blank, preferred_ids, from_request, title?}` → hợp đồng mới (`ContractDetail`, 201) |
+| `POST /drafts` | đã đăng nhập; tính vào giới hạn "tải lên" mỗi giờ | `{contract_type, values, leave_blank, preferred_ids, from_request, title?, contract_id?}` → hợp đồng mới (`ContractDetail`, 201). Có `contract_id`: phiên bản mới của hợp đồng đó (soạn tiếp, việc 6.5) |
 
 `POST /drafts` trả 422 khi:
 
@@ -210,14 +213,53 @@ vẫn được gửi đi. Trang soạn nói rõ điều này, và việc mỗi l
 Bộ công cụ rà soát chưa nạp xong thì trả 503 (`Retry-After`): tự rà soát cần bộ xếp loại Điều.
 Chuyên viên chỉ thấy dự thảo của mình, như hợp đồng tải lên.
 
+Soạn tiếp (`contract_id`) còn trả:
+
+- 404: không có hợp đồng, hoặc hợp đồng của chuyên viên khác; 403: không phải chuyên viên phụ trách
+  (trưởng phòng xem được nhưng không soạn);
+- 409, như khi tải bản sửa: hợp đồng đang chờ duyệt hoặc đang rà soát;
+- 409: phiên bản mới nhất không phải dự thảo soạn từ phiếu, khác loại hợp đồng, hoặc phiếu không đổi
+  gì so với phiên bản đó. `title` bị bỏ qua.
+
+## Soạn tiếp (việc 6.5)
+
+Dự thảo thường còn ô `[●]` vì lúc soạn chưa có thông tin (giá trị, ngày ký, mã số đối tác…). Có thông
+tin rồi thì điền lại phiếu nhanh hơn sửa file Word: giá trị được viết đúng cách của mẫu (số tiền bằng
+chữ, ngày), và dự thảo được tự rà soát lại.
+
+```
+trang hợp đồng ──"Soạn tiếp từ phiếu"──► /drafts?soan_tiep=<mã hợp đồng>
+  phiếu điền sẵn như phiên bản mới nhất: giá trị đã nhập, ô chọn để trống, ô lấy từ mô tả,
+  điều khoản ưa dùng đã thêm (nếu vẫn đang dùng)
+  người soạn điền nốt / sửa ──"Soạn phiên bản N+1"──► POST /drafts {…, contract_id}
+  ghép lại từ mẫu (không sửa file cũ) ──► phiên bản N+1 `du_thao`, sửa tiếp từ phiên bản N
+```
+
+- **Chỉ khi phiên bản mới nhất là dự thảo soạn từ phiếu.** Phiên bản tải lên sau đó, hay bản đã duyệt,
+  có thể đã sửa tay trong Word; ghép lại từ phiếu sẽ mất phần đó. Khi ấy sửa tiếp trong file Word rồi
+  tải lên phiên bản mới. Nút chỉ hiện với chuyên viên phụ trách, khi hợp đồng nhận phiên bản mới
+  (không chờ duyệt, không đang rà soát); máy chủ kiểm tra lại cả ba điều kiện.
+- **Không đổi loại hợp đồng, không đổi tên hợp đồng.** Cần loại khác thì soạn dự thảo mới.
+- **Phải đổi gì đó** (giá trị, ô để trống hay điều khoản ưa dùng). Phiếu y như phiên bản trước thì nút
+  bị khóa, máy chủ cũng trả 409.
+- **Điều khoản ưa dùng** đã thêm lần trước được chọn sẵn nếu vẫn đang dùng. Điều khoản đã ngừng dùng,
+  hay đã được thay bằng bản sửa (việc 6.5, [preferred-clauses.md](preferred-clauses.md)), thì không
+  chọn sẵn; bản sửa có trong danh sách để chọn.
+- Phiên bản mới là một bản sửa như mọi bản sửa (việc 5.1): so được với phiên bản trước, "Rà soát phần
+  đã đổi" dùng lại kết quả của các Điều không đổi.
+- Dự thảo soạn trước việc 6.5 không lưu phiếu (mục dưới), nên không có nút soạn tiếp.
+
 ## Lưu trữ (migration 0011)
 
 - `contract_versions.origin` thêm `du_thao`.
 - `contract_versions.draft` (JSONB): chỉ có ở bản `du_thao`. CHECK `(origin = 'du_thao') = (draft IS
   NOT NULL)`. Nội dung (`DraftInfo`): mẫu, mã các thông tin đã điền, mã các thông tin lấy từ mô tả,
   thông tin bắt buộc chọn để trống, thông tin không có chỗ điền, số ô trống trước / sau, điều khoản
-  ưa dùng đã thêm (mã kho, Điều), điều khoản không thêm được, kết quả tự rà soát (mã item). **Không có
-  giá trị người soạn nhập**: giá trị nằm trong file Word và nội dung đã đọc, như hợp đồng tải lên.
+  ưa dùng đã thêm (mã kho, Điều), điều khoản không thêm được, kết quả tự rà soát (mã item). Từ việc
+  6.5 có thêm `entered`: giá trị như người soạn đã nhập ("600 triệu"), để soạn tiếp từ chính phiếu đó.
+  Các giá trị này vốn đã nằm trong file Word và nội dung đã đọc của phiên bản, nên chỉ người xem được
+  hợp đồng mới thấy. **Không bao giờ vào nhật ký hay log** (nhật ký chỉ có mã mẫu và các con số).
+  Không cần migration: cột JSONB, bản soạn trước đó không có `entered`.
 - File Word lưu vào kho file như file tải lên, tên `du-thao-<loại>.docx`.
 - Hạ migration: dự thảo thành bản `upload` (vẫn mở và rà soát được), mất phần thông tin soạn.
 
@@ -228,7 +270,8 @@ lên mới nhất" (danh sách hợp đồng, rà soát lại từng phần, gia
 
 Hành động `soan_du_thao`, nhóm "Hợp đồng". Câu ví dụ: "Soạn dự thảo phiên bản 1 từ mẫu MAU-DV: điền
 6 thông tin (2 từ mô tả), còn 25 ô trống, thêm 1 điều khoản ưa dùng; tự rà soát: 0 rủi ro, 0 cần xem
-xét". Chỉ có mã mẫu và các con số.
+xét". Chỉ có mã mẫu và các con số. Soạn tiếp ghi thêm phiên bản gốc (`tu_phien_ban`): "Soạn dự thảo
+phiên bản 2 (soạn tiếp từ phiên bản 1) từ mẫu MAU-DV: điền 5 thông tin (4 từ mô tả), …".
 
 ## Giao diện
 
@@ -244,7 +287,14 @@ Mục "Soạn dự thảo" trên thanh điều hướng (cả hai vai trò), tra
    bắt buộc thì báo, chưa gửi. Soạn xong thì mở trang hợp đồng mới.
 
 Trang hợp đồng có khối "Dự thảo soạn từ mẫu … của X": đã điền gì, còn bao nhiêu ô `[●]`, kết quả tự
-rà soát, nút tải file Word. Danh sách phiếu bản ghi "Dự thảo soạn từ mẫu MAU-DV".
+rà soát, nút tải file Word và (việc 6.5) nút "Soạn tiếp từ phiếu". Danh sách phiên bản ghi "Dự thảo
+soạn từ mẫu MAU-DV". Từ việc 6.5, danh sách hợp đồng có nhãn "Dự thảo từ mẫu MAU-DV" cho hợp đồng có
+phiên bản đầu là dự thảo (`ContractSummary.draft_template`).
+
+Trang soạn tiếp (`/drafts?soan_tiep=<mã>`) dùng lại phiếu trên: tiêu đề "Soạn tiếp dự thảo" kèm liên
+kết về hợp đồng, phiếu điền sẵn, ô loại hợp đồng bị khóa, không có ô tên, nút "Soạn phiên bản N+1".
+Không soạn tiếp được thì trang nói vì sao (không phải người phụ trách, phiên bản mới nhất không phải
+dự thảo, đang rà soát, đang chờ duyệt) và không hiện phiếu.
 
 ## Lệnh
 
@@ -277,6 +327,7 @@ rà soát đầy đủ dự thảo bằng LLM. Cả hai cần khóa API có ti�
   dịch vụ / người sử dụng lao động). Loại khác cần thêm mẫu và phiếu.
 - Phiếu không hỏi bảng chi tiết của phụ lục (nhiều dòng hạng mục / hàng hóa): chỉ dòng đầu (MAU-MB:
   tên hàng) và dòng tổng cộng. Người soạn điền nốt trong file Word rồi tải lên thành phiên bản mới.
+  Từ lúc đó không soạn tiếp từ phiếu được nữa (việc 6.5): nên điền xong phiếu trước, sửa Word sau.
 - Kiểm "giữ nguyên câu chữ của mẫu" là kiểm phiếu, không kiểm từng dự thảo. Giá trị người soạn nhập
   (vd tên dịch vụ) vẫn là chữ tự do, chỉ bị giới hạn độ dài và ký tự.
 - Đọc mô tả không suy ra được thông tin nói gián tiếp ("giá như năm ngoái"). Thông tin đó để trống,
@@ -290,9 +341,14 @@ rà soát đầy đủ dự thảo bằng LLM. Cả hai cần khóa API có ti�
   một phần ra `[●]`; lựa chọn lồng thông tin; điều khoản ưa dùng (đánh số tiếp, bỏ dòng Điều, đổi
   bên, "[…]" → "[●]", bỏ qua khác loại); đọc lại file Word và tự rà soát bằng mẫu; đọc mô tả với LLM
   giả (đoạn không có trong mô tả bị bỏ, họ tên và điện thoại không rời máy chủ).
-- `tests/test_drafts_api.py` (10 test, PostgreSQL): phiếu và điều khoản đã duyệt; soạn thành hợp đồng
+- `tests/test_drafts_api.py` (11 test, PostgreSQL): phiếu và điều khoản đã duyệt; soạn thành hợp đồng
   mới có file Word, nhật ký không có giá trị, người khác không thấy; hỏi lại thông tin thiếu, để trống;
-  các lỗi 422; điều khoản ngừng dùng / khác loại; đọc mô tả.
+  các lỗi 422; điều khoản ngừng dùng / khác loại; đọc mô tả. Việc 6.5: soạn tiếp thành phiên bản 2
+  (lưu phiếu, nhãn dự thảo trên danh sách, so với phiên bản 1, nhật ký), phiếu không đổi 409, mã lạ
+  422, đổi loại 409, người khác 404, trưởng phòng 403, đang chờ duyệt 409, phiên bản mới nhất là bản
+  tải lên 409.
 - `tests/test_db.py`: 2 dòng sai bị CHECK `draft` chặn.
-- Giao diện: `src/lib/drafts.test.ts` (5 test); `e2e/main-flow.spec.ts` một luồng đầu-cuối (đọc mô tả,
-  hỏi lại, thêm điều khoản ưa dùng, soạn, xem hợp đồng mới, nhật ký).
+- Giao diện: `src/lib/drafts.test.ts` (7 test); `e2e/main-flow.spec.ts` hai luồng đầu-cuối: đọc mô tả,
+  hỏi lại, thêm điều khoản ưa dùng, soạn, xem hợp đồng mới, nhật ký; và (việc 6.5) nhãn dự thảo trên
+  danh sách, soạn tiếp với phiếu điền sẵn (nút khóa khi chưa đổi gì), điền thuế suất thành phiên bản
+  2, nhật ký.

@@ -9,6 +9,11 @@ Một điều khoản vào kho qua ba bước:
    Nội" có thể là chủ ý).
 3. `review`: trưởng phòng duyệt hoặc từ chối (kèm lý do); đã duyệt thì vẫn ngừng dùng được.
 
+Quản lý kho (việc 6.5): trưởng phòng sửa câu chữ một điều khoản đang dùng (`revise`: thêm bản sửa
+đã duyệt, bản cũ ngừng dùng) và gộp hai điều khoản gần giống nhau (`merge`: bản bị gộp ngừng dùng,
+trỏ tới bản được giữ); `similar_pairs` tìm các cặp gần giống, `matches` tìm theo chữ (gõ không dấu
+cũng được). Câu chữ của một dòng không bao giờ bị sửa tại chỗ.
+
 Mỗi lần rà soát đọc các điều khoản đã duyệt (`approved_clauses`); bước đề xuất sửa đưa điều khoản
 cùng loại hợp đồng + loại điều khoản cho LLM, trước điều khoản mẫu của X. Kho đổi không làm lần rà
 soát bản sửa phải hỏi lại phần không đổi (việc 5.2): đoạn sửa cũ vẫn giữ, chỉ phần được hỏi lần này
@@ -19,9 +24,12 @@ thuộc FastAPI.
 """
 
 import re
+from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from difflib import SequenceMatcher
+from itertools import combinations
 from typing import Literal
 
 from sqlalchemy.exc import IntegrityError
@@ -39,8 +47,9 @@ from legal_agent.db.models import (
     ReviewRun,
 )
 from legal_agent.db.models import Finding as FindingRow
+from legal_agent.knowledge.cited import name_key
 from legal_agent.knowledge.models import ChecklistItem
-from legal_agent.llm.redact import PLACEHOLDER_RE, Redactor
+from legal_agent.llm.redact import PLACEHOLDER_RE, Redactor, private_patterns
 from legal_agent.retrieval.templates import TemplateClause
 from legal_agent.review.decisions import latest_decisions
 
@@ -63,11 +72,14 @@ _STATUS_TEXT = {
 }
 _ACTION_TEXT = {"duyet": "duyệt", "tu_choi": "từ chối", "ngung_dung": "ngừng dùng"}
 # Không phải loại điều khoản thật (rủi ro ngoài checklist): không có câu chữ ưa dùng
-_NOT_CLAUSE_TYPES = frozenset({"ngoai_checklist"})
+NOT_CLAUSE_TYPES = frozenset({"ngoai_checklist"})
 TITLE_CHARS = 200
 _PARTY_NAME_RE = re.compile(r"\[BÊN_([AB])_TÊN\]")
 _DIGITS_RE = re.compile(r"\d")
 _MIN_ID_DIGITS = 9  # mã số thuế, số tài khoản, CCCD (giống llm/redact.py)
+# Hai điều khoản cùng loại hợp đồng + loại điều khoản giống nhau từ ngần này (theo từ, bỏ dấu) thì
+# gợi ý gộp. Thường là hai chuyên viên đề nghị gần như cùng một câu sửa.
+SIMILAR_MIN = 0.8
 
 
 class LibraryRejected(Exception):
@@ -174,7 +186,7 @@ def draft(
         )
     item = items.get(finding.item)
     clause_type = item.clause_type if item else None
-    if not clause_type or clause_type in _NOT_CLAUSE_TYPES or clause_type not in clause_names:
+    if not clause_type or clause_type in NOT_CLAUSE_TYPES or clause_type not in clause_names:
         raise LibraryRejected(
             f"Đề xuất {finding.item} không thuộc một loại điều khoản trong checklist",
             "khong_dung_duoc",
@@ -361,6 +373,253 @@ def review(
     return clause
 
 
+# --- Quản lý kho (việc 6.5) ------------------------------------------------------------------
+
+
+def _locked(session: Session, clause_ids: Iterable[int]) -> dict[int, PreferredClause]:
+    """Khóa các dòng theo thứ tự mã (hai trưởng phòng làm cùng lúc không khóa chéo nhau)."""
+    ids = sorted(set(clause_ids))
+    rows = session.exec(
+        select(PreferredClause)
+        .where(col(PreferredClause.id).in_(ids))
+        .order_by(col(PreferredClause.id))
+        .with_for_update()
+    ).all()
+    return {row.id: row for row in rows if row.id is not None}
+
+
+def _source_contract(session: Session, clause: PreferredClause) -> ParsedContract | None:
+    """Hợp đồng gốc của điều khoản (để chặn tên, họ tên, mã số của chính hợp đồng đó); None: hợp
+    đồng đã bị xóa hoặc chưa đọc được."""
+    source = load_source(session, clause.decision_id) if clause.decision_id is not None else None
+    if source is not None and source.version.parsed is not None:
+        return source.parsed()
+    if clause.contract_id is None:
+        return None
+    version = session.exec(
+        select(ContractVersion)
+        .where(
+            ContractVersion.contract_id == clause.contract_id,
+            ContractVersion.read_status == "da_doc",
+        )
+        .order_by(col(ContractVersion.version_no).desc())
+    ).first()
+    return ParsedContract.model_validate(version.parsed) if version and version.parsed else None
+
+
+def revise(
+    session: Session,
+    *,
+    clause_id: int,
+    user_id: int,
+    role: str,
+    title: str,
+    body: str,
+    clause_type: str,
+    reason: str | None,
+    clause_names: Mapping[str, Mapping[str, str]],
+) -> PreferredClause:
+    """Trưởng phòng sửa một điều khoản đang dùng: thêm bản sửa (đã duyệt, trỏ về bản cũ), bản cũ
+    ngừng dùng — commit. Bản sửa giữ nguồn của bản cũ (người đề nghị, hợp đồng gốc, item).
+    `clause_names`: loại hợp đồng → (loại điều khoản dùng được → tên).
+
+    Câu còn họ tên, email, điện thoại, mã số (của hợp đồng gốc, hoặc nhận ra được không cần hợp
+    đồng): thong_tin_rieng. Không đổi gì, hoặc trùng một điều khoản khác của kho: trung."""
+    if role != "truong_phong":
+        raise LibraryRejected("Chỉ trưởng phòng mới sửa điều khoản trong kho", "khong_duoc_phep")
+    clause = _locked(session, [clause_id]).get(clause_id)
+    if clause is None:
+        raise LibraryRejected("Không có điều khoản này trong kho", "khong_co")
+    if clause.status != "da_duyet":
+        raise LibraryRejected(
+            f"Điều khoản {_STATUS_TEXT[clause.status]} — chỉ sửa được điều khoản đang dùng",
+            "sai_trang_thai",
+        )
+    title, body, reason = (title or "").strip(), (body or "").strip(), _clean(reason)
+    if not title or len(title) > TITLE_CHARS or not body or len(body) > PREFERRED_CHARS:
+        raise LibraryRejected(
+            f"Tên tối đa {TITLE_CHARS} ký tự, điều khoản tối đa {PREFERRED_CHARS} ký tự",
+            "khong_dung_duoc",
+        )
+    if clause_type in NOT_CLAUSE_TYPES or clause_type not in clause_names.get(
+        clause.contract_type, {}
+    ):
+        raise LibraryRejected(
+            "Loại điều khoản không có trong checklist của loại hợp đồng này", "khong_dung_duoc"
+        )
+    if (
+        _norm(title) == _norm(clause.title)
+        and _norm(body) == _norm(clause.body)
+        and clause_type == clause.clause_type
+    ):
+        raise LibraryRejected(f"Chưa sửa gì so với điều khoản #{clause.id}", "trung")
+    text = f"{title}\n{body}"
+    kinds = private_patterns(text)
+    if (contract := _source_contract(session, clause)) is not None:
+        kinds += [k for k in private_info(text, contract) if k not in kinds]
+    if kinds:
+        raise LibraryRejected(
+            f"Câu còn thông tin riêng ({', '.join(kinds)}): thay bằng “[…]” hoặc “Bên A” / "
+            "“Bên B” — điều khoản trong kho dùng cho mọi hợp đồng cùng loại",
+            "thong_tin_rieng",
+        )
+    _check_not_in_library(session, clause.contract_type, clause_type, body, skip=clause.id)
+    now = datetime.now(UTC)
+    revised = PreferredClause(
+        contract_type=clause.contract_type,
+        clause_type=clause_type,
+        x_party=clause.x_party,
+        title=title,
+        body=body,
+        note=clause.note,
+        status="da_duyet",
+        item=clause.item,
+        contract_id=clause.contract_id,
+        proposed_by=clause.proposed_by,
+        proposed_at=clause.proposed_at,
+        reviewed_by=user_id,
+        reviewed_at=now,
+        review_note=reason,
+        replaces_id=clause.id,
+    )
+    session.add(revised)
+    try:
+        session.flush()
+    except IntegrityError:  # bấm hai lần cùng lúc: UNIQUE(replaces_id)
+        session.rollback()
+        raise LibraryRejected("Điều khoản này vừa được sửa — tải lại trang", "trung") from None
+    assert revised.id is not None
+    clause.status = "ngung_dung"
+    clause.retired_by, clause.retired_at = user_id, now
+    clause.retire_note = f"Thay bằng bản sửa #{revised.id}" + (f": {reason}" if reason else "")
+    session.add(clause)
+    session.add(
+        AuditLog(
+            actor_id=user_id,
+            action="sua_kho",
+            entity_type="preferred_clause",
+            entity_id=revised.id,
+            details=_details(revised, thay_cho=clause.id),
+        )
+    )
+    session.commit()
+    session.refresh(revised)
+    return revised
+
+
+def _check_not_in_library(
+    session: Session, contract_type: str, clause_type: str, body: str, *, skip: int
+) -> None:
+    others = session.exec(
+        select(PreferredClause).where(
+            PreferredClause.contract_type == contract_type,
+            PreferredClause.clause_type == clause_type,
+            col(PreferredClause.status).in_(("cho_duyet", "da_duyet")),
+            PreferredClause.id != skip,
+        )
+    ).all()
+    for other in others:
+        if _norm(other.body) == _norm(body):
+            raise LibraryRejected(
+                f"Kho đã có điều khoản này (#{other.id}, {_STATUS_TEXT[other.status]})", "trung"
+            )
+
+
+def merge(
+    session: Session,
+    *,
+    clause_id: int,
+    into_id: int,
+    user_id: int,
+    role: str,
+    note: str | None,
+) -> PreferredClause:
+    """Trưởng phòng gộp điều khoản `clause_id` vào `into_id` (cả hai đang dùng, cùng loại hợp đồng
+    và loại điều khoản): `clause_id` ngừng dùng, trỏ tới `into_id` — commit, trả dòng bị gộp."""
+    if role != "truong_phong":
+        raise LibraryRejected("Chỉ trưởng phòng mới gộp điều khoản trong kho", "khong_duoc_phep")
+    if clause_id == into_id:
+        raise LibraryRejected("Chọn hai điều khoản khác nhau để gộp", "khong_dung_duoc")
+    rows = _locked(session, [clause_id, into_id])
+    clause, kept = rows.get(clause_id), rows.get(into_id)
+    if clause is None or kept is None:
+        raise LibraryRejected("Không có điều khoản này trong kho", "khong_co")
+    for row in (clause, kept):
+        if row.status != "da_duyet":
+            raise LibraryRejected(
+                f"Điều khoản #{row.id} {_STATUS_TEXT[row.status]} — chỉ gộp được điều khoản "
+                "đang dùng",
+                "sai_trang_thai",
+            )
+    if (clause.contract_type, clause.clause_type) != (kept.contract_type, kept.clause_type):
+        raise LibraryRejected(
+            "Chỉ gộp được hai điều khoản cùng loại hợp đồng và cùng loại điều khoản",
+            "khong_dung_duoc",
+        )
+    note = _clean(note)
+    clause.status = "ngung_dung"
+    clause.retired_by, clause.retired_at = user_id, datetime.now(UTC)
+    clause.retire_note = f"Gộp vào điều khoản #{kept.id}" + (f": {note}" if note else "")
+    clause.merged_into_id = kept.id
+    session.add(clause)
+    session.add(
+        AuditLog(
+            actor_id=user_id,
+            action="gop_kho",
+            entity_type="preferred_clause",
+            entity_id=clause.id,
+            details=_details(clause, vao=kept.id),
+        )
+    )
+    session.commit()
+    session.refresh(clause)
+    return clause
+
+
+def _words(text: str) -> list[str]:
+    return name_key(text).split()
+
+
+def similarity(a: str, b: str) -> float:
+    """Độ giống câu chữ theo từ (bỏ dấu, không phân biệt hoa thường), 0–1."""
+    return SequenceMatcher(None, _words(a), _words(b), autojunk=False).ratio()
+
+
+@dataclass(frozen=True)
+class SimilarPair:
+    first: PreferredClause  # mã nhỏ hơn (đề nghị trước)
+    second: PreferredClause
+    score: float
+
+
+def similar_pairs(
+    clauses: Iterable[PreferredClause], minimum: float = SIMILAR_MIN
+) -> list[SimilarPair]:
+    """Các cặp điều khoản đang dùng, cùng loại hợp đồng + loại điều khoản, câu chữ giống nhau từ
+    `minimum` — giống nhất trước. Kho vài chục điều khoản: so từng cặp trong mỗi nhóm."""
+    groups: dict[tuple[str, str], list[PreferredClause]] = defaultdict(list)
+    for clause in clauses:
+        if clause.status == "da_duyet":
+            groups[(clause.contract_type, clause.clause_type)].append(clause)
+    pairs = []
+    for group in groups.values():
+        for first, second in combinations(sorted(group, key=lambda c: c.id or 0), 2):
+            score = similarity(first.body, second.body)
+            if score >= minimum:
+                pairs.append(SimilarPair(first, second, score))
+    return sorted(pairs, key=lambda p: (-p.score, p.first.id or 0, p.second.id or 0))
+
+
+def matches(query: str, *texts: str | None) -> bool:
+    """Tìm theo chữ: mọi từ của câu tìm đều có trong các đoạn (bỏ dấu, không phân biệt hoa thường
+    — "phat vi pham" khớp "Phạt vi phạm"). Câu tìm rỗng: khớp hết."""
+    wanted = _words(query)
+    if not wanted:
+        return True
+    haystack = f" {' '.join(_words(' '.join(t for t in texts if t)))} "
+    return all(f" {word}" in haystack for word in wanted)
+
+
 # --- Đọc --------------------------------------------------------------------------------------
 
 
@@ -426,5 +685,34 @@ def clauses_of_decisions(
     rows = session.exec(
         select(PreferredClause).where(col(PreferredClause.decision_id).in_(set(roots.values())))
     ).all()
-    by_root = {row.decision_id: row for row in rows}
+    current = current_clauses(session, rows)
+    by_root = {row.decision_id: current[row.id] for row in rows if row.id is not None}
     return {d: by_root[root] for d, root in roots.items() if root in by_root}
+
+
+MAX_CHAIN = 50  # bản sửa / gộp nối tiếp nhau; chỉ để chặn vòng lặp do dữ liệu hỏng
+
+
+def current_clauses(
+    session: Session, rows: Iterable[PreferredClause]
+) -> dict[int, PreferredClause]:
+    """Mỗi dòng → bản hiện nay của nó (việc 6.5): đi theo bản sửa (`replaces_id`) và điều khoản
+    được giữ khi gộp (`merged_into_id`). Câu chuyên viên đã đề nghị được trưởng phòng sửa thì thẻ đề
+    xuất cho biết trạng thái của bản sửa."""
+    result: dict[int, PreferredClause] = {}
+    for row in rows:
+        assert row.id is not None
+        here, seen = row, {row.id}
+        for _ in range(MAX_CHAIN):
+            nxt = session.exec(
+                select(PreferredClause).where(PreferredClause.replaces_id == here.id)
+            ).first()
+            if nxt is None and here.merged_into_id is not None:
+                nxt = session.get(PreferredClause, here.merged_into_id)
+            if nxt is None or nxt.id in seen:
+                break
+            assert nxt.id is not None
+            here = nxt
+            seen.add(nxt.id)
+        result[row.id] = here
+    return result

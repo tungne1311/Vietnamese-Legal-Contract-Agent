@@ -43,6 +43,8 @@ ACTION_LABELS: dict[str, str] = {
     "duyet_kho": "Duyệt vào kho",
     "tu_choi_kho": "Từ chối vào kho",
     "ngung_dung_kho": "Ngừng dùng",
+    "sua_kho": "Sửa điều khoản trong kho",
+    "gop_kho": "Gộp điều khoản trong kho",
     "ghi_chu_item": "Ghi chú checklist",
     "bo_ghi_chu_item": "Bỏ ghi chú checklist",
     "dang_nhap": "Đăng nhập",
@@ -156,7 +158,8 @@ def _draft(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
     """Dự thảo soạn từ mẫu (việc 6.4): chỉ mã mẫu và các con số."""
     template = f" từ mẫu {d['mau']}" if d.get("mau") else ""
     from_request = f" ({d['tu_mo_ta']} từ mô tả)" if d.get("tu_mo_ta") else ""
-    text = f"Soạn dự thảo{_version(d)}{template}: điền {d.get('da_dien', 0)} thông tin"
+    again = f" (soạn tiếp từ phiên bản {d['tu_phien_ban']})" if d.get("tu_phien_ban") else ""
+    text = f"Soạn dự thảo{_version(d)}{again}{template}: điền {d.get('da_dien', 0)} thông tin"
     text += f"{from_request}, còn {d.get('o_trong', 0)} ô trống"
     if d.get("dieu_khoan_ua_dung"):
         text += f", thêm {d['dieu_khoan_ua_dung']} điều khoản ưa dùng"
@@ -279,6 +282,15 @@ _WRITERS: dict[str, Callable[[Mapping[str, Any], Mapping[str, str]], str]] = {
     "duyet_kho": lambda d, t: f"Duyệt {_clause(d, t)} vào kho điều khoản ưa dùng",
     "tu_choi_kho": lambda d, t: f"Từ chối đưa {_clause(d, t)} vào kho điều khoản ưa dùng",
     "ngung_dung_kho": lambda d, t: f"Ngừng dùng {_clause(d, t)} trong kho điều khoản ưa dùng",
+    "sua_kho": lambda d, t: (
+        f"Sửa câu chữ trong kho điều khoản ưa dùng: {_clause(d, t)}"
+        + (f" thay cho điều khoản #{d['thay_cho']}" if d.get("thay_cho") else "")
+    ),
+    "gop_kho": lambda d, t: (
+        f"Gộp {_clause(d, t)} vào điều khoản #{d['vao']}"
+        if d.get("vao")
+        else f"Gộp {_clause(d, t)} vào một điều khoản khác"
+    ),
     "ghi_chu_item": _item_note,
     "bo_ghi_chu_item": lambda d, t: f"Bỏ ghi chú áp dụng của {_item(d, t)}",
     "dang_nhap": _fixed("Đăng nhập"),

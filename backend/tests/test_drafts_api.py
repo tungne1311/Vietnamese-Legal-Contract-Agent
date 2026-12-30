@@ -1,4 +1,4 @@
-"""API soạn dự thảo (việc 6.4) — docs/drafting.md. LLM giả, không gọi Claude.
+"""API soạn dự thảo (việc 6.4, soạn tiếp: 6.5) — docs/drafting.md. LLM giả, không gọi Claude.
 
 Phiếu + điều khoản ưa dùng đã duyệt, soạn thành hợp đồng mới (phiên bản 1 `du_thao`), hỏi lại thông
 tin bắt buộc còn thiếu, nhật ký chỉ có mã và số, đọc mô tả bằng lời. Phần lõi: test_drafting.py.
@@ -6,6 +6,7 @@ tin bắt buộc còn thiếu, nhật ký chỉ có mã và số, đọc mô t�
 
 import io
 import json
+import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,7 +22,7 @@ from sqlmodel import Session, col, select
 
 from legal_agent.api.main import create_app
 from legal_agent.config import REPO_ROOT, Settings
-from legal_agent.db.models import AuditLog, ContractVersion, PreferredClause
+from legal_agent.db.models import AuditLog, Contract, ContractVersion, PreferredClause
 from legal_agent.drafting.intake import IntakeReply, IntakeValue
 from legal_agent.knowledge.cited import CitedLawIndex
 from legal_agent.knowledge.loader import load_knowledge
@@ -276,3 +277,105 @@ def test_intake_fills_the_form_from_a_description(env: DraftEnv) -> None:
     )
     assert too_long.status_code == 422
     assert env.llm.calls == 1
+
+
+# --- Soạn tiếp từ phiếu (việc 6.5) ------------------------------------------------------------
+
+
+def _continue(env: Env, token: str, contract_id: int, values: dict, **body):
+    return _draft(env, token, values=values, contract_id=contract_id, **body)
+
+
+def test_a_draft_is_continued_from_its_form_as_a_new_version(env: DraftEnv) -> None:
+    owner_id, token = env.user()
+    first_values = {k: v for k, v in SERVICE_VALUES.items() if k != "ngay_ky"}
+    created = _draft(env, token, values=first_values).json()
+    contract_id = created["id"]
+    (v1,) = created["versions"]
+    # Phiếu như người soạn đã điền, để soạn tiếp
+    assert v1["draft"]["entered"] == first_values
+    listed = env.client.get("/contracts", headers=bearer(token)).json()
+    assert next(c for c in listed if c["id"] == contract_id)["draft_template"] == "MAU-DV"
+
+    # Có ngày ký: soạn tiếp thành phiên bản 2, sửa tiếp từ phiên bản 1
+    response = _continue(env, token, contract_id, SERVICE_VALUES, title="Không dùng tên này")
+    assert response.status_code == 201, response.text
+    contract = response.json()
+    assert contract["title"] == created["title"]
+    v2 = contract["versions"][-1]
+    assert (v2["version_no"], v2["origin"], v2["parent_version_no"]) == (2, "du_thao", 1)
+    assert v2["draft"]["entered"] == SERVICE_VALUES
+    assert v2["draft"]["blanks_after"] < v1["draft"]["blanks_after"]
+    # So hai phiên bản như bản sửa tải lên (việc 5.1)
+    compared = env.client.get(f"/contracts/{contract_id}/versions/2/compare", headers=bearer(token))
+    assert compared.status_code == 200, compared.text
+    assert compared.json()["base_version_no"] == 1
+    # Ngày ký nằm ở phần mở đầu và phụ lục; không Điều nào đổi
+    changed = {s["kind"] for s in compared.json()["sections"] if s["status"] != "giu_nguyen"}
+    assert "mo_dau" in changed and "dieu" not in changed
+    log = env.client.get(f"/contracts/{contract_id}/audit", headers=bearer(token)).json()
+    summary = next(e["summary"] for e in log["entries"] if e["action"] == "soan_du_thao")
+    assert summary.startswith(
+        "Soạn dự thảo phiên bản 2 (soạn tiếp từ phiên bản 1) từ mẫu MAU-DV: điền 6 thông tin"
+    )
+
+    # Phiếu không đổi gì; đổi loại hợp đồng; người khác
+    same = _continue(env, token, contract_id, SERVICE_VALUES)
+    assert same.status_code == 409 and "chưa đổi gì" in same.json()["detail"]
+    other_type = _continue(env, token, contract_id, {"nguoi_lao_dong": "Bà Lê Thị Hoa"})
+    assert (
+        other_type.json()["detail"]
+        == "Thông tin chưa đọc được: nguoi_lao_dong — không có trên phiếu"
+    )
+    labour = _draft(
+        env,
+        token,
+        contract_type="lao_dong",
+        contract_id=contract_id,
+        values={},
+        leave_blank=["nguoi_lao_dong", "chuc_danh", "loai_hd", "luong"],
+    )
+    assert labour.status_code == 409 and "không đổi được loại hợp đồng" in labour.json()["detail"]
+    _, other = env.user()
+    assert _continue(env, other, contract_id, SERVICE_VALUES).status_code == 404
+    _, head = env.user("truong_phong")
+    assert _continue(env, head, contract_id, SERVICE_VALUES).status_code == 403
+
+    # Đang chờ duyệt: không thêm phiên bản được
+    with Session(env.engine) as session:
+        row = session.get_one(Contract, contract_id)
+        row.status = "da_trinh"
+        session.add(row)
+        session.commit()
+    changed = SERVICE_VALUES | {"thue_gtgt": "10"}
+    assert _continue(env, token, contract_id, changed).status_code == 409
+    with Session(env.engine) as session:
+        row = session.get_one(Contract, contract_id)
+        row.status = "dang_ra_soat"
+        session.add(row)
+        # Phiên bản mới nhất là bản tải lên (có thể đã sửa tay): không soạn lại từ phiếu
+        latest = session.exec(
+            select(ContractVersion).where(
+                ContractVersion.contract_id == contract_id, ContractVersion.version_no == 2
+            )
+        ).one()
+        session.add(
+            ContractVersion(
+                contract_id=contract_id,
+                version_no=3,
+                file_name="ban-sua.docx",
+                mime_type=latest.mime_type,
+                size_bytes=latest.size_bytes,
+                sha256="d" * 64,
+                storage_key=f"contracts/{uuid.uuid4().hex}.docx",
+                read_status="da_doc",
+                source_format="docx",
+                parsed=latest.parsed,
+                uploaded_by=owner_id,
+                parent_version_id=latest.id,
+            )
+        )
+        session.commit()
+    uploaded = _continue(env, token, contract_id, changed)
+    assert uploaded.status_code == 409
+    assert "không phải dự thảo soạn từ phiếu" in uploaded.json()["detail"]

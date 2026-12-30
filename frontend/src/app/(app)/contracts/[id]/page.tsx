@@ -11,6 +11,7 @@ import type { Schemas } from "@/lib/api/client";
 import { READ_STATUS_LABELS } from "@/lib/api/labels";
 import { decisionSummary, isEditable, splitVersions, submitBlocker } from "@/lib/approvals";
 import { countsLabel, illegalRejectedText } from "@/lib/contracts";
+import { continuableDraft } from "@/lib/drafts";
 import { formatDateTime } from "@/lib/format";
 import { reuseSummary } from "@/lib/rereview";
 import { articleLabel, insertAfter, isInsertion, rejectedIllegal } from "@/lib/review";
@@ -134,7 +135,15 @@ export default async function ContractReviewPage({ params }: Params) {
       />
       {approved ? <ApprovedVersion contractId={contractId} version={approved} findings={detail?.findings ?? []} /> : null}
       {/* Dự thảo soạn từ mẫu (việc 6.4): đã điền gì, còn ô trống nào, tự rà soát */}
-      <DraftVersion contractId={contractId} version={version} />
+      <DraftVersion
+        contractId={contractId}
+        version={version}
+        canContinue={
+          isOwner &&
+          canUploadVersion(contract.status, running) &&
+          continuableDraft(contract.versions)?.version_no === version.version_no
+        }
+      />
       <ReviewStatus latest={latest} shown={shown} detail={detail} />
       {canApprove ? (
         <div className="flex flex-wrap gap-2">

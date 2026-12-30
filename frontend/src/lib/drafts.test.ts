@@ -3,15 +3,21 @@ import { test } from "node:test";
 
 import {
   applyIntake,
+  continuableDraft,
+  continueHref,
+  draftChanged,
   draftRequest,
   draftSummary,
   EMPTY_STATE,
   missingRequired,
+  parseContinue,
   placeholder,
+  preferredFromDraft,
   rangeNote,
   selfCheckSummary,
   setBlank,
   setValue,
+  stateFromDraft,
   type DraftField,
   type DraftForm,
   type DraftInfo,
@@ -83,6 +89,10 @@ test("thân request: chỉ ô có giá trị, để trống chỉ với ô chưa
     title: null,
   });
   assert.equal(draftRequest(FORM, state, [], " Dự thảo A ").title, "Dự thảo A");
+  // Soạn tiếp: thêm mã hợp đồng, bỏ tên
+  const next = draftRequest(FORM, state, [], " Dự thảo A ", 12);
+  assert.equal(next.contract_id, 12);
+  assert.equal(next.title, null);
 });
 
 test("gợi ý cách viết và giới hạn của từng thông tin", () => {
@@ -125,4 +135,57 @@ test("tóm tắt dự thảo và kết quả tự rà soát", () => {
     selfCheckSummary({ findings: ["CH-02"], needs_review: ["DV-01", "DV-04"] }),
     "Tự rà soát (không dùng AI): 1 rủi ro (CH-02), 2 cần xem xét (DV-01, DV-04).",
   );
+});
+
+const clause = (id: number, article: string | null) => ({
+  id,
+  title: `Điều khoản ${id}`,
+  clause_type: "phat_vi_pham",
+  clause_type_name: "Phạt vi phạm",
+  article,
+  article_title: null,
+  body: "Bên B chịu phạt.",
+});
+
+test("soạn tiếp: chỉ phiên bản mới nhất, là dự thảo còn lưu phiếu", () => {
+  const draft = { ...INFO, entered: { doi_tac: "Công ty A" } };
+  const v1 = { version_no: 1, origin: "du_thao", draft } as const;
+  assert.equal(continuableDraft([v1])?.version_no, 1);
+  // bản tải lên / bản đã duyệt sau dự thảo: có thể đã sửa tay
+  assert.equal(continuableDraft([v1, { version_no: 2, origin: "upload", draft: null }]), null);
+  assert.equal(continuableDraft([{ version_no: 2, origin: "ap_dung", draft: null }, v1]), null);
+  // dự thảo soạn trước việc 6.5: đã điền mà không lưu phiếu
+  assert.equal(continuableDraft([{ ...v1, draft: INFO }]), null);
+  // chưa điền gì thì cũng không có phiếu để mất
+  assert.equal(continuableDraft([{ ...v1, draft: { ...INFO, filled: [] } }])?.version_no, 1);
+  assert.equal(continuableDraft([]), null);
+  assert.equal(continueHref(12), "/drafts?soan_tiep=12");
+  assert.equal(parseContinue("12"), 12);
+  assert.equal(parseContinue(["7", "8"]), 7);
+  for (const bad of ["0", "-3", "1.5", "abc", "", undefined, "99999999999999999999"]) assert.equal(parseContinue(bad), null);
+});
+
+test("soạn tiếp: phiếu điền sẵn như phiên bản trước, phải đổi gì đó", () => {
+  const info = {
+    ...INFO,
+    entered: { doi_tac: "Công ty A", gia_tri: "600 triệu", khong_con: "x" },
+    from_request: ["gia_tri", "ngay_ky"],
+    left_blank: ["dia_diem", "khac"],
+  };
+  const state = stateFromDraft(FORM, info);
+  assert.deepEqual(state, {
+    values: { doi_tac: "Công ty A", gia_tri: "600 triệu" },
+    blank: ["dia_diem"],
+    fromRequest: ["gia_tri"],
+  });
+  const form = { ...FORM, preferred: [clause(4, "12"), clause(9, null)] };
+  // #7 đã ngừng dùng hoặc thay bằng bản sửa; #9 mẫu không có Điều nhận
+  assert.deepEqual(preferredFromDraft(form, { ...INFO, preferred: [...INFO.preferred, { id: 9, article: "12" }] }), [4]);
+
+  const before = { ...INFO, entered: { doi_tac: "Công ty A" }, left_blank: ["gia_tri"] };
+  const body = { values: { doi_tac: "Công ty A" }, leave_blank: ["gia_tri"], preferred_ids: [7, 4] };
+  assert.equal(draftChanged(before, body), false);
+  assert.equal(draftChanged(before, { ...body, values: { doi_tac: "Công ty B" } }), true);
+  assert.equal(draftChanged(before, { ...body, values: { ...body.values, gia_tri: "1 tỷ" }, leave_blank: [] }), true);
+  assert.equal(draftChanged(before, { ...body, preferred_ids: [4] }), true);
 });

@@ -3,6 +3,7 @@
 import { ChevronDownIcon, LocateFixedIcon, ScaleIcon } from "lucide-react";
 import { useState } from "react";
 
+import { TrackChanges } from "@/components/track-changes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -17,7 +18,6 @@ import { cn } from "@/lib/utils";
 
 import { DecisionPanel } from "./decision-panel";
 import { LibraryStatus, ProposeClause } from "./propose-clause";
-import { TrackChanges } from "./track-changes";
 
 const SEVERITY_STYLE: Record<NonNullable<Finding["severity"]>, string> = {
   cao: "bg-destructive/10 text-destructive",

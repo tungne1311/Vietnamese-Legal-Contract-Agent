@@ -39,10 +39,11 @@ Mục lục tài liệu của dự án. Tổng quan và hướng dẫn cài đ�
 | [retrieval.md](retrieval.md) | Tìm căn cứ luật: mô hình embedding, Qdrant hybrid, đánh giá recall / hit / MRR |
 | [open-issues.md](open-issues.md) | Rủi ro ngoài checklist: LLM nêu vấn đề kèm câu hỏi pháp lý, tìm luật bằng câu hỏi đó, chỉ giữ vấn đề có căn cứ; số đo |
 | [templates.md](templates.md) | Kho điều khoản mẫu của X trong Qdrant, dùng ở bước đề xuất sửa |
-| [preferred-clauses.md](preferred-clauses.md) | Kho điều khoản ưa dùng: chuyên viên đề nghị câu đã sửa (bỏ thông tin riêng), trưởng phòng duyệt, bước đề xuất sửa dùng lại; vì sao chỉ lưu trong PostgreSQL |
+| [preferred-clauses.md](preferred-clauses.md) | Kho điều khoản ưa dùng: chuyên viên đề nghị câu đã sửa (bỏ thông tin riêng), trưởng phòng duyệt, bước đề xuất sửa dùng lại; tìm, sửa thành bản sửa, gộp điều khoản gần giống; vì sao chỉ lưu trong PostgreSQL |
 | [item-notes.md](item-notes.md) | Học từ quyết định: trưởng phòng đọc lý do từ chối gom theo item, viết ghi chú áp dụng đi kèm câu hỏi; tỷ lệ chấp nhận trước / sau; vì sao không để LLM tóm tắt |
 | [style.md](style.md) | Quy ước văn phong: code đọc cách gọi các bên, đánh số khoản từ chính hợp đồng; quy ước của X (`style.yaml`) kiểm với mẫu; đổi tên các bên của mẫu, loại tên lạ, chia dòng điều khoản chèn; số đo |
-| [drafting.md](drafting.md) | Soạn dự thảo từ mẫu của X: phiếu thông tin (`drafting.yaml`) chỉ điền ô trống, đọc giá trị (tiền bằng chữ, ngày…), thêm điều khoản ưa dùng, LLM chỉ chép từ mô tả, tự rà soát, hỏi lại thông tin thiếu; số đo |
+| [drafting.md](drafting.md) | Soạn dự thảo từ mẫu của X: phiếu thông tin (`drafting.yaml`) chỉ điền ô trống, đọc giá trị (tiền bằng chữ, ngày…), thêm điều khoản ưa dùng, LLM chỉ chép từ mô tả, tự rà soát, hỏi lại thông tin thiếu; soạn tiếp từ phiếu thành phiên bản mới; số đo |
+| [memory.md](memory.md) | Bộ nhớ tổ chức (việc 6.5): một trang cho kho điều khoản ưa dùng, ghi chú checklist, quy ước văn phong, mẫu soạn dự thảo; cái nào sửa ở đâu, cái nào chỉ đọc và vì sao |
 | [prompt-injection.md](prompt-injection.md) | Hợp đồng cài câu ra lệnh cho AI: ba lớp chặn, bộ phát hiện, cách thử và số đo trước / sau |
 
 ## Backend và API
