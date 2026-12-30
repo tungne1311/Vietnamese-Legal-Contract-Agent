@@ -388,6 +388,20 @@ Ngày 30/12/2026: deploy việc 6.2 (học từ quyết định: ghi chú áp d�
   về ghi chú nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy sẽ rà soát toàn bộ hợp
   đồng. Từ nay, mỗi lần thêm, sửa hay bỏ một ghi chú cũng vậy.
 
+Ngày 30/12/2026: deploy việc 6.3 (quy ước văn phong: cách gọi các bên, đánh số khoản), chỉ API.
+- Commit `ddf4e78`. Image `api:ddf4e78` build 7 phút 34 giây. Giao diện và OpenAPI không đổi nên web
+  giữ revision `legal-agent-web-00020-mjk`.
+- Không có migration (vẫn 0010).
+- Revision `legal-agent-api-00028-c2j` (vẫn `LCA_OPEN_ISSUES=true`). `GET /health` sau khi khởi động:
+  `reviews_ready: true`, bộ công cụ rà soát nạp trong 7,2 giây. Bộ công cụ đọc cả
+  `data/knowledge/style.yaml`, nên nạp được nghĩa là file đó có trong image và đọc đúng.
+- `demo smoke` đạt 9/9 bước.
+- Log revision mới chỉ có 3 cảnh báo 401/403 do `demo smoke` gây ra.
+- Không rà soát thử trên cloud (không gọi LLM), nên chưa thấy khối quy ước và bước chia dòng chạy trên
+  cloud. Lời dặn của bước đề xuất sửa đổi, và quy ước của X vào dấu vân tay, nên lần rà soát bản sửa
+  đầu tiên sau deploy sẽ rà soát toàn bộ hợp đồng. Đề xuất chèn đã lưu trên cloud được chia dòng khi
+  trưởng phòng duyệt.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
