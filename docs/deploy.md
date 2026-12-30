@@ -339,6 +339,15 @@ riêng API; web giữ `web:9a47286` (giao diện chỉ đổi kiểu dữ liệu
 - Không rà soát thử trên cloud (không gọi LLM). Checklist có thêm `NC-01` nên dấu vân tay đổi: lần
   rà soát bản sửa đầu tiên sau deploy sẽ rà soát toàn bộ hợp đồng.
 
+Ngày 30/12/2026: bật bước tìm rủi ro ngoài checklist trên cloud (việc 5.5), chưa đo đầu-cuối.
+- Cùng image `api:ec66d03`, chỉ đổi biến: `LCA_OPEN_ISSUES=true`. Revision `legal-agent-api-00025-zjk`.
+- Lần đo `review eval-open --split tune` trên máy dừng giữa chừng trước hợp đồng đầu tiên: chưa có
+  số đo đầu-cuối.
+- `demo smoke` đạt 9/9 bước; `/health` báo sẵn sàng rà soát, tức máy chủ đã dựng kho luật trong bộ
+  nhớ không lỗi. Log revision mới chỉ có 3 cảnh báo 401/403 do chính `demo smoke`.
+- Từ revision này, mỗi lần rà soát gọi LLM thêm: một lần cho mỗi nhóm Điều (tối đa 12.000 ký tự) và
+  một lần cho mỗi vấn đề được nêu. Tắt lại: `--update-env-vars LCA_OPEN_ISSUES=false`.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
