@@ -75,6 +75,10 @@ review_app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(review_app, name="review")
+drafts_app = typer.Typer(
+    help="Soạn dự thảo từ hợp đồng mẫu của X (phiếu drafting.yaml).", no_args_is_help=True
+)
+app.add_typer(drafts_app, name="drafts")
 app.add_typer(users_app, name="users")
 app.add_typer(demo_app, name="demo")
 
@@ -140,7 +144,8 @@ def openapi(
 @knowledge_app.command("validate")
 def knowledge_validate() -> None:
     """Kiểm tra taxonomy.yaml, checklist.yaml, legal_sources.yaml có khớp nhau không; style.yaml
-    có đúng với hợp đồng mẫu của X không."""
+    có đúng với hợp đồng mẫu của X không; drafting.yaml chỉ điền ô trống của mẫu."""
+    from legal_agent.drafting.build import drafting_problems, templates_by_id
     from legal_agent.review.style import read_templates, template_problems
 
     settings = get_settings()
@@ -159,18 +164,26 @@ def knowledge_validate() -> None:
     report.todos.extend(ref_todos)
     # Văn bản ở phần "Căn cứ" (việc 5.4): câu bãi bỏ phải đúng là nói văn bản đó hết hiệu lực
     report.errors.extend(check_cited_law_texts(kb, corpus.cite))
-    # Quy ước văn phong của X (việc 6.3) phải đúng với chính hợp đồng mẫu của X
+    # Quy ước văn phong của X (việc 6.3) phải đúng với chính hợp đồng mẫu của X; phiếu soạn dự
+    # thảo (việc 6.4) chỉ được điền ô trống của mẫu
     templates = []
-    if kb.style is not None:
+    if kb.style is not None or kb.drafting is not None:
         try:
             docs = load_contracts(settings.contracts_dir)
         except ContractFileError as exc:
-            report.errors.append(f"Không đọc được hợp đồng mẫu để đối chiếu style.yaml: {exc}")
+            report.errors.append(f"Không đọc được hợp đồng mẫu để đối chiếu: {exc}")
         else:
-            templates = read_templates(
-                docs, x_tax_codes=settings.x_tax_codes, x_name_pattern=settings.x_name_pattern
-            )
-            report.errors.extend(template_problems(kb.style, templates))
+            if kb.style is not None:
+                templates = read_templates(
+                    docs, x_tax_codes=settings.x_tax_codes, x_name_pattern=settings.x_name_pattern
+                )
+                report.errors.extend(template_problems(kb.style, templates))
+            if kb.drafting is not None:
+                report.errors.extend(
+                    drafting_problems(
+                        kb.drafting, templates_by_id(docs), set(kb.taxonomy.contract_types)
+                    )
+                )
 
     policies = [i for i in items if i.is_policy]
     console.print(f"Taxonomy: {len(kb.taxonomy.clause_types)} loại điều khoản")
@@ -192,6 +205,12 @@ def knowledge_validate() -> None:
         console.print(
             f"Quy ước văn phong của X: {len(kb.style.contract_types)} loại hợp đồng, đối chiếu "
             f"{len(templates)} hợp đồng mẫu"
+        )
+    if kb.drafting is not None:
+        forms = kb.drafting.forms.values()
+        fields, places = sum(len(f.fields) for f in forms), sum(len(f.fill) for f in forms)
+        console.print(
+            f"Phiếu soạn dự thảo: {len(forms)} loại hợp đồng, {fields} thông tin, {places} chỗ điền"
         )
     for name, review in (("Checklist", kb.checklist.review), ("Văn bản", kb.legal_sources.review)):
         if review:
@@ -1603,6 +1622,70 @@ def review_eval_rereview(
     console.print(table)
     console.print("Mỗi ô: chỉ phần đã đổi / rà soát toàn bộ bản 2 (tiết kiệm).")
     console.print(f"Báo cáo: {out}")
+
+
+@drafts_app.command("check")
+def drafts_check(
+    embeddings: Annotated[
+        bool,
+        typer.Option(
+            "--embeddings/--no-embeddings",
+            help="Đọc nội dung (tầng 2) khi tên Điều không nói lên loại điều khoản.",
+        ),
+    ] = True,
+    out: Annotated[
+        Path | None, typer.Option(help="Ghi file Word của từng dự thảo vào thư mục này.")
+    ] = None,
+) -> None:
+    """Soạn thử mỗi loại hợp đồng bằng giá trị mẫu của phiếu, rồi tự rà soát (không LLM) — như máy
+    chủ làm khi soạn dự thảo. Đạt khi không dự thảo nào có rủi ro, giống chính hợp đồng mẫu."""
+    from types import SimpleNamespace
+
+    from legal_agent.contracts.render import docx_bytes
+    from legal_agent.drafting.build import DraftError, example_values
+    from legal_agent.drafting.service import load_kit, make_draft, read_docx, self_check
+
+    settings = get_settings()
+    try:
+        kit = load_kit(settings.knowledge_dir, settings.contracts_dir)
+        kb = load_knowledge(settings.knowledge_dir)
+    except (KnowledgeFileError, ContractFileError, DraftError) as exc:
+        console.print(f"[red]LỖI[/red] {exc}")
+        raise typer.Exit(1) from exc
+    docs = load_contracts(settings.contracts_dir)
+    toolkit = SimpleNamespace(
+        taxonomy=kb.taxonomy,
+        items=kb.checklist.items,
+        classifier=_clause_classifier(settings, kb, docs, embeddings),
+        cited_laws=_cited_laws(kb),
+    )
+    table = Table(title="Dự thảo từ giá trị mẫu của phiếu")
+    for column in ("Loại", "Mẫu", "Điền", "Ô trống", "Rủi ro", "Cần xem xét", "Mẫu tự rà soát"):
+        table.add_column(column)
+    failed = False
+    for contract_type, form in kit.drafting.forms.items():
+        made = make_draft(kit, contract_type, example_values(form), (), toolkit, settings)
+        template = kit.template(contract_type)
+        baseline = self_check(read_docx(docx_bytes(template), settings, template.x_party), toolkit)
+        check = made.info.self_check
+        failed |= bool(check.findings)
+        table.add_row(
+            contract_type,
+            template.id,
+            f"{len(made.info.filled)}/{len(form.fields)}",
+            f"{made.info.blanks_before} → {made.info.blanks_after}",
+            ", ".join(check.findings) or "0",
+            ", ".join(check.needs_review) or "0",
+            f"{len(baseline.findings)} rủi ro",
+        )
+        if out is not None:
+            out.mkdir(parents=True, exist_ok=True)
+            (out / f"du-thao-{contract_type}.docx").write_bytes(made.data)
+    console.print(table)
+    if failed:
+        console.print("[red]Có dự thảo còn rủi ro khi tự rà soát.[/red]")
+        raise typer.Exit(1)
+    console.print("[green]OK[/green] — không dự thảo nào có rủi ro khi tự rà soát (không LLM).")
 
 
 @index_app.command("embed")

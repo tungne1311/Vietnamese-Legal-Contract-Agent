@@ -26,6 +26,7 @@ _GROUP_ENTITIES: dict[str, str] = {
 
 ACTION_LABELS: dict[str, str] = {
     "upload": "Tải lên",
+    "soan_du_thao": "Soạn dự thảo",
     "dong_y_ocr": "Đồng ý OCR",
     "doc_ocr": "Đọc bản scan",
     "loi_ocr": "Lỗi OCR",
@@ -151,6 +152,19 @@ def _upload(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
     return text
 
 
+def _draft(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
+    """Dự thảo soạn từ mẫu (việc 6.4): chỉ mã mẫu và các con số."""
+    template = f" từ mẫu {d['mau']}" if d.get("mau") else ""
+    from_request = f" ({d['tu_mo_ta']} từ mô tả)" if d.get("tu_mo_ta") else ""
+    text = f"Soạn dự thảo{_version(d)}{template}: điền {d.get('da_dien', 0)} thông tin"
+    text += f"{from_request}, còn {d.get('o_trong', 0)} ô trống"
+    if d.get("dieu_khoan_ua_dung"):
+        text += f", thêm {d['dieu_khoan_ua_dung']} điều khoản ưa dùng"
+    return (
+        text + f"; tự rà soát: {d.get('rui_ro', 0)} rủi ro, {d.get('can_xem_xet', 0)} cần xem xét"
+    )
+
+
 def _pages(d: Mapping[str, Any]) -> str:
     return f" ({d['so_trang']} trang)" if d.get("so_trang") is not None else ""
 
@@ -245,6 +259,7 @@ def _fixed(text: str) -> Callable[[Mapping[str, Any], Mapping[str, str]], str]:
 
 _WRITERS: dict[str, Callable[[Mapping[str, Any], Mapping[str, str]], str]] = {
     "upload": _upload,
+    "soan_du_thao": _draft,
     "dong_y_ocr": _ocr_consent,
     "doc_ocr": lambda d, _: f"Đọc xong bản scan{_version(d)}{_pages(d)}",
     "loi_ocr": lambda d, _: f"Google Document AI không đọc được bản scan{_version(d)}",

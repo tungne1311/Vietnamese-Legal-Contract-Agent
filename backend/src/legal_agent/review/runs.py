@@ -307,7 +307,7 @@ def base_version(
     current = versions.get(version.parent_version_id or 0)
     while current is not None and current.id is not None and current.id not in seen:
         seen.add(current.id)
-        if current.origin == "upload" and current.id in reviewed:
+        if current.origin != "ap_dung" and current.id in reviewed:
             return current
         current = versions.get(current.parent_version_id or 0)
     return None

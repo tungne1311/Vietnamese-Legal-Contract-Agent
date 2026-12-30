@@ -47,6 +47,7 @@ frontend/
 │   │   ├── login/              # trang đăng nhập + form
 │   │   ├── (app)/              # các trang sau đăng nhập: thanh trên cùng, loading, error
 │   │   │   ├── contracts/      # danh sách hợp đồng (việc 3.2); [id]/ màn rà soát, [id]/compare so sánh phiên bản (5.1)
+│   │   │   ├── drafts/         # soạn dự thảo từ mẫu của X (việc 6.4)
 │   │   │   └── users/          # danh sách tài khoản (chỉ trưởng phòng)
 │   │   └── globals.css         # bảng màu sáng / tối, màu track-changes
 │   ├── components/
@@ -399,11 +400,38 @@ Chi tiết: [item-notes.md](item-notes.md).
   được: …" (`note_blocker` của API).
 - **Nhật ký chung** có nhóm "Ghi chú checklist".
 
+## Soạn dự thảo (việc 6.4)
+
+Chi tiết: [drafting.md](drafting.md).
+
+- **Trang `/drafts`** ("Soạn dự thảo" trên thanh điều hướng của cả hai vai trò). `page.tsx` (server)
+  gọi `GET /drafts/forms`; `draft-composer.tsx` (client) là phiếu.
+- **Mô tả yêu cầu** và nút "Điền phiếu từ mô tả" (`POST /drafts/intake`). Máy chủ không có LLM thì
+  ô và nút tắt, kèm lời "điền thẳng vào phiếu". Có lời báo dữ liệu nào được gửi cho Claude.
+  `applyIntake` chỉ điền ô còn trống, ô người soạn đã gõ thì giữ; báo số thông tin đã điền / giữ
+  nguyên, số giá trị bị bỏ vì không chép đúng từ mô tả, thông tin chưa đọc được (`problems`), và
+  `x_note` khi X có vẻ ở phía bên kia.
+- **Loại hợp đồng**: `<select>` thường; mỗi loại một phiếu riêng (`states[type]`), đổi loại không mất
+  phần đã điền.
+- **Thông tin**: ô nhập (kiểu lựa chọn: `ToggleGroup`); `*` là bắt buộc, gợi ý và giới hạn
+  (`placeholder`, `rangeNote`); nhãn "Từ mô tả" mất khi người soạn sửa ô (`setValue`). Thông tin bắt
+  buộc có ô "Để trống, điền sau (dự thảo giữ ô [●])".
+- **Điều khoản ưa dùng đã duyệt** cùng loại hợp đồng: ô chọn, nguyên văn trong `<details>`, "Thêm vào
+  Điều N (tên Điều)"; mẫu không có Điều cho loại đó thì ô tắt.
+- **Soạn dự thảo**: còn thiếu thông tin bắt buộc (`missingRequired`) thì hiện danh sách (`alert`), không
+  gửi. Lỗi 422 của máy chủ hiện nguyên câu. Xong thì sang `/contracts/{id}`.
+- **Trang hợp đồng**: khối `DraftVersion` ("Dự thảo soạn từ mẫu MAU-DV của X — phiên bản 1"):
+  `draftSummary` (đã điền bao nhiêu, bao nhiêu từ mô tả, còn bao nhiêu ô `[●]`, điều khoản ưa dùng vào
+  Điều nào, thông tin không có chỗ điền), `selfCheckSummary` (tự rà soát không dùng AI), "Tải file
+  Word". Danh sách phiên bản ghi "Dự thảo soạn từ mẫu MAU-DV"; trang so sánh ghi "(dự thảo)".
+- Bản được rà soát là bản mới nhất không phải bản đã duyệt (`splitVersions`: `origin !== "ap_dung"`),
+  nên dự thảo rà soát, trình, duyệt như hợp đồng tải lên.
+
 ## Kiểm tra
 
 ```powershell
 cd frontend
-npm test            # 70 test: cảnh báo trái luật, rà soát phần đã đổi, so sánh phiên bản, câu cài lệnh cho AI, nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
+npm test            # 86 test: soạn dự thảo, cảnh báo trái luật, rà soát phần đã đổi, so sánh phiên bản, câu cài lệnh cho AI, nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, kiểm file trước khi tải lên, trạng thái rà soát, tìm đoạn trích, xếp đề xuất, bảng màu, định dạng, cấu hình
 npm run typecheck   # kiểu (gồm kiểu sinh từ OpenAPI)
 npm run lint        # ESLint của Next.js
 npm run build       # build production
@@ -452,6 +480,7 @@ Playwright tự bật hai máy chủ (`playwright.config.ts`):
 | Bản sửa, so sánh, rà soát phần đã đổi (5.1, 5.2) | Tải HD-DV-03 mới, rà soát, chấp nhận CH-23; "Tải phiên bản mới": tải lại đúng file đó → "File này giống hệt phiên bản 1"; tải `HD-DV-03-ban-sua.docx` → sang `/compare?phien_ban=2`: "Phiên bản 2 so với phiên bản 1", "Sửa 1 Điều: Điều 8.", "Phần mở đầu và thông tin các bên, Điều 1–7: giữ nguyên."; thẻ Điều 8 "Đã sửa": khoản 8.5 trong `<ins>`, khoản 8.4 sát chỗ sửa, 8.1–8.3 gộp "… đoạn giữ nguyên", không có thẻ Điều 9; chọn Bản cũ 2 / Bản mới 1 → khoản 8.5 trong `<del>`; rủi ro: "Chưa so được rủi ro…" → màn rà soát "Phiên bản 2 là bản sửa tiếp từ phiên bản 1.", toàn văn có khoản 8.5 → có nút "Rà soát toàn bộ" → "Rà soát phần đã đổi" → "Dùng lại kết quả phiên bản 1 cho 21/22 phần không đổi, giữ 1 quyết định.", CH-23 có nhãn "Giữ từ phiên bản 1", vẫn Chấp nhận ("· giữ từ phiên bản 1"), đoạn sửa cũ còn; nút còn lại là "Rà soát lại" → "Xem khác gì phiên bản 1" → "2 rủi ro vẫn còn, 0 mới phát sinh, 0 không còn." |
 | Cảnh báo trái luật (5.3) | Tải `HD-DV-03-phat-12.docx`, rà soát → "3 rủi ro (1 trái luật)"; nhóm đầu "Trái luật (1)", rồi "Rủi ro khác (2)"; CH-13 là thẻ đầu, có nhãn "Trái luật", đoạn trích khoản 12.5, "Quy định bị vi phạm": Điều 301 Luật Thương mại mở sẵn (nguyên văn "không quá 8%…"), Điều 266 thu gọn, căn cứ của CH-23 thu gọn; Từ chối → ô lý do nhắc "Đây là cảnh báo trái luật" → khung "Đã từ chối 1 cảnh báo trái luật" nêu CH-13, Điều 12; chấp nhận hai đề xuất còn lại, trình; trưởng phòng: dòng trong danh sách và hàng chờ có "3 rủi ro (1 trái luật)" và "Đã từ chối 1 cảnh báo trái luật", màn rà soát có khung cảnh báo và lý do; nhật ký "Rà soát xong: 3 rủi ro (1 trái luật), 0 cần xem xét", "Từ chối đề xuất CH-13 (Phạt vi phạm) — cảnh báo trái luật" |
 | Văn bản hết hiệu lực ở phần căn cứ (5.4) | Tải `HD-DV-03-can-cu-cu.docx` (dòng căn cứ đầu ghi Bộ luật Dân sự số 33/2005/QH11), rà soát → "3 rủi ro"; thẻ CC-01 ghi "đã hết hiệu lực từ ngày 01/01/2017", có đoạn trích, căn cứ "Điều 689, Bộ luật Dân sự", đoạn sửa `<del>` 33/2005/QH11 / `<ins>` 91/2015/QH13; "Xem phần căn cứ" tô đúng dòng đó; khung "Phần căn cứ: 3 văn bản pháp luật", "1 hết hiệu lực · 1 hết hiệu lực một phần · 1 còn hiệu lực", mở ra có "Đang áp dụng: Bộ luật Dân sự số 91/2015/QH13."; nút "Xem phần căn cứ" của khung chọn khối `#can-cu`; chấp nhận cả ba, trình; trưởng phòng duyệt → "Gồm 3 thay đổi đã chấp nhận: sửa 2 chỗ, chèn 1 điều khoản (Điều 18a)."; phiên bản 2 có dòng căn cứ mới, các dòng khác giữ nguyên |
+| Soạn dự thảo (6.4) | Chuyên viên bấm "Soạn dự thảo" → `/drafts`; mô tả "Hợp đồng thuê dịch vụ vệ sinh tòa nhà X Tower… giá 600 triệu, ký ngày 15/1/2027" → "Điền phiếu từ mô tả" → "Hợp đồng dịch vụ: điền 4 thông tin từ mô tả", "Bỏ 1 giá trị không chép đúng từ mô tả" (LLM giả đưa thuế GTGT không có trong mô tả), ô bên cung ứng có "Công ty TNHH Sạch Việt", ô thuế GTGT trống; đổi sang "Hợp đồng lao động", bấm soạn → "Còn thiếu thông tin bắt buộc" nêu họ tên người lao động, mức lương, vẫn ở `/drafts`; quay lại hợp đồng dịch vụ → phiếu còn nguyên; chọn điều khoản ưa dùng đã duyệt ở test 6.1, soạn → trang hợp đồng "Dự thảo hợp đồng dịch vụ – Công ty TNHH Sạch Việt"; khối "Dự thảo soạn từ mẫu MAU-DV": "Điền 4 thông tin (4 từ mô tả), còn N ô [●]", "thêm 1 điều khoản ưa dùng (Điều N)", tự rà soát không thiếu gì, link "Tải file Word"; toàn văn có "600.000.000 VNĐ (bằng chữ: Sáu trăm triệu đồng)" và điều khoản ưa dùng với "[…]" thành "[●]"; có nút "Rà soát hợp đồng"; nhật ký "Soạn dự thảo phiên bản 1 từ mẫu MAU-DV: điền 4 thông tin (4 từ mô tả)…" |
 | Header, trang khác | `/login` có `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, CSP `frame-ancestors 'none'`; POST `/api/auth/login` kèm `Origin: https://evil.example` → 403 "Yêu cầu gửi từ trang web khác bị chặn." |
 | Đăng xuất | Menu tài khoản → Đăng xuất → về `/login`; mở lại `/contracts` vẫn phải đăng nhập |
 

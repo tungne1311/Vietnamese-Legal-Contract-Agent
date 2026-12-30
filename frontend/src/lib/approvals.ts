@@ -64,12 +64,13 @@ export function decisionSummary(counts: Readonly<Record<string, number | undefin
 }
 
 /**
- * Bản được rà soát (bản tải lên mới nhất) và bản đã duyệt sinh từ nó khi trưởng phòng duyệt (việc
- * 4.3). Bản đã duyệt không rà soát: màn rà soát vẫn hiện bản được trình cùng các quyết định.
+ * Bản được rà soát (bản mới nhất không phải bản đã duyệt: bản tải lên, hoặc dự thảo soạn từ mẫu —
+ * việc 6.4) và bản đã duyệt sinh từ nó khi trưởng phòng duyệt (việc 4.3). Bản đã duyệt không rà
+ * soát: màn rà soát vẫn hiện bản được trình cùng các quyết định.
  */
 export function splitVersions<T extends Version>(versions: readonly T[]): { reviewed: T | null; approved: T | null } {
   const newest = versions.toSorted((a, b) => b.version_no - a.version_no);
-  const reviewed = newest.find((version) => version.origin === "upload") ?? newest[0] ?? null;
+  const reviewed = newest.find((version) => version.origin !== "ap_dung") ?? newest[0] ?? null;
   const approved =
     reviewed === null
       ? null

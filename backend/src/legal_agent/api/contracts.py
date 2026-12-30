@@ -56,6 +56,7 @@ from legal_agent.db.models import (
     SourceFormat,
     VersionOrigin,
 )
+from legal_agent.drafting.service import DraftInfo
 from legal_agent.review import runs
 from legal_agent.review.apply import ChangeResult
 from legal_agent.review.versions import delete_quietly
@@ -79,7 +80,7 @@ STALE_OCR = timedelta(minutes=15)
 class VersionInfo(BaseModel):
     version_no: int
     # upload: người dùng tải lên; ap_dung: sinh khi trưởng phòng duyệt, gồm các thay đổi đã chấp
-    # nhận (việc 4.3) — bản này không rà soát
+    # nhận (việc 4.3) — bản này không rà soát; du_thao: soạn từ mẫu của X (việc 6.4)
     origin: VersionOrigin
     file_name: str
     mime_type: MimeType
@@ -106,6 +107,8 @@ class VersionDetail(VersionInfo):
     # Việc 5.2: bản trước gần nhất đã rà soát xong — rà soát bản này thì phần không đổi dùng lại
     # kết quả của lần đó; null: không có (bản đầu tiên, bản trước chưa rà soát)
     review_base_version_no: int | None
+    # Bản du_thao (việc 6.4): mẫu, thông tin đã điền, ô trống còn lại, kết quả tự rà soát
+    draft: DraftInfo | None
 
 
 class _ContractBase(BaseModel):
@@ -185,6 +188,7 @@ def _version_detail(
             else None
         ),
         review_base_version_no=review_base,
+        draft=DraftInfo.model_validate(version.draft) if version.draft is not None else None,
     )
 
 
@@ -415,8 +419,8 @@ def list_contracts(
         .offset(offset)
         .limit(limit)
     ).all()
-    # Phiên bản mới nhất, và phiên bản TẢI LÊN mới nhất (bản được rà soát) của mỗi hợp đồng; không
-    # tải nội dung đã đọc (parsed) cho danh sách
+    # Phiên bản mới nhất, và phiên bản mới nhất được rà soát (tải lên / dự thảo — không phải bản
+    # sinh khi duyệt) của mỗi hợp đồng; không tải nội dung đã đọc (parsed) cho danh sách
     latest: dict[int, ContractVersion] = {}
     reviewed: dict[int, ContractVersion] = {}
     for version in db.exec(
@@ -426,7 +430,7 @@ def list_contracts(
         .order_by(col(ContractVersion.contract_id), col(ContractVersion.version_no))
     ).all():
         latest[version.contract_id] = version
-        if version.origin == "upload":
+        if version.origin != "ap_dung":
             reviewed[version.contract_id] = version
     expire_stale(db)
     reviews = latest_reviews(db, reviewed.values())

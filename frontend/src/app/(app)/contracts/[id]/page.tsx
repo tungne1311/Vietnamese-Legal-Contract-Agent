@@ -22,6 +22,7 @@ import { OcrConsent } from "../ocr-consent";
 import { ApprovalAction } from "./approval-action";
 import { ApprovalStatus } from "./approval-status";
 import { ApprovedVersion } from "./approved-version";
+import { DraftVersion } from "./draft-version";
 import { ContractDocument, type Insertion } from "./contract-document";
 import { DeleteContract } from "./delete-contract";
 import { NewVersion } from "./new-version";
@@ -49,7 +50,8 @@ export default async function ContractReviewPage({ params }: Params) {
   if (response.status === 404) notFound(); // không có, hoặc hợp đồng của chuyên viên khác
   if (!contract) throw new Error(`GET /contracts/${contractId} trả mã ${response.status}`);
 
-  // Bản được rà soát (bản tải lên mới nhất); bản đã duyệt sinh từ nó khi trưởng phòng duyệt (việc 4.3)
+  // Bản được rà soát (bản tải lên / dự thảo mới nhất); bản đã duyệt sinh từ nó khi trưởng phòng duyệt
+  // (việc 4.3)
   const { reviewed: version, approved } = splitVersions(contract.versions);
   if (!version) notFound();
   const isOwner = contract.created_by === user.id;
@@ -131,6 +133,8 @@ export default async function ContractReviewPage({ params }: Params) {
         canApprove={canApprove}
       />
       {approved ? <ApprovedVersion contractId={contractId} version={approved} findings={detail?.findings ?? []} /> : null}
+      {/* Dự thảo soạn từ mẫu (việc 6.4): đã điền gì, còn ô trống nào, tự rà soát */}
+      <DraftVersion contractId={contractId} version={version} />
       <ReviewStatus latest={latest} shown={shown} detail={detail} />
       {canApprove ? (
         <div className="flex flex-wrap gap-2">

@@ -37,7 +37,7 @@ _PATTERNS = [
 ]
 # Ký hiệu ẩn danh trong một đoạn văn bản (vd câu hỏi tra luật của bước rủi ro ngoài checklist bỏ
 # chúng đi trước khi tìm — review/open_issues.py)
-PLACEHOLDER_RE = re.compile(r"\[(?:BÊN_[AB]_\w+|NGƯỜI_KÝ_\d+|EMAIL_\d+|SỐ_\d+|ĐT_\d+)\]")
+PLACEHOLDER_RE = re.compile(r"\[(?:BÊN_[AB]_\w+|NGƯỜI_(?:KÝ_)?\d+|EMAIL_\d+|SỐ_\d+|ĐT_\d+)\]")
 _PLACEHOLDER_RE = PLACEHOLDER_RE
 # Họ phổ biến của người Việt — để nhận họ tên trong khối ký tên (không có "Ông/Bà" đứng trước)
 _SURNAME_LIST = (
@@ -130,7 +130,13 @@ def private_patterns(text: str) -> list[str]:
 class Redactor:
     """Bộ ẩn danh cho MỘT hợp đồng: cùng một giá trị luôn ra cùng một ký hiệu."""
 
-    def __init__(self, parties: Sequence[ParsedParty], signature: Sequence[str] = ()) -> None:
+    def __init__(
+        self,
+        parties: Sequence[ParsedParty],
+        signature: Sequence[str] = (),
+        names: Sequence[str] = (),
+    ) -> None:
+        """names: họ tên người tìm được ở chỗ khác (văn bản tự do, `text_redactor`) → [NGƯỜI_n]."""
         self._mark: dict[str, str] = {}  # nguyên văn (chữ thường) → ký hiệu
         self._original: dict[str, str] = {}  # ký hiệu → nguyên văn
         self._counters: dict[str, int] = {}
@@ -155,6 +161,8 @@ class Redactor:
                         self._register(rest, prefix)
         for name in signature_names(signature):
             self._register_person(name, "NGƯỜI_KÝ")
+        for name in names:
+            self._register_person(name, "NGƯỜI")
         # thay cụm dài trước để "Công ty ABC Hà Nội" không bị thay dở thành "[…] Hà Nội"
         keys = sorted(self._mark, key=len, reverse=True)
         self._literal = (
@@ -191,6 +199,13 @@ class Redactor:
         """Các chỗ `redact` sẽ thay trong đoạn này: (ký hiệu, nguyên văn), mỗi ký hiệu một lần."""
         marks = dict.fromkeys(PLACEHOLDER_RE.findall(self.redact(text)))
         return [(mark, self._original[mark]) for mark in marks if mark in self._original]
+
+
+def text_redactor(text: str) -> Redactor:
+    """Bộ ẩn danh cho một đoạn văn bản tự do không gắn với hợp đồng nào (mô tả yêu cầu soạn dự
+    thảo, việc 6.4): họ tên sau "Ông/Bà" hoặc bắt đầu bằng một họ phổ biến, email, điện thoại,
+    dãy từ 9 chữ số. Tên công ty, địa chỉ không nhận ra được nên vẫn được gửi đi."""
+    return Redactor([], names=[*people(text), *signature_names(text.splitlines())])
 
 
 class NoRedaction:

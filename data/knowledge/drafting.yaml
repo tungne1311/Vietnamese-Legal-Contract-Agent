@@ -1,0 +1,205 @@
+# =============================================================================
+# PHIẾU SOẠN DỰ THẢO — việc 6.4 (docs/drafting.md)
+#
+# Mỗi loại hợp đồng X tự soạn có một phiếu: hỏi người soạn những thông tin gì, và điền mỗi thông
+# tin vào ô trống [●] nào của hợp đồng mẫu của X (data/contracts/templates/). Code điền, không
+# LLM nào viết vào hợp đồng. Thông tin chưa có thì ô trống giữ nguyên [●].
+#
+# `legal-agent knowledge validate` kiểm từng phiếu với hợp đồng mẫu:
+#   - `anchor` có đúng một lần trong mẫu; mục thông tin / ô bảng có thật;
+#   - để trống mọi thông tin thì `text` ra đúng chữ của mẫu → phiếu chỉ điền ô trống, không sửa
+#     câu chữ nào khác (riêng chỗ cả cụm là một ô trống, vd "[TÊN DOANH NGHIỆP BÊN BÁN]");
+#   - mọi thông tin được dùng ít nhất một lần, mọi {mã} là thông tin có trên phiếu.
+#
+# Cách viết `text`: {mã} giá trị đã viết lại theo kiểu của nó; {mã.chu} số tiền bằng chữ;
+# {mã.ngay} {mã.thang} {mã.nam} các phần của ngày; {mã.ten} họ tên bỏ "Ông" / "Bà" ở đầu. Xem knowledge/models.py (DraftRule).
+#
+# Ô trống không có trên phiếu (số hợp đồng do văn thư cấp, bảng chi tiết hạng mục, văn bản ủy
+# quyền…) giữ [●] để luật sư điền.
+# =============================================================================
+
+version: "0.1"
+
+review:
+  date: 2026-12-30
+  reviewer: AI (Claude) — chưa qua thẩm định của luật sư
+  method: >-
+    Đọc từng ô trống của 3 hợp đồng mẫu của X, chọn ô nào hỏi người soạn; `legal-agent knowledge
+    validate` kiểm phiếu chỉ điền ô trống.
+  pending: Trưởng phòng pháp chế xác nhận danh sách thông tin bắt buộc.
+
+forms:
+  dich_vu:
+    template: MAU-DV
+    fields:
+      - {key: doi_tac, label: Tên doanh nghiệp bên cung ứng dịch vụ, kind: text, required: true,
+         example: Công ty TNHH Dịch vụ Sạch Việt}
+      - {key: doi_tac_ma_so, label: Mã số doanh nghiệp của bên cung ứng, kind: text, example: "0109876543"}
+      - {key: doi_tac_dia_chi, label: Địa chỉ trụ sở chính của bên cung ứng, kind: text,
+         example: "Số 12 phố Duy Tân, phường Cầu Giấy, Thành phố Hà Nội"}
+      - {key: doi_tac_dien_thoai, label: Điện thoại của bên cung ứng, kind: text, example: "024 3999 8888"}
+      - {key: doi_tac_so_tk, label: Số tài khoản của bên cung ứng, kind: text, example: "1903 4567 8901"}
+      - {key: doi_tac_ngan_hang, label: Ngân hàng mở tài khoản, kind: text, example: "TMCP Kỹ Thương Việt Nam – Chi nhánh Cầu Giấy"}
+      - {key: doi_tac_dai_dien, label: Người đại diện của bên cung ứng, kind: text, example: Ông Lê Minh Quân}
+      - {key: doi_tac_chuc_vu, label: Chức vụ người đại diện, kind: text, example: Giám đốc}
+      - {key: dich_vu, label: Dịch vụ cần thuê, kind: text, required: true,
+         hint: "Viết ngắn, vd \"vệ sinh công nghiệp tòa nhà X Tower\"", example: vệ sinh công nghiệp tòa nhà X Tower}
+      - {key: dia_diem, label: Địa điểm thực hiện dịch vụ, kind: text, example: "Tòa nhà X Tower, số 99 đường Trần Duy Hưng, Hà Nội"}
+      - {key: thoi_han_ngay, label: Thời hạn hoàn thành toàn bộ dịch vụ (ngày), kind: count, unit: ngày,
+         min: 1, max: 3650, example: "365"}
+      - {key: gia_tri, label: "Tổng giá trị hợp đồng (VNĐ, đã gồm thuế GTGT)", kind: money, required: true,
+         min: 1, example: "1,2 tỷ"}
+      - {key: thue_gtgt, label: Thuế suất GTGT (%), kind: percent, min: 0, max: 10, example: "8"}
+      - {key: ky_bao_cao, label: Kỳ báo cáo tiến độ, kind: text, hint: "vd \"02 tuần\", \"tháng\"", example: tháng}
+      - {key: bao_lanh, label: Bảo lãnh thực hiện hợp đồng (% giá trị hợp đồng), kind: percent,
+         min: 3, max: 10, hint: Chỉ áp dụng khi hợp đồng từ 01 tỷ đồng, example: "5"}
+      - {key: ngay_ky, label: Ngày ký, kind: date, example: 15/01/2027}
+      - {key: ngay_het_han, label: Hợp đồng có hiệu lực đến ngày, kind: date, example: 31/01/2028}
+    fill:
+      - {party: B, part: name, text: "{doi_tac}"}
+      - {party: B, detail: Mã số doanh nghiệp, text: "{doi_tac_ma_so}"}
+      - {party: B, detail: Địa chỉ trụ sở chính, text: "{doi_tac_dia_chi}"}
+      - {party: B, detail: Điện thoại, text: "{doi_tac_dien_thoai}"}
+      - {party: B, detail: Tài khoản số, text: "{doi_tac_so_tk} tại Ngân hàng {doi_tac_ngan_hang}"}
+      - {party: B, detail: Người đại diện, text: "{doi_tac_dai_dien} – Chức vụ: {doi_tac_chuc_vu}"}
+      - {party: B, part: signer, text: "{doi_tac_dai_dien.ten}"}
+      - anchor: "Hôm nay, ngày [●] tháng [●] năm [●],"
+        text: "Hôm nay, ngày {ngay_ky.ngay} tháng {ngay_ky.thang} năm {ngay_ky.nam},"
+      - anchor: "cho Bên A dịch vụ [●] với"
+        text: "cho Bên A dịch vụ {dich_vu} với"
+      - anchor: "Thời hạn hoàn thành toàn bộ Dịch vụ là [●] ngày"
+        text: "Thời hạn hoàn thành toàn bộ Dịch vụ là {thoi_han_ngay} ngày"
+      - anchor: "Địa điểm thực hiện Dịch vụ: [●] và/hoặc"
+        text: "Địa điểm thực hiện Dịch vụ: {dia_diem} và/hoặc"
+      - anchor: "Tổng giá trị Hợp đồng là [●] VNĐ (bằng chữ: [●] đồng), đã bao gồm thuế GTGT [●]%"
+        text: "Tổng giá trị Hợp đồng là {gia_tri} VNĐ (bằng chữ: {gia_tri.chu} đồng), đã bao gồm thuế GTGT {thue_gtgt}%"
+      - anchor: "báo cáo tiến độ định kỳ [●] một lần"
+        text: "báo cáo tiến độ định kỳ {ky_bao_cao} một lần"
+      - anchor: "có giá trị bằng [●]% (từ 3% đến 10%)"
+        text: "có giá trị bằng {bao_lanh}% (từ 3% đến 10%)"
+      - anchor: "Hợp đồng có hiệu lực từ ngày ký đến ngày [●]."
+        text: "Hợp đồng có hiệu lực từ ngày ký đến ngày {ngay_het_han}."
+      - anchor: "(Kèm theo Hợp đồng số [●] ngày [●])"
+        text: "(Kèm theo Hợp đồng số [●] ngày {ngay_ky})"
+      - {cell: {appendix: 1, row: 2, column: "Giá trị (VNĐ, đã gồm GTGT)"}, text: "{gia_tri}"}
+
+  mua_ban_hang_hoa:
+    template: MAU-MB
+    fields:
+      - {key: doi_tac, label: Tên doanh nghiệp bên bán, kind: text, required: true,
+         example: Công ty Cổ phần Thiết bị Văn phòng Minh Phát}
+      - {key: doi_tac_ma_so, label: Mã số doanh nghiệp của bên bán, kind: text, example: "0106543210"}
+      - {key: doi_tac_dia_chi, label: Địa chỉ trụ sở chính của bên bán, kind: text,
+         example: "Số 45 đường Nguyễn Trãi, phường Thanh Xuân, Thành phố Hà Nội"}
+      - {key: doi_tac_dien_thoai, label: Điện thoại của bên bán, kind: text, example: "024 3555 6677"}
+      - {key: doi_tac_so_tk, label: Số tài khoản của bên bán, kind: text, example: "0021 0034 5678"}
+      - {key: doi_tac_ngan_hang, label: Ngân hàng mở tài khoản, kind: text, example: "TMCP Ngoại thương Việt Nam – Chi nhánh Thanh Xuân"}
+      - {key: doi_tac_dai_dien, label: Người đại diện của bên bán, kind: text, example: Bà Phạm Thu Hà}
+      - {key: doi_tac_chuc_vu, label: Chức vụ người đại diện, kind: text, example: Tổng Giám đốc}
+      - {key: hang_hoa, label: Hàng hóa cần mua, kind: text, required: true,
+         hint: Tên hàng ở dòng đầu của danh mục hàng hóa (Phụ lục 01), example: Máy tính xách tay}
+      - {key: nam_san_xuat, label: Hàng sản xuất từ năm, kind: year, example: "2026"}
+      - {key: gia_tri, label: "Tổng giá trị hợp đồng (VNĐ, đã gồm thuế GTGT)", kind: money, required: true,
+         min: 1, example: 850 triệu}
+      - {key: thue_gtgt, label: Thuế suất GTGT (%), kind: percent, min: 0, max: 10, example: "10"}
+      - {key: thoi_han_giao, label: Giao hàng chậm nhất sau bao nhiêu ngày kể từ ngày hợp đồng có hiệu lực,
+         kind: count, unit: ngày, min: 1, max: 365, example: "30"}
+      - {key: dia_diem_giao, label: Địa điểm giao hàng (kho của X), kind: text,
+         example: "Kho X Logistics, Khu công nghiệp Phố Nối A, tỉnh Hưng Yên"}
+      - {key: bao_lanh, label: Bảo lãnh thực hiện hợp đồng (% giá trị hợp đồng), kind: percent,
+         min: 3, max: 10, hint: Chỉ áp dụng khi hợp đồng từ 01 tỷ đồng}
+      - {key: ngay_ky, label: Ngày ký, kind: date, example: 05/02/2027}
+    fill:
+      - {party: B, part: name, text: "{doi_tac}"}
+      - {party: B, detail: Mã số doanh nghiệp, text: "{doi_tac_ma_so}"}
+      - {party: B, detail: Địa chỉ trụ sở chính, text: "{doi_tac_dia_chi}"}
+      - {party: B, detail: Điện thoại, text: "{doi_tac_dien_thoai}"}
+      - {party: B, detail: Tài khoản số, text: "{doi_tac_so_tk} tại Ngân hàng {doi_tac_ngan_hang}"}
+      - {party: B, detail: Người đại diện, text: "{doi_tac_dai_dien} – Chức vụ: {doi_tac_chuc_vu}"}
+      - {party: B, part: signer, text: "{doi_tac_dai_dien.ten}"}
+      - anchor: "Hôm nay, ngày [●] tháng [●] năm [●],"
+        text: "Hôm nay, ngày {ngay_ky.ngay} tháng {ngay_ky.thang} năm {ngay_ky.nam},"
+      - anchor: "sản xuất từ năm [●] trở về sau"
+        text: "sản xuất từ năm {nam_san_xuat} trở về sau"
+      - anchor: "Tổng giá trị Hợp đồng là [●] VNĐ (bằng chữ: [●] đồng), đã bao gồm thuế giá trị gia tăng (GTGT) [●]%"
+        text: "Tổng giá trị Hợp đồng là {gia_tri} VNĐ (bằng chữ: {gia_tri.chu} đồng), đã bao gồm thuế giá trị gia tăng (GTGT) {thue_gtgt}%"
+      - anchor: "Thời hạn giao hàng: chậm nhất [●] ngày"
+        text: "Thời hạn giao hàng: chậm nhất {thoi_han_giao} ngày"
+      - anchor: "Địa điểm giao hàng: [●] (kho của Bên A)"
+        text: "Địa điểm giao hàng: {dia_diem_giao} (kho của Bên A)"
+      - anchor: "có giá trị bằng [●]% (từ 3% đến 10%)"
+        text: "có giá trị bằng {bao_lanh}% (từ 3% đến 10%)"
+      - anchor: "(Kèm theo Hợp đồng số [●] ngày [●])"
+        text: "(Kèm theo Hợp đồng số [●] ngày {ngay_ky})"
+      - {cell: {appendix: 1, row: 1, column: Tên hàng hóa}, text: "{hang_hoa}"}
+      - {cell: {appendix: 1, row: 2, column: Thành tiền (VNĐ)}, text: "{gia_tri}"}
+
+  lao_dong:
+    template: MAU-LD
+    fields:
+      - {key: nguoi_lao_dong, label: Họ tên người lao động, kind: text, required: true, example: Nguyễn Thị Lan}
+      - {key: ngay_sinh, label: Ngày sinh, kind: date, example: 12/03/1995}
+      - key: gioi_tinh
+        label: Giới tính
+        kind: choice
+        options:
+          - {value: nam, label: Nam, text: Nam}
+          - {value: nu, label: Nữ, text: Nữ}
+        example: nu
+      - {key: noi_cu_tru, label: Nơi cư trú, kind: text, example: "Số 8 ngõ 120 phố Trần Bình, phường Cầu Giấy, Thành phố Hà Nội"}
+      - {key: so_dinh_danh, label: Số định danh cá nhân, kind: text, example: "001195012345"}
+      - {key: ngay_cap, label: Ngày cấp, kind: date, example: 20/04/2021}
+      - {key: noi_cap, label: Nơi cấp, kind: text, example: Cục Cảnh sát quản lý hành chính về trật tự xã hội}
+      - {key: dien_thoai, label: Điện thoại của người lao động, kind: text, example: "0912 345 678"}
+      - {key: trinh_do, label: Trình độ chuyên môn, kind: text, example: Cử nhân Kế toán}
+      - {key: chuc_danh, label: Chức danh công việc, kind: text, required: true, example: Chuyên viên kế toán}
+      - key: loai_hd
+        label: Loại hợp đồng
+        kind: choice
+        required: true
+        options:
+          - {value: khong_xac_dinh, label: Không xác định thời hạn, text: không xác định thời hạn}
+          - {value: xac_dinh, label: Xác định thời hạn, text: "xác định thời hạn {thoi_han_thang} tháng"}
+        example: xac_dinh
+      - {key: thoi_han_thang, label: "Thời hạn hợp đồng (tháng, nếu xác định thời hạn)", kind: count, unit: tháng,
+         min: 1, max: 36, example: "24"}
+      - {key: ngay_bat_dau, label: Ngày bắt đầu làm việc, kind: date, example: 01/03/2027}
+      - {key: thu_viec_ngay, label: Thời gian thử việc (ngày), kind: count, unit: ngày, min: 1, max: 180,
+         hint: "Tối đa theo Điều 25 Bộ luật Lao động, tùy vị trí", example: "60"}
+      - {key: luong, label: Mức lương (đồng/tháng), kind: money, required: true, min: 1, example: 18 triệu}
+      - {key: phu_cap_an_trua, label: Phụ cấp ăn trưa (đồng/tháng), kind: money, min: 0, example: 730 nghìn}
+      - {key: phu_cap_dien_thoai, label: Phụ cấp điện thoại (đồng/tháng), kind: money, min: 0, example: 300 nghìn}
+      - {key: thang_nang_luong, label: Tháng xét nâng lương hằng năm, kind: count, unit: tháng, min: 1, max: 12,
+         example: "4"}
+      - {key: ho_tro_bao_mat, label: Khoản hỗ trợ tuân thủ bảo mật (đồng/tháng), kind: money, min: 0, example: 500 nghìn}
+      - {key: ngay_hieu_luc, label: Hợp đồng có hiệu lực từ ngày, kind: date, example: 01/03/2027}
+      - {key: ngay_ky, label: Ngày ký, kind: date, example: 20/02/2027}
+    fill:
+      - {party: B, part: name, text: "Ông/Bà {nguoi_lao_dong.ten}"}
+      - {party: B, part: signer, text: "{nguoi_lao_dong.ten}"}
+      - {party: B, detail: Ngày sinh, text: "{ngay_sinh}"}
+      - {party: B, detail: Giới tính, text: "{gioi_tinh}"}
+      - {party: B, detail: Nơi cư trú, text: "{noi_cu_tru}"}
+      - {party: B, detail: Số định danh cá nhân, text: "{so_dinh_danh}, cấp ngày {ngay_cap} tại {noi_cap}"}
+      - {party: B, detail: Điện thoại, text: "{dien_thoai}"}
+      - {party: B, detail: Trình độ chuyên môn, text: "{trinh_do}"}
+      - anchor: "Hôm nay, ngày [●] tháng [●] năm [●],"
+        text: "Hôm nay, ngày {ngay_ky.ngay} tháng {ngay_ky.thang} năm {ngay_ky.nam},"
+      - anchor: "Chức danh: [●]. Công việc phải làm"
+        text: "Chức danh: {chuc_danh}. Công việc phải làm"
+      - anchor: "[không xác định thời hạn / xác định thời hạn [●] tháng, không quá 36 tháng]"
+        text: "{loai_hd}"
+      - anchor: "Ngày bắt đầu làm việc: [●]."
+        text: "Ngày bắt đầu làm việc: {ngay_bat_dau}."
+      - anchor: "Thời gian thử việc: [●] ngày"
+        text: "Thời gian thử việc: {thu_viec_ngay} ngày"
+      - anchor: "Mức lương theo công việc, chức danh: [●] đồng/tháng"
+        text: "Mức lương theo công việc, chức danh: {luong} đồng/tháng"
+      - anchor: "phụ cấp ăn trưa [●] đồng/tháng; phụ cấp điện thoại [●] đồng/tháng"
+        text: "phụ cấp ăn trưa {phu_cap_an_trua} đồng/tháng; phụ cấp điện thoại {phu_cap_dien_thoai} đồng/tháng"
+      - anchor: "nâng lương mỗi năm một lần vào tháng [●],"
+        text: "nâng lương mỗi năm một lần vào tháng {thang_nang_luong},"
+      - anchor: "Bên A hỗ trợ Bên B khoản [●] đồng/tháng"
+        text: "Bên A hỗ trợ Bên B khoản {ho_tro_bao_mat} đồng/tháng"
+      - anchor: "Hợp đồng có hiệu lực từ ngày [●] và"
+        text: "Hợp đồng có hiệu lực từ ngày {ngay_hieu_luc} và"

@@ -65,6 +65,7 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 | Đề xuất sửa | Đoạn sửa riêng "thay câu" hoặc "chèn điều khoản", dựa trên điều khoản mẫu của X lấy từ Qdrant và điều khoản ưa dùng trưởng phòng đã duyệt; code chặn con số không rõ nguồn. Viết theo **quy ước của chính hợp đồng**: code đọc cách gọi các bên và cách đánh số khoản, đổi tên các bên trong điều khoản mẫu cho đúng hợp đồng, loại đoạn sửa gọi các bên bằng tên lạ, chia điều khoản chèn mỗi khoản một dòng. Quy ước của X lưu ở `style.yaml`, kiểm với mẫu ([docs/style.md](docs/style.md)) |
 | Kho điều khoản ưa dùng | Câu chuyên viên đã sửa đưa được vào kho của phòng: máy chủ bỏ tên các bên, họ tên, mã số, email, điện thoại; **trưởng phòng duyệt** rồi các lần rà soát sau mới dùng cho hợp đồng cùng loại. Kho chỉ nằm trong PostgreSQL, không lên Qdrant Cloud ([docs/preferred-clauses.md](docs/preferred-clauses.md)) |
 | Học từ quyết định | Trưởng phòng xem **lý do luật sư từ chối đề xuất, gom theo từng câu hỏi checklist**, rồi viết một ghi chú áp dụng (vd mức X chấp nhận được). Agent đọc ghi chú kèm câu hỏi đó từ lần rà soát sau; tỷ lệ chấp nhận trước / sau khi có ghi chú tính từ database. Lý do từ chối không bao giờ gửi cho LLM; ghi chú có họ tên, email, điện thoại, mã số thì bị chặn ([docs/item-notes.md](docs/item-notes.md)) |
+| Soạn dự thảo | Chuyên viên mô tả bằng lời hoặc điền thẳng phiếu thông tin; thiếu thông tin bắt buộc thì **hỏi lại** (điền, hoặc để trống). Code ghép dự thảo từ **mẫu của X** (dịch vụ, mua bán, lao động) và điều khoản ưa dùng đã duyệt: chỉ điền vào ô trống của mẫu, thông tin chưa có giữ `[●]`, không tự bịa. LLM chỉ chép nguyên văn từ mô tả vào phiếu, code kiểm từng đoạn. Dự thảo xuất file Word, tự rà soát rồi thành hợp đồng mới ([docs/drafting.md](docs/drafting.md)) |
 | Căn cứ pháp lý | Kho 11 văn bản luật crawl từ Công báo, tình trạng hiệu lực từ vbpl.vn; trích nguyên văn theo mã `LTM2005#D301`; tìm kiếm hybrid (vector + BM25) trên Qdrant |
 | Điều phối | Đồ thị **LangGraph**; tiến độ từng bước đẩy về trình duyệt bằng **Server-Sent Events** |
 | Quyết định | Chấp nhận / Từ chối / Sửa; lịch sử **chỉ thêm**, cơ sở dữ liệu chặn sửa, xóa bằng trigger |
@@ -80,8 +81,9 @@ Chi tiết: [Project Brief](docs/project-brief.md) · [PRD](docs/prd.md).
 (`legal-agent demo seed`) và lệnh kiểm tra nhanh sau deploy (`legal-agent demo smoke`). Sprint 5 xong
 cả 6 việc (phiên bản và so sánh, rà soát bản sửa, cảnh báo trái luật, căn cứ hết hiệu lực, rủi ro
 ngoài checklist, xếp loại tới từng khoản); riêng rủi ro ngoài checklist chưa đo đầu-cuối bằng LLM.
-Sprint 6: xong 6.1 (kho điều khoản ưa dùng) và 6.2 (học từ quyết định: ghi chú áp dụng của
-trưởng phòng; chưa đo bằng LLM thật); tiếp theo là quy ước văn phong của X (6.3).
+Sprint 6: xong 6.1 (kho điều khoản ưa dùng), 6.2 (học từ quyết định: ghi chú áp dụng của
+trưởng phòng), 6.3 (quy ước văn phong) và 6.4 (soạn dự thảo từ mẫu của X); cả bốn chưa đo bằng LLM
+thật. Tiếp theo là giao diện quản lý bộ nhớ (6.5).
 Xem [Lộ trình](#lộ-trình).
 
 ## Kết quả đo
@@ -228,6 +230,7 @@ nhập, đều cần đăng nhập — có test gọi lần lượt mọi endpoi
 | Rà soát | `POST …/versions/{no}/reviews` (**SSE**) · `GET …/versions/{no}/reviews` · `GET /reviews/{id}` | [review-api.md](docs/review-api.md) |
 | Quyết định | `POST /findings/{id}/decisions` · `GET /findings/{id}/decisions` · `GET /contracts/{id}/decisions` | [decisions.md](docs/decisions.md) |
 | Kho điều khoản | `GET /decisions/{id}/preferred-clause-draft` · `POST /decisions/{id}/preferred-clause` (chuyên viên đề nghị) · `GET /preferred-clauses` · `POST /preferred-clauses/{id}/review` (trưởng phòng duyệt / từ chối / ngừng dùng) | [preferred-clauses.md](docs/preferred-clauses.md) |
+| Soạn dự thảo | `GET /drafts/forms` (phiếu thông tin, điều khoản ưa dùng chọn được) · `POST /drafts/intake` (LLM đọc mô tả bằng lời) · `POST /drafts` (ghép, tự rà soát, lưu thành hợp đồng mới) | [drafting.md](docs/drafting.md) |
 | Ghi chú checklist | `GET /checklist-feedback` (trưởng phòng: quyết định và lý do từ chối theo item) · `GET /item-notes` · `POST /item-notes` · `POST /item-notes/{id}/retire` (trưởng phòng viết / sửa / bỏ) | [item-notes.md](docs/item-notes.md) |
 | Trình – duyệt | `POST /contracts/{id}/approvals` (trình / duyệt / trả lại; duyệt sinh bản đã duyệt) · `GET /contracts/{id}/approvals` · `GET /contracts/{id}/versions/{n}/file` (tải file Word bản đã duyệt) | [approvals.md](docs/approvals.md) |
 | Phiên bản | `POST /contracts/{id}/versions` (tải bản sửa) · `GET …/versions/{n}/compare?base=` (so hai phiên bản, rủi ro mới / không còn) | [versions.md](docs/versions.md) |
@@ -254,7 +257,8 @@ CLI `legal-agent` dùng cho dữ liệu, đánh giá và quản trị (`legal-ag
 
 | Lệnh | Việc |
 |---|---|
-| `knowledge validate` | Kiểm tra taxonomy, checklist, danh mục văn bản luật khớp nhau |
+| `knowledge validate` | Kiểm tra taxonomy, checklist, danh mục văn bản luật, quy ước văn phong, phiếu soạn dự thảo khớp nhau và khớp mẫu |
+| `drafts check [--out …]` | Soạn thử dự thảo mỗi loại hợp đồng bằng giá trị mẫu của phiếu, tự rà soát, so với mẫu |
 | `corpus crawl` · `corpus chunk` · `corpus cite LTM2005#D301` | Xây kho văn bản luật, chia chunk, xem nguyên văn căn cứ |
 | `index build` · `index templates` · `index search "…"` · `index eval [--query …] [--memory]` | Nạp Qdrant (kho luật, điều khoản mẫu), tìm thử, đo chất lượng tìm kiếm (kể cả bằng câu hỏi pháp lý LLM viết) |
 | `contracts validate` · `contracts render` · `contracts read <file>` · `contracts eval-read` | Hợp đồng mẫu và hợp đồng thử: kiểm nhãn, sinh `.docx`, đọc thử, chấm bộ đọc |
@@ -320,17 +324,17 @@ thuận không lưu dữ liệu với nhà cung cấp hoặc mô hình chạy n�
 
 ```powershell
 cd backend
-pytest                      # 428 test
+pytest                      # 674 test
 ruff check src tests migrations
 ruff format --check src tests migrations
 legal-agent openapi --check  # backend/openapi.json còn khớp với code
 
 cd ..\frontend
-npm test                    # 58 test: câu cài lệnh cho AI, nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, tìm đoạn trích
+npm test                    # 86 test: câu cài lệnh cho AI, soạn dự thảo, nhật ký, bản đã duyệt, hàng chờ, bộ lọc theo quyết định, điều kiện trình, vị trí chèn, track-changes, tách luồng SSE, ?next= an toàn, bảng quyền, chuyển tiếp /api, chặn ghi từ trang khác, tìm đoạn trích
 npm run typecheck           # giao diện còn khớp với API (kiểu sinh từ OpenAPI)
 npm run lint
 npm run build
-npm run test:e2e            # 9 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
+npm run test:e2e            # 16 test đầu-cuối (Playwright): API thật + LLM giả + database tạm
 ```
 
 - Test không gọi mạng, không cần mô hình 2,3 GB, khóa API hay tài khoản Google: LLM, mô hình nhúng,
@@ -391,7 +395,7 @@ Bố cục dữ liệu: [data/README.md](data/README.md).
 | 3 | 30/11–06/12 | Giao diện MVP: danh sách hợp đồng, màn hình rà soát, so sánh đỏ/xanh | ✅ Xong (08/12) — chạy trên Cloud Run, có test đầu-cuối Playwright |
 | 4 | 07–13/12 | Trình – duyệt, áp dụng thay đổi và xuất `.docx`, bảo mật, **phát hành MVP** | ✅ Xong (09/12) — MVP chạy trên Cloud Run, có dữ liệu demo |
 | 5 | 14–20/12 | So sánh phiên bản, cảnh báo điều khoản trái luật | ✅ Xong (30/12) — rủi ro ngoài checklist chưa đo đầu-cuối |
-| 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ 6.1 xong (30/12) |
+| 6 | 21–27/12 | Bộ nhớ tổ chức, soạn dự thảo | ⏳ 6.1–6.4 xong (30/12), còn 6.5 |
 | 7 | 28/12–03/01/2027 | Đánh giá cuối, hoàn thiện, báo cáo | ⏳ |
 
 Kế hoạch chi tiết và tiến độ từng việc: [docs/sprint-plan.md](docs/sprint-plan.md).

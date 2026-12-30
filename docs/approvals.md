@@ -27,7 +27,7 @@ dang_ra_soat ──trình──▶ da_trinh ──duyệt──▶ da_duyet
 | Endpoint | Ai | Việc |
 |---|---|---|
 | `POST /contracts/{id}/approvals` `{action, comment?}` | Xem bảng dưới | Chuyển trạng thái; trả `{status, approval, approved_version_no}` (số phiên bản đã duyệt, chỉ khi `duyet`) |
-| `GET /contracts/{id}` | Ai xem được hợp đồng | Mỗi phiên bản có `origin` (`upload` / `ap_dung`), `parent_version_no`, `applied_changes` (bản `ap_dung`) |
+| `GET /contracts/{id}` | Ai xem được hợp đồng | Mỗi phiên bản có `origin` (`upload` / `ap_dung` / `du_thao`), `parent_version_no`, `applied_changes` (bản `ap_dung`), `draft` (bản `du_thao`, [drafting.md](drafting.md)) |
 | `GET /contracts/{id}/versions/{n}/file` | Ai xem được hợp đồng | Tải file; với bản `ap_dung` là file Word đã áp dụng thay đổi |
 | `GET /contracts/{id}/approvals` | Ai xem được hợp đồng | Các lần trình / duyệt / trả lại, cũ trước, kèm người làm, phiên bản, nhận xét |
 | `GET /contracts?status=da_trinh` | Trưởng phòng (thấy mọi hợp đồng) | Hàng chờ. Mỗi hợp đồng có `last_approval` (lần trình / duyệt / trả lại gần nhất: ai, lúc nào, ghi chú) và `latest_review.decision_counts` (số đề xuất theo quyết định hiện hành) — một câu truy vấn cho cả danh sách |

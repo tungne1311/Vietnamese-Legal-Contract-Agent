@@ -5,7 +5,8 @@
  * chặn yêu cầu ghi gửi từ trang khác; cảnh báo câu cài lệnh cho AI trong hợp đồng (4.6); tải bản sửa
  * rồi so với bản trước (5.1); cảnh báo trái luật thành nhóm riêng (5.3); văn bản hết hiệu lực ở phần căn
  * cứ (5.4); kho điều khoản ưa dùng — đề nghị câu đã sửa, trưởng phòng duyệt (6.1); trưởng phòng đọc lý do
- * từ chối gom theo item rồi viết ghi chú áp dụng (6.2). Backend là máy chủ thử với LLM giả
+ * từ chối gom theo item rồi viết ghi chú áp dụng (6.2); soạn dự thảo từ mẫu của X — điền phiếu từ mô
+ * tả, hỏi lại thông tin thiếu, thêm điều khoản ưa dùng, tự rà soát (6.4). Backend là máy chủ thử với LLM giả
  * (backend/tests/e2e_server.py): rà soát HD-DV-03 luôn ra 2 đề xuất —
  *   CH-23 (Điều 17, chỉ Bên B được đơn phương chấm dứt) kèm đoạn sửa kiểu "thay";
  *   NB-08 (thiếu cam kết chống hối lộ) kèm điều khoản chèn "Điều 19".
@@ -40,6 +41,9 @@ const RETURN_NOTE = "Điều khoản chống hối lộ nên giữ lại trong h
 // Ghi chú áp dụng cho CH-13 (việc 6.2): quy tắc chung, không có thông tin của một hợp đồng
 const ITEM_NOTE = "Phạt vượt 8% trong hợp đồng thương mại: đề xuất hạ về đúng 8% giá trị phần nghĩa vụ bị vi phạm.";
 const ILLEGAL_REASON = "Khoản 12.5 sẽ sửa khi đàm phán vòng sau.";
+// Mô tả soạn dự thảo (việc 6.4); LLM giả chép các đoạn trong DRAFT_COPIES của e2e_server.py
+const DRAFT_REQUEST =
+  "Hợp đồng thuê dịch vụ vệ sinh tòa nhà X Tower 12 tháng, X là bên thuê, đối tác Công ty TNHH Sạch Việt, giá 600 triệu, ký ngày 15/1/2027.";
 
 test.describe.configure({ mode: "serial" });
 
@@ -684,6 +688,50 @@ test("phần căn cứ viện dẫn văn bản hết hiệu lực: đề xuất 
   const preamble: string[] = (await content.json()).preamble;
   expect(preamble[0]).toBe("Căn cứ Bộ luật Dân sự số 91/2015/QH13;");
   expect(preamble.slice(1).join(" ")).toContain("Luật Thương mại số 36/2005/QH11");
+});
+
+test("soạn dự thảo: điền phiếu từ mô tả, hỏi lại thông tin thiếu, thêm điều khoản ưa dùng, tự rà soát", async ({
+  page,
+}) => {
+  await page.goto("/contracts");
+  await login(page, SPECIALIST);
+  await page.getByRole("link", { name: "Soạn dự thảo" }).click();
+  await expect(page).toHaveURL(/\/drafts$/);
+
+  await page.getByLabel("Mô tả yêu cầu soạn dự thảo").fill(DRAFT_REQUEST);
+  await page.getByRole("button", { name: "Điền phiếu từ mô tả" }).click();
+  await expect(page.getByText("Hợp đồng dịch vụ: điền 4 thông tin từ mô tả")).toBeVisible();
+  await expect(page.getByText(/Bỏ 1 giá trị không chép đúng từ mô tả/)).toBeVisible();
+  await expect(page.getByLabel(/^Tên doanh nghiệp bên cung ứng dịch vụ/)).toHaveValue("Công ty TNHH Sạch Việt");
+  await expect(page.getByLabel(/^Thuế suất GTGT/)).toHaveValue(""); // không có trong mô tả
+
+  // Hợp đồng lao động chưa điền gì: thông tin bắt buộc thiếu thì hỏi lại, không soạn
+  await page.getByRole("combobox", { name: "Loại hợp đồng" }).selectOption({ label: "Hợp đồng lao động" });
+  await page.getByRole("button", { name: "Soạn dự thảo" }).click();
+  const missing = page.getByRole("alert").filter({ hasText: "Còn thiếu thông tin bắt buộc" });
+  await expect(missing).toContainText("Họ tên người lao động");
+  await expect(missing).toContainText("Mức lương (đồng/tháng)");
+  await expect(page).toHaveURL(/\/drafts$/);
+
+  // Quay lại hợp đồng dịch vụ: phiếu còn nguyên; thêm điều khoản ưa dùng đã duyệt (6.1)
+  await page.getByRole("combobox", { name: "Loại hợp đồng" }).selectOption({ label: "Hợp đồng dịch vụ" });
+  await expect(page.getByLabel(/^Dịch vụ cần thuê/)).toHaveValue("vệ sinh tòa nhà X Tower");
+  await page.getByLabel(new RegExp(`^${LIBRARY_TITLE}`)).check();
+  await page.getByRole("button", { name: "Soạn dự thảo" }).click();
+
+  await expect(page).toHaveURL(/\/contracts\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dự thảo hợp đồng dịch vụ – Công ty TNHH Sạch Việt");
+  const draft = page.getByRole("region", { name: /^Dự thảo soạn từ mẫu MAU-DV/ });
+  await expect(draft).toContainText(/Điền 4 thông tin \(4 từ mô tả\), còn \d+ ô \[●\]/);
+  await expect(draft).toContainText(/thêm 1 điều khoản ưa dùng \(Điều \d+\)/);
+  await expect(draft).toContainText("Tự rà soát (không dùng AI): không thiếu điều khoản hay thông tin bắt buộc nào");
+  await expect(draft.getByRole("link", { name: /Tải file Word/ })).toHaveAttribute("href", /\/versions\/1\/file$/);
+  await expect(contractText(page)).toContainText("600.000.000 VNĐ (bằng chữ: Sáu trăm triệu đồng)");
+  await expect(contractText(page)).toContainText(LIBRARY_BODY.replace("[…]", "[●]"));
+  await expect(page.getByRole("button", { name: "Rà soát hợp đồng" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Nhật ký hợp đồng" }).click();
+  await expect(auditLog(page)).toContainText(/Soạn dự thảo phiên bản 1 từ mẫu MAU-DV: điền 4 thông tin \(4 từ mô tả\)/);
 });
 
 test("header bảo mật; yêu cầu ghi gửi từ trang web khác bị chặn", async ({ page, request }) => {

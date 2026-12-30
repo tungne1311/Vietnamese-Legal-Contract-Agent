@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from legal_agent.knowledge.models import (
     Checklist,
     CitedLaws,
+    Drafting,
     LegalSources,
     Taxonomy,
     VbplStatuses,
@@ -23,6 +24,7 @@ LEGAL_SOURCES_FILE = "legal_sources.yaml"
 CITED_LAWS_FILE = "cited_laws.yaml"  # việc 5.4: văn bản hay viện dẫn ở phần "Căn cứ"
 VBPL_STATUS_FILE = "cited_laws_vbpl.json"  # do `legal-agent corpus status` ghi
 STYLE_FILE = "style.yaml"  # việc 6.3: quy ước văn phong của X
+DRAFTING_FILE = "drafting.yaml"  # việc 6.4: phiếu soạn dự thảo
 
 
 class KnowledgeFileError(Exception):
@@ -39,6 +41,7 @@ class KnowledgeBase:
         default_factory=lambda: VbplStatuses(checked=date.min, documents={})
     )
     style: XStyle | None = None  # None: chỉ trong test dựng tay
+    drafting: Drafting | None = None
 
 
 def _load[M: BaseModel](path: Path, model: type[M]) -> M:
@@ -89,4 +92,5 @@ def load_knowledge(knowledge_dir: Path) -> KnowledgeBase:
         cited_laws=load_cited_laws(knowledge_dir),
         vbpl_status=load_vbpl_status(knowledge_dir),
         style=_load(knowledge_dir / STYLE_FILE, XStyle),
+        drafting=_load(knowledge_dir / DRAFTING_FILE, Drafting),
     )

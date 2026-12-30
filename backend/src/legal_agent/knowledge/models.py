@@ -263,3 +263,93 @@ class XStyle(_Strict):
     points: Literal["(a)", "a)"]  # đánh điểm trong khoản
     blank: str  # ô để trống chờ điền, vd "[●]"
     contract_types: dict[str, XTypeStyle]  # loại hợp đồng → cách gọi các bên, đơn vị tiền
+
+
+# --- drafting.yaml (việc 6.4) --------------------------------------------------------
+
+# Kiểu thông tin trên phiếu soạn dự thảo — code đọc và viết lại (drafting/values.py):
+#   text     chữ tự do              money    số tiền ("600 triệu" → "600.000.000", kèm bằng chữ)
+#   percent  tỷ lệ % ("8", "0,5")   count    số đếm ("7" → "07", theo cách viết của mẫu X)
+#   year     năm                    date     ngày ("15/1/2027" → "15/01/2027")
+#   choice   chọn một trong `options`
+FieldKind = Literal["text", "money", "percent", "count", "year", "date", "choice"]
+
+
+class DraftOption(_Strict):
+    value: str  # mã lựa chọn, vd "xac_dinh"
+    label: str  # chữ hiện trên phiếu
+    text: str  # chữ điền vào hợp đồng; dẫn được thông tin khác: "xác định thời hạn {thang} tháng"
+
+
+class DraftField(_Strict):
+    """Một thông tin hỏi người soạn."""
+
+    key: str  # mã, vd "gia_tri"
+    label: str  # câu hỏi trên phiếu
+    kind: FieldKind
+    required: bool = False  # thiếu thì hỏi lại; người soạn vẫn có thể chọn để trống
+    hint: str | None = None
+    min: float | None = None
+    max: float | None = None
+    unit: str | None = None  # count: chữ được viết kèm sau số ("ngày", "tháng")
+    options: list[DraftOption] = []  # choice
+    example: str | None = None  # giá trị mẫu: test và `legal-agent drafts check`
+
+    @model_validator(mode="after")
+    def _choice_has_options(self) -> Self:
+        if (self.kind == "choice") != bool(self.options):
+            raise ValueError(f"{self.key}: chỉ kiểu choice mới có options, và phải có")
+        return self
+
+
+class DraftCell(_Strict):
+    appendix: int  # phụ lục thứ mấy (từ 1)
+    row: int  # dòng thứ mấy của bảng (từ 1, không tính dòng tiêu đề)
+    column: str  # tên cột ở dòng tiêu đề
+
+
+class DraftRule(_Strict):
+    """Một chỗ trong hợp đồng mẫu được điền. Chỉ một trong: `anchor` (đoạn nguyên văn, duy nhất
+    trong mẫu, chứa ô trống); `party` + `part` (tên / người ký của một bên); `party` + `detail`
+    (giá trị một mục thông tin của bên đó); `cell` (ô của bảng trong phụ lục).
+
+    `text` là chữ thay vào: {mã} là giá trị đã viết lại, {mã.chu} số tiền bằng chữ, {mã.ngay}
+    {mã.thang} {mã.nam} các phần của ngày. Thông tin chưa có thì là ô trống, nên `text` với mọi
+    thông tin để trống phải ra đúng chữ của mẫu — kiểm khi validate: phiếu chỉ điền ô trống, không
+    sửa câu chữ nào khác của mẫu."""
+
+    anchor: str | None = None
+    party: Literal["A", "B"] | None = None
+    part: Literal["name", "signer"] | None = None
+    detail: str | None = None
+    cell: DraftCell | None = None
+    text: str
+
+    @model_validator(mode="after")
+    def _one_target(self) -> Self:
+        targets = [
+            self.anchor is not None,
+            self.party is not None and self.part is not None,
+            self.party is not None and self.detail is not None,
+            self.cell is not None,
+        ]
+        if sum(targets) != 1 or (self.party is not None and sum(targets[1:3]) != 1):
+            raise ValueError(f"mỗi chỗ điền có đúng một đích: {self.text}")
+        return self
+
+
+class DraftForm(_Strict):
+    """Phiếu soạn dự thảo cho một loại hợp đồng: hỏi gì, điền vào đâu trong mẫu của X."""
+
+    template: str  # mã hợp đồng mẫu, vd "MAU-DV"
+    fields: list[DraftField]
+    fill: list[DraftRule]
+
+
+class Drafting(_Strict):
+    """Phiếu soạn dự thảo của X (việc 6.4, docs/drafting.md). `legal-agent knowledge validate`
+    kiểm phiếu với hợp đồng mẫu (drafting/build.py)."""
+
+    version: str
+    review: ReviewInfo | None = None
+    forms: dict[str, DraftForm]  # loại hợp đồng (taxonomy) → phiếu

@@ -14,8 +14,8 @@ const linkClass =
   "inline-flex items-center gap-1 rounded-sm text-link outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
- * Các phiên bản của hợp đồng (việc 5.1): bản tải lên, bản sửa, bản đã duyệt — tải file, so với bản
- * trước. Bản đang rà soát (bản tải lên mới nhất) có thêm dòng "So với phiên bản N" ngay đầu.
+ * Các phiên bản của hợp đồng (việc 5.1): bản tải lên, dự thảo soạn từ mẫu (việc 6.4), bản sửa, bản
+ * đã duyệt — tải file, so với bản trước. Bản đang rà soát (bản tải lên mới nhất) có thêm dòng "So với phiên bản N" ngay đầu.
  */
 export function VersionsPanel({
   contractId,
@@ -74,9 +74,11 @@ function VersionRow({ contractId, version, current }: { contractId: number; vers
   const origin =
     version.origin === "ap_dung"
       ? `Bản đã duyệt, sinh từ phiên bản ${version.parent_version_no ?? "trước"}`
-      : version.parent_version_no !== null
-        ? `Bản sửa tiếp từ phiên bản ${version.parent_version_no}`
-        : "Bản tải lên đầu tiên";
+      : version.origin === "du_thao"
+        ? `Dự thảo soạn từ mẫu ${version.draft?.template ?? "của X"}`
+        : version.parent_version_no !== null
+          ? `Bản sửa tiếp từ phiên bản ${version.parent_version_no}`
+          : "Bản tải lên đầu tiên";
   const canCompare = version.version_no > 1 && version.read_status === "da_doc";
   return (
     <li className="flex flex-col gap-0.5">

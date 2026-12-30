@@ -50,8 +50,9 @@ ROLES: tuple[str, ...] = get_args(Role)
 # Quy trình duyệt (Sprint 4): đang rà soát → đã trình → đã duyệt / trả lại
 ContractStatus = Literal["dang_ra_soat", "da_trinh", "da_duyet", "tra_lai"]
 CONTRACT_STATUSES: tuple[str, ...] = get_args(ContractStatus)
-# upload: người dùng tải lên; ap_dung: sinh ra từ các đề xuất đã chấp nhận (Sprint 4.3)
-VersionOrigin = Literal["upload", "ap_dung"]
+# upload: người dùng tải lên; ap_dung: sinh ra từ các đề xuất đã chấp nhận (Sprint 4.3); du_thao:
+# hệ thống soạn từ hợp đồng mẫu của X (việc 6.4)
+VersionOrigin = Literal["upload", "ap_dung", "du_thao"]
 VERSION_ORIGINS: tuple[str, ...] = get_args(VersionOrigin)
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_MIME = "application/pdf"
@@ -271,6 +272,8 @@ class ContractVersion(SQLModel, table=True):
         CheckConstraint(
             "(origin = 'ap_dung') = (applied_changes IS NOT NULL)", name="applied_changes"
         ),
+        # Dự thảo soạn từ mẫu luôn kèm thông tin soạn; bản khác thì không (migration 0011)
+        CheckConstraint("(origin = 'du_thao') = (draft IS NOT NULL)", name="draft"),
     )
 
     id: int | None = _id()
@@ -294,6 +297,9 @@ class ContractVersion(SQLModel, table=True):
     # Việc 4.3, chỉ ở bản ap_dung: từng đề xuất đã chấp nhận có vào văn bản không, ở Điều nào, vì
     # sao không (= review.apply.ChangeResult) — mã và số, không chứa nội dung hợp đồng
     applied_changes: list[Any] | None = Field(default=None, sa_type=JSONB(none_as_null=True))
+    # Việc 6.4, chỉ ở bản du_thao: mẫu, mã các thông tin đã điền, số ô trống, điều khoản ưa dùng đã
+    # thêm, kết quả tự rà soát (= drafting.service.DraftInfo) — mã và số, không chứa nội dung
+    draft: dict[str, Any] | None = Field(default=None, sa_type=JSONB(none_as_null=True))
     # uploaded_by: người tải lên; với bản ap_dung là trưởng phòng đã duyệt
     uploaded_by: int = _fk("users.id", ondelete="RESTRICT")
     created_at: datetime = _timestamp()

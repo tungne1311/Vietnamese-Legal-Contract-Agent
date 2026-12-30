@@ -310,6 +310,7 @@ def test_upload_docx_is_read_and_stored(env: Env) -> None:
         "parent_version_no": None,
         "applied_changes": None,
         "review_base_version_no": None,  # bản đầu tiên: rà soát toàn bộ
+        "draft": None,  # chỉ có ở dự thảo soạn từ mẫu (việc 6.4)
     }
     assert env.ocr.calls == 0
 

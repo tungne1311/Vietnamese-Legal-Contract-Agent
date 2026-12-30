@@ -34,6 +34,7 @@ lúc xem.
 | Mã | Ghi khi | Người làm | Câu mô tả (ví dụ) |
 |---|---|---|---|
 | `upload` | Tải hợp đồng lên | Người tải | Tải lên phiên bản 1 (Word, 43,8 KB) |
+| `soan_du_thao` | Soạn dự thảo từ mẫu của X thành hợp đồng mới (việc 6.4, [drafting.md](drafting.md)). Chỉ ghi mã mẫu và các con số: số thông tin đã điền (từ mô tả), ô trống còn lại, điều khoản ưa dùng đã thêm, kết quả tự rà soát; không có giá trị người soạn nhập hay mô tả | Người soạn | Soạn dự thảo phiên bản 1 từ mẫu MAU-DV: điền 6 thông tin (2 từ mô tả), còn 25 ô trống, thêm 1 điều khoản ưa dùng; tự rà soát: 0 rủi ro, 0 cần xem xét |
 | `dong_y_ocr` | Đồng ý gửi bản scan đi đọc | Người đồng ý | Đồng ý gửi bản scan phiên bản 1 (3 trang) tới Google Document AI (us) |
 | `doc_ocr` / `loi_ocr` | Đọc bản scan xong / lỗi | Người đồng ý | Đọc xong bản scan phiên bản 1 (3 trang) |
 | `ra_soat` | Bắt đầu rà soát | Người bấm | Bắt đầu rà soát phiên bản 1; chỉ định Tập đoàn X là Bên B |

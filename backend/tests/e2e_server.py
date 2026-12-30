@@ -16,6 +16,8 @@ khoản 12.5 phạt 12%, việc 5.3) và `HD-DV-03-can-cu-cu.docx` (phần căn 
 - CH-23 (Điều 17: chỉ Bên B được đơn phương chấm dứt) là rủi ro, kèm đoạn sửa kiểu "thay".
 - NB-08 (thiếu cam kết chống hối lộ) — bước kiểm tra "thiếu" của code tìm ra — kèm điều khoản chèn.
 - Điều 12 có khoản 12.5 thì mức phạt trích được là 12% → CH-13 (phạt quá 8%) là cảnh báo trái luật.
+- Đọc mô tả soạn dự thảo (việc 6.4): chép tên đối tác, dịch vụ, giá, ngày ký có trong mô tả, và một
+  thuế suất KHÔNG có trong mô tả — máy chủ phải bỏ giá trị đó.
 """
 
 import os
@@ -41,6 +43,7 @@ from legal_agent import auth  # noqa: E402
 from legal_agent.api.main import create_app  # noqa: E402
 from legal_agent.config import REPO_ROOT, Settings  # noqa: E402
 from legal_agent.contracts import load_contracts, render_docx  # noqa: E402
+from legal_agent.drafting.intake import IntakeReply, IntakeValue  # noqa: E402
 from legal_agent.knowledge import load_knowledge  # noqa: E402
 from legal_agent.knowledge.cited import CitedLawIndex  # noqa: E402
 from legal_agent.review import ClauseClassifier  # noqa: E402
@@ -79,6 +82,14 @@ USERS = (
     ("truongphong@e2e.example", "Trưởng phòng thử", "truong_phong"),
 )
 DB_PREFIX = "legal_agent_e2e_"
+# Đọc mô tả soạn dự thảo (việc 6.4): các đoạn LLM giả "chép" — trùng với frontend/e2e
+DRAFT_COPIES = (
+    ("doi_tac", "Công ty TNHH Sạch Việt"),
+    ("dich_vu", "vệ sinh tòa nhà X Tower"),
+    ("gia_tri", "600 triệu"),
+    ("ngay_ky", "15/1/2027"),
+    ("thue_gtgt", "10"),  # không có trong mô tả: máy chủ bỏ
+)
 
 
 class E2eLlm(FakeLlm):
@@ -87,6 +98,9 @@ class E2eLlm(FakeLlm):
     nên chỉ cần thêm, không cần xóa."""
 
     def parse(self, *, system, blocks, schema, cached_blocks=0):
+        if schema is IntakeReply:
+            values = [IntakeValue(key=k, value=v) for k, v in DRAFT_COPIES]
+            return IntakeReply(contract_type="dich_vu", x_matches=True, values=values)
         if ILLEGAL in blocks[-1]:
             extract = "muc_phat_tren_gia_tri_phan_nghia_vu_vi_pham"
             value = extracted_value("CH-13", extract, 12, "phan_tram", quote=ILLEGAL)

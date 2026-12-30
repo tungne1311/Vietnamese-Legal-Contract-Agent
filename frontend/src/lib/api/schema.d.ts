@@ -572,6 +572,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/drafts/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Draft Forms
+         * @description Phiếu thông tin của từng loại hợp đồng X có mẫu, và các điều khoản ưa dùng đã duyệt.
+         */
+        get: operations["draft_forms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drafts/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Intake
+         * @description Đọc mô tả bằng lời thành thông tin của phiếu — một lần gọi Claude (có tính tiền). Họ tên,
+         *     email, điện thoại, dãy số dài được thay bằng ký hiệu trước khi gửi; tên công ty, địa chỉ thì
+         *     không. Mỗi giá trị là một đoạn chép nguyên văn từ mô tả, đã kiểm có trong mô tả.
+         */
+        post: operations["draft_intake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Draft
+         * @description Ghép dự thảo từ mẫu của X: điền thông tin vào ô trống (thiếu thì giữ [●]), thêm các điều
+         *     khoản ưa dùng đã chọn, tự rà soát bằng các bước không cần LLM, lưu thành hợp đồng mới.
+         *
+         *     Thông tin bắt buộc chưa có mà không nằm trong `leave_blank` → 422 (hỏi lại người soạn).
+         */
+        post: operations["create_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contracts/{contract_id}/audit": {
         parameters: {
             query?: never;
@@ -1058,6 +1123,127 @@ export interface components {
             /** Seconds */
             seconds: number;
         };
+        /**
+         * DraftClauseOut
+         * @description Một điều khoản ưa dùng đã duyệt, cùng loại hợp đồng: thêm được vào dự thảo.
+         */
+        DraftClauseOut: {
+            /** Id */
+            id: number;
+            /** Clause Type */
+            clause_type: string;
+            /** Clause Type Name */
+            clause_type_name: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Article */
+            article: string | null;
+            /** Article Title */
+            article_title: string | null;
+        };
+        /** DraftFieldOut */
+        DraftFieldOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "money" | "percent" | "count" | "year" | "date" | "choice";
+            /** Required */
+            required: boolean;
+            /** Hint */
+            hint: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Min */
+            min: number | null;
+            /** Max */
+            max: number | null;
+            /** Options */
+            options: components["schemas"]["DraftOption"][];
+            /** Example */
+            example: string | null;
+        };
+        /** DraftFormOut */
+        DraftFormOut: {
+            /** Contract Type */
+            contract_type: string;
+            /** Name */
+            name: string;
+            /** Template */
+            template: string;
+            /** X Role */
+            x_role: string;
+            /** Blanks */
+            blanks: number;
+            /** Fields */
+            fields: components["schemas"]["DraftFieldOut"][];
+            /** Preferred */
+            preferred: components["schemas"]["DraftClauseOut"][];
+        };
+        /** DraftForms */
+        DraftForms: {
+            /** Forms */
+            forms: components["schemas"]["DraftFormOut"][];
+            /** Intake Enabled */
+            intake_enabled: boolean;
+        };
+        /**
+         * DraftInfo
+         * @description = contract_versions.draft. Mã và số, không chứa giá trị người soạn nhập.
+         */
+        DraftInfo: {
+            /** Contract Type */
+            contract_type: string;
+            /** Template */
+            template: string;
+            /** Filled */
+            filled: string[];
+            /** From Request */
+            from_request: string[];
+            /** Left Blank */
+            left_blank: string[];
+            /** Unused */
+            unused: string[];
+            /** Blanks Before */
+            blanks_before: number;
+            /** Blanks After */
+            blanks_after: number;
+            /** Preferred */
+            preferred: components["schemas"]["PlacedOut"][];
+            /** Skipped */
+            skipped: components["schemas"]["SkippedOut"][];
+            self_check: components["schemas"]["SelfCheck"];
+        };
+        /** DraftOption */
+        DraftOption: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+        };
+        /** DraftRequest */
+        DraftRequest: {
+            /** Contract Type */
+            contract_type: string;
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+            /** Leave Blank */
+            leave_blank?: string[];
+            /** Preferred Ids */
+            preferred_ids?: number[];
+            /** From Request */
+            from_request?: string[];
+            /** Title */
+            title?: string | null;
+        };
         /** EmbeddingProbe */
         EmbeddingProbe: {
             /** Dimension */
@@ -1190,6 +1376,28 @@ export interface components {
             peak_memory_mb: number | null;
             /** Memory Mb */
             memory_mb: number | null;
+        };
+        /** IntakeOut */
+        IntakeOut: {
+            /** Contract Type */
+            contract_type: string | null;
+            /** X Note */
+            x_note: string | null;
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+            /** Problems */
+            problems: {
+                [key: string]: string;
+            };
+            /** Dropped */
+            dropped: number;
+        };
+        /** IntakeRequest */
+        IntakeRequest: {
+            /** Request */
+            request: string;
         };
         /** ItemFeedbackOut */
         ItemFeedbackOut: {
@@ -1407,6 +1615,13 @@ export interface components {
             label: string;
             /** Text */
             text: string;
+        };
+        /** PlacedOut */
+        PlacedOut: {
+            /** Id */
+            id: number;
+            /** Article */
+            article: string;
         };
         /**
          * PlanSummary
@@ -1828,6 +2043,23 @@ export interface components {
             lines: components["schemas"]["LineChange"][];
         };
         /**
+         * SelfCheck
+         * @description Tự rà soát không LLM: mã item checklist (không có nội dung hợp đồng).
+         */
+        SelfCheck: {
+            /** Findings */
+            findings: string[];
+            /** Needs Review */
+            needs_review: string[];
+        };
+        /** SkippedOut */
+        SkippedOut: {
+            /** Id */
+            id: number;
+            /** Reason */
+            reason: string;
+        };
+        /**
          * StepEvent
          * @description Một bước của Agent bắt đầu hoặc xong.
          */
@@ -1934,7 +2166,7 @@ export interface components {
              * Origin
              * @enum {string}
              */
-            origin: "upload" | "ap_dung";
+            origin: "upload" | "ap_dung" | "du_thao";
             /** File Name */
             file_name: string;
             /**
@@ -1978,6 +2210,7 @@ export interface components {
             applied_changes: components["schemas"]["ChangeResult"][] | null;
             /** Review Base Version No */
             review_base_version_no: number | null;
+            draft: components["schemas"]["DraftInfo"] | null;
         };
         /** VersionInfo */
         VersionInfo: {
@@ -1987,7 +2220,7 @@ export interface components {
              * Origin
              * @enum {string}
              */
-            origin: "upload" | "ap_dung";
+            origin: "upload" | "ap_dung" | "du_thao";
             /** File Name */
             file_name: string;
             /**
@@ -2951,6 +3184,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemNoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_forms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftForms"];
+                };
+            };
+        };
+    };
+    draft_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntakeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDetail"];
                 };
             };
             /** @description Validation Error */

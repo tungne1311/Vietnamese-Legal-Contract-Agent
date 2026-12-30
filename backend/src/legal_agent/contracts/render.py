@@ -1,5 +1,7 @@
-"""Sinh file .docx từ hợp đồng YAML — bản "giống thật" để thử phần đọc hợp đồng upload."""
+"""Sinh file .docx từ hợp đồng YAML — bản "giống thật" để thử phần đọc hợp đồng upload; cũng là
+file Word của dự thảo soạn từ mẫu (việc 6.4, drafting/)."""
 
+import io
 from pathlib import Path
 
 from docx import Document
@@ -20,6 +22,17 @@ def heading(article: ContractArticle, style: HeadingStyle) -> str:
 
 
 def render_docx(doc: ContractDoc, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _document(doc).save(path)
+
+
+def docx_bytes(doc: ContractDoc) -> bytes:
+    buffer = io.BytesIO()
+    _document(doc).save(buffer)
+    return buffer.getvalue()
+
+
+def _document(doc: ContractDoc) -> DocxDocument:
     document = Document()
     setup_document(document)
 
@@ -58,9 +71,7 @@ def render_docx(doc: ContractDoc, path: Path) -> None:
             add_table(document, [appendix.table.header, *appendix.table.rows], bold_first_row=True)
         for note in appendix.notes:
             _line(document, note, justify=True)
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    document.save(path)
+    return document
 
 
 def _signatures(document: DocxDocument, doc: ContractDoc) -> None:

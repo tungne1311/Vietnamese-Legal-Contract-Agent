@@ -72,6 +72,10 @@ test("màn rà soát hiện bản được trình; bản đã duyệt đi kèm b
   const newer = { version_no: 3, origin: "upload", parent_version_no: null } as const;
   assert.deepEqual(splitVersions([upload, approved, newer]), { reviewed: newer, approved: null });
   assert.deepEqual(splitVersions([]), { reviewed: null, approved: null });
+  // Dự thảo soạn từ mẫu (việc 6.4) cũng là bản được rà soát
+  const draft = { version_no: 1, origin: "du_thao", parent_version_no: null } as const;
+  const approvedDraft = { version_no: 2, origin: "ap_dung", parent_version_no: 1 } as const;
+  assert.deepEqual(splitVersions([draft, approvedDraft]), { reviewed: draft, approved: approvedDraft });
 });
 
 test("tóm tắt bản đã duyệt", () => {

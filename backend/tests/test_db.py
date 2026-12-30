@@ -243,22 +243,28 @@ def _seed_without_findings(session: Session) -> _Run:
     session.add(contract)
     session.flush()
     assert contract.id is not None
-    version = m.ContractVersion(
-        contract_id=contract.id,
-        version_no=1,
-        file_name="hd.docx",
-        mime_type=m.DOCX_MIME,
-        size_bytes=1,
-        sha256="b" * 64,
-        storage_key=f"contracts/{tag}/v1.docx",
-        read_status="da_doc",
-        source_format="docx",
-        uploaded_by=user.id,
+    # SQL thay cho model: model có các cột thêm sau 0005 (vd `draft`, migration 0011)
+    version_id = (
+        session.connection()
+        .execute(
+            text(
+                "INSERT INTO contract_versions (contract_id, version_no, file_name, mime_type,"
+                " size_bytes, sha256, storage_key, read_status, source_format, parsed,"
+                " uploaded_by) VALUES (:contract, 1, 'hd.docx', :mime, 1, :sha, :key, 'da_doc',"
+                " 'docx', '{}', :user)"
+                " RETURNING id"
+            ),
+            {
+                "contract": contract.id,
+                "mime": m.DOCX_MIME,
+                "sha": "b" * 64,
+                "key": f"contracts/{tag}/v1.docx",
+                "user": user.id,
+            },
+        )
+        .scalar_one()
     )
-    session.add(version)
-    session.flush()
-    assert version.id is not None
-    run = m.ReviewRun(version_id=version.id, started_by=user.id)
+    run = m.ReviewRun(version_id=version_id, started_by=user.id)
     session.add(run)
     session.flush()
     assert run.id is not None
@@ -500,6 +506,18 @@ BAD_ROWS = {
         .replace("uploaded_by)", "uploaded_by, applied_changes)")
         .replace(":user)", ":user, '[]')"),
         "ck_contract_versions_applied_changes",
+    ),
+    "dự thảo thiếu thông tin soạn": (
+        _NEW_VERSION.format(no=2, fmt="docx")
+        .replace("uploaded_by)", "uploaded_by, origin)")
+        .replace(":user)", ":user, 'du_thao')"),
+        "ck_contract_versions_draft",
+    ),
+    "bản tải lên lại có thông tin soạn": (
+        _NEW_VERSION.format(no=2, fmt="pdf")
+        .replace("uploaded_by)", "uploaded_by, draft)")
+        .replace(":user)", ":user, '{}')"),
+        "ck_contract_versions_draft",
     ),
     "trả lại không nhận xét": (
         "INSERT INTO approvals (contract_id, version_id, actor_id, action)"

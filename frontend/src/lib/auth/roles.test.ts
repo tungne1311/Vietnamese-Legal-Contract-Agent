@@ -6,11 +6,11 @@ import { canOpen, navItemsFor } from "./roles.ts";
 test("thanh điều hướng theo vai trò", () => {
   assert.deepEqual(
     navItemsFor("chuyen_vien").map((item) => item.href),
-    ["/contracts", "/preferred-clauses"],
+    ["/contracts", "/drafts", "/preferred-clauses"],
   );
   assert.deepEqual(
     navItemsFor("truong_phong").map((item) => item.href),
-    ["/contracts", "/preferred-clauses", "/checklist-notes", "/audit", "/users"],
+    ["/contracts", "/drafts", "/preferred-clauses", "/checklist-notes", "/audit", "/users"],
   );
 });
 

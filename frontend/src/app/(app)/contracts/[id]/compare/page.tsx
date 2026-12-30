@@ -140,7 +140,7 @@ function VersionPicker({
   const option = (v: Schemas["VersionDetail"]) => (
     <option key={v.version_no} value={v.version_no}>
       Phiên bản {v.version_no}
-      {v.origin === "ap_dung" ? " (bản đã duyệt)" : ""}
+      {v.origin === "ap_dung" ? " (bản đã duyệt)" : v.origin === "du_thao" ? " (dự thảo)" : ""}
     </option>
   );
   return (
