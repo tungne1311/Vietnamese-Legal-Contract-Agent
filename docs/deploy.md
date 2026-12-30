@@ -324,6 +324,21 @@ Ngày 30/12/2026: deploy lại giao diện sau khi xem ảnh chụp (chỉ web, 
 - Chụp lại trên cloud (một lần đăng nhập trưởng phòng, chỉ xem;
   `data/processed/screenshots/2026-12-30-bo-chu-nho/`, không vào git): `/audit` và hợp đồng #10.
 
+Ngày 30/12/2026: deploy việc 5.6 (xếp loại tới từng khoản) và việc 5.5 (rủi ro ngoài checklist),
+riêng API; web giữ `web:9a47286` (giao diện chỉ đổi kiểu dữ liệu sinh từ API).
+- Commit `ec66d03`. Trước khi build, dựng thử bộ công cụ rà soát trên máy chỉ từ dữ liệu sẽ vào
+  image: 2,2 giây, không phải nhúng lại câu nào. Image `api:ec66d03` build 6 phút 58 giây, tải lên
+  169 file (thêm `chunks.jsonl` và vector kho luật).
+- Có migration: job `legal-agent-migrate` với image mới lên 0007 → 0008 (`findings.method` nhận thêm
+  `ngoai_checklist`), khoảng 1 phút.
+- Revision `legal-agent-api-00024-vdl`, đặt **`LCA_OPEN_ISSUES=false`**: bước tìm rủi ro ngoài checklist
+  chưa đo đầu-cuối (`review eval-open`), nên tạm tắt trên cloud. Khi tắt, máy chủ không dựng kho luật
+  trong bộ nhớ và không gọi thêm LLM. Bật lại không cần build:
+  `gcloud run services update legal-agent-api --update-env-vars LCA_OPEN_ISSUES=true --region asia-southeast1 --project legal-contract-agent`.
+- `demo smoke` đạt 9/9 bước. Log revision mới chỉ có 3 cảnh báo 401/403 do chính `demo smoke`.
+- Không rà soát thử trên cloud (không gọi LLM). Checklist có thêm `NC-01` nên dấu vân tay đổi: lần
+  rà soát bản sửa đầu tiên sau deploy sẽ rà soát toàn bộ hợp đồng.
+
 **Kho điều khoản mẫu trên Qdrant Cloud** (nạp lại khi sửa hợp đồng mẫu): đặt `LCA_QDRANT_URL`,
 `LCA_QDRANT_API_KEY` theo `backend/secrets/qdrant-cloud.env` cho riêng lệnh
 `legal-agent index templates`. Không ghi vào `backend/.env` — trên máy vẫn dùng Qdrant trong Docker.
