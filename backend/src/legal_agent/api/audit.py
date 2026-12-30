@@ -37,8 +37,8 @@ class AuditEntry(BaseModel):
     action_label: str  # "Quyết định"
     summary: str  # "Chấp nhận đề xuất CH-12 (Phạt vi phạm)"
     group: audit.Group
-    # Người làm. quan_tri: lệnh `legal-agent users`; he_thong: máy chủ tự làm (vd lần rà soát kẹt
-    # quá 15 phút); khong_ro: đăng nhập bằng email không có tài khoản
+    # Người làm. quan_tri: lệnh `legal-agent users`; he_thong: máy chủ tự làm (vd lần rà soát mất
+    # nhịp tim); khong_ro: đăng nhập bằng email không có tài khoản
     actor_kind: ActorKind
     actor_id: int | None
     actor_name: str | None

@@ -151,7 +151,7 @@ def create_app(
         # Mặc định mọi request tối đa 1 MiB; riêng upload hợp đồng nâng lên (api/contracts.py)
         max_body_size=1024 * 1024,
         # operationId = tên hàm ("upload_contract" thay cho "upload_contract_contracts_post") →
-        # tên gọn trong OpenAPI và trong kiểu TypeScript sinh ra (docs/api-client.md)
+        # tên gọn trong OpenAPI và trong kiểu TypeScript sinh ra (docs/frontend.md)
         generate_unique_id_function=_operation_id,
     )
     app.state.settings = settings
@@ -240,7 +240,7 @@ OPENAPI_PATH = REPO_ROOT / "backend" / "openapi.json"
 
 
 def openapi_document() -> str:
-    """OpenAPI của API dạng JSON — nguồn để sinh kiểu TypeScript cho giao diện (docs/api-client.md).
+    """OpenAPI của API dạng JSON — nguồn để sinh kiểu TypeScript cho giao diện (docs/frontend.md).
 
     Lưu ở backend/openapi.json và commit; test_api.py kiểm tra file luôn khớp với code.
     """

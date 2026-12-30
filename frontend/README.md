@@ -26,7 +26,7 @@ npm run check:api    # schema.d.ts còn khớp với openapi.json không
 - `src/components/ui/` là component shadcn/ui, thêm bằng `npx shadcn@4.24.1 add <tên>`.
 - `AGENTS.md` do `next dev` sinh và cập nhật — commit cùng thay đổi.
 
-Tài liệu: [docs/frontend.md](../docs/frontend.md) (cấu trúc, đăng nhập, phân quyền, giao diện),
-[docs/api-client.md](../docs/api-client.md) (kiểu sinh từ OpenAPI).
+Tài liệu: [docs/frontend.md](../docs/frontend.md) (cấu trúc, kiểu sinh từ OpenAPI, đăng nhập, phân
+quyền, từng màn hình).
 
 Cần Node.js 20.9 trở lên (đã thử với Node 24).

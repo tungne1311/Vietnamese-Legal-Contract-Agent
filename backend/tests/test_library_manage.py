@@ -1,4 +1,4 @@
-"""Quản lý bộ nhớ tổ chức (việc 6.5) — docs/preferred-clauses.md, docs/memory.md.
+"""Quản lý bộ nhớ tổ chức (việc 6.5) — docs/preferred-clauses.md, docs/frontend.md.
 
 Trưởng phòng sửa điều khoản đang dùng (bản sửa mới, bản cũ ngừng dùng), gộp điều khoản gần giống,
 tìm theo chữ không dấu; quy ước văn phong của X chỉ đọc. Đề nghị / duyệt: test_library.py.

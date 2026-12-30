@@ -66,7 +66,7 @@ TITLES = {"CH-12": "Phạt vi phạm"}
         (
             "ra_soat_loi",
             {"ly_do": "qua_han"},
-            "Rà soát bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 15 phút)",
+            "Rà soát bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 60 phút)",
         ),
         (
             "quyet_dinh",

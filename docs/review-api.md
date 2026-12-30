@@ -69,7 +69,7 @@ data: {"type":"done","run_id":1,"findings":9,"needs_review":1,"with_proposal":6,
 | `error` | `ErrorEvent`: `run_id`, `message` |
 
 OpenAPI mô tả đủ 4 loại (oneOf + discriminator theo `type`), nên giao diện có kiểu TypeScript sinh tự
-động cho từng loại — [api-client.md](api-client.md). *(Đổi 30/11/2026, việc 2.8: trước đó tên sự
+động cho từng loại — [frontend.md](frontend.md#kiểu-dữ-liệu-và-client-api-việc-28). *(Đổi 30/11/2026, việc 2.8: trước đó tên sự
 kiện nằm ở dòng `event:` của SSE; chuyển vào `type` để OpenAPI mô tả được dữ liệu của từng loại.)*
 
 Các bước: `nap_mo_hinh` (chỉ khi máy chủ vừa khởi động) → `plan` → `prepare` → `digest` → `assign` →

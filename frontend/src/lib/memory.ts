@@ -1,5 +1,5 @@
 /**
- * Trang "Bộ nhớ tổ chức" (việc 6.5) — docs/memory.md. Tách khỏi component để test bằng `node --test`.
+ * Trang "Bộ nhớ tổ chức" (việc 6.5) — docs/frontend.md. Tách khỏi component để test bằng `node --test`.
  */
 import type { Schemas } from "./api/client.ts";
 

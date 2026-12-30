@@ -4,8 +4,8 @@
 |---|---|
 | Tên dự án | Legal Contract Agent: trợ lý AI soạn thảo và rà soát rủi ro hợp đồng |
 | Đơn vị sử dụng (giả định) | Phòng Pháp chế, Tập đoàn X |
-| Phiên bản tài liệu | 1.1 — 18/11/2026 |
-| Tài liệu liên quan | [PRD](prd.md) · [Kế hoạch sprint](sprint-plan.md) |
+| Phiên bản tài liệu | 1.2 — 30/12/2026 |
+| Tài liệu liên quan | [PRD](prd.md) · [Kế hoạch sprint](sprint-plan.md) · [Kiến trúc](architecture.md) |
 
 ## 1. Vấn đề
 
@@ -73,28 +73,20 @@ Claude Haiku 5.5 (Anthropic) điều phối bằng LangGraph · Qdrant (kho lu�
 AI (đọc bản scan) · FastAPI + PostgreSQL · Next.js · triển khai trên Google Cloud
 (Cloud Run cho giao diện và API, Cloud SQL, Cloud Storage).
 
-## 7. Hiện trạng (23/11/2026)
+## 7. Hiện trạng (30/12/2026)
 
-Xong Sprint 1 trong 7 sprint: phần lõi AI chạy đủ các bước, chưa có web.
+Xong Sprint 1–6 và việc 7.3 trong 7 sprint. Toàn bộ phạm vi MVP và nâng cao chạy trên Google Cloud.
 
 | Phần | Trạng thái |
 |---|---|
-| Kho luật (10 văn bản, 2.292 đoạn) và tìm căn cứ luật | Xong |
-| Danh sách 88 câu hỏi rủi ro; 3 hợp đồng mẫu; 32 hợp đồng thử có đáp án | Xong |
-| Đọc hợp đồng Word, PDF, bản scan | Xong |
-| AI rà soát đủ 88 câu hỏi, điều phối bằng LangGraph, có đề xuất sửa riêng (chạy bằng dòng lệnh) | Xong |
-| 11 hợp đồng thật có nhãn do người duyệt | Xong |
-| Web, đăng nhập, Chấp nhận/Từ chối, triển khai | Chưa làm |
-| Tính năng nâng cao | Chưa làm |
+| Rà soát 90 câu hỏi, đề xuất sửa kèm trích dẫn và căn cứ | Xong. Bộ để dành: tìm đúng 92% rủi ro, 88,5% lần báo là đúng, 0 bẫy, ~0,02 US$ mỗi hợp đồng. Rủi ro mức cao 79%, **chưa đạt** mục tiêu 85% |
+| Đăng nhập hai vai trò, tải lên, Chấp nhận / Từ chối, trình – duyệt, xuất Word | Xong |
+| So sánh phiên bản, rà soát bản sửa, cảnh báo trái luật | Xong |
+| Bộ nhớ tổ chức, soạn dự thảo từ mẫu | Xong; phần có LLM chưa đo bằng LLM thật |
+| Hợp đồng dài trên 30 trang, bản scan mờ | Xong (việc 7.3) |
+| Đánh giá cuối, báo cáo chi phí, demo | Còn lại (việc 7.1, 7.2, 7.5) |
 
-Số đo cuối Sprint 1 (Claude Haiku 5.5, đã chốt dùng vì chi phí thấp):
-
-- **Bộ để dành (11 hợp đồng thử chưa dùng để chỉnh):** tìm đúng 92% rủi ro, 88,5% số lần báo là
-  đúng, không dính bẫy nào, khoảng 0,02 USD mỗi hợp đồng. Rủi ro mức cao mới tìm được 79%, chưa đạt
-  mục tiêu 85%.
-- **11 hợp đồng thật:** tìm đúng 51% rủi ro, 59% số lần báo là đúng. Hai hợp đồng kinh tế giữa chủ
-  đầu tư và nhà thầu không được nhận ra loại nên không được rà soát; bỏ hai hợp đồng này thì tìm
-  đúng 69%.
+Trên 11 hợp đồng thật: tìm đúng 51% rủi ro; 69% nếu bỏ hai "hợp đồng kinh tế" thuộc loại chưa hỗ trợ.
 
 ## 8. Mốc chính
 
@@ -102,8 +94,8 @@ Số đo cuối Sprint 1 (Claude Haiku 5.5, đã chốt dùng vì chi phí thấ
 |---|---|
 | AI rà soát đủ 88 câu hỏi, có số đo | 22/11/2026 |
 | Chạy trọn luồng qua API, thử triển khai | 29/11/2026 |
-| **MVP triển khai** | **13/12/2026** |
-| Đủ tính năng nâng cao | 27/12/2026 |
+| **MVP triển khai** | **13/12/2026** (thực tế 09/12) |
+| Đủ tính năng nâng cao | 27/12/2026 (thực tế 30/12) |
 | Nộp báo cáo, demo | 03/01/2027 |
 
 ## 9. Rủi ro lớn nhất

@@ -4,7 +4,7 @@ Việc 6.1 (Sprint 6, 30/12/2026). Chuyên viên sửa một đề xuất trong 
 được vào kho của phòng. Trưởng phòng duyệt xong, các lần rà soát sau dùng câu đó khi viết đoạn sửa
 cho hợp đồng cùng loại. Việc 6.5 thêm phần quản lý: tìm theo chữ, sửa điều khoản đang dùng, gộp điều
 khoản gần giống ([Quản lý kho](#quản-lý-kho-việc-65)). Kho là một phần của "Bộ nhớ tổ chức"
-([memory.md](memory.md)).
+([frontend.md](frontend.md#bộ-nhớ-tổ-chức-việc-65)).
 
 Mã nguồn:
 
@@ -235,7 +235,7 @@ xuất. Không ghi câu chữ hay lý do, như mọi dòng nhật ký khác ([au
   chờ), "Sửa", "Ngừng dùng" (điều khoản đang dùng); từ chối và ngừng dùng bắt buộc lý do. Mục "Điều
   khoản gần giống nhau" ở đầu trang khi có cặp cần gộp.
 - **Trang "Bộ nhớ tổ chức"** (`/memory`) đếm điều khoản đang dùng theo loại hợp đồng, báo đề nghị đang
-  chờ và số cặp gần giống ([memory.md](memory.md)).
+  chờ và số cặp gần giống ([frontend.md](frontend.md#bộ-nhớ-tổ-chức-việc-65)).
 - **Nhật ký chung** có thêm nhóm "Kho điều khoản".
 
 ## Test

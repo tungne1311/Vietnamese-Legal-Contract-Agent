@@ -41,7 +41,7 @@ class OcrText:
 
 class _Parsed(BaseModel):
     # Trường có mặc định luôn có mặt khi API trả về → OpenAPI ghi là bắt buộc (kiểu TypeScript
-    # sinh cho giao diện không phải đoán trường nào có thể thiếu — docs/api-client.md)
+    # sinh cho giao diện không phải đoán trường nào có thể thiếu — docs/frontend.md)
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
 

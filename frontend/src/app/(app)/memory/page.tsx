@@ -13,7 +13,7 @@ import { requireAccess, serverApi } from "@/lib/server/session";
 export const metadata: Metadata = { title: "Bộ nhớ tổ chức" };
 
 /**
- * Bộ nhớ tổ chức (việc 6.5) — docs/memory.md: những gì phòng pháp chế đã dạy cho công cụ, ở một
+ * Bộ nhớ tổ chức (việc 6.5) — docs/frontend.md: những gì phòng pháp chế đã dạy cho công cụ, ở một
  * chỗ. Kho điều khoản ưa dùng và ghi chú checklist quản lý ở trang riêng; quy ước văn phong và phiếu
  * soạn dự thảo nằm cùng mã nguồn (kiểm với hợp đồng mẫu), ở đây chỉ đọc.
  */

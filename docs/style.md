@@ -142,7 +142,7 @@ rồi so với từng trường:
 Loại hợp đồng trong `style.yaml` phải có trong `taxonomy.yaml`. Loại có trong taxonomy mà chưa có
 quy ước thì vào mục "CẦN LÀM". Sửa mẫu thì phải sửa cả `style.yaml`, không thì lệnh báo lỗi.
 
-Từ việc 6.5, quy ước hiện ở trang "Bộ nhớ tổ chức" (`/memory`, [memory.md](memory.md)) qua `GET
+Từ việc 6.5, quy ước hiện ở trang "Bộ nhớ tổ chức" (`/memory`, [frontend.md](frontend.md#bộ-nhớ-tổ-chức-việc-65)) qua `GET
 /style`: cách đánh số, điểm, ô trống, bảng cách gọi các bên và đơn vị tiền theo loại hợp đồng, ai rà
 soát, ngày nào. Trang **chỉ đọc**: quy ước lưu cùng mã nguồn và phải qua `knowledge validate` với các
 mẫu, nên không sửa trên giao diện.

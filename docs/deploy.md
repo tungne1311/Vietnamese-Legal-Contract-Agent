@@ -75,7 +75,7 @@ dữ liệu hay bucket: mọi dữ liệu đi qua API.
 | `LCA_TRUSTED_PROXY_HOPS` | `1` |
 | `LCA_TRUSTED_PROXY_SECRET` | Từ Secret Manager (`lca-trusted-proxy-secret`) |
 
-Chưa làm ([security.md](security.md#việc-chưa-làm)): tài khoản build mặc định `<số project>-compute@developer.gserviceaccount.com`
+Chưa làm ([security.md](security.md#rủi-ro-còn-lại-và-việc-chưa-làm)): tài khoản build mặc định `<số project>-compute@developer.gserviceaccount.com`
 đang có quyền `Editor` trên cả project — nên dùng service account riêng cho Cloud Build.
 
 ## Image
@@ -310,8 +310,8 @@ Ngày 30/12/2026: deploy việc 5.4 (văn bản hết hiệu lực ở phần "C
   luật Dân sự 2015, đoạn sửa thành "Căn cứ Bộ luật Dân sự số 91/2015/QH13;". `legal_bases` có 3 văn
   bản: 1 hết hiệu lực, 1 hết hiệu lực một phần, 1 còn hiệu lực. Hợp đồng #10 để lại trên cloud, chưa
   quyết định đề xuất nào.
-- Chụp màn rà soát của hợp đồng #10 (`data/processed/screenshots/2026-12-30-5.4/`, không vào git): thẻ
-  CC-01, "Xem phần căn cứ" tô đúng dòng, khung "Phần căn cứ" thu gọn / mở ra, chế độ tối, điện thoại.
+- Đã chụp màn rà soát của hợp đồng #10 để rà giao diện (ảnh không lưu lại): thẻ CC-01, "Xem phần
+  căn cứ" tô đúng dòng, khung "Phần căn cứ" thu gọn / mở ra, chế độ tối, điện thoại.
 - Checklist có thêm `CC-01` nên dấu vân tay đổi: lần rà soát bản sửa đầu tiên sau deploy sẽ rà soát
   toàn bộ hợp đồng.
 
@@ -321,8 +321,8 @@ Ngày 30/12/2026: deploy lại giao diện sau khi xem ảnh chụp (chỉ web, 
   Nhật ký hợp đồng và dòng "file · số Điều · X là Bên …" dưới tên hợp đồng).
 - Image `web:9a47286` build 1 phút 24 giây. Revision `legal-agent-web-00018-rm9`.
 - `demo smoke` đạt 9/9 bước. Log revision mới chỉ có 4 cảnh báo 401/403 do chính `demo smoke`.
-- Chụp lại trên cloud (một lần đăng nhập trưởng phòng, chỉ xem;
-  `data/processed/screenshots/2026-12-30-bo-chu-nho/`, không vào git): `/audit` và hợp đồng #10.
+- Chụp lại trên cloud để kiểm (một lần đăng nhập trưởng phòng, chỉ xem; ảnh không lưu lại): `/audit` và
+  hợp đồng #10.
 
 Ngày 30/12/2026: deploy việc 5.6 (xếp loại tới từng khoản) và việc 5.5 (rủi ro ngoài checklist),
 riêng API; web giữ `web:9a47286` (giao diện chỉ đổi kiểu dữ liệu sinh từ API).

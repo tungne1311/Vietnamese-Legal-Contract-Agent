@@ -122,7 +122,7 @@ def openapi(
     """Xuất OpenAPI của API ra backend/openapi.json — nguồn sinh kiểu TypeScript cho giao diện.
 
     Đổi API (endpoint, model) xong thì chạy lệnh này, rồi `npm run gen:api` trong frontend/.
-    Xem docs/api-client.md.
+    Xem docs/frontend.md.
     """
     from legal_agent.api.main import OPENAPI_PATH, openapi_document
 

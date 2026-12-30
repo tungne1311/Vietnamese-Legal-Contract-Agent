@@ -205,7 +205,7 @@ def _review_done(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
 
 def _review_failed(d: Mapping[str, Any], _: Mapping[str, str]) -> str:
     if d.get("ly_do") == "qua_han":
-        return "Rà soát bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 15 phút)"
+        return "Rà soát bị dừng giữa chừng (máy chủ khởi động lại hoặc chạy quá 60 phút)"
     return "Rà soát bị lỗi, không có kết quả"
 
 

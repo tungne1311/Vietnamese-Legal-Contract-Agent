@@ -1,6 +1,6 @@
 /**
  * Client gọi API backend. Kiểu dữ liệu lấy từ `schema.d.ts` — file SINH TỰ ĐỘNG từ
- * backend/openapi.json bằng `npm run gen:api`, không sửa tay (docs/api-client.md).
+ * backend/openapi.json bằng `npm run gen:api`, không sửa tay (docs/frontend.md).
  *
  * Giao diện gọi API qua cùng tên miền: `/api/*` được giao diện chuyển tới API (quyết định 8
  * trong docs/sprint-plan.md), nên cookie phiên đăng nhập (httpOnly, SameSite=Lax) tự đi kèm.

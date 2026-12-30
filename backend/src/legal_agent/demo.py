@@ -20,7 +20,7 @@ import httpx
 
 from legal_agent.contracts import load_contracts, render_docx
 
-REVIEW_TIMEOUT = 15 * 60  # rà soát chạy tối đa 15 phút (docs/review-api.md)
+REVIEW_TIMEOUT = 15 * 60  # bằng timeout kết nối của Cloud Run (docs/deploy.md)
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 

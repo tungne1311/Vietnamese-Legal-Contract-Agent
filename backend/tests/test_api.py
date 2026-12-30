@@ -67,7 +67,7 @@ def test_openapi_schema_is_generated():
     assert {"/health", "/health/embedding", "/reviews/{run_id}"} <= set(paths)
 
 
-# --- OpenAPI: nguồn sinh kiểu TypeScript cho giao diện (việc 2.8, docs/api-client.md) ---------
+# --- OpenAPI: nguồn sinh kiểu TypeScript cho giao diện (việc 2.8, docs/frontend.md) ---------
 
 
 def test_openapi_file_is_up_to_date():
