@@ -21,6 +21,10 @@ ro, văn bản pháp luật hiện hành và chính sách nội bộ; rồi đ�
 **Bản chạy thử:** <https://legal-agent-web-731357655986.asia-southeast1.run.app> (tài khoản demo cấp
 riêng).
 
+**Video demo** (4 phút, không lời, quay trên bản chạy thử): [docs/demo.mp4](docs/demo.mp4). Gồm rà
+soát, quyết định từng đề xuất, so sánh bản sửa của đối tác, trưởng phòng duyệt và xuất Word, soạn dự
+thảo. Hợp đồng trong video là dữ liệu giả lập.
+
 ## Vấn đề và giải pháp
 
 Phòng pháp chế rà soát hợp đồng thủ công: **chậm** (đọc từng điều khoản, đối chiếu luật và chính sách),
